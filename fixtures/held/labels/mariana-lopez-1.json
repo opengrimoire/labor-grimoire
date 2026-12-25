@@ -1,0 +1,39 @@
+{
+  "job": "mariana-lopez-1",
+  "person": "mariana-lopez",
+  "posting": { "title": "Bilingual Nurse Care Manager", "company": "Brindlecare Health Partners", "place": "Remote, must reside in Mexico", "salary": "34,000 to 41,000 pesos a month before tax", "contract": "An open-ended contract under Mexican law", "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "must reside in Mexico", "kind": "condition", "weight": "required", "state": "unclear", "facts": [] },
+    { "quote": "go through their medicines one by one", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f7"] },
+    { "quote": "Teach people and their caregivers how to check blood sugar, blood pressure and weight at home", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f14", "s5"] },
+    { "quote": "Write an individual care plan", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Spot warning signs over the phone", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f13", "f15"] },
+    { "quote": "Chase missed visits, lab results and referrals", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f15"] },
+    { "quote": "Document every contact in our electronic health record", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f9"] },
+    { "quote": "Take part in one quality improvement project a year", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f10"] },
+    { "quote": "a nursing degree (licenciatura)", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f21"] },
+    { "quote": "an active cédula profesional", "kind": "condition", "weight": "required", "state": "shown", "facts": ["k1"] },
+    { "quote": "at least three years of bedside or clinic experience with adult patients", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1", "f6", "f13"] },
+    { "quote": "internal medicine, cardiology, endocrinology or primary care", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f1", "f6", "f13"] },
+    { "quote": "comfortable on the phone", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f15"] },
+    { "quote": "telephone follow-up or telehealth", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f15"] },
+    { "quote": "Advanced spoken and written English (C1 or equivalent)", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["l2"] },
+    { "quote": "Native or near-native Spanish", "kind": "condition", "weight": "required", "state": "shown", "facts": ["l1"] },
+    { "quote": "Fast, accurate typing", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "confidence with several systems open at the same time", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "A quiet, private room at home", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "A wired internet connection of at least 50 Mbps", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Availability Monday to Friday, 8:00 am to 5:00 pm Arizona time", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "one Saturday morning a month", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Certification as a diabetes educator, or formal training in motivational interviewing", "kind": "skill", "weight": "wanted", "state": "unclear", "facts": ["f14"] },
+    { "quote": "Experience with care management for United States patients", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "Familiarity with HIPAA privacy rules", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "A US registered nurse license (NCLEX)", "kind": "condition", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "Occasional travel may be required", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f6", "f7", "f9", "f10", "f13", "f14", "f15", "f21", "s5", "l1", "l2", "k1"],
+    "may": ["f2", "f8", "f11", "f12", "f19", "f20", "f23", "s1", "s6", "c1", "c2"],
+    "not": ["f3", "f4", "f5", "f16", "f17", "f18", "f22", "s2", "s3", "s4", "s7", "k2"]
+  }
+}

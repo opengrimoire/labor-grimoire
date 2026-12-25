@@ -1,0 +1,37 @@
+Developer Advocate, Payments Platform
+Marrowbone Pay
+Austin, TX or Denver, CO (hybrid, 2 days in office)
+$150,000 - $175,000 + equity
+
+Marrowbone Pay gives software companies a way to accept and pay out money without becoming a bank. Around 3,800 businesses use our API. Most of them found us because a developer read our docs, got a test payment working before lunch, and told their boss.
+
+Your job is to make that happen more often.
+
+This is not a pure engineering role, and we would rather say so up front. You will write code most weeks, but it will be sample apps, SDK fixes and conference demos, not the ledger. The engineers who have been happiest here were the ones who already volunteered to answer the support channel.
+
+In your first six months you might:
+
+* Rebuild our quickstart guides for Python, Node and Ruby, and measure where people get stuck
+* Speak at four to six events, some of them small meetups and at least one of them on a stage that makes you nervous
+* Record short videos (we have an editor, you do not need to be one)
+* Sit with product managers and argue on behalf of developers, using evidence from forum threads, tickets and calls
+* Run office hours for customers in the middle of an integration
+
+What you bring
+
+5+ years building software professionally, with real production experience in at least two languages our customers use. You have consumed a payments API or something equally unforgiving, and you know why idempotency keys exist. You write clearly, and you can show us: blog posts, documentation, a good README, or a tutorial all count. Public speaking experience is required, and links to recorded talks are strongly preferred. You can travel up to 30% of the time, including a few weekends.
+
+We would be delighted, but not surprised, if you also had:
+
+* An audience of some kind, such as a newsletter, a video channel or a popular open source project
+* Previous time in developer relations, solutions engineering or teaching
+* Working knowledge of PCI DSS
+* Portuguese or Spanish, since we launch in Latin America next year
+
+You must be authorized to work in the United States. We are not able to sponsor visas for this position.
+
+Benefits include medical, dental and vision with premiums fully covered for employees, 401(k) with a 4% match, 16 weeks of parental leave for any new parent, 20 days of vacation that managers will nag you to use, and a yearly learning budget of $2,500.
+
+To apply, email devrel-jobs@example.com with a resume and one piece of technical writing you are proud of. Skip the cover letter. If your best writing belongs to a former employer, describe it and tell us what you would change today.
+
+Marrowbone Pay is an equal opportunity employer. We consider qualified applicants without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, disability or veteran status.

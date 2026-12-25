@@ -1,0 +1,146 @@
+Skip to main content
+JobHarbor
+Find jobs   Companies   Salaries   Career advice   For employers
+Sign in   Create account
+
+< Back to results (1 of 312)
+
+Senior Backend Engineer, Scheduling
+Thistle & Rowe Systems
+Austin, TX 78702 (Hybrid)
+$165,000 - $190,000 a year
+Full-time
+Actively hiring · Posted 11 days ago · 87 applicants
+
+[Apply now]   [Save]   [Share]
+
+Job highlights (generated from the description)
+Health insurance · 401(k) · Hybrid work · Paid parental leave
+
+Full job description
+
+Who we are
+
+Thistle & Rowe makes scheduling software for hospitals. When a nurse in Tulsa swaps a Thursday night with a colleague, or a surgical team finds out at 5 am that it is one anesthesiologist short, there is a good chance that our product is the thing on the screen. We serve 140 hospitals and about 95,000 clinicians, and we have been profitable since 2021, which means that we get to make decisions slowly when they deserve it.
+
+The engineering group is 34 people in six teams. We are not a startup any more and we are not a giant either. You will know everybody by name within a month, and you will also find a payroll system that works, a real security team of three, and code that somebody wrote in 2014 and has regretted ever since.
+
+About the team
+
+The Scheduling team owns the engine that decides whether a shift can be assigned to a person. The rules come from labor law, union agreements, hospital policy and plain common sense, and they contradict one another more often than you would think. Five engineers, one product manager and one designer work on it today. You would be the sixth engineer and the third senior one.
+
+The current challenge is speed. A large customer can have 9,000 people and 400 rules, and checking a full month takes close to four minutes. We want it under ten seconds, because at that point managers can try ideas instead of submitting a form and going for coffee. A big part of the work in 2027 will be pulling the rule engine out of our main application and giving it its own life, with its own storage and its own deployments, while 140 hospitals keep using it around the clock.
+
+What you will be doing
+
+You will take problems from a vague paragraph to something running in production. In practice that means writing a short design document, getting it torn apart by friendly people, building it in small steps, and watching it after release.
+
+Responsibilities
+
+- Design and build services in Python that other teams and hospital IT departments depend on
+- Own the plan for carving the rule engine out of the monolith, including the boring migration steps in the middle
+- Find out why things are slow, using traces and query plans rather than guesses, and fix them
+- Model complicated data in Postgres and keep it healthy as tables pass a billion rows
+- Publish schedule changes as events so that payroll, badges and messaging can react to them
+- Review the work of your teammates with care, and help our two early-career engineers grow
+- Take one week of on-call in every seven. Last quarter the pager went off outside working hours four times in total
+- Talk directly with customers. Twice a year every engineer spends a day in a hospital, following a staffing coordinator around
+
+What we need from you
+
+We care more about what you have done than about where you did it. That said, some things are necessary for this role, and we do not want to waste your time.
+
+- At least 7 years of professional software development, with the last few spent mostly on the server side
+- Deep, current experience with Python in production. We use Django for the main application and a lighter async framework for newer services
+- Strong relational database skills. You can read an execution plan and explain it to somebody else
+- Experience breaking up, or substantially restructuring, a large existing system while people were using it
+- Hands-on work with a message broker or event streaming platform. We run RabbitMQ, and experience with a similar tool transfers well
+- Comfort with a public cloud and infrastructure as code. We are on Google Cloud, with Terraform
+- Automated testing as a habit and not as a phase
+- Written communication that a busy person can follow. We are hybrid, and most of our decisions happen in documents
+- Ability to come to our East Austin office on Tuesdays and Wednesdays
+
+Because we hold data about hospital staff and, in some modules, patients, every employee passes a background check and completes privacy training during the first week.
+
+It would be great if you also have
+
+- A history with healthcare software, or another field where privacy rules shape the design (HIPAA, HITRUST, SOC 2)
+- Exposure to constraint solvers, operations research or optimization (OR-Tools, linear programming)
+- Production experience with Kubernetes
+- Some Go or Rust. A part of the rule engine may end up in one of them
+- Enough frontend knowledge to fix a React component without calling for help
+- Contributions to open source that we can look at
+
+Nobody has all of these. The last two people we hired had one each.
+
+Our stack, for the curious
+
+Python 3.13, Django, Starlette, PostgreSQL 17, RabbitMQ, Redis, React with TypeScript, Google Cloud, Kubernetes, Terraform, Grafana, and one Perl script that we do not talk about.
+
+What we do not do
+
+We do not have unlimited vacation, because we noticed that people in companies that offer it take less. You get 25 days, and we ask you to use at least 15. We do not do stack ranking. We do not hold hackathons on weekends. We do not track keystrokes or mouse movement, and we would quit if somebody asked us to.
+
+Compensation and benefits
+
+The base salary range for this role is $165,000 to $190,000. Where you land depends on your experience and on the interviews, and we tell you our reasoning. On top of that:
+
+- Annual bonus with a target of 10%, paid in full in four of the last five years
+- Medical, dental and vision insurance, 90% covered for you and 75% for dependents
+- 401(k) with a 5% match, vested immediately
+- 25 vacation days, 10 public holidays and the week between Christmas and New Year
+- 18 weeks of paid leave for birth, adoption or foster placement
+- $1,800 a year for books, courses or conferences
+- A bus pass or a parking space, your choice
+
+The interview process
+
+1. A 30-minute call with Dolores, our recruiter.
+2. A technical conversation of one hour about a system that you know well. Bring a diagram if it helps.
+3. A practical exercise. You choose between a two-hour pairing session on a small service with a performance problem, or the same exercise at home. No whiteboard puzzles and no algorithm trivia.
+4. A half day with the team, in person if you can, that includes a design discussion and lunch.
+5. References, and then an offer. Most people hear a final answer within 48 hours.
+
+From the first call to the offer we need about three and a half weeks. If you have another deadline, say so and we will try to move faster.
+
+A note about applying
+
+Studies have shown that some people apply only when they meet every single line of a list. If you meet most of ours and the work sounds interesting, please write to us. If you need an adjustment at any point of the process, contact access@example.com and a human will answer.
+
+Thistle & Rowe Systems is an equal opportunity employer. All employment decisions are based on qualifications, merit and business need. Applicants must be legally authorized to work in the United States. Sponsorship is available for transfers of existing visas only.
+
+Job ID: TRS-0447
+Recruiters and agencies: please do not contact our employees about this opening.
+
+[Apply now]   [Save]   [Report job]
+
+How does your salary compare?
+See what backend engineers earn in Austin. [View salaries]
+
+Similar jobs near you
+
+Staff Java Engineer
+Quorndale Bank Technology · Austin, TX · $180K - $210K
+10+ years with Java and Spring Boot. Experience with mainframe integration preferred. [Easy apply]
+
+Machine Learning Engineer
+Fennimore Vision · Remote (US) · $170K - $220K
+PhD or Master's degree in a quantitative field. PyTorch and CUDA. [Easy apply]
+
+Backend Developer (Contract)
+Osprey Lane Staffing · Round Rock, TX · $70 - $85 an hour
+C#, .NET 8 and Azure. Onsite 5 days a week. Active security clearance. [Easy apply]
+
+Engineering Manager, Integrations
+Copperwick Insurance · Austin, TX · $195K - $225K
+3+ years managing teams of eight or more. [Easy apply]
+
+Get jobs like these in your inbox
+Email address   [Create alert]
+By creating an alert, you agree to our Terms. You can unsubscribe at any time.
+
+People also searched
+python developer austin · remote backend jobs · healthcare software jobs · senior software engineer hybrid
+
+About   Help center   Privacy   Cookies   Accessibility   Do not sell my information
+© 2026 JobHarbor

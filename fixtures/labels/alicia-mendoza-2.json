@@ -1,0 +1,34 @@
+{
+  "job": "alicia-mendoza-2",
+  "person": "alicia-mendoza",
+  "posting": { "title": "Guest Services Agent (Front Office)", "company": "Quinta Aurelia Hotel & Conference Center", "place": "Zapopan, Jalisco", "salary": "$12,500 to $14,000 MXN per month before taxes", "contract": null, "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "stays kind on both days", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8"] },
+    { "quote": "Check guests in and out", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f1"] },
+    { "quote": "Balance your cash drawer", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f2"] },
+    { "quote": "Coordinate with housekeeping and maintenance", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Handle complaints at the desk", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f8"] },
+    { "quote": "Look after group blocks", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Produce tax invoices", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s4"] },
+    { "quote": "At least two years at the front desk of a hotel", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1", "f6"] },
+    { "quote": "more than 100 rooms", "kind": "skill", "weight": "wanted", "state": "unclear", "facts": ["f1"] },
+    { "quote": "Hands-on experience with a hotel PMS", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s1", "f4"] },
+    { "quote": "Opera is a strong plus", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["s1"] },
+    { "quote": "Fluent spoken English", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["l2", "f13"] },
+    { "quote": "rotating shifts, including weekends, holidays", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f6"] },
+    { "quote": "about four overnight shifts per month", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f6"] },
+    { "quote": "High school diploma", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f12"] },
+    { "quote": "A degree in hospitality or tourism", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["f12"] },
+    { "quote": "Confident handling cash and card transactions", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f2", "f7"] },
+    { "quote": "Clear writing", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f3"] },
+    { "quote": "A third language", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["l3"] },
+    { "quote": "Experience in upselling", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "Knowledge of online travel agency portals", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["s2"] },
+    { "quote": "First aid training", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["c1"] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f3", "f6", "f7", "f8", "s1", "s2", "s4", "l2", "c1"],
+    "may": ["f4", "f9", "f10", "f12", "f13", "s3", "l1", "l3"],
+    "not": ["f5", "f11", "s5"]
+  }
+}

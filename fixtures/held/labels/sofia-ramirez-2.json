@@ -1,0 +1,19 @@
+{
+  "job": "sofia-ramirez-2",
+  "person": "sofia-ramirez",
+  "posting": { "title": "Asistente en línea", "company": "Global Star Ventas", "place": "desde tu casa", "salary": "$9,500 A $14,000 A LA SEMANA", "contract": null, "language": "es", "signs": ["scam_fee", "scam_documents", "scam_pay", "scam_contact"] },
+  "requirements": [
+    { "quote": "Mayores de 18 años", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Celular con internet", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Cuenta bancaria a tu nombre", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Ganas de salir adelante", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "apoyar con publicaciones", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s3"] },
+    { "quote": "confirmar pedidos", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "recibir depósitos de clientes", "kind": "skill", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f8", "f9", "s3"],
+    "may": ["f1", "f3", "f4", "f7", "s1", "s2", "s4", "l1", "l2"],
+    "not": ["f2", "f5", "f6", "f10", "c1"]
+  }
+}

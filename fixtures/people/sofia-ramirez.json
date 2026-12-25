@@ -1,0 +1,149 @@
+{
+  "id": "sofia-ramirez",
+  "person": {
+    "name": "Sofía Ramírez Olachea",
+    "email": "sofia.ramirez@example.net",
+    "phone": "+52 664 555 0126",
+    "place": "Tijuana, Baja California",
+    "country": "MX",
+    "links": [{ "label": "Portafolio", "url": "https://example.com/sofia-ramirez" }]
+  },
+  "languages": ["es", "en"],
+  "introductions": [
+    {
+      "id": "i1",
+      "direction": "administration",
+      "words": {
+        "es": "Estudiante de séptimo semestre de Administración que busca su primer empleo en oficina, operaciones o atención a clientes.",
+        "en": "Seventh-semester Business Administration student looking for a first job in an office, operations or customer service."
+      }
+    }
+  ],
+  "entries": [
+    {
+      "id": "e1",
+      "kind": "study",
+      "organization": "Universidad Costa Noroeste",
+      "role": { "es": "Licenciatura en Administración de Empresas", "en": "Bachelor's degree in Business Administration" },
+      "place": "Tijuana, Baja California",
+      "start": "2023-08",
+      "end": "current",
+      "facts": [
+        {
+          "id": "f1",
+          "words": {
+            "es": "Curso el séptimo semestre, con promedio de 9.1 y clases por la tarde.",
+            "en": "I am in my seventh semester, with a 9.1 out of 10 average and afternoon classes."
+          }
+        },
+        {
+          "id": "f2",
+          "words": {
+            "es": "Llevé materias de contabilidad, costos, estadística y administración de operaciones.",
+            "en": "I have taken accounting, costing, statistics and operations management."
+          }
+        },
+        {
+          "id": "f3",
+          "words": {
+            "es": "Fui representante de mi grupo ante la coordinación durante dos semestres.",
+            "en": "I represented my class before the program office for two semesters."
+          }
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "kind": "project",
+      "organization": "Universidad Costa Noroeste",
+      "role": { "es": "Plan de negocio para una cafetería", "en": "Business plan for a coffee shop" },
+      "place": "Tijuana, Baja California",
+      "start": "2025-08",
+      "end": "2025-12",
+      "facts": [
+        {
+          "id": "f4",
+          "words": {
+            "es": "Hicimos 85 encuestas a vecinos y analicé las respuestas en Excel con tablas dinámicas.",
+            "en": "We surveyed 85 neighbors and I analyzed the answers in Excel with pivot tables."
+          },
+          "starred": true
+        },
+        {
+          "id": "f5",
+          "words": {
+            "es": "Calculé costos, punto de equilibrio y flujo de efectivo para el primer año.",
+            "en": "I calculated costs, the break-even point and cash flow for the first year."
+          }
+        },
+        {
+          "id": "f6",
+          "words": {
+            "es": "Presenté el plan ante tres profesores y obtuvimos el segundo lugar de la generación.",
+            "en": "I presented the plan to three professors and we won second place in our year."
+          }
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "kind": "project",
+      "organization": "Papelería Olachea",
+      "role": { "es": "Control de inventario para el negocio familiar", "en": "Inventory control for the family shop" },
+      "place": "Tijuana, Baja California",
+      "start": "2024",
+      "end": "2024",
+      "facts": [
+        {
+          "id": "f7",
+          "words": {
+            "es": "Armé una hoja de Google Sheets con 400 productos que avisa cuándo resurtir.",
+            "en": "I built a Google Sheets file with 400 products that shows when to restock."
+          },
+          "starred": true
+        }
+      ]
+    },
+    {
+      "id": "e4",
+      "kind": "volunteer",
+      "organization": "Comedor Comunitario Puerta del Mar",
+      "role": { "es": "Voluntaria de registro y donativos", "en": "Registration and donations volunteer" },
+      "place": "Tijuana, Baja California",
+      "start": "2024-02",
+      "end": "2025-06",
+      "facts": [
+        {
+          "id": "f8",
+          "words": {
+            "es": "Registré a unas 60 personas cada sábado y resolví sus dudas en español y en inglés.",
+            "en": "I registered about 60 people every Saturday and answered their questions in Spanish and English."
+          }
+        },
+        {
+          "id": "f9",
+          "words": {
+            "es": "Capturé los donativos y mandé un resumen mensual a la coordinadora.",
+            "en": "I entered the donations and sent a monthly summary to the coordinator."
+          }
+        },
+        {
+          "id": "f10",
+          "words": {
+            "es": "Pinté un mural con otros voluntarios en la barda del comedor.",
+            "en": "I painted a mural on the outside wall with other volunteers."
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    { "id": "s1", "kind": "skill", "words": { "es": "Excel: tablas dinámicas, gráficas y fórmulas", "en": "Excel: pivot tables, charts and formulas" }, "starred": true },
+    { "id": "s2", "kind": "skill", "words": { "es": "Google Workspace", "en": "Google Workspace" } },
+    { "id": "s3", "kind": "skill", "words": { "es": "Canva para presentaciones y redes sociales", "en": "Canva for slides and social media" } },
+    { "id": "s4", "kind": "skill", "words": { "es": "Fotografía con celular", "en": "Phone photography" } },
+    { "id": "l1", "kind": "language", "language": "es", "level": "native", "words": { "es": "Español nativo", "en": "Native Spanish" } },
+    { "id": "l2", "kind": "language", "language": "en", "level": "B2", "words": { "es": "Inglés intermedio alto", "en": "Upper-intermediate English" }, "starred": true },
+    { "id": "c1", "kind": "certificate", "organization": "Academia Digital Bahía", "date": "2025-03", "words": { "es": "Curso en línea de fundamentos de contabilidad", "en": "Online course in accounting basics" } }
+  ]
+}

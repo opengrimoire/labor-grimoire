@@ -1,0 +1,39 @@
+{
+  "job": "ben-carter-2",
+  "person": "ben-carter",
+  "posting": { "title": "Senior Backend Engineer, Scheduling", "company": "Thistle & Rowe Systems", "place": "Austin, TX 78702", "salary": "$165,000 - $190,000 a year", "contract": null, "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "writing a short design document", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f1", "s11"] },
+    { "quote": "Find out why things are slow, using traces and query plans", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f3", "s10"] },
+    { "quote": "Model complicated data in Postgres", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s3", "f16"] },
+    { "quote": "Review the work of your teammates with care", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f5", "f25"] },
+    { "quote": "help our two early-career engineers grow", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f5"] },
+    { "quote": "Take one week of on-call in every seven", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f6"] },
+    { "quote": "Talk directly with customers", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f7"] },
+    { "quote": "At least 7 years of professional software development", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1", "f9", "f16"] },
+    { "quote": "the last few spent mostly on the server side", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1", "f9"] },
+    { "quote": "Deep, current experience with Python in production", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f2", "f9", "s1"] },
+    { "quote": "Strong relational database skills", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f3", "s3"] },
+    { "quote": "read an execution plan and explain it to somebody else", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f3"] },
+    { "quote": "Experience breaking up, or substantially restructuring, a large existing system while people were using it", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f2"] },
+    { "quote": "Hands-on work with a message broker or event streaming platform", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f4", "s5"] },
+    { "quote": "Comfort with a public cloud", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s6", "f19"] },
+    { "quote": "infrastructure as code", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s8", "f19"] },
+    { "quote": "Automated testing as a habit", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f14"] },
+    { "quote": "Written communication that a busy person can follow", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s11", "f6", "f26"] },
+    { "quote": "come to our East Austin office on Tuesdays and Wednesdays", "kind": "condition", "weight": "required", "state": "unclear", "facts": [] },
+    { "quote": "passes a background check", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "A history with healthcare software, or another field where privacy rules shape the design", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f9", "f11"] },
+    { "quote": "Exposure to constraint solvers, operations research or optimization", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "Production experience with Kubernetes", "kind": "skill", "weight": "wanted", "state": "unclear", "facts": ["s6", "s7"] },
+    { "quote": "Some Go or Rust", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["s9", "f24"] },
+    { "quote": "Enough frontend knowledge to fix a React component", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["s4", "f12"] },
+    { "quote": "Contributions to open source", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f24", "f27"] },
+    { "quote": "legally authorized to work in the United States", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f9", "f11", "f14", "f19", "f24", "s1", "s3", "s6", "s11"],
+    "may": ["f10", "f12", "f13", "f15", "f16", "f17", "f18", "f20", "f25", "f26", "f27", "f29", "s2", "s4", "s5", "s7", "s8", "s9", "s10", "l1"],
+    "not": ["f8", "f21", "f22", "f23", "f28", "f30", "s12", "s13", "l2", "c1"]
+  }
+}

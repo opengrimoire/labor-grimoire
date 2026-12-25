@@ -1,0 +1,72 @@
+{
+  "id": "alicia-mendoza",
+  "person": {
+    "name": "Alicia Mendoza Rentería", "email": "alicia.mendoza@example.com", "phone": "33 555 0118", "place": "Guadalajara, Jalisco", "country": "MX",
+    "links": [{ "label": "LinkedIn", "url": "https://example.com/in/alicia-mendoza-renteria" }]
+  },
+  "languages": ["es", "en"],
+  "introductions": [
+    { "id": "i1", "direction": "front desk", "words": { "es": "Recepcionista de hotel con experiencia en turnos de mañana y de noche, acostumbrada a tratar con huéspedes nacionales y extranjeros.", "en": "Hotel receptionist with experience on morning and night shifts, used to dealing with guests from Mexico and abroad." } }
+  ],
+  "entries": [
+    {
+      "id": "e1", "kind": "job", "organization": "Hotel Casa Jacaranda",
+      "role": { "es": "Recepcionista", "en": "Receptionist" },
+      "place": "Guadalajara, Jalisco", "start": "2022-11", "end": "current",
+      "facts": [
+        { "id": "f1", "words": { "es": "Registro entradas y salidas en un hotel de 84 habitaciones, con hasta 50 llegadas en un día de feria", "en": "I handle arrivals and departures in an 84-room hotel, with up to 50 arrivals on a trade fair day" }, "starred": true },
+        { "id": "f2", "words": { "es": "Cierro la caja del turno y entrego el corte al auditor nocturno", "en": "I close the till at the end of the shift and hand the count to the night auditor" } },
+        { "id": "f3", "words": { "es": "Contesto las reseñas en línea del hotel, unas 15 por semana, en español y en inglés", "en": "I answer the hotel's online reviews, about 15 a week, in Spanish and English" } },
+        { "id": "f4", "words": { "es": "Enseñé el sistema de reservaciones a tres compañeros nuevos", "en": "I taught the booking system to three new coworkers" } },
+        { "id": "f5", "words": { "es": "Organizo el intercambio navideño y los cumpleaños del personal", "en": "I organize the staff gift exchange and birthdays" } }
+      ]
+    },
+    {
+      "id": "e2", "kind": "job", "organization": "Hotel Mirador de Tonalá",
+      "role": { "es": "Recepcionista nocturna", "en": "Night receptionist" },
+      "place": "Tonalá, Jalisco", "start": "2019-01", "end": "2021-03",
+      "facts": [
+        { "id": "f6", "words": { "es": "Cubrí sola el turno de 11 de la noche a 7 de la mañana durante dos años", "en": "I covered the 11 pm to 7 am shift on my own for two years" } },
+        { "id": "f7", "words": { "es": "Cuadraba cada noche los pagos con tarjeta contra las cuentas de las habitaciones", "en": "Every night I matched card payments against the room accounts" }, "starred": true },
+        { "id": "f8", "words": { "es": "Resolví quejas de ruido y cambios de habitación sin tener gerente en el edificio", "en": "I dealt with noise complaints and room changes with no manager in the building" } },
+        { "id": "f9", "words": { "es": "Tomaba reservaciones por teléfono y por WhatsApp", "en": "I took bookings by phone and WhatsApp" } }
+      ]
+    },
+    {
+      "id": "e3", "kind": "job", "organization": "Papelería El Compás",
+      "role": { "es": "Cajera y vendedora", "en": "Cashier and shop assistant" },
+      "place": "Tlaquepaque, Jalisco", "start": "2017-06", "end": "2018-12",
+      "facts": [
+        { "id": "f10", "words": { "es": "Atendí mostrador y caja, con filas largas en temporada de regreso a clases", "en": "I worked the counter and the till, with long lines in the back-to-school season" } },
+        { "id": "f11", "words": { "es": "Acomodaba mercancía y sacaba copias y engargolados", "en": "I stocked shelves and made copies and bound documents" } }
+      ]
+    },
+    {
+      "id": "e4", "kind": "study", "organization": "Universidad Las Jacarandas de Occidente",
+      "role": { "es": "Licenciatura en Turismo (trunca)", "en": "Bachelor's degree in Tourism (not finished)" },
+      "place": "Guadalajara, Jalisco", "start": "2015-08", "end": "2017-05",
+      "facts": [
+        { "id": "f12", "words": { "es": "Terminé cuatro de ocho semestres; dejé la carrera por motivos económicos", "en": "I finished four of eight semesters; I left the degree for financial reasons" } }
+      ]
+    },
+    {
+      "id": "e5", "kind": "volunteer", "organization": "Festival Barrio en Danza",
+      "role": { "es": "Voluntaria de información", "en": "Information volunteer" },
+      "place": "Guadalajara, Jalisco", "start": "2022-05", "end": "2022-06",
+      "facts": [
+        { "id": "f13", "words": { "es": "Orienté a visitantes extranjeros sobre sedes, horarios y transporte durante diez días", "en": "I guided foreign visitors on venues, schedules and transport for ten days" } }
+      ]
+    }
+  ],
+  "facts": [
+    { "id": "s1", "kind": "skill", "words": { "es": "Opera PMS", "en": "Opera PMS" } },
+    { "id": "s2", "kind": "skill", "words": { "es": "Extranet de Booking y Expedia", "en": "Booking and Expedia extranets" } },
+    { "id": "s3", "kind": "skill", "words": { "es": "Excel básico: listas, filtros y sumas", "en": "Basic Excel: lists, filters and sums" } },
+    { "id": "s4", "kind": "skill", "words": { "es": "Emisión de facturas CFDI a huéspedes", "en": "Issuing CFDI invoices to guests" } },
+    { "id": "s5", "kind": "skill", "words": { "es": "Repostería casera", "en": "Home baking" } },
+    { "id": "l1", "kind": "language", "language": "es", "level": "native", "words": { "es": "Español nativo", "en": "Native Spanish" } },
+    { "id": "l2", "kind": "language", "language": "en", "level": "B2", "words": { "es": "Inglés intermedio alto", "en": "Upper intermediate English" } },
+    { "id": "l3", "kind": "language", "language": "fr", "level": "A1", "words": { "es": "Francés principiante", "en": "Beginner French" } },
+    { "id": "c1", "kind": "certificate", "organization": "Centro de Capacitación Los Arcos", "date": "2023-09", "words": { "es": "Curso de primeros auxilios y RCP, 16 horas", "en": "First aid and CPR course, 16 hours" } }
+  ]
+}

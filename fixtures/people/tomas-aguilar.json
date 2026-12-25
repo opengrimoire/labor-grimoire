@@ -1,0 +1,88 @@
+{
+  "id": "tomas-aguilar",
+  "person": {
+    "name": "Tomás Aguilar Peñaloza", "email": "tomas.aguilar@example.com", "phone": "442 555 0154", "place": "Santiago de Querétaro, Querétaro", "country": "MX",
+    "links": []
+  },
+  "languages": ["es"],
+  "introductions": [
+    { "id": "i1", "direction": "mantenimiento industrial", "words": { "es": "Electricista industrial con experiencia en tableros, motores y paros de línea en plantas de plástico y autopartes." } }
+  ],
+  "entries": [
+    {
+      "id": "e1", "kind": "job", "organization": "Plásticos Peña Colorada",
+      "role": { "es": "Electricista de mantenimiento" },
+      "place": "El Marqués, Querétaro", "start": "2021-02", "end": "current",
+      "facts": [
+        { "id": "f1", "words": { "es": "Atiendo fallas eléctricas de 22 inyectoras de plástico en turnos rotativos" }, "starred": true },
+        { "id": "f2", "words": { "es": "Reemplacé los contactores viejos de seis máquinas y bajaron los paros de unas 9 a 3 horas al mes" }, "starred": true },
+        { "id": "f3", "words": { "es": "Hago cada semana la rutina de revisión de los motores de inyectoras, bombas y compresores: amperaje, temperatura, ruido y vibración, con hoja de control" } },
+        { "id": "f4", "words": { "es": "Registro las órdenes de trabajo en el sistema de mantenimiento" } },
+        { "id": "f5", "words": { "es": "Cambié el alumbrado de la nave a LED con otro compañero" } },
+        { "id": "f6", "words": { "es": "Soy el encargado de la carne asada de fin de año" } }
+      ]
+    },
+    {
+      "id": "e2", "kind": "job", "organization": "Por mi cuenta",
+      "role": { "es": "Electricista residencial" },
+      "place": "Santiago de Querétaro, Querétaro", "start": "2019-08", "end": "current",
+      "facts": [
+        { "id": "f7", "words": { "es": "Hago instalaciones de casas y locales los fines de semana, desde la acometida hasta los contactos" } },
+        { "id": "f8", "words": { "es": "Instalé paneles solares en cuatro casas junto con un proveedor" } },
+        { "id": "f9", "words": { "es": "Hago cotizaciones y compro el material" } }
+      ]
+    },
+    {
+      "id": "e3", "kind": "job", "organization": "Metalformados Corregidora",
+      "role": { "es": "Técnico electromecánico" },
+      "place": "Corregidora, Querétaro", "start": "2015-05", "end": "2019-07",
+      "facts": [
+        { "id": "f10", "words": { "es": "Armé y cableé tableros de control para prensas siguiendo diagramas" }, "starred": true },
+        { "id": "f11", "words": { "es": "Buscaba fallas en PLC Siemens S7-1200 con la computadora conectada, sin cambiar el programa" } },
+        { "id": "f12", "words": { "es": "Ajusté parámetros de variadores de velocidad en bandas y ventiladores" } },
+        { "id": "f13", "words": { "es": "Cambiaba válvulas, cilindros y mangueras de los sistemas neumáticos" } },
+        { "id": "f14", "words": { "es": "Apoyé en el mantenimiento anual de una subestación de 500 kVA con la empresa contratista" } },
+        { "id": "f15", "words": { "es": "Enseñé a dos practicantes a leer diagramas y a bloquear equipos" } }
+      ]
+    },
+    {
+      "id": "e4", "kind": "job", "organization": "Constructora Tres Cantos",
+      "role": { "es": "Ayudante de electricista" },
+      "place": "San Juan del Río, Querétaro", "start": "2012-09", "end": "2014-03",
+      "facts": [
+        { "id": "f16", "words": { "es": "Tendí tubería conduit y cable en dos naves industriales y una escuela" } },
+        { "id": "f17", "words": { "es": "Trabajé en altura con arnés y andamio" } }
+      ]
+    },
+    {
+      "id": "e5", "kind": "study", "organization": "Bachillerato Técnico Cerro del Tambor",
+      "role": { "es": "Técnico en Electricidad" },
+      "place": "San Juan del Río, Querétaro", "start": "2009", "end": "2012",
+      "facts": [
+        { "id": "f18", "words": { "es": "Terminé con título de técnico y servicio social en el taller de la escuela" } }
+      ]
+    },
+    {
+      "id": "e6", "kind": "study", "organization": "Instituto Politécnico del Bajío Oriente",
+      "role": { "es": "Ingeniería Electromecánica (trunca)" },
+      "place": "Santiago de Querétaro, Querétaro", "start": "2016-08", "end": "2018-06",
+      "facts": [
+        { "id": "f19", "words": { "es": "Estudié cuatro semestres en modalidad sabatina" } }
+      ]
+    }
+  ],
+  "facts": [
+    { "id": "s1", "kind": "skill", "words": { "es": "Lectura de diagramas eléctricos y de control" } },
+    { "id": "s2", "kind": "skill", "words": { "es": "Multímetro, amperímetro de gancho y megóhmetro" } },
+    { "id": "s3", "kind": "skill", "words": { "es": "Media tensión, solo como apoyo" } },
+    { "id": "s4", "kind": "skill", "words": { "es": "Soldadura con electrodo, nivel básico" } },
+    { "id": "s5", "kind": "skill", "words": { "es": "Guitarra en un grupo de música norteña" } },
+    { "id": "l1", "kind": "language", "language": "es", "level": "native", "words": { "es": "Español nativo" } },
+    { "id": "l2", "kind": "language", "language": "en", "level": "A2", "words": { "es": "Inglés básico, leo manuales técnicos con ayuda" } },
+    { "id": "c1", "kind": "certificate", "organization": "Capacitadora Voltaje Seguro", "date": "2025-06", "words": { "es": "DC-3 Trabajos en altura (NOM-009)" } },
+    { "id": "c2", "kind": "certificate", "organization": "Capacitadora Voltaje Seguro", "date": "2025-02", "words": { "es": "DC-3 Mantenimiento de instalaciones eléctricas (NOM-029)" } },
+    { "id": "c3", "kind": "certificate", "organization": "Capacitadora Voltaje Seguro", "date": "2024-08", "words": { "es": "DC-3 Bloqueo y etiquetado de energías peligrosas" } },
+    { "id": "c4", "kind": "certificate", "organization": "Centro Automata Querétaro", "date": "2018-11", "words": { "es": "Curso de PLC básico, 40 horas" } },
+    { "id": "k1", "kind": "license", "words": { "es": "Licencia de conducir de automovilista, Querétaro, vigente hasta 2028" } }
+  ]
+}

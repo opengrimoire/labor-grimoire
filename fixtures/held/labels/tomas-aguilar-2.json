@@ -1,0 +1,26 @@
+{
+  "job": "tomas-aguilar-2",
+  "person": "tomas-aguilar",
+  "posting": { "title": "SUPERVISOR DE INSTALACIONES SOLARES", "company": "Energia Sol de Bernal", "place": "qro, celaya y san miguel", "salary": "22 mil al mes mas bono x proyecto terminado", "contract": null, "language": "es", "signs": [] },
+  "requirements": [
+    { "quote": "coordinar 2 cuadrillas de instaladores", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f15"] },
+    { "quote": "revisar que quede bien el montaje y la conexion", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8"] },
+    { "quote": "tratar con el cliente", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f7", "f9"] },
+    { "quote": "tramite de interconexion con CFE", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "tenido gente a tu cargo minimo 2 años", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f15"] },
+    { "quote": "sistemas fotovoltaicos interconectados", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8"] },
+    { "quote": "estandar EC0586", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "manejar estandar", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["k1"] },
+    { "quote": "no tenerle miedo a las alturas", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f17", "c1"] },
+    { "quote": "autocad basico", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "hacer reportes en la compu", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f4"] },
+    { "quote": "horario de 7 a 5 y sabados hasta la 1", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "viajar casi diario", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "quedarse 2 o 3 noches", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f7", "f8", "f9", "f15", "f16", "f17", "f18", "s1", "c1", "c2", "k1"],
+    "may": ["f1", "f2", "f4", "f5", "f10", "f14", "f19", "s2", "s3", "l1", "c3"],
+    "not": ["f3", "f6", "f11", "f12", "f13", "s4", "s5", "l2", "c4"]
+  }
+}

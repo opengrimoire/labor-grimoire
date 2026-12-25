@@ -1,0 +1,37 @@
+{
+  "job": "hector-salinas-3",
+  "person": "hector-salinas",
+  "posting": { "title": "JEFE DE RECURSOS HUMANOS", "company": "TROQUELADOS AXALPA", "place": "PARQUE INDUSTRIAL TOLUCA 2000", "salary": "32 MIL MENSUALES LIBRES", "contract": null, "language": "es", "signs": ["age", "gender", "marital_status", "appearance"] },
+  "requirements": [
+    { "quote": "SEXO MASCULINO", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "EDAD 35 A 50 AÑOS", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "CASADO DE PREFERENCIA", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "LIC. EN ADMINISTRACION, DERECHO, PSICOLOGIA O A FIN TITULADO", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f25"] },
+    { "quote": "EXPERIENCIA MINIMA DE 5 AÑOS EN PUESTO SIMILAR EN INDUSTRIA", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "TODO EL CICLO DEL PERSONAL DESDE LA CONTRATACION HASTA LA BAJA", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f5", "f6"] },
+    { "quote": "NOMINA SEMANAL CON NOMIPAQ", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "MOVIMIENTOS ANTE EL IMSS E INFONAVIT (SUA, IDSE)", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "RELACION CON EL SINDICATO", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "REVISION DEL CONTRATO COLECTIVO", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "ATENCION A DEMANDAS LABORALES", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "PROGRAMA DE CAPACITACION Y SUS CONSTANCIAS", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f2", "f5"] },
+    { "quote": "CONTROL DE ASISTENCIA Y FALTAS", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f4"] },
+    { "quote": "BAJAR LA ROTACION", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f8"] },
+    { "quote": "TIENE A SU CARGO 4 PERSONAS", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f4"] },
+    { "quote": "CONOCER LA LEY FEDERAL DEL TRABAJO", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f1"] },
+    { "quote": "SABER NEGOCIAR", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f9"] },
+    { "quote": "TRATAR CON GENTE DE PISO", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f22"] },
+    { "quote": "RESOLVER PLEITOS SIN GRITAR", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f9"] },
+    { "quote": "CARACTER FIRME", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "BUENA PRESENTACION", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "EXCEL", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s5"] },
+    { "quote": "NO TENER PROBLEMA DE HORARIO", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "SI HABLA INGLES MEJOR", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["l2"] },
+    { "quote": "VIVIR EN TOLUCA, LERMA, METEPEC O ZINACANTEPEC", "kind": "condition", "weight": "required", "state": "unclear", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f4", "f5", "f6", "f8", "f9", "f25", "s5", "s6"],
+    "may": ["f3", "f7", "f14", "f20", "f21", "f22", "s1", "s2", "s7", "l1", "l2", "c1", "k1", "k2"],
+    "not": ["f10", "f11", "f12", "f13", "f15", "f16", "f17", "f18", "f19", "f23", "f24", "s3", "s4", "s8", "s9", "c2"]
+  }
+}

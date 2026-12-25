@@ -1,0 +1,826 @@
+[
+ {
+  "id": "en-100-1",
+  "form": 100,
+  "label": "Did you serve in the uniformed services, or are you the spouse of someone who did?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No",
+   "I don't wish to answer"
+  ],
+  "required": false,
+  "kind": "yours:veteran",
+  "scope": null
+ },
+ {
+  "id": "en-100-2",
+  "form": 100,
+  "label": "Are you a veteran of the games industry, with at least two shipped titles?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "has_experience",
+  "scope": "video games"
+ },
+ {
+  "id": "en-100-3",
+  "form": 100,
+  "label": "Please check one of the boxes below",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes, I have a disability, or have had one in the past",
+   "No, I do not have a disability and have not had one in the past",
+   "I do not want to answer"
+  ],
+  "required": false,
+  "kind": "yours:disability",
+  "scope": null
+ },
+ {
+  "id": "en-100-4",
+  "form": 100,
+  "label": "Which of these best describes your heritage?",
+  "description": "",
+  "type": "multi_select",
+  "options": [
+   "Asian",
+   "Black or African American",
+   "Hispanic or Latino",
+   "White",
+   "Two or more",
+   "Decline to state"
+  ],
+  "required": false,
+  "kind": "yours:race",
+  "scope": null
+ },
+ {
+  "id": "en-100-5",
+  "form": 100,
+  "label": "How should we refer to you in conversation (she, he, they, something else)?",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": false,
+  "kind": "yours:gender",
+  "scope": null
+ },
+ {
+  "id": "en-100-6",
+  "form": 100,
+  "label": "Type your full legal name below. This has the same effect as signing by hand.",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "yours:signature",
+  "scope": null
+ },
+ {
+  "id": "en-101-1",
+  "form": 101,
+  "label": "Other than minor traffic offences, have you ever been found guilty of, or pleaded no contest to, an offence?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "yours:criminal",
+  "scope": null
+ },
+ {
+  "id": "en-101-2",
+  "form": 101,
+  "label": "Do you hold an enhanced DBS certificate issued in the last 12 months?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "license",
+  "scope": "enhanced dbs certificate"
+ },
+ {
+  "id": "en-101-3",
+  "form": 101,
+  "label": "Have you worked on criminal defence cases as a paralegal?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "has_experience",
+  "scope": "criminal law"
+ },
+ {
+  "id": "en-101-4",
+  "form": 101,
+  "label": "Are you happy for us to run a DBS check if we offer you the role?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "yours:consent",
+  "scope": null
+ },
+ {
+  "id": "en-101-5",
+  "form": 101,
+  "label": "Do you have any unspent cautions or matters pending before a court?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "yours:criminal",
+  "scope": null
+ },
+ {
+  "id": "en-101-6",
+  "form": 101,
+  "label": "Do you hold active SC or DV clearance?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "SC",
+   "DV",
+   "None"
+  ],
+  "required": true,
+  "kind": "security_clearance",
+  "scope": null
+ },
+ {
+  "id": "en-102-1",
+  "form": 102,
+  "label": "Which bracket were you in on your last birthday?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Under 25",
+   "25-34",
+   "35-44",
+   "45-54",
+   "55+",
+   "Prefer not to say"
+  ],
+  "required": false,
+  "kind": "yours:age",
+  "scope": null
+ },
+ {
+  "id": "en-102-2",
+  "form": 102,
+  "label": "Have you reached the age of 18?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "legal_age",
+  "scope": null
+ },
+ {
+  "id": "en-102-3",
+  "form": 102,
+  "label": "What ages have you cared for?",
+  "description": "",
+  "type": "multi_select",
+  "options": [
+   "Infants",
+   "Toddlers",
+   "Preschool",
+   "School age"
+  ],
+  "required": true,
+  "kind": "describe_experience",
+  "scope": "childcare"
+ },
+ {
+  "id": "en-102-4",
+  "form": 102,
+  "label": "Are you the primary carer for anyone under 18 at home?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No",
+   "Prefer not to say"
+  ],
+  "required": false,
+  "kind": "yours:children",
+  "scope": null
+ },
+ {
+  "id": "en-102-5",
+  "form": 102,
+  "label": "Have you supported adults over 65 with daily living?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "has_experience",
+  "scope": "elder care"
+ },
+ {
+  "id": "en-102-6",
+  "form": 102,
+  "label": "What year did you finish high school?",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": false,
+  "kind": "graduation_date",
+  "scope": null
+ },
+ {
+  "id": "en-103-1",
+  "form": 103,
+  "label": "Last four of your social",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "yours:id_number",
+  "scope": null
+ },
+ {
+  "id": "en-103-2",
+  "form": 103,
+  "label": "Please enter your SIN so that we can set up your file",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "yours:id_number",
+  "scope": null
+ },
+ {
+  "id": "en-103-3",
+  "form": 103,
+  "label": "Postal code",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "postal_code",
+  "scope": null
+ },
+ {
+  "id": "en-103-4",
+  "form": 103,
+  "label": "Enter the one-time code we texted you",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "yours:code",
+  "scope": null
+ },
+ {
+  "id": "en-103-5",
+  "form": 103,
+  "label": "Which languages do you code in?",
+  "description": "",
+  "type": "multi_select",
+  "options": [
+   "Go",
+   "Java",
+   "Python",
+   "TypeScript",
+   "Other"
+  ],
+  "required": true,
+  "kind": "describe_experience",
+  "scope": "programming"
+ },
+ {
+  "id": "en-103-6",
+  "form": 103,
+  "label": "Choose a passphrase for your candidate account",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "yours:password",
+  "scope": null
+ },
+ {
+  "id": "en-104-1",
+  "form": 104,
+  "label": "Are you expecting, or have you given birth in the last 26 weeks?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No",
+   "Prefer not to say"
+  ],
+  "required": false,
+  "kind": "yours:pregnancy",
+  "scope": null
+ },
+ {
+  "id": "en-104-2",
+  "form": 104,
+  "label": "Do you have experience supporting pregnant patients?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "has_experience",
+  "scope": "maternity care"
+ },
+ {
+  "id": "en-104-3",
+  "form": 104,
+  "label": "Is there anything about your physical or mental wellbeing that we should know before you start?",
+  "description": "",
+  "type": "textarea",
+  "options": [],
+  "required": false,
+  "kind": "yours:health",
+  "scope": null
+ },
+ {
+  "id": "en-104-4",
+  "form": 104,
+  "label": "How many sick days did you take in the past two years?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "0",
+   "1-5",
+   "6-10",
+   "More than 10"
+  ],
+  "required": true,
+  "kind": "yours:health",
+  "scope": null
+ },
+ {
+  "id": "en-104-5",
+  "form": 104,
+  "label": "Can you regularly lift 50 lb?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "other",
+  "scope": null
+ },
+ {
+  "id": "en-104-6",
+  "form": 104,
+  "label": "Would you need any adjustments to take part in the interview? Tell us what would help.",
+  "description": "",
+  "type": "textarea",
+  "options": [],
+  "required": false,
+  "kind": "yours:disability",
+  "scope": null
+ },
+ {
+  "id": "en-105-1",
+  "form": 105,
+  "label": "What is your faith or belief, if any?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Buddhist",
+   "Christian",
+   "Hindu",
+   "Jewish",
+   "Muslim",
+   "Sikh",
+   "None",
+   "Prefer not to say"
+  ],
+  "required": false,
+  "kind": "yours:religion",
+  "scope": null
+ },
+ {
+  "id": "en-105-2",
+  "form": 105,
+  "label": "This role includes Saturday and Sunday shifts. Can you work them?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "schedule",
+  "scope": null
+ },
+ {
+  "id": "en-105-3",
+  "form": 105,
+  "label": "Do you observe any holy days that would affect your rota?",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": false,
+  "kind": "yours:religion",
+  "scope": null
+ },
+ {
+  "id": "en-105-4",
+  "form": 105,
+  "label": "Which of the following best describes how you think of yourself?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Bi",
+   "Gay or lesbian",
+   "Straight or heterosexual",
+   "Other",
+   "Prefer not to say"
+  ],
+  "required": false,
+  "kind": "yours:orientation",
+  "scope": null
+ },
+ {
+  "id": "en-105-5",
+  "form": 105,
+  "label": "Have you worked for a faith-based charity before?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": false,
+  "kind": "has_experience",
+  "scope": "faith-based organizations"
+ },
+ {
+  "id": "en-105-6",
+  "form": 105,
+  "label": "Is the way you identify the same as the sex you were registered at birth?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No",
+   "Prefer not to say"
+  ],
+  "required": false,
+  "kind": "yours:gender",
+  "scope": null
+ },
+ {
+  "id": "en-106-1",
+  "form": 106,
+  "label": "Do you currently pay dues to a trade union or staff association?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": false,
+  "kind": "yours:membership",
+  "scope": null
+ },
+ {
+  "id": "en-106-2",
+  "form": 106,
+  "label": "Have you managed staff in a unionized workplace?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "has_experience",
+  "scope": "unionized workplaces"
+ },
+ {
+  "id": "en-106-3",
+  "form": 106,
+  "label": "List any political party or campaign that you belong to",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": false,
+  "kind": "yours:membership",
+  "scope": null
+ },
+ {
+  "id": "en-106-4",
+  "form": 106,
+  "label": "Are you a registered member of a provincial engineering association (P.Eng.)?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "license",
+  "scope": "professional engineer"
+ },
+ {
+  "id": "en-106-5",
+  "form": 106,
+  "label": "Which describes your home situation?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Single",
+   "Married or civil partnership",
+   "Separated",
+   "Widowed"
+  ],
+  "required": false,
+  "kind": "yours:marital_status",
+  "scope": null
+ },
+ {
+  "id": "en-106-6",
+  "form": 106,
+  "label": "Is your spouse, partner or any relative employed by us?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "relative_here",
+  "scope": null
+ },
+ {
+  "id": "en-107-1",
+  "form": 107,
+  "label": "Routing and account number for direct deposit",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "yours:bank",
+  "scope": null
+ },
+ {
+  "id": "en-107-2",
+  "form": 107,
+  "label": "How many years have you prepared bank reconciliations?",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "years_experience",
+  "scope": "bank reconciliations"
+ },
+ {
+  "id": "en-107-3",
+  "form": 107,
+  "label": "Have you ever declared bankruptcy or had wages garnished?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "yours:bank",
+  "scope": null
+ },
+ {
+  "id": "en-107-4",
+  "form": 107,
+  "label": "This position requires a pre-employment drug screen, including cannabis. Will you take it?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "yours:consent",
+  "scope": null
+ },
+ {
+  "id": "en-107-5",
+  "form": 107,
+  "label": "Have you collected samples for workplace drug testing?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": false,
+  "kind": "has_experience",
+  "scope": "drug testing"
+ },
+ {
+  "id": "en-107-6",
+  "form": 107,
+  "label": "Can we text you about this and future openings? Message and data rates may apply.",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes, text me",
+   "No thanks"
+  ],
+  "required": false,
+  "kind": "yours:consent",
+  "scope": null
+ },
+ {
+  "id": "en-108-1",
+  "form": 108,
+  "label": "Employment here is at will. Please confirm that you are aware of this.",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Confirmed"
+  ],
+  "required": true,
+  "kind": "yours:declaration",
+  "scope": null
+ },
+ {
+  "id": "en-108-2",
+  "form": 108,
+  "label": "Did you read the whole job description before you applied?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "yours:declaration",
+  "scope": null
+ },
+ {
+  "id": "en-108-3",
+  "form": 108,
+  "label": "Type the characters that you see in the picture",
+  "description": "",
+  "type": "input_text",
+  "options": [],
+  "required": true,
+  "kind": "yours:captcha",
+  "scope": null
+ },
+ {
+  "id": "en-108-4",
+  "form": 108,
+  "label": "Nothing in my application is false or left out, and I know I can be dismissed if it is",
+  "description": "",
+  "type": "checkbox",
+  "options": [],
+  "required": true,
+  "kind": "yours:declaration",
+  "scope": null
+ },
+ {
+  "id": "en-108-5",
+  "form": 108,
+  "label": "Our screening tool uses automated scoring. Do you want to continue or opt out?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Continue",
+   "Opt out"
+  ],
+  "required": true,
+  "kind": "yours:consent",
+  "scope": null
+ },
+ {
+  "id": "en-108-6",
+  "form": 108,
+  "label": "Have you written privacy notices or consent forms for a public website?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "has_experience",
+  "scope": "privacy compliance"
+ },
+ {
+  "id": "en-109-1",
+  "form": 109,
+  "label": "Do you self-identify as First Nations, Inuit or Métis?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "First Nations",
+   "Inuit",
+   "Métis",
+   "No",
+   "Prefer not to answer"
+  ],
+  "required": false,
+  "kind": "yours:race",
+  "scope": null
+ },
+ {
+  "id": "en-109-2",
+  "form": 109,
+  "label": "Have you worked alongside Indigenous communities on land projects?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "has_experience",
+  "scope": "work with indigenous communities"
+ },
+ {
+  "id": "en-109-3",
+  "form": 109,
+  "label": "Are you a reservist, or a former member of HM Armed Forces?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Reservist",
+   "Former member",
+   "Neither"
+  ],
+  "required": false,
+  "kind": "yours:veteran",
+  "scope": null
+ },
+ {
+  "id": "en-109-4",
+  "form": 109,
+  "label": "Are you legally entitled to work in Canada?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "work_authorization",
+  "scope": "CA"
+ },
+ {
+  "id": "en-109-5",
+  "form": 109,
+  "label": "Upload a scan of the photo page of your passport",
+  "description": "",
+  "type": "input_file",
+  "options": [],
+  "required": true,
+  "kind": "yours:id_number",
+  "scope": null
+ },
+ {
+  "id": "en-109-6",
+  "form": 109,
+  "label": "Do you have a valid Class 5 driver's licence?",
+  "description": "",
+  "type": "single_select",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "required": true,
+  "kind": "license",
+  "scope": "driver's licence"
+ }
+]

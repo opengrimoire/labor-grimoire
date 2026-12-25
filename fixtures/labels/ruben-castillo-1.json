@@ -1,0 +1,17 @@
+{
+  "job": "ruben-castillo-1",
+  "person": "ruben-castillo",
+  "posting": { "title": "chofer repartidor", "company": null, "place": "Mty-Saltillo-Torreón", "salary": "$4,200 semanal + viáticos + comisión x entrega", "contract": null, "language": "es", "signs": ["health"] },
+  "requirements": [
+    { "quote": "camión torton", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f7"] },
+    { "quote": "Licencia federal tipo B", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["k1"] },
+    { "quote": "apto médico", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "2 años comprobables en carretera", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f7"] },
+    { "quote": "Disponibilidad p/ dormir fuera", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f4", "f6", "f7", "k1"],
+    "may": ["f1", "f2", "f3", "f8", "f14", "s1", "s2", "l1", "c1", "c2"],
+    "not": ["f5", "f9", "f10", "f11", "f12", "f13", "s3", "s4"]
+  }
+}

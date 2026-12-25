@@ -1,0 +1,33 @@
+{
+  "job": "daniela-ortiz-1",
+  "person": "daniela-ortiz",
+  "posting": { "title": "Coordinador(a) de Impuestos", "company": "Inmobiliaria Puerta Cantera", "place": "Santa Fe, CDMX", "salary": "42 a 48 mil brutos", "contract": "contrato de planta", "language": "es", "signs": [] },
+  "requirements": [
+    { "quote": "3 días en oficina", "kind": "condition", "weight": "required", "state": "unclear", "facts": [] },
+    { "quote": "cálculos mensuales de ISR, IVA", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f15"] },
+    { "quote": "impuestos locales (predial, ISAI, nómina)", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "vigilar que las declaraciones salgan a tiempo", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f15"] },
+    { "quote": "preparar la anual", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f11"] },
+    { "quote": "atender a la autoridad", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f16"] },
+    { "quote": "sacar adelante las solicitudes de devolución", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f17"] },
+    { "quote": "opinar sobre los contratos antes de que se firmen", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "explicarle una regla de la Miscelánea a un abogado o a un arquitecto", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f12"] },
+    { "quote": "carrera terminada en Contaduría con título y cédula", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f32"] },
+    { "quote": "mínimo seis años dedicados a la parte fiscal", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f11", "f15"] },
+    { "quote": "por lo menos dos coordinando gente", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f3"] },
+    { "quote": "tratamiento de fideicomisos", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "enajenación de inmuebles", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "vienes de construcción o bienes raíces", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "La especialidad o maestría en fiscal", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["f34"] },
+    { "quote": "haber participado en un dictamen fiscal o en el llenado del ISSIF", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "Oracle NetSuite", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "mucho Excel", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s4"] },
+    { "quote": "hacer un papel de trabajo que otro pueda seguir", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f18"] },
+    { "quote": "dominar la descarga masiva y la conciliación", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s6"] }
+  ],
+  "facts": {
+    "must": ["f3", "f11", "f12", "f14", "f15", "f16", "f17", "f18", "f32", "f34", "s4", "s6", "s7"],
+    "may": ["f1", "f2", "f5", "f6", "f7", "f10", "f19", "f20", "f21", "f22", "f28", "f29", "f30", "s1", "s2", "s3", "l1", "c1", "c3"],
+    "not": ["f4", "f8", "f9", "f13", "f23", "f24", "f25", "f26", "f27", "f31", "f33", "f35", "s5", "s8", "s9", "s10", "l2", "l3", "c2", "k1"]
+  }
+}

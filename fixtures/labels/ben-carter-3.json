@@ -1,0 +1,19 @@
+{
+  "job": "ben-carter-3",
+  "person": "ben-carter",
+  "posting": { "title": "Kotlin/Spring microservices", "company": "Halden Brook Staffing", "place": "100% remote", "salary": "$78/hr", "contract": "6 month W2 contract", "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "Kotlin/Spring microservices", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "CST hours", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "5+ yrs JVM", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "solid AWS", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s6", "f19"] },
+    { "quote": "Kafka a must", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s5", "f4"] },
+    { "quote": "GraphQL", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "start mid January", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f4", "f19", "s6"],
+    "may": ["f3", "f5", "f6", "f7", "f9", "f10", "f13", "f14", "f16", "f18", "f24", "f27", "f29", "s1", "s2", "s3", "s5", "s7", "s8", "s9", "s10", "l1", "c1"],
+    "not": ["f8", "f11", "f12", "f15", "f17", "f20", "f21", "f22", "f23", "f25", "f26", "f28", "f30", "s4", "s11", "s12", "s13", "l2"]
+  }
+}

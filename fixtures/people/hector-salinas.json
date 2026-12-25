@@ -1,0 +1,145 @@
+{
+  "id": "hector-salinas",
+  "person": {
+    "name": "Héctor Salinas Arriaga",
+    "email": "hector.salinas@example.org",
+    "phone": "+52 722 555 0163",
+    "place": "Toluca, Estado de México",
+    "country": "MX",
+    "links": [{ "label": "LinkedIn", "url": "https://example.com/in/hector-salinas-capacitacion" }]
+  },
+  "languages": ["es"],
+  "introductions": [
+    {
+      "id": "i1",
+      "direction": "capacitación",
+      "words": { "es": "Docente con doce años en secundaria, siete de ellos frente a grupo, que ahora diseña e imparte capacitación para adultos." }
+    },
+    {
+      "id": "i2",
+      "direction": "recursos humanos",
+      "words": { "es": "Profesional de la educación en transición a recursos humanos, con formación reciente en reclutamiento y desarrollo de personal." }
+    }
+  ],
+  "entries": [
+    {
+      "id": "e1",
+      "kind": "course",
+      "organization": "Centro de Estudios Laborales Xinantécatl",
+      "role": { "es": "Diplomado en gestión de recursos humanos" },
+      "place": "En línea",
+      "start": "2026-02",
+      "end": "2026-08",
+      "facts": [
+        { "id": "f1", "words": { "es": "Cursé 140 horas sobre reclutamiento, capacitación, clima laboral y bases de la Ley Federal del Trabajo." }, "starred": true },
+        { "id": "f2", "words": { "es": "Como proyecto final hice la detección de necesidades de capacitación de una panadería con 22 empleados." }, "starred": true },
+        { "id": "f3", "words": { "es": "Practiqué entrevistas por competencias con otros alumnos y recibí retroalimentación por escrito." } }
+      ]
+    },
+    {
+      "id": "e2",
+      "kind": "job",
+      "organization": "Colegio Lomas del Nevado",
+      "role": { "es": "Coordinador académico de secundaria" },
+      "place": "Metepec, Estado de México",
+      "start": "2021-08",
+      "end": "2026-07",
+      "facts": [
+        { "id": "f4", "words": { "es": "Coordiné a 14 docentes: horarios, suplencias, observación de clase y retroalimentación individual." }, "starred": true },
+        { "id": "f5", "words": { "es": "Diseñé el curso de inducción para maestros nuevos, que antes no existía, y lo impartí cinco años seguidos." } },
+        { "id": "f6", "words": { "es": "Participé en la selección de 9 docentes: revisé currículums, entrevisté y evalué clases muestra." } },
+        { "id": "f7", "words": { "es": "Organicé los talleres mensuales del consejo técnico para toda la plantilla." } },
+        { "id": "f8", "words": { "es": "La rotación de maestros bajó de 6 a 2 por ciclo escolar durante mi coordinación." } },
+        { "id": "f9", "words": { "es": "Atendí conflictos entre padres, alumnos y maestros, y dejé acuerdos firmados." } },
+        { "id": "f10", "words": { "es": "Llevé el control de calificaciones y boletas ante la supervisión escolar de la zona." } },
+        { "id": "f11", "words": { "es": "Coordiné la kermés anual y la ceremonia de graduación con 300 asistentes." } }
+      ]
+    },
+    {
+      "id": "e3",
+      "kind": "job",
+      "organization": "Colegio Lomas del Nevado",
+      "role": { "es": "Profesor de Español" },
+      "place": "Metepec, Estado de México",
+      "start": "2017-08",
+      "end": "2021-07",
+      "facts": [
+        { "id": "f12", "words": { "es": "Di clases de Español a cuatro grupos de segundo y tercero, unos 120 alumnos por ciclo." } },
+        { "id": "f13", "words": { "es": "Pasé mis cursos a modalidad en línea en dos semanas durante la pandemia, con Google Classroom y video." } },
+        { "id": "f14", "words": { "es": "Capacité a 18 compañeros en el uso de Google Classroom, Meet y formularios." }, "starred": true },
+        { "id": "f15", "words": { "es": "Dirigí el taller de teatro escolar y montamos dos obras por año." } },
+        { "id": "f16", "words": { "es": "Preparé a alumnos para el concurso estatal de oratoria; uno llegó a la final." } }
+      ]
+    },
+    {
+      "id": "e4",
+      "kind": "job",
+      "organization": "Secundaria Técnica Valle de Matlatzinco",
+      "role": { "es": "Docente de Español y tutor de grupo" },
+      "place": "Zinacantepec, Estado de México",
+      "start": "2013-08",
+      "end": "2016-07",
+      "facts": [
+        { "id": "f17", "words": { "es": "Atendí grupos de hasta 45 alumnos con materiales que yo mismo elaboraba." } },
+        { "id": "f18", "words": { "es": "Di seguimiento a alumnos en riesgo de abandonar la escuela; 11 de 13 terminaron el ciclo." } },
+        { "id": "f19", "words": { "es": "Hice reportes bimestrales de asistencia y aprovechamiento para la dirección." } }
+      ]
+    },
+    {
+      "id": "e5",
+      "kind": "job",
+      "organization": "Telas y Blancos Arriaga",
+      "role": { "es": "Encargado de mostrador" },
+      "place": "Toluca, Estado de México",
+      "start": "2011",
+      "end": "2013",
+      "facts": [
+        { "id": "f20", "words": { "es": "Atendí clientes, hice cortes de caja y supervisé a dos vendedores los fines de semana." } },
+        { "id": "f21", "words": { "es": "Contraté y enseñé el trabajo a los empleados de temporada en diciembre." } }
+      ]
+    },
+    {
+      "id": "e6",
+      "kind": "volunteer",
+      "organization": "Círculo de Alfabetización Nevado",
+      "role": { "es": "Instructor voluntario de adultos" },
+      "place": "Toluca, Estado de México",
+      "start": "2019",
+      "end": "current",
+      "facts": [
+        { "id": "f22", "words": { "es": "Enseño lectura y escritura a personas adultas los sábados, en grupos de 8 a 12." } },
+        { "id": "f23", "words": { "es": "Escribí un manual de 40 páginas para que otros voluntarios den las sesiones." } }
+      ]
+    },
+    {
+      "id": "e7",
+      "kind": "study",
+      "organization": "Escuela Normal del Valle de Toluca",
+      "role": { "es": "Licenciatura en Educación Secundaria con especialidad en Español" },
+      "place": "Toluca, Estado de México",
+      "start": "2007",
+      "end": "2011",
+      "facts": [
+        { "id": "f24", "words": { "es": "Hice mis prácticas profesionales en tres secundarias públicas, una de ellas telesecundaria." } },
+        { "id": "f25", "words": { "es": "Terminé la carrera y cuento con título profesional." } }
+      ]
+    }
+  ],
+  "facts": [
+    { "id": "s1", "kind": "skill", "words": { "es": "Diseño instruccional de cursos presenciales y en línea" }, "starred": true },
+    { "id": "s2", "kind": "skill", "words": { "es": "Hablar en público" } },
+    { "id": "s3", "kind": "skill", "words": { "es": "Moodle y Google Classroom" } },
+    { "id": "s4", "kind": "skill", "words": { "es": "PowerPoint y Canva" } },
+    { "id": "s5", "kind": "skill", "words": { "es": "Excel intermedio: tablas dinámicas y BUSCARV" } },
+    { "id": "s6", "kind": "skill", "words": { "es": "Entrevista por competencias" } },
+    { "id": "s7", "kind": "skill", "words": { "es": "Redacción y corrección de estilo" } },
+    { "id": "s8", "kind": "skill", "words": { "es": "Edición básica de video" } },
+    { "id": "s9", "kind": "skill", "words": { "es": "Dirección de teatro escolar" } },
+    { "id": "l1", "kind": "language", "language": "es", "level": "native", "words": { "es": "Español nativo" } },
+    { "id": "l2", "kind": "language", "language": "en", "level": "A2", "words": { "es": "Inglés básico" } },
+    { "id": "c1", "kind": "certificate", "organization": "Red de Evaluadores Toluca", "date": "2026-05", "words": { "es": "Certificación EC0217 en impartición de cursos de formación presencial" }, "starred": true },
+    { "id": "c2", "kind": "certificate", "organization": "Protección Civil Escolar Metepec", "date": "2023", "words": { "es": "Curso de primeros auxilios y brigadas de evacuación" } },
+    { "id": "k1", "kind": "license", "words": { "es": "Cédula profesional de docente" } },
+    { "id": "k2", "kind": "license", "words": { "es": "Licencia de conducir vigente" } }
+  ]
+}

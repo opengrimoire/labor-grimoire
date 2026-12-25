@@ -1,0 +1,25 @@
+{
+  "job": "alicia-mendoza-3",
+  "person": "alicia-mendoza",
+  "posting": { "title": "Customer Success Associate, Spanish/English", "company": "Lodgewren", "place": "Remote (Mexico)", "salary": "1,150 to 1,400 USD a month", "contract": "contractor", "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "connect their listings to the big travel sites", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s2"] },
+    { "quote": "enjoy poking at a problem until it makes sense", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "explain it afterwards to someone who is stressed", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f4", "f8"] },
+    { "quote": "keep our help articles current", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "a year or more in a support, success or account role at a software company", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["f1", "f8"] },
+    { "quote": "dealt with demanding guests", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f8"] },
+    { "quote": "written English has to be excellent (C1 or better)", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["l2", "f3"] },
+    { "quote": "Spanish should be native or close to it", "kind": "condition", "weight": "required", "state": "shown", "facts": ["l1"] },
+    { "quote": "Zendesk, Intercom or something similar", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "Comfort with spreadsheets", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s3"] },
+    { "quote": "a quiet place", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "a stable connection of 30 Mbps or more", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "9 to 6 Central time, Tuesday to Saturday", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f3", "f4", "f8", "f9", "f13", "s2", "s3", "l1", "l2"],
+    "may": ["f2", "f6", "f7", "f10", "f12", "s1"],
+    "not": ["f5", "f11", "s4", "s5", "l3", "c1"]
+  }
+}

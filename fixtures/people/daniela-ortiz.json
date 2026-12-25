@@ -1,0 +1,124 @@
+{
+  "id": "daniela-ortiz",
+  "person": {
+    "name": "Daniela Ortiz Villaseñor", "email": "daniela.ortiz@example.org", "phone": "55 555 0171", "place": "Benito Juárez, Ciudad de México", "country": "MX",
+    "links": [{ "label": "LinkedIn", "url": "https://example.com/in/daniela-ortiz-cp" }]
+  },
+  "languages": ["es", "en"],
+  "introductions": [
+    { "id": "i1", "direction": "general accounting", "words": { "es": "Contadora pública con 12 años de experiencia en cierres, impuestos y auditoría, en empresas de alimentos, transporte y farmacia.", "en": "Public accountant with 12 years of experience in closings, taxes and audits, in food, transport and pharmaceutical companies." } },
+    { "id": "i2", "direction": "taxes", "words": { "es": "Contadora con experiencia en declaraciones de personas morales y físicas, devoluciones de IVA y requerimientos del SAT.", "en": "Accountant with experience in corporate and personal tax returns, VAT refunds and requests from the tax authority." } }
+  ],
+  "entries": [
+    {
+      "id": "e1", "kind": "job", "organization": "Grupo Alimentario Nevaria",
+      "role": { "es": "Contadora senior", "en": "Senior accountant" },
+      "place": "Ciudad de México", "start": "2022-05", "end": "current",
+      "facts": [
+        { "id": "f1", "words": { "es": "Bajé el cierre mensual de 11 a 6 días hábiles al repartir las conciliaciones por semana", "en": "I cut the monthly close from 11 to 6 working days by spreading the reconciliations over the weeks" }, "starred": true },
+        { "id": "f2", "words": { "es": "Preparo los estados financieros de tres empresas del grupo bajo NIF", "en": "I prepare the financial statements of three group companies under Mexican standards (NIF)" }, "starred": true },
+        { "id": "f3", "words": { "es": "Reviso el trabajo de dos auxiliares y apruebo sus pólizas", "en": "I review the work of two accounting assistants and approve their entries" } },
+        { "id": "f4", "words": { "es": "Preparo cada mes el reporte para la casa matriz en Chicago y lo explico en una llamada en inglés", "en": "Every month I prepare the report for the parent company in Chicago and explain it on a call in English" } },
+        { "id": "f5", "words": { "es": "Concilio saldos entre compañías del grupo y elimino las diferencias antes del cierre", "en": "I reconcile balances between group companies and clear the differences before the close" } },
+        { "id": "f6", "words": { "es": "Participé en la migración de CONTPAQi a SAP S/4HANA: catálogo de cuentas, saldos iniciales y pruebas", "en": "I took part in the move from CONTPAQi to SAP S/4HANA: chart of accounts, opening balances and tests" } },
+        { "id": "f7", "words": { "es": "Llevo el control de unos 900 activos fijos y su depreciación contable y fiscal" } },
+        { "id": "f8", "words": { "es": "Coordino la colecta anual de juguetes de la oficina", "en": "I coordinate the yearly toy drive at the office" } },
+        { "id": "f9", "words": { "es": "Tomo las minutas del comité de remodelación del comedor", "en": "I take the minutes of the committee that is renovating the canteen" } }
+      ]
+    },
+    {
+      "id": "e2", "kind": "job", "organization": "Práctica independiente",
+      "role": { "es": "Contadora independiente", "en": "Freelance accountant" },
+      "place": "Ciudad de México", "start": "2019-03", "end": "2022-12",
+      "facts": [
+        { "id": "f10", "words": { "es": "Llevé la contabilidad de 14 personas físicas, sobre todo médicos, arquitectos y comercios pequeños", "en": "I kept the books of 14 individual clients, mostly doctors, architects and small shops" } },
+        { "id": "f11", "words": { "es": "Presenté declaraciones anuales y recuperé saldos a favor para nueve clientes", "en": "I filed yearly returns and recovered tax credits for nine clients" } },
+        { "id": "f12", "words": { "es": "Pasé a cinco clientes al RESICO y les expliqué las reglas nuevas", "en": "I moved five clients to the simplified regime (RESICO) and explained the new rules to them" } },
+        { "id": "f13", "words": { "es": "Buscaba a mis clientes por recomendación y cobraba mis propios honorarios", "en": "I found my clients through referrals and collected my own fees" } }
+      ]
+    },
+    {
+      "id": "e3", "kind": "job", "organization": "Transportes Tresríos del Centro",
+      "role": { "es": "Contadora general", "en": "General accountant" },
+      "place": "Tlalnepantla, Estado de México", "start": "2018-09", "end": "2022-04",
+      "facts": [
+        { "id": "f14", "words": { "es": "Fui responsable de toda la contabilidad de una empresa con 210 empleados y 95 unidades", "en": "I was responsible for all the accounting of a company with 210 employees and 95 trucks" }, "starred": true },
+        { "id": "f15", "words": { "es": "Calculé y presenté los pagos provisionales de ISR, IVA y retenciones, sin recargos en tres años", "en": "I calculated and filed the monthly income tax, VAT and withholding payments, with no surcharges in three years" }, "starred": true },
+        { "id": "f16", "words": { "es": "Contesté dos requerimientos del SAT y una revisión de gabinete, sin crédito fiscal", "en": "I answered two requests and one desk review from the tax authority, with no tax assessed" } },
+        { "id": "f17", "words": { "es": "Tramité devoluciones de IVA por 4.2 millones de pesos", "en": "I processed VAT refunds of 4.2 million pesos" } },
+        { "id": "f18", "words": { "es": "Atendí la auditoría externa cada año y entregué las cédulas y los papeles de trabajo", "en": "I dealt with the external audit each year and delivered the schedules and working papers" } },
+        { "id": "f19", "words": { "es": "Armé el presupuesto anual con el director y revisaba las variaciones cada mes", "en": "I built the yearly budget with the director and reviewed the variances each month" } },
+        { "id": "f20", "words": { "es": "Implementé el complemento Carta Porte con el área de tráfico" } },
+        { "id": "f21", "words": { "es": "Revisaba la nómina quincenal y las cuotas del IMSS antes del pago", "en": "I checked the biweekly payroll and the social security contributions before payment" } },
+        { "id": "f22", "words": { "es": "Formé a una auxiliar que después quedó en mi puesto", "en": "I trained an assistant who later took over my position" } }
+      ]
+    },
+    {
+      "id": "e4", "kind": "job", "organization": "Laboratorios Belmora",
+      "role": { "es": "Analista de cuentas por pagar", "en": "Accounts payable analyst" },
+      "place": "Ciudad de México", "start": "2016-06", "end": "2018-08",
+      "facts": [
+        { "id": "f23", "words": { "es": "Registraba unas 600 facturas de proveedores al mes en SAP", "en": "I posted about 600 supplier invoices a month in SAP" } },
+        { "id": "f24", "words": { "es": "Preparaba los pagos semanales en pesos, dólares y euros", "en": "I prepared the weekly payment runs in pesos, dollars and euros" } },
+        { "id": "f25", "words": { "es": "Aclaré saldos viejos con 40 proveedores y cerré partidas de más de un año", "en": "I cleared old balances with 40 suppliers and closed items more than a year old" } },
+        { "id": "f26", "words": { "es": "Revisaba gastos de viaje contra la política de la empresa", "en": "I checked travel expenses against the company policy" } },
+        { "id": "f27", "words": { "es": "Documenté los controles de pagos para la revisión de la casa matriz (SOX)", "en": "I documented the payment controls for the review by the parent company (SOX)" } }
+      ]
+    },
+    {
+      "id": "e5", "kind": "job", "organization": "Despacho Quintanar y Olmos",
+      "role": { "es": "Auxiliar contable", "en": "Accounting assistant" },
+      "place": "Ciudad de México", "start": "2014-08", "end": "2016-05",
+      "facts": [
+        { "id": "f28", "words": { "es": "Capturaba pólizas y conciliaba bancos de 20 clientes del despacho", "en": "I entered journal vouchers and reconciled the bank accounts of 20 clients of the firm" } },
+        { "id": "f29", "words": { "es": "Ayudé en auditorías financieras: arqueos, confirmaciones de saldos y pruebas de inventario", "en": "I helped with financial audits: cash counts, balance confirmations and inventory tests" } },
+        { "id": "f30", "words": { "es": "Hacía trámites en ventanilla del SAT, el IMSS y la tesorería" } },
+        { "id": "f31", "words": { "es": "Archivaba expedientes y contestaba el teléfono", "en": "I filed records and answered the phone" } }
+      ]
+    },
+    {
+      "id": "e6", "kind": "study", "organization": "Universidad Anáhuatl de Contaduría",
+      "role": { "es": "Licenciatura en Contaduría", "en": "Bachelor's degree in Accounting" },
+      "place": "Ciudad de México", "start": "2010-08", "end": "2014-06",
+      "facts": [
+        { "id": "f32", "words": { "es": "Titulada en 2015, con cédula profesional", "en": "Degree awarded in 2015, with a professional license to practice" } },
+        { "id": "f33", "words": { "es": "Tesis sobre el control de inventarios en farmacias de barrio", "en": "Thesis on inventory control in neighborhood pharmacies" } }
+      ]
+    },
+    {
+      "id": "e7", "kind": "study", "organization": "Instituto Superior Fiscal del Valle",
+      "role": { "es": "Maestría en Impuestos (trunca)", "en": "Master's degree in Taxation (not finished)" },
+      "place": "Ciudad de México", "start": "2020-01", "end": "2021-06",
+      "facts": [
+        { "id": "f34", "words": { "es": "Cursé tres de cinco cuatrimestres, con materias de comercio exterior y precios de transferencia", "en": "I completed three of five terms, with subjects in foreign trade and transfer pricing" } }
+      ]
+    },
+    {
+      "id": "e8", "kind": "volunteer", "organization": "Refugio Patas del Sur",
+      "role": { "es": "Tesorera voluntaria", "en": "Volunteer treasurer" },
+      "place": "Ciudad de México", "start": "2023", "end": null,
+      "facts": [
+        { "id": "f35", "words": { "es": "Llevé las cuentas de donativos de un refugio de perros y publiqué un informe cada trimestre", "en": "I kept the donation accounts of a dog shelter and published a report every quarter" } }
+      ]
+    }
+  ],
+  "facts": [
+    { "id": "s1", "kind": "skill", "words": { "es": "SAP FI, ECC y S/4HANA", "en": "SAP FI, ECC and S/4HANA" } },
+    { "id": "s2", "kind": "skill", "words": { "es": "CONTPAQi Contabilidad y Bancos", "en": "CONTPAQi accounting and banking modules" } },
+    { "id": "s3", "kind": "skill", "words": { "es": "Aspel COI", "en": "Aspel COI" } },
+    { "id": "s4", "kind": "skill", "words": { "es": "Excel avanzado: tablas dinámicas, BUSCARX y Power Query", "en": "Advanced Excel: pivot tables, XLOOKUP and Power Query" } },
+    { "id": "s5", "kind": "skill", "words": { "es": "Power BI, tableros sencillos", "en": "Power BI, simple dashboards" } },
+    { "id": "s6", "kind": "skill", "words": { "es": "Facturación electrónica (CFDI 4.0)", "en": "Electronic invoicing (CFDI 4.0)" } },
+    { "id": "s7", "kind": "skill", "words": { "es": "Contabilidad electrónica y DIOT" } },
+    { "id": "s8", "kind": "skill", "words": { "es": "Conocimiento básico de IFRS", "en": "Basic knowledge of IFRS" } },
+    { "id": "s9", "kind": "skill", "words": { "es": "Flujo de efectivo y proyecciones a 13 semanas", "en": "Cash flow and 13-week forecasts" } },
+    { "id": "s10", "kind": "skill", "words": { "es": "Fotografía de naturaleza", "en": "Nature photography" } },
+    { "id": "l1", "kind": "language", "language": "es", "level": "native", "words": { "es": "Español nativo", "en": "Native Spanish" } },
+    { "id": "l2", "kind": "language", "language": "en", "level": "B2", "words": { "es": "Inglés intermedio alto, uso diario por escrito", "en": "Upper intermediate English, in daily written use" } },
+    { "id": "l3", "kind": "language", "language": "pt", "level": "A2", "words": { "es": "Portugués básico", "en": "Basic Portuguese" } },
+    { "id": "c1", "kind": "certificate", "organization": "Colegio Metropolitano de Contaduría", "date": "2024-11", "words": { "es": "Diplomado en Normas de Información Financiera, 120 horas", "en": "Diploma course in Mexican financial reporting standards, 120 hours" } },
+    { "id": "c2", "kind": "certificate", "organization": "Academia Datos Claros", "date": "2023-03", "words": { "es": "Curso de Power BI para finanzas, 30 horas", "en": "Power BI for finance course, 30 hours" } },
+    { "id": "c3", "kind": "certificate", "organization": "Colegio Metropolitano de Contaduría", "date": "2021-10", "words": { "es": "Taller de prevención de lavado de dinero, 12 horas", "en": "Anti-money laundering workshop, 12 hours" } },
+    { "id": "k1", "kind": "license", "words": { "es": "Licencia de conducir tipo A de la Ciudad de México", "en": "Type A driving license from Mexico City" } }
+  ]
+}
