@@ -7,8 +7,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use lg_app::{
-    App, AppError, Change, Dossier, Failure, FileBytes, JobChange, NotKept, READ_FILE, Setting,
-    read_file,
+    App, AppError, Change, Dossier, Failure, FileBytes, FileKind, JobChange, NewAnswer, NotKept,
+    READ_FILE, Setting, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -59,6 +59,17 @@ enum Command {
         changes: Vec<JobChange>,
         writing: Option<String>,
     },
+    Answer {
+        id: String,
+        answer: NewAnswer,
+    },
+    Cv {
+        id: String,
+    },
+    CvText {
+        id: String,
+        kind: FileKind,
+    },
     RemoveJob {
         id: String,
     },
@@ -107,6 +118,9 @@ async fn run(command: Command, app: &App) -> Result<Answer, Box<dyn Error>> {
             changes,
             writing,
         } => Answer::of(app.change_job(&id, &changes, writing.as_deref()).await),
+        Command::Answer { id, answer } => Answer::of(app.answer(&id, answer).await),
+        Command::Cv { id } => Answer::of(app.cv_view(&id).await),
+        Command::CvText { id, kind } => Answer::of(app.cv_text(&id, kind).await),
         Command::RemoveJob { id } => Answer::of(app.remove_job(&id).await),
         Command::Undo {} => Answer::of(app.undo().await),
         Command::Redo {} => Answer::of(app.redo().await),

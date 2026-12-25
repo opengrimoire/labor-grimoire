@@ -1,8 +1,11 @@
 //! The CV for one job. It is made again each time from the profile, the requirements that count and the decisions of
 //! the person, so it is never older than they are.
 
+use std::sync::Arc;
+
 use lg_core::date::PartialDate;
 use lg_core::design::Design;
+use lg_core::dossier::Dossier;
 use lg_core::profile::Confirmed;
 use lg_document::compose::{Content, compose};
 use lg_document::model::Document;
@@ -11,6 +14,7 @@ use lg_jobs::job::Job;
 use lg_jobs::plan::Plan;
 use lg_match::cover::{Coverage, cover};
 use lg_match::select::{Choice, Limits, Selection, rank};
+use lg_store::SavedJob;
 use serde::Serialize;
 
 use crate::{App, AppError};
@@ -117,31 +121,59 @@ fn most(
     Ok(fitting)
 }
 
+/// Everything that one CV needs, taken at one moment.
+pub(crate) struct Maker {
+    dossier: Arc<Dossier>,
+    saved: SavedJob,
+    design: Design,
+    today: PartialDate,
+}
+
+impl Maker {
+    pub(crate) fn confirmed(&self) -> Confirmed {
+        self.dossier.profile.confirmed()
+    }
+
+    pub(crate) fn cv(&self) -> Result<Cv, DocumentError> {
+        cv(
+            &self.confirmed(),
+            &self.saved.posting,
+            &self.saved.job,
+            self.design,
+            self.today,
+        )
+    }
+}
+
+/// Runs work that takes time without stopping the others.
+pub(crate) async fn spawn<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, DocumentError> + Send + 'static,
+) -> Result<T, AppError> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|error| DocumentError::Layout(error.to_string()))?
+        .map_err(AppError::from)
+}
+
 impl App {
+    pub(crate) async fn cv_maker(&self, id: &str) -> Result<Maker, AppError> {
+        let session = self.session.lock().await;
+        Ok(Maker {
+            saved: self.saved_job(id).await?,
+            dossier: session.profile.clone(),
+            design: self.settings().await?.design,
+            today: PartialDate::Day(self.now().date()),
+        })
+    }
+
     /// Makes the CV for a job.
     ///
     /// # Errors
     ///
     /// Fails if the job does not exist or its page cannot be laid out.
     pub async fn cv(&self, id: &str) -> Result<Cv, AppError> {
-        let session = self.session.lock().await;
-        let saved = self.saved_job(id).await?;
-        let dossier = session.profile.clone();
-        drop(session);
-        let today = PartialDate::Day(self.now().date());
-        let design = self.settings().await?.design;
-        let made = tokio::task::spawn_blocking(move || {
-            cv(
-                &dossier.profile.confirmed(),
-                &saved.posting,
-                &saved.job,
-                design,
-                today,
-            )
-        });
-        made.await
-            .map_err(|error| DocumentError::Layout(error.to_string()))?
-            .map_err(AppError::from)
+        let maker = self.cv_maker(id).await?;
+        spawn(move || maker.cv()).await
     }
 }
 

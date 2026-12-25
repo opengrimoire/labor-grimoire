@@ -1,8 +1,10 @@
 //! Which facts answer each requirement.
 
+use std::collections::BTreeSet;
+
 use lg_core::profile::{Confirmed, Entry, EntryKind, Fact, FactKind, Id, Level};
 use lg_jobs::job::Asked;
-use lg_jobs::requirement::{Condition, Requirement};
+use lg_jobs::requirement::Condition;
 use serde::{Deserialize, Serialize};
 
 use crate::terms::{Terms, Weights, languages};
@@ -10,7 +12,7 @@ use crate::terms::{Terms, Weights, languages};
 /// From this part of its terms on, a fact answers a requirement.
 const SHOWN: f64 = 0.6;
 /// From this part on, a fact answers something close.
-const CLOSE: f64 = 0.25;
+pub(crate) const CLOSE: f64 = 0.25;
 /// How much the role and the employer of a fact count, next to its own words.
 const PART_OF_ENTRY: f64 = 0.5;
 
@@ -32,10 +34,14 @@ pub enum Answer {
 pub struct Coverage {
     /// The name of the requirement.
     pub requirement: Id,
-    /// Whether they answer it.
+    /// Whether something answers it.
     pub answer: Answer,
-    /// The names of the facts, the best first. An entry without facts, as a course that is only a title, is one too.
+    /// The names of the facts and entries that answer it, the best first.
     pub facts: Vec<Id>,
+    /// The names of those that answer only a part of it, or something close.
+    pub close: Vec<Id>,
+    /// The person said it, so it is not a proposal.
+    pub is_own: bool,
 }
 
 /// A confirmed fact, or an entry without facts, with what it is about.
@@ -106,8 +112,33 @@ impl<'a> Comparison<'a> {
         Self { known, weights }
     }
 
+    /// A requirement, ready to compare. When the profile has nothing of what the person named as its answer, the app
+    /// proposes again.
+    pub(crate) fn need<'n>(&self, posting: &str, asked: &'n Asked) -> Need<'n> {
+        let is_known = |id: &Id| {
+            self.known
+                .iter()
+                .any(|known| known.id == id || known.entry.is_some_and(|entry| entry.id == *id))
+        };
+        let text = asked.requirement.words(posting);
+        let (languages, level) = languages(text);
+        Need {
+            terms: Terms::of(text),
+            condition: asked.requirement.condition,
+            languages,
+            level,
+            answers: asked
+                .answers
+                .as_ref()
+                .filter(|ids| ids.is_empty() || ids.iter().any(is_known)),
+        }
+    }
+
     /// Returns how well a fact answers a requirement, from 0 to 1.
-    pub(crate) fn fit(&self, known: &Known<'_>, asked: &Need) -> f64 {
+    pub(crate) fn fit(&self, known: &Known<'_>, asked: &Need<'_>) -> f64 {
+        if let Some(answers) = asked.answers {
+            return if answers.contains(known.id) { 1.0 } else { 0.0 };
+        }
         if asked.condition == Some(Condition::Language)
             && let Some(FactKind::Language { language, level }) = known.fact.map(|fact| &fact.kind)
         {
@@ -136,25 +167,16 @@ impl<'a> Comparison<'a> {
 }
 
 /// A requirement with what it is about.
-pub(crate) struct Need {
+pub(crate) struct Need<'a> {
     terms: Terms,
     condition: Option<Condition>,
     languages: Vec<&'static str>,
     level: Option<Level>,
+    /// What the person says that answers it.
+    answers: Option<&'a BTreeSet<Id>>,
 }
 
-impl Need {
-    pub(crate) fn of(posting: &str, requirement: &Requirement) -> Self {
-        let text = requirement.words(posting);
-        let (languages, level) = languages(text);
-        Self {
-            terms: Terms::of(text),
-            condition: requirement.condition,
-            languages,
-            level,
-        }
-    }
-
+impl Need<'_> {
     fn fit_of_language(&self, language: &str, level: Option<Level>) -> f64 {
         /// The posting names a language but no level.
         const ENOUGH: Level = Level::B2;
@@ -172,30 +194,49 @@ impl Need {
 #[must_use]
 pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Asked]) -> Vec<Coverage> {
     let comparison = Comparison::of(profile);
+    // What the person was can answer as well as what they did.
+    let with_facts = profile
+        .entries
+        .iter()
+        .filter(|entry| !entry.facts.is_empty());
+    let entries: Vec<Known<'_>> = with_facts.map(Known::of_entry).collect();
     requirements
         .iter()
         .filter(|asked| asked.relevant)
         .map(|asked| {
-            let need = Need::of(posting, &asked.requirement);
+            let need = comparison.need(posting, asked);
             let mut fits: Vec<(f64, &Id)> = comparison
                 .known
                 .iter()
+                .chain(&entries)
                 .map(|known| (comparison.fit(known, &need), known.id))
                 .filter(|(fit, _)| *fit >= CLOSE)
                 .collect();
             // The sort is stable, so equal facts keep the order of the person.
             fits.sort_by(|one, other| other.0.total_cmp(&one.0));
-            let answer = match fits.first() {
-                Some((fit, _)) if *fit >= SHOWN => Answer::Shown,
-                Some(_) => Answer::Unclear,
+            let enough = fits.partition_point(|(fit, _)| *fit >= SHOWN);
+            let names = |fits: &[(f64, &Id)]| fits.iter().map(|(_, id)| (*id).clone()).collect();
+            let is_own = need.answers.is_some();
+            let answer = if enough > 0 {
+                Answer::Shown
+            } else if is_own {
+                Answer::Missing
+            } else if !fits.is_empty()
                 // A profile often does not say a schedule or a place. That is not a gap.
-                None if asked.requirement.condition.is_some() => Answer::Unclear,
-                None => Answer::Missing,
+                || asked.requirement.condition.is_some()
+                // The mark itself can be wrong.
+                || !asked.is_confirmed
+            {
+                Answer::Unclear
+            } else {
+                Answer::Missing
             };
             Coverage {
                 requirement: asked.id.clone(),
                 answer,
-                facts: fits.into_iter().map(|(_, id)| id.clone()).collect(),
+                facts: names(&fits[..enough]),
+                close: names(&fits[enough..]),
+                is_own,
             }
         })
         .collect()
@@ -226,15 +267,53 @@ mod tests {
         .expect("a profile")
     }
 
+    /// The answers when the person confirmed every mark.
     fn answers(posting: &str) -> Vec<(Answer, Vec<Id>)> {
-        cover(
+        let mut asked = named(requirements(posting));
+        for asked in &mut asked {
+            asked.is_confirmed = true;
+        }
+        cover(&profile().confirmed(), posting, &asked)
+            .into_iter()
+            .map(|coverage| (coverage.answer, coverage.facts))
+            .collect()
+    }
+
+    #[test]
+    fn a_mark_that_nobody_confirmed_is_never_a_gap() {
+        let posting = "Requirements\n- SQL";
+        let found = cover(
             &profile().confirmed(),
             posting,
             &named(requirements(posting)),
-        )
-        .into_iter()
-        .map(|coverage| (coverage.answer, coverage.facts))
-        .collect()
+        );
+        assert_eq!(found[0].answer, Answer::Unclear);
+        assert_eq!(answers(posting)[0].0, Answer::Missing);
+    }
+
+    #[test]
+    fn what_the_person_was_answers_too() {
+        assert_eq!(
+            answers("Requisitos\n- Experiencia como mesera"),
+            [(Answer::Shown, vec!["f1".to_owned(), "e1".to_owned()])]
+        );
+    }
+
+    #[test]
+    fn what_the_person_says_wins() {
+        let posting = "Requisitos\n- Manejo de Excel";
+        let say = |answers: &[&str]| {
+            let mut asked = named(requirements(posting));
+            asked[0].answers = Some(answers.iter().map(|id| (*id).to_owned()).collect());
+            let coverage = cover(&profile().confirmed(), posting, &asked).remove(0);
+            (coverage.answer, coverage.facts, coverage.is_own)
+        };
+        let s1 = vec!["s1".to_owned()];
+        assert_eq!(answers(posting), [(Answer::Shown, s1.clone())]);
+        assert_eq!(say(&[]), (Answer::Missing, vec![], true));
+        assert_eq!(say(&["f1"]), (Answer::Shown, vec!["f1".to_owned()], true));
+        // Without the fact that the person named, the app proposes again.
+        assert_eq!(say(&["gone"]), (Answer::Shown, s1, false));
     }
 
     #[test]

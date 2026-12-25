@@ -33,6 +33,11 @@ export const integer: Schema<number> = (value, path) => {
   return value;
 };
 
+export const number: Schema<number> = (value, path) => {
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new SchemaError(path, "a number");
+  return value;
+};
+
 /** A text of a certain form, for example a date. */
 export function text(pattern: RegExp, expected: string): Schema<string> {
   return (value, path) => {

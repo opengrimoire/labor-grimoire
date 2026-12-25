@@ -20,6 +20,8 @@ pub(crate) enum Step {
     Profile(Arc<Dossier>),
     /// One job, or nothing when it did not exist.
     Job(Id, Option<Arc<SavedJob>>),
+    /// The profile and one job, for a fact that the person wrote as the answer to a requirement.
+    Both(Arc<Dossier>, Arc<SavedJob>),
 }
 
 impl Step {
@@ -28,6 +30,7 @@ impl Step {
         match self {
             Self::Profile(_) => None,
             Self::Job(id, _) => Some(id),
+            Self::Both(_, job) => Some(&job.id),
         }
     }
 }
@@ -141,6 +144,13 @@ impl App {
                 Step::Profile(profile) => {
                     self.store.save_dossier(&profile).await?;
                     Step::Profile(std::mem::replace(&mut session.profile, profile))
+                }
+                Step::Both(profile, job) => {
+                    let now = self.saved_job(&job.id).await?;
+                    self.store.save_both(&profile, &job).await?;
+                    touched = Some(job.id.clone());
+                    let profile = std::mem::replace(&mut session.profile, profile);
+                    Step::Both(profile, Arc::new(now))
                 }
                 Step::Job(id, job) => {
                     let now = self.store.job(&id).await?.map(Arc::new);

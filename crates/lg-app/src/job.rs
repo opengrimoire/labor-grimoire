@@ -1,18 +1,23 @@
 //! The saved jobs: a pasted posting, what the app read in it, and what the person corrected.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use jiff::Timestamp;
 use jiff::civil::Date;
-use lg_core::profile::Id;
+use lg_core::change::{Change, ChangeError};
+use lg_core::language::Language;
+use lg_core::profile::{FactKind, Id};
 use lg_core::text::is_same;
 use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
+use lg_jobs::plan::Decision;
 use lg_jobs::requirement::{Condition, Weight};
+use lg_match::cover::cover;
 use lg_store::{ListedJob, SavedJob};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use crate::session::{Session, Step, Steps};
-use crate::{App, AppError, new_id};
+use crate::session::{Moved, Session, Step, Steps};
+use crate::{App, AppError, ProfileView, new_id};
 
 /// A job in the list.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -59,6 +64,8 @@ pub struct AskedView {
     pub weight: Weight,
     /// Whether it counts.
     pub relevant: bool,
+    /// The person looked at the mark. Until then it is a proposal of the app.
+    pub is_confirmed: bool,
 }
 
 /// One job as the interface shows it.
@@ -78,6 +85,24 @@ pub struct JobView {
     /// The steps that are possible.
     #[serde(flatten)]
     pub steps: Steps,
+}
+
+/// A fact that the person writes because a requirement has none.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewAnswer {
+    /// The requirement that it answers.
+    pub requirement: Id,
+    /// The new name of the fact.
+    pub id: Id,
+    /// The job or study where it belongs, or none when it belongs to the person.
+    pub entry: Option<Id>,
+    /// What it says.
+    pub fact: FactKind,
+    /// The language of the text.
+    pub language: Language,
+    /// The text.
+    pub text: String,
 }
 
 /// What a pasted posting did.
@@ -163,6 +188,7 @@ impl App {
                     condition: asked.requirement.condition,
                     weight: asked.requirement.weight,
                     relevant: asked.relevant,
+                    is_confirmed: asked.is_confirmed,
                 })
                 .collect(),
             pieces: pieces(&saved.posting, &saved.job.requirements),
@@ -259,6 +285,63 @@ impl App {
             session.remember(Step::Job(id.to_owned(), Some(Arc::new(last))), writing);
         }
         self.job_view(&saved, &session).await
+    }
+
+    /// Writes a new fact as the answer to a requirement: it goes in the profile, answers the requirement and stays in the
+    /// CV of this job. It is one step of undo.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the job or the requirement does not exist, the fact is not possible or something cannot be stored.
+    /// Everything is then as before.
+    pub async fn answer(&self, id: &str, new: NewAnswer) -> Result<Moved, AppError> {
+        let mut session = self.session.lock().await;
+        let mut saved = self.saved_job(id).await?;
+        let profile = &session.profile.profile;
+        let mut answers: BTreeSet<Id> = cover(
+            &profile.confirmed(),
+            &saved.posting,
+            &saved.job.requirements,
+        )
+        .into_iter()
+        .find(|coverage| coverage.requirement == new.requirement)
+        .ok_or_else(|| ChangeError::Unknown(new.requirement.clone()))?
+        .facts
+        .into_iter()
+        .collect();
+        answers.insert(new.id.clone());
+        let add = Change::AddFact {
+            id: new.id.clone(),
+            entry: new.entry,
+            fact: new.fact,
+            language: new.language,
+            text: new.text,
+            at: usize::MAX,
+        };
+        let next = session.profile.changed(&[add])?;
+        // A document has nothing of a job that is still a draft.
+        if next.profile.confirmed().fact(&new.id).is_none() {
+            return Err(ChangeError::Unfit.into());
+        }
+        let changes = [
+            JobChange::Answer {
+                id: new.requirement,
+                answers: Some(answers),
+            },
+            JobChange::Decide {
+                id: new.id,
+                decision: Decision::Keep,
+            },
+        ];
+        let last = saved.clone();
+        saved.job = saved.job.changed(&saved.posting, &changes)?;
+        self.store.save_both(&next, &saved).await?;
+        let before = std::mem::replace(&mut session.profile, Arc::new(next));
+        session.remember(Step::Both(before, Arc::new(last)), None);
+        Ok(Moved {
+            view: ProfileView::of(&session),
+            job: Some(saved.id),
+        })
     }
 
     /// Deletes a job with its posting. It is one step of undo, so it can come back until the app closes.

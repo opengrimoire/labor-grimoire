@@ -161,7 +161,7 @@ impl Document {
     }
 
     /// Every text that comes from the profile, with the fact, entry or introduction that it belongs to.
-    pub(crate) fn each_text(&self, mut see: impl FnMut(Option<&Id>, &str)) {
+    pub fn each_text(&self, mut see: impl FnMut(Option<&Id>, &str)) {
         see(None, &self.name);
         for contact in &self.contacts {
             see(None, &contact.text);

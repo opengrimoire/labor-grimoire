@@ -3,6 +3,7 @@
 
 mod cv;
 mod cv_file;
+mod cv_view;
 mod door;
 mod failure;
 mod file;
@@ -18,12 +19,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use cv::Cv;
-pub use cv_file::{CvFile, FileKind};
+pub use cv_file::{CvFile, CvText, FileKind};
+pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
 pub use door::{Door, knock};
 pub use failure::Failure;
 pub use file::FileBytes;
 use jiff::ZonedDateTime;
-pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, Piece};
+pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, NewAnswer, Piece};
 pub use lg_core::change::{Change, ChangeError};
 pub use lg_core::design::Design;
 pub use lg_core::dossier::Dossier;

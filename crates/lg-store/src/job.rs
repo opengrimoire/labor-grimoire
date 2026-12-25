@@ -3,10 +3,12 @@
 use std::sync::Arc;
 
 use jiff::Timestamp;
+use lg_core::dossier::Dossier;
 use lg_core::profile::Id;
 use lg_jobs::job::{About, Job};
-use sqlx::FromRow;
+use sqlx::{FromRow, SqliteExecutor};
 
+use crate::dossier::write_dossier;
 use crate::{Store, StoreError};
 
 /// A job as it is stored.
@@ -132,21 +134,19 @@ impl Store {
     ///
     /// Fails if the database cannot be written.
     pub async fn save_job(&self, saved: &SavedJob) -> Result<(), StoreError> {
-        sqlx::query(
-            "INSERT INTO jobs (id, added, opening, about, requirements, plan, posting) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) \
-             ON CONFLICT (id) DO UPDATE SET about = excluded.about, requirements = excluded.requirements, \
-             plan = excluded.plan",
-        )
-        .bind(&saved.id)
-        .bind(saved.added.as_millisecond())
-        .bind(&*saved.opening)
-        .bind(serde_json::to_string(&saved.job.about)?)
-        .bind(serde_json::to_string(&saved.job.requirements)?)
-        .bind(serde_json::to_string(&saved.job.plan)?)
-        .bind(&*saved.posting)
-        .execute(&self.writer)
-        .await?;
+        write(&self.writer, saved).await
+    }
+
+    /// Stores the profile and a job. When one of them fails, both stay as they were.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be written.
+    pub async fn save_both(&self, dossier: &Dossier, saved: &SavedJob) -> Result<(), StoreError> {
+        let mut transaction = self.writer.begin().await?;
+        write_dossier(&mut *transaction, dossier).await?;
+        write(&mut *transaction, saved).await?;
+        transaction.commit().await?;
         Ok(())
     }
 
@@ -162,6 +162,26 @@ impl Store {
             .await?;
         Ok(())
     }
+}
+
+/// The posting of a job never changes, so a second time it is not written.
+async fn write(database: impl SqliteExecutor<'_>, saved: &SavedJob) -> Result<(), StoreError> {
+    sqlx::query(
+        "INSERT INTO jobs (id, added, opening, about, requirements, plan, posting) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) \
+         ON CONFLICT (id) DO UPDATE SET about = excluded.about, requirements = excluded.requirements, \
+         plan = excluded.plan",
+    )
+    .bind(&saved.id)
+    .bind(saved.added.as_millisecond())
+    .bind(&*saved.opening)
+    .bind(serde_json::to_string(&saved.job.about)?)
+    .bind(serde_json::to_string(&saved.job.requirements)?)
+    .bind(serde_json::to_string(&saved.job.plan)?)
+    .bind(&*saved.posting)
+    .execute(database)
+    .await?;
+    Ok(())
 }
 
 #[cfg(test)]

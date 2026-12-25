@@ -9,6 +9,7 @@ use lg_document::{DocumentError, docx, pdf};
 use serde::{Deserialize, Serialize};
 use tempfile::NamedTempFile;
 
+use crate::cv::spawn;
 use crate::{App, AppError};
 
 /// What a CV can be saved as.
@@ -48,6 +49,24 @@ pub struct CvFile {
     pub difference: Option<Difference>,
 }
 
+/// What a machine reads in a file of a CV.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct CvText {
+    /// The text, in the order of the file.
+    pub text: String,
+    /// The first place where it is not the one of the CV.
+    pub difference: Option<Difference>,
+}
+
+impl From<CvFile> for CvText {
+    fn from(file: CvFile) -> Self {
+        Self {
+            text: file.text,
+            difference: file.difference,
+        }
+    }
+}
+
 /// Bytes that a file name may have. The systems allow 255, and the rest is for a number that they add.
 const LONGEST_NAME: usize = 200;
 
@@ -84,6 +103,15 @@ impl CvFile {
 }
 
 impl App {
+    /// The text that a machine reads in the CV for a job.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`App::cv_file`].
+    pub async fn cv_text(&self, id: &str, kind: FileKind) -> Result<CvText, AppError> {
+        Ok(self.cv_file(id, kind).await?.into())
+    }
+
     /// Makes a file of the CV for a job, and reads it back.
     ///
     /// # Errors
@@ -91,7 +119,7 @@ impl App {
     /// Fails if the job does not exist, or if the file cannot be made or read at all.
     pub async fn cv_file(&self, id: &str, kind: FileKind) -> Result<CvFile, AppError> {
         let document = self.cv(id).await?.document;
-        let made = tokio::task::spawn_blocking(move || {
+        spawn(move || {
             let bytes = match kind {
                 FileKind::Pdf => pdf::write(&document)?.bytes,
                 FileKind::Docx => docx::write(&document)?,
@@ -99,16 +127,14 @@ impl App {
             let (text, difference) = compare(&document, &bytes).map_err(|error| {
                 DocumentError::Write(format!("it does not open again: {error}"))
             })?;
-            Ok::<_, DocumentError>(CvFile {
+            Ok(CvFile {
                 name: file_name(&document.name, kind),
                 bytes,
                 text,
                 difference,
             })
-        });
-        made.await
-            .map_err(|error| DocumentError::Layout(error.to_string()))?
-            .map_err(AppError::from)
+        })
+        .await
     }
 }
 

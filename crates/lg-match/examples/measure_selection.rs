@@ -127,7 +127,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         let posting = fs::read_to_string(folder.join("jobs").join(format!("{}.txt", label.job)))?;
         let person = people.join(format!("{}.json", label.person));
         let profile: Profile = serde_json::from_str(&fs::read_to_string(person)?)?;
-        let by_person = named(marked(&label, &posting)?);
+        let mut by_person = named(marked(&label, &posting)?);
+        for asked in &mut by_person {
+            asked.is_confirmed = true;
+        }
         let asked = if is_marked {
             by_person.clone()
         } else {

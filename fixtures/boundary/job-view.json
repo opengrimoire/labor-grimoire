@@ -12,17 +12,18 @@
     "language": "es"
   },
   "requirements": [
-    { "id": "q1", "text": "Cocinera de línea", "condition": null, "weight": "required", "relevant": true },
+    { "id": "q1", "text": "Cocinera de línea", "condition": null, "weight": "required", "relevant": true, "is_confirmed": false },
     {
       "id": "q2",
       "text": "2 años de experiencia en cocina 🔥 y repostería",
       "condition": "years",
       "weight": "required",
-      "relevant": true
+      "relevant": true,
+      "is_confirmed": false
     },
-    { "id": "s1", "text": "repostería", "condition": null, "weight": "required", "relevant": true },
-    { "id": "q3", "text": "Inglés básico", "condition": "language", "weight": "required", "relevant": true },
-    { "id": "q4", "text": "Manejo de cámara fría", "condition": null, "weight": "wanted", "relevant": true }
+    { "id": "s1", "text": "repostería", "condition": null, "weight": "required", "relevant": true, "is_confirmed": true },
+    { "id": "q3", "text": "Inglés básico", "condition": "language", "weight": "required", "relevant": true, "is_confirmed": false },
+    { "id": "q4", "text": "Manejo de cámara fría", "condition": null, "weight": "wanted", "relevant": true, "is_confirmed": false }
   ],
   "pieces": [
     { "text": "🍳 ", "requirements": [] },

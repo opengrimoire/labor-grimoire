@@ -1,3 +1,4 @@
+import type { CvText, CvView, FileKind, NewAnswer } from "./cv";
 import type { AddedJob, JobChange, JobsView, JobView, Moved } from "./job";
 import type { Change, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
@@ -40,6 +41,12 @@ export interface Backend {
    * @param writing - Name of the field where the person writes, as in `change`.
    */
   changeJob(id: string, changes: readonly JobChange[], writing?: string): Promise<JobView>;
+  /** Writes a new fact as the answer to a requirement. The fact stays in the CV of this job, and it is one step of undo. */
+  answer(id: string, answer: NewAnswer): Promise<Moved>;
+  /** Makes the CV of a job. */
+  cv(id: string): Promise<CvView>;
+  /** Reads the CV of a job as a machine does. */
+  cvText(id: string, kind: FileKind): Promise<CvText>;
   /** Deletes a job. Undo brings it back until the app closes. */
   removeJob(id: string): Promise<JobsView>;
   /** Shows the window, which starts hidden. */

@@ -1,4 +1,5 @@
 import type { Backend, Send } from "./backend";
+import { cvText, cvView } from "./cv";
 import { readError } from "./errors";
 import { addedJob, jobsView, jobView, moved } from "./job";
 import { profileView, received } from "./profile";
@@ -33,6 +34,9 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     addJob: (text) => ask("add_job", addedJob, { text }),
     changeJob: (id, changes, writing) =>
       ask("change_job", jobView, { id, changes, writing: writing ?? null }),
+    answer: (id, answer) => ask("answer", moved, { id, answer }),
+    cv: (id) => ask("cv", cvView, { id }),
+    cvText: (id, kind) => ask("cv_text", cvText, { id, kind }),
     removeJob: (id) => ask("remove_job", jobsView, { id }),
   };
 }

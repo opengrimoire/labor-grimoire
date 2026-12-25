@@ -5,7 +5,7 @@ use lg_import::ImportError;
 use crate::model::Document;
 
 /// The first place where a file does not say what the document says.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Difference {
     /// How many words before it are the same.
     pub at: usize,

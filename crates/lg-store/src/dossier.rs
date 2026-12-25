@@ -2,6 +2,8 @@
 
 use lg_core::dossier::Dossier;
 
+use sqlx::SqliteExecutor;
+
 use crate::{Store, StoreError};
 
 impl Store {
@@ -26,13 +28,20 @@ impl Store {
     ///
     /// Fails if the database cannot be written. The last one is then still there.
     pub async fn save_dossier(&self, dossier: &Dossier) -> Result<(), StoreError> {
-        sqlx::query(
-            "INSERT INTO dossier (id, value) VALUES (1, ?1) \
-             ON CONFLICT (id) DO UPDATE SET value = excluded.value",
-        )
-        .bind(serde_json::to_string(dossier)?)
-        .execute(&self.writer)
-        .await?;
-        Ok(())
+        write_dossier(&self.writer, dossier).await
     }
+}
+
+pub(crate) async fn write_dossier(
+    database: impl SqliteExecutor<'_>,
+    dossier: &Dossier,
+) -> Result<(), StoreError> {
+    sqlx::query(
+        "INSERT INTO dossier (id, value) VALUES (1, ?1) \
+         ON CONFLICT (id) DO UPDATE SET value = excluded.value",
+    )
+    .bind(serde_json::to_string(dossier)?)
+    .execute(database)
+    .await?;
+    Ok(())
 }

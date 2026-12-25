@@ -3,10 +3,12 @@ import type { Backend } from "./backend";
 export type { Backend } from "./backend";
 export { CoreError, FILE_BYTES } from "./errors";
 export type { FileProblem, PostingProblem, Problem } from "./errors";
+export type * from "./cv";
 export type * from "./job";
 export type * from "./profile";
 export type * from "./types";
 export { DETAILS, ENTRY_KINDS, LANGUAGES, LEVELS } from "./profile";
+export { FILE_KINDS } from "./cv";
 export { CONDITIONS, JOB_FIELDS, WEIGHTS } from "./job";
 export { DESIGNS, THEMES } from "./types";
 

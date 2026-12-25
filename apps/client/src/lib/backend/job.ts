@@ -55,6 +55,7 @@ const requirement = object({
   condition: nullable(oneOf(...CONDITIONS)),
   weight: oneOf(...WEIGHTS),
   relevant: boolean,
+  is_confirmed: boolean,
 });
 
 /** Reads a job as `JobView` in `crates/lg-app/src/job.rs` writes it. */
@@ -94,6 +95,8 @@ export type JobChange =
     }
   | { readonly change: "weigh"; readonly id: string; readonly weight: Weight }
   | { readonly change: "count"; readonly id: string; readonly relevant: boolean }
+  /** What the person says that answers it. With `null` the app proposes again. */
+  | { readonly change: "answer"; readonly id: string; readonly answers: readonly string[] | null }
   | { readonly change: "decide"; readonly id: string; readonly decision: Decision }
   /** The lines of one job or section, in their new order. */
   | { readonly change: "arrange"; readonly ids: readonly string[] }

@@ -1,7 +1,9 @@
 //! What the core and the interface say to each other. The tests of the interface read the same files, so a change of a
 //! shape on one side fails on the other.
 
-use lg_app::{App, Change, Dossier, JobChange, JobView, JobsView};
+use lg_app::{App, Change, CvView, Dossier, JobChange, JobView, JobsView, NewAnswer};
+use lg_document::image::Area;
+use lg_jobs::plan::Decision;
 use serde_json::Value;
 
 const VIEW: &str = include_str!("../../../fixtures/boundary/profile-view.json");
@@ -9,8 +11,13 @@ const CHANGES: &str = include_str!("../../../fixtures/boundary/changes.json");
 const JOB_VIEW: &str = include_str!("../../../fixtures/boundary/job-view.json");
 const JOBS_VIEW: &str = include_str!("../../../fixtures/boundary/jobs-view.json");
 const JOB_CHANGES: &str = include_str!("../../../fixtures/boundary/job-changes.json");
+const CV_VIEW: &str = include_str!("../../../fixtures/boundary/cv-view.json");
+const ANSWERS: &str = include_str!("../../../fixtures/boundary/new-answers.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
 const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n";
+/// It asks for things that the person has, has in part and does not have.
+const CV_POSTING: &str =
+    "Recepcionista\n\nRequisitos:\n- Manejo de Excel\n- Licencia de conducir\n- Soldadura\n";
 
 #[tokio::test]
 async fn the_interface_gets_the_profile_in_the_shape_that_it_knows() {
@@ -74,4 +81,53 @@ async fn the_interface_gets_a_job_in_the_shape_that_it_knows() {
     assert_eq!(serde_json::to_value(job).expect("a view"), expected);
     let expected: Value = serde_json::from_str(JOBS_VIEW).expect("a view");
     assert_eq!(serde_json::to_value(jobs).expect("a view"), expected);
+}
+
+/// A CV with every kind of answer, without what depends on the fonts.
+async fn cv() -> CvView {
+    let expected: Value = serde_json::from_str(VIEW).expect("a view");
+    let dossier: Dossier = serde_json::from_value(expected["dossier"].clone()).expect("a dossier");
+    let app = App::sample(&dossier, None).await.expect("an app").at(
+        "2026-03-10T09:00:00-06:00[America/Mexico_City]"
+            .parse()
+            .expect("a time"),
+    );
+    let id = app.add_job(CV_POSTING).await.expect("a job").view.row.id;
+    let decide = |id: &str, decision| JobChange::Decide {
+        id: id.to_owned(),
+        decision,
+    };
+    let changes = [
+        decide("s1", Decision::Keep),
+        decide("k1", Decision::LeaveOut),
+    ];
+    app.change_job(&id, &changes, None).await.expect("a change");
+    let mut view = app.cv_view(&id).await.expect("a CV");
+    for page in &mut view.pages {
+        assert!(page.svg.starts_with("<svg"));
+        "<svg/>".clone_into(&mut page.svg);
+        page.height = page.height.round();
+        page.places.truncate(1);
+        page.places[0].areas = vec![Area {
+            x: 54.5,
+            y: 60.0,
+            width: 120.25,
+            height: 12.0,
+        }];
+    }
+    view
+}
+
+#[tokio::test]
+async fn the_interface_gets_a_cv_in_the_shape_that_it_knows() {
+    let view = serde_json::to_value(cv().await).expect("a view");
+    let expected: Value = serde_json::from_str(CV_VIEW).expect("a view");
+    assert_eq!(view, expected, "the view is now {view}");
+}
+
+#[test]
+fn the_interface_writes_the_answer_to_a_requirement() {
+    let expected: Value = serde_json::from_str(ANSWERS).expect("a list");
+    let read: Vec<NewAnswer> = serde_json::from_str(ANSWERS).expect("the answers");
+    assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
 }

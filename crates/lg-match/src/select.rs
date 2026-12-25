@@ -14,14 +14,12 @@ use lg_jobs::plan::Plan;
 use lg_jobs::requirement::Weight;
 use serde::{Deserialize, Serialize};
 
-use crate::cover::{Comparison, Known, Need};
+use crate::cover::{CLOSE, Comparison, Known, Need};
 use crate::terms::Terms;
 
 /// How much a requirement counts.
 const REQUIRED: f64 = 1.0;
 const WANTED: f64 = 0.6;
-/// From this fit on, a requirement is a reason to choose a fact.
-const FEWEST_FIT: f64 = 0.25;
 /// What a fact is worth apart from the requirements. Each number is small next to one whole requirement.
 const CLOSE_TO_THE_JOB: f64 = 0.8;
 const STARRED: f64 = 0.15;
@@ -155,7 +153,7 @@ pub fn rank(
     today: PartialDate,
 ) -> Ranking {
     let comparison = Comparison::of(profile);
-    let job = Needs::of(posting, requirements);
+    let job = Needs::of(&comparison, posting, requirements);
     let entries = profile
         .entries
         .iter()
@@ -251,7 +249,14 @@ impl Ranking {
                     || (is_decided && entry.is_kept)
                     || (entry.stays && !(is_decided && entry.is_left_out))
             })
-            .map(|(_, entry)| entry.choice.clone())
+            .map(|(place, entry)| {
+                // An entry without facts has the reasons of a line.
+                let is_own = |line: &&&Line| line.is_entry && line.entry == Some(place);
+                let own = lines.iter().find(is_own).map(|line| &line.choice);
+                own.filter(|_| entry.choice.reasons == [Reason::HoldsLines])
+                    .unwrap_or(&entry.choice)
+                    .clone()
+            })
             .collect();
         Selection {
             introduction: if is_decided {
@@ -291,15 +296,15 @@ fn first(ranked: &[Line], limit: usize, is_decided: bool) -> Vec<&Line> {
 }
 
 /// A job with what it asks, ready to compare.
-struct Needs {
-    needs: Vec<(Id, Need)>,
+struct Needs<'a> {
+    needs: Vec<(Id, Need<'a>)>,
     weights: Vec<f64>,
     /// What all requirements are about.
     whole: Terms,
 }
 
-impl Needs {
-    fn of(posting: &str, requirements: &[Asked]) -> Self {
+impl<'a> Needs<'a> {
+    fn of(comparison: &Comparison<'_>, posting: &str, requirements: &'a [Asked]) -> Self {
         let requirements = || requirements.iter().filter(|asked| asked.relevant);
         let mut whole = Terms::default();
         for asked in requirements() {
@@ -310,7 +315,7 @@ impl Needs {
         }
         Self {
             needs: requirements()
-                .map(|asked| (asked.id.clone(), Need::of(posting, &asked.requirement)))
+                .map(|asked| (asked.id.clone(), comparison.need(posting, asked)))
                 .collect(),
             weights: requirements()
                 .map(|asked| match asked.requirement.weight {
@@ -337,7 +342,7 @@ impl Needs {
             .iter()
             .zip(fits)
             .map(|((id, _), fit)| (id, *fit))
-            .filter(|(_, fit)| *fit >= FEWEST_FIT)
+            .filter(|(_, fit)| *fit >= CLOSE)
             .collect();
         answers.sort_by(|one, other| other.1.total_cmp(&one.1));
         answers.into_iter().map(|(id, _)| Reason::Answers {
@@ -370,7 +375,7 @@ impl Candidate {
 
 fn candidate(
     comparison: &Comparison<'_>,
-    job: &Needs,
+    job: &Needs<'_>,
     plan: &Plan,
     known: &Known<'_>,
     entry: Option<usize>,
@@ -418,7 +423,7 @@ fn candidate(
 }
 
 fn has_answer(fits: &[f64]) -> bool {
-    fits.iter().any(|fit| *fit >= FEWEST_FIT)
+    fits.iter().any(|fit| *fit >= CLOSE)
 }
 
 /// Takes the best line again and again, and at the end those that the person keeps.
@@ -453,7 +458,7 @@ fn ranked(
 /// Says whether an entry has a line without any fact, and why.
 fn ranked_entry(
     comparison: &Comparison<'_>,
-    job: &Needs,
+    job: &Needs<'_>,
     plan: &Plan,
     entry: &Entry,
     today: PartialDate,

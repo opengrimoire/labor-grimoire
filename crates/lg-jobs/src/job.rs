@@ -2,10 +2,11 @@
 //!
 //! The text of the posting never changes after it is saved, because each requirement is a place in it.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 use jiff::civil::Date;
-use lg_core::change::{self, ChangeError};
+use lg_core::change::{ChangeError, check_ids};
 use lg_core::language::Language;
 use lg_core::profile::Id;
 use lg_core::text::regular;
@@ -20,6 +21,8 @@ use crate::requirement::{
 
 /// The most requirements of a job. A posting with more is not one posting.
 const MOST_REQUIREMENTS: usize = 500;
+/// The most things that the person can name as the answer to one requirement.
+const MOST_ANSWERS: usize = 100;
 /// The most letters of a field, such as the title.
 const LONGEST_FIELD: usize = 300;
 /// The most letters of a requirement that the person selects.
@@ -51,6 +54,13 @@ pub struct Asked {
     pub requirement: Requirement,
     /// Whether it counts. The person can say that it does not.
     pub relevant: bool,
+    /// The person looked at it: they marked it, or decided something about it. Until then it is a proposal.
+    #[serde(default)]
+    pub is_confirmed: bool,
+    /// What the person says that answers it, by the names of the profile. An empty list says that nothing does. Without
+    /// one, the app proposes.
+    #[serde(default)]
+    pub answers: Option<BTreeSet<Id>>,
 }
 
 /// The fields of a job. An empty text is unknown.
@@ -143,6 +153,13 @@ pub enum JobChange {
         /// Whether it counts.
         relevant: bool,
     },
+    /// Says what answers a requirement.
+    Answer {
+        /// The requirement.
+        id: Id,
+        /// The facts and entries that answer it. An empty list says that nothing does, and without one the app proposes.
+        answers: Option<BTreeSet<Id>>,
+    },
     /// Says whether a fact, an entry or an introduction is in the CV.
     Decide {
         /// Its name in the profile.
@@ -220,6 +237,8 @@ pub fn named(requirements: Vec<Requirement>) -> Vec<Asked> {
             id: format!("q{number}"),
             requirement,
             relevant: true,
+            is_confirmed: false,
+            answers: None,
         })
         .collect()
 }
@@ -269,7 +288,7 @@ impl Job {
         for change in changes {
             next.apply(posting, change)?;
         }
-        change::check_ids(next.requirements.iter().map(|asked| &asked.id))?;
+        check_ids(next.requirements.iter().map(|asked| &asked.id))?;
         next.plan.check()?;
         Ok(next)
     }
@@ -282,8 +301,16 @@ impl Job {
             JobChange::AddRequirement { id, start, end } => {
                 self.add(posting, id, *start..*end)?;
             }
-            JobChange::Weigh { id, weight } => self.asked(id)?.requirement.weight = *weight,
-            JobChange::Count { id, relevant } => self.asked(id)?.relevant = *relevant,
+            JobChange::Weigh { id, weight } => self.decided(id)?.requirement.weight = *weight,
+            JobChange::Count { id, relevant } => self.decided(id)?.relevant = *relevant,
+            JobChange::Answer { id, answers } => {
+                let names = answers.iter().flatten();
+                if names.clone().count() > MOST_ANSWERS {
+                    return Err(ChangeError::TooMany);
+                }
+                check_ids(names)?;
+                self.decided(id)?.answers.clone_from(answers);
+            }
             JobChange::Decide { id, decision } => self.plan.decide(id, *decision),
             JobChange::Arrange { ids } => self.plan.arrange(ids)?,
             JobChange::ChooseCvLanguage { language } => self.plan.language = *language,
@@ -302,11 +329,15 @@ impl Job {
         }
     }
 
-    fn asked(&mut self, id: &Id) -> Result<&mut Asked, ChangeError> {
-        self.requirements
+    /// A requirement that the person decides about now.
+    fn decided(&mut self, id: &Id) -> Result<&mut Asked, ChangeError> {
+        let asked = self
+            .requirements
             .iter_mut()
             .find(|asked| asked.id == *id)
-            .ok_or_else(|| ChangeError::Unknown(id.clone()))
+            .ok_or_else(|| ChangeError::Unknown(id.clone()))?;
+        asked.is_confirmed = true;
+        Ok(asked)
     }
 
     /// Adds the whole words of a selection. A place that is already a requirement counts again.
@@ -321,6 +352,7 @@ impl Job {
             .find(|asked| asked.requirement.place == place);
         if let Some(asked) = known {
             asked.relevant = true;
+            asked.is_confirmed = true;
             return Ok(());
         }
         if self.requirements.len() >= MOST_REQUIREMENTS {
@@ -339,6 +371,8 @@ impl Job {
                     weight: Weight::Required,
                 },
                 relevant: true,
+                is_confirmed: true,
+                answers: None,
             },
         );
         Ok(())
@@ -502,7 +536,10 @@ mod tests {
         let without = job.changed(&text, &[count(false)]).expect("a mark");
         assert_eq!(without.requirements.len(), 2);
         assert_eq!(without.relevant().count(), 1);
-        assert_eq!(without.changed(&text, &[count(true)]), Ok(job));
+        let back = without.changed(&text, &[count(true)]).expect("no mark");
+        assert_eq!(back.relevant().count(), 2);
+        // The person looked at it.
+        assert!(back.requirements[1].is_confirmed && !job.requirements[1].is_confirmed);
         let again = without
             .changed(&text, &[select(&text, "n1", "Manejo de cuchillos")])
             .expect("the same words");
@@ -545,6 +582,13 @@ mod tests {
             .expect("a decision");
         assert!(kept.plan.keep.contains("f1") && kept.plan.leave_out.is_empty());
         assert_eq!(kept.changed(&text, &[decide(Decision::Automatic)]), Ok(job));
+    }
+
+    #[test]
+    fn a_job_of_the_last_version_opens() {
+        let old = r#"{ "id": "q1", "place": { "start": 0, "end": 8 }, "condition": null, "weight": "required", "relevant": true }"#;
+        let asked: Asked = serde_json::from_str(old).expect("a requirement");
+        assert_eq!((asked.is_confirmed, asked.answers), (false, None));
     }
 
     #[test]

@@ -13,7 +13,7 @@ pub mod read_back;
 use lg_core::profile::Id;
 
 /// A sign that the font of the page does not have, such as an emoji or a Chinese character.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct MissingSign {
     /// The sign.
     pub sign: char,

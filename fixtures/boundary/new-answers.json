@@ -1,0 +1,18 @@
+[
+  {
+    "requirement": "q1",
+    "id": "f9",
+    "entry": "e1",
+    "fact": { "kind": "statement" },
+    "language": "es",
+    "text": "Preparé 80 platillos por turno"
+  },
+  {
+    "requirement": "q3",
+    "id": "f10",
+    "entry": null,
+    "fact": { "kind": "language", "language": "en", "level": "A2" },
+    "language": "es",
+    "text": "Inglés"
+  }
+]

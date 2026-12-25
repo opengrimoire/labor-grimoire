@@ -1,8 +1,8 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
 use lg_app::{
-    AddedJob, App, AppError, Change, Failure, FileBytes, JobChange, JobView, JobsView, Moved,
-    Preferences, ProfileView, Received, Setting,
+    AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, JobChange,
+    JobView, JobsView, Moved, NewAnswer, Preferences, ProfileView, Received, Setting,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -107,6 +107,32 @@ pub async fn change_job(
     writing: Option<String>,
 ) -> Result<JobView, CommandError> {
     Ok(app.change_job(&id, &changes, writing.as_deref()).await?)
+}
+
+/// Writes a new fact as the answer to a requirement of a job.
+#[tauri::command]
+pub async fn answer(
+    app: State<'_, App>,
+    id: String,
+    answer: NewAnswer,
+) -> Result<Moved, CommandError> {
+    Ok(app.answer(&id, answer).await?)
+}
+
+/// Makes the CV of a job for the screen.
+#[tauri::command]
+pub async fn cv(app: State<'_, App>, id: String) -> Result<CvView, CommandError> {
+    Ok(app.cv_view(&id).await?)
+}
+
+/// Reads the CV of a job as a machine does.
+#[tauri::command]
+pub async fn cv_text(
+    app: State<'_, App>,
+    id: String,
+    kind: FileKind,
+) -> Result<CvText, CommandError> {
+    Ok(app.cv_text(&id, kind).await?)
 }
 
 /// Deletes a job.
