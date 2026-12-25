@@ -48,7 +48,7 @@
 
 <!-- The controls appear beside the line that has the pointer or the focus. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="group/line -ml-7 flex items-start" {onkeydown}>
+<div data-of={id} class="group/line -ml-7 flex items-start" {onkeydown}>
   <span
     class="flex w-7 shrink-0 justify-center opacity-0 group-focus-within/line:opacity-100 group-hover/line:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:opacity-100"
   >

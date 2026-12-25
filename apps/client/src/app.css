@@ -51,7 +51,17 @@
   }
 }
 
-/* Lines that the pointer moves, in `lib/profile/drag.ts`. A bar shows where the line would go. */
+/* In a narrow window the original stands over the end of the page, so a field with the focus stays above it. The
+   heights are the ones of `lib/profile/OriginalPane.svelte`. */
+@layer components {
+  @media (width < 62rem) {
+    main:has([data-original]) {
+      scroll-padding-bottom: 47dvh;
+    }
+  }
+}
+
+/* Lines that the pointer moves,in `lib/profile/drag.ts`. A bar shows where the line would go. */
 @layer components {
   [data-handle] {
     cursor: grab;

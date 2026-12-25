@@ -14,6 +14,7 @@ import {
   type Words,
 } from "$lib/backend";
 import { words } from "$lib/texts/index.svelte";
+import { Original } from "./original.svelte";
 import { placeInAll, step as stepFrom, type Group } from "./places";
 import type { SPOKEN } from "./spoken";
 import type { ProfileStore, Wish } from "./store.svelte";
@@ -88,12 +89,15 @@ export class Sheet {
   selected = $state<string>();
   /** The entry whose dates are open. */
   dated = $state<string>();
+  /** The files that the person reviews. */
+  readonly original: Original;
   readonly #store: ProfileStore;
   /** The element of the page, to find its fields. */
   root: HTMLElement | undefined;
 
   constructor(store: ProfileStore) {
     this.#store = store;
+    this.original = new Original(store);
   }
 
   get turn(): number {
@@ -132,6 +136,12 @@ export class Sheet {
   facts(place: Place): Line<Fact>[] {
     const profile = this.#store.view?.dossier.profile;
     return this.#lines(place, profile ? factsOf(profile, place) : []);
+  }
+
+  /** The entries whose two names may be the other way around, from the top of the page to its end. */
+  get unsure(): string[] {
+    const { unsure } = this.original;
+    return idsOf(ENTRY_KINDS.flatMap((kind) => this.entries(kind))).filter((id) => unsure.includes(id));
   }
 
   /** The notes about some things, in the order of the core. */
@@ -285,8 +295,12 @@ export class Sheet {
 
   async confirmDrafts(ids: readonly string[]): Promise<void> {
     await this.ask(() => [{ change: "confirm", ids }]);
+    await this.keepFocus();
+  }
+
+  /** Gives the focus to the page when the button of an action is gone. */
+  async keepFocus(): Promise<void> {
     await tick();
-    // The button of the action is gone.
     if (document.activeElement === document.body) this.root?.focus({ preventScroll: true });
   }
 
@@ -355,6 +369,24 @@ export class Sheet {
     field?.focus();
     const at = caret ?? field?.value.length ?? 0;
     field?.setSelectionRange(at, at);
+  }
+
+  /** Goes to the first of some things on the page. */
+  async focusFirst(ids: readonly string[]): Promise<void> {
+    const isOne = (name: string): boolean => ids.some((id) => name === id || name === `${id}-role`);
+    const names = this.#inks().map(({ dataset }) => dataset["ink"] ?? "");
+    const first = names.find(isOne);
+    if (first !== undefined) return this.focus(first);
+    // A language is chosen and not written, so it has no field.
+    const [thing] = ids;
+    if (thing !== undefined) this.original.visit(thing);
+  }
+
+  /** Brings a question of a file into view. */
+  showQuestion(key: string, within: HTMLElement | undefined): void {
+    const all = [...(within?.querySelectorAll<HTMLElement>("[data-question]") ?? [])];
+    const note = all.find(({ dataset }) => dataset["question"] === key);
+    note?.querySelector("button")?.focus();
   }
 
   /** Goes from the field with the focus to the one before or after it. */

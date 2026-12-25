@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
-import { openDrafts } from "./drafts";
+import { openDrafts, openReview } from "./drafts";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
 const FOLDER = process.env["LG_SHOTS"] ?? path.join(homedir(), ".cache/labor-grimoire/shots");
@@ -41,6 +41,12 @@ for (const width of WIDTHS) {
       test(`start ${look} ${language}`, ({ browser }) =>
         shoot(browser, `start-${look}-${language}`, { width, theme, locale }, (page) => page.goto("/")));
 
+      test(`review ${look} ${language}`, ({ browser }) =>
+        shoot(browser, `review-${look}-${language}`, { width, theme, locale }, async (page) => {
+          await openReview(page);
+          await page.getByRole("article").first().getByRole("textbox").first().focus();
+        }));
+
       test(`profile ${look} ${language}`, ({ browser }) =>
         shoot(
           browser,
@@ -53,6 +59,13 @@ for (const width of WIDTHS) {
           },
         ));
     }
+
+    test(`bring ${look}`, ({ browser }) =>
+      shoot(browser, `bring-${look}`, { width, theme }, async (page) => {
+        await page.goto("/?person=ben-carter");
+        await page.getByRole("button", { name: "Bring in a CV" }).click();
+        await page.getByRole("dialog").waitFor();
+      }));
 
     test(`drafts ${look}`, ({ browser }) => shoot(browser, `drafts-${look}`, { width, theme }, openDrafts));
 

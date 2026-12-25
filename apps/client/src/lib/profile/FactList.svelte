@@ -61,6 +61,7 @@
   <Row
     {sheet}
     notes={sheet.notes(lines.map(({ id }) => id))}
+    questions={sheet.original.differences(lines.map(({ id }) => id))}
     drafts={drafts[0] && { ids: drafts.map(({ id }) => id), origin: drafts[0].origin }}
   >
     <ul
@@ -80,7 +81,14 @@
   >
     {#each lines as line (line.id)}
       <li data-item={line.id}>
-        <Row {sheet} notes={sheet.notes([line.id])} drafts={draftsFrom(line.id)}>{@render item(line)}</Row>
+        <Row
+          {sheet}
+          notes={sheet.notes([line.id])}
+          drafts={draftsFrom(line.id)}
+          questions={sheet.original.differences([line.id])}
+        >
+          {@render item(line)}
+        </Row>
       </li>
     {/each}
   </ul>

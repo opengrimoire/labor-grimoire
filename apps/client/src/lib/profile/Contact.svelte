@@ -69,7 +69,7 @@
 {/snippet}
 
 <section aria-label={t.contact}>
-  <Row {sheet}>
+  <Row {sheet} questions={sheet.original.details}>
     <div class="grid gap-1 pl-2.5">
       <div class="text-name font-semibold">{@render detail("name")}</div>
       <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">

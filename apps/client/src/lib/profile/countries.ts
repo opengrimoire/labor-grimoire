@@ -8,6 +8,13 @@ const CODES =
   "PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM " +
   "TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW";
 
+/** Name of a country, or the code when the browser engine does not know it. */
+export function countryName(code: string, locale: string): string {
+  // The engine refuses a text that is not a code.
+  if (!/^[A-Z]{2}$/u.test(code)) return code;
+  return new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? code;
+}
+
 /** The countries by their name in a language. */
 export function countries(locale: string): { readonly value: string; readonly label: string }[] {
   const names = new Intl.DisplayNames(locale, { type: "region" });

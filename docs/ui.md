@@ -104,6 +104,16 @@ A file can be dropped on every page of the app, and more than one at a time. Whi
 
 What a file brings is a draft. The app names each file that it could not read, says why, and keeps the pasted text until it read it.
 
+## Original beside the draft
+
+After a file comes in, its text stands beside the profile. From a window of 992 px it is at the right, and below that at the bottom. It is the text that the app read, and not a picture of the file, so the person sees exactly what the app worked with.
+
+- The lines that a selected thing comes from are marked. A press on a line goes to what the profile has from it.
+- "Not placed" is a list of the texts that have no place yet. The person puts each one in the profile or leaves it out.
+- A contact detail, and what a later file says in another way, are notes in the margin with "Use" and "Leave out". "Confirm all" never answers them.
+- When nothing proves which name of a job is the position, a note offers to swap the two names, in one place or everywhere.
+- The person can hide the original. It ends only when they press "Done", and undo brings it back.
+
 ## Behavior
 
 - The selected state is a line or a check mark in `text`, never only a background.

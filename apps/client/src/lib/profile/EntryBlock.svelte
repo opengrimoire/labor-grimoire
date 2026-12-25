@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { Entry } from "$lib/backend";
+  import { ENTRY_KINDS, type Entry } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Ink from "$lib/ui/Ink.svelte";
-  import Menu from "$lib/ui/Menu.svelte";
+  import Menu, { type MenuItem } from "$lib/ui/Menu.svelte";
   import Dates from "./Dates.svelte";
   import FactList from "./FactList.svelte";
   import Row from "./Row.svelte";
@@ -18,6 +18,23 @@
   const place = $derived({ entry: id, kind: "statement" } as const);
   const isEmpty = $derived(sheet.facts(place).length === 0);
 
+  const items = $derived.by((): MenuItem[] => [
+    ...(isDraft ? [{ label: t.confirm, onselect: () => void sheet.confirmDrafts([id]) }] : []),
+    ...(sheet.original.canSwap(id) && sheet.original.hasTwoNames(id)
+      ? [{ label: t.notes.swap, onselect: () => void sheet.original.swap([id]) }]
+      : []),
+    ...ENTRY_KINDS.filter((kind) => kind !== entry.kind).map((kind) => ({
+      label: t.kinds[kind],
+      onselect: () => void changeKind(kind),
+    })),
+    { label: t.remove, onselect: () => void sheet.remove(id) },
+  ]);
+
+  /** The entry goes to another part of the page, and the person with it. */
+  async function changeKind(kind: Entry["kind"]): Promise<void> {
+    if (await sheet.original.setKind(id, kind)) await sheet.focus(`${id}-role`);
+  }
+
   const write = (
     change: "write_organization" | "write_place",
     text: string,
@@ -26,19 +43,18 @@
 </script>
 
 <article class="group/entry py-2" aria-label={role.text || entry.organization || names.role}>
-  <Row {sheet} notes={sheet.notes([id])} drafts={isDraft ? { ids: [id], origin: entry.origin } : undefined}>
-    <div class="group/head -ml-7 flex h-full items-start">
+  <Row
+    {sheet}
+    notes={sheet.notes([id])}
+    drafts={isDraft ? { ids: [id], origin: entry.origin } : undefined}
+    questions={sheet.original.differences([id])}
+    unsure={sheet.unsure.includes(id) ? id : undefined}
+  >
+    <div data-of={id} class="group/head -ml-7 flex h-full items-start">
       <span
         class="flex w-7 shrink-0 justify-center opacity-0 group-focus-within/head:opacity-100 group-hover/head:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:opacity-100"
       >
-        <Menu
-          label={t.options}
-          icon="more"
-          items={[
-            ...(isDraft ? [{ label: t.confirm, onselect: () => void sheet.confirmDrafts([id]) }] : []),
-            { label: t.remove, onselect: () => void sheet.remove(id) },
-          ]}
-        />
+        <Menu label={t.options} icon="more" {items} />
       </span>
       <div
         class={[

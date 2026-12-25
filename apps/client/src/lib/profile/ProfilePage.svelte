@@ -19,6 +19,7 @@
   import IntakeActions from "./IntakeActions.svelte";
   import IntakeResults from "./IntakeResults.svelte";
   import LineOf from "./Line.svelte";
+  import OriginalPane from "./OriginalPane.svelte";
   import PasteField from "./PasteField.svelte";
   import Row from "./Row.svelte";
   import { Sheet, type Place } from "./sheet.svelte";
@@ -64,6 +65,12 @@
     const place: Place | undefined =
       of === "entry" ? { entry: name, kind: "statement" } : places.find(({ kind }) => kind === name);
     if (place) void sheet.put(item, place, to);
+  }
+
+  /** Shows where the thing with the focus comes from. */
+  function onfocusin({ target }: FocusEvent): void {
+    const thing = target instanceof Element ? target.closest<HTMLElement>("[data-of]") : null;
+    if (thing?.dataset["of"] !== undefined) sheet.original.visit(thing.dataset["of"]);
   }
 
   /** The keys of the page. A menu, a date or a dialog on top of it keeps its own. */
@@ -158,209 +165,228 @@
 {/snippet}
 
 {#if person}
-  <div
-    bind:this={sheet.root}
-    {@attach drag(drop)}
-    tabindex="-1"
-    class="@container relative flex-1 pb-12 outline-none"
-  >
-    <!-- The margin has the color of the frame along the whole page. -->
+  <div class="flex flex-1 flex-col min-[62rem]:flex-row">
     <div
-      class="absolute inset-y-0 right-0 left-[min(46rem,100%-16rem)] hidden border-l border-rule bg-frame @min-[44rem]:block"
-    ></div>
-    <div class="relative">
-      <h1 class="sr-only">{words.t.navigation.profile}</h1>
-      <div class="pointer-events-none sticky top-0 z-10">
-        <Row {sheet}>
-          <div class="pointer-events-auto -ml-2 flex items-center gap-1 bg-surface py-2">
-            <IconButton
-              label={t.undo}
-              icon="undo"
-              disabled={profile.view?.can_undo !== true}
-              onclick={() => void profile.undo()}
-            />
-            <IconButton
-              label={t.redo}
-              icon="redo"
-              disabled={profile.view?.can_redo !== true}
-              onclick={() => void profile.redo()}
-            />
-            <div class="flex-1" role="alert">
-              {#if profile.hasFailed}
-                <p class="flex gap-2 px-2">
-                  <span class="mt-0.5 text-caution"><Icon name="caution" /></span>{t.failed}
-                </p>
-              {/if}
-            </div>
-            <Button
-              kind="quiet"
-              onclick={() => {
-                intake.open();
-              }}
-            >
-              {words.t.start.bring}
-            </Button>
-            {#if drafts.length > 0}
-              <Button kind="main" onclick={() => void sheet.confirmDrafts(drafts)}>{t.confirmAll}</Button>
-            {/if}
-          </div>
-          {#if !intake.isOpen && intake.phase.is !== "waiting"}
-            <div class="pointer-events-auto flex gap-2 border-b border-rule bg-surface pb-2">
-              <div class="flex-1"><IntakeResults /></div>
-              {#if intake.phase.is === "ended"}
-                <IconButton
-                  label={words.t.start.close}
-                  icon="close"
+      bind:this={sheet.root}
+      {@attach drag(drop)}
+      {onfocusin}
+      tabindex="-1"
+      class="@container relative min-w-0 flex-1 pb-12 outline-none"
+    >
+      <!-- The margin has the color of the frame along the whole page. -->
+      <div
+        class="absolute inset-y-0 right-0 left-[min(46rem,100%-16rem)] hidden border-l border-rule bg-frame @min-[44rem]:block"
+      ></div>
+      <div class="relative">
+        <h1 class="sr-only">{words.t.navigation.profile}</h1>
+        <div class="pointer-events-none sticky top-0 z-10">
+          <Row {sheet}>
+            <div class="pointer-events-auto -ml-2 flex items-center gap-1 bg-surface py-2">
+              <IconButton
+                label={t.undo}
+                icon="undo"
+                disabled={profile.view?.can_undo !== true}
+                onclick={() => void profile.undo()}
+              />
+              <IconButton
+                label={t.redo}
+                icon="redo"
+                disabled={profile.view?.can_redo !== true}
+                onclick={() => void profile.redo()}
+              />
+              <div class="flex-1" role="alert">
+                {#if profile.hasFailed}
+                  <p class="flex gap-2 px-2">
+                    <span class="mt-0.5 text-caution"><Icon name="caution" /></span>{t.failed}
+                  </p>
+                {/if}
+              </div>
+              <Button
+                kind="quiet"
+                onclick={() => {
+                  intake.open();
+                }}
+              >
+                {words.t.start.bring}
+              </Button>
+              {#if sheet.original.shown}
+                <Button
+                  kind="quiet"
                   onclick={() => {
-                    intake.forget();
+                    sheet.original.toggle();
                   }}
-                />
+                >
+                  {sheet.original.isOpen ? t.file.hide : t.file.show}
+                </Button>
+              {/if}
+              {#if drafts.length > 0}
+                <Button kind="main" onclick={() => void sheet.confirmDrafts(drafts)}>{t.confirmAll}</Button>
               {/if}
             </div>
-          {/if}
-        </Row>
-      </div>
-
-      {#if intake.isOpen}
-        <Dialog
-          title={words.t.start.bring}
-          onclose={() => {
-            intake.close();
-          }}
-        >
-          <PasteField rows={10} />
-          {#snippet actions()}
-            <Button
-              kind="quiet"
-              onclick={() => {
-                intake.close();
-              }}
-            >
-              {words.t.start.close}
-            </Button>
-            <IntakeActions />
-          {/snippet}
-        </Dialog>
-      {/if}
-
-      <Contact {sheet} {person} />
-
-      {#snippet introductionLines()}
-        {#each introductions as line (line.id)}
-          <Row
-            {sheet}
-            notes={sheet.notes([line.id])}
-            drafts={line.thing?.state === "draft" ? { ids: [line.id], origin: line.thing.origin } : undefined}
-          >
-            {#if line.thing && (introductions.length > 1 || line.thing.direction !== "")}
-              {const { id, direction } = $derived(line.thing)}
-              <div class="pt-2 pl-2.5 text-note text-text-3">
-                <Ink
-                  name="{id}-direction"
-                  label={t.line.direction}
-                  placeholder={t.line.direction}
-                  text={direction}
-                  turn={sheet.turn}
-                  write={(text: string, step: string) =>
-                    sheet.ask(() => [{ change: "write_direction", id, direction: text }], step)}
-                  onenter={() => sheet.go(1)}
-                />
+            {#if !intake.isOpen && intake.phase.is !== "waiting"}
+              <div class="pointer-events-auto flex gap-2 border-b border-rule bg-surface pb-2">
+                <div class="flex-1"><IntakeResults /></div>
+                {#if intake.phase.is === "ended"}
+                  <IconButton
+                    label={words.t.start.close}
+                    icon="close"
+                    onclick={() => {
+                      intake.forget();
+                    }}
+                  />
+                {/if}
               </div>
             {/if}
-            <LineOf
+          </Row>
+        </div>
+
+        {#if intake.isOpen}
+          <Dialog
+            title={words.t.start.bring}
+            onclose={() => {
+              intake.close();
+            }}
+          >
+            <PasteField rows={10} />
+            {#snippet actions()}
+              <Button
+                kind="quiet"
+                onclick={() => {
+                  intake.close();
+                }}
+              >
+                {words.t.start.close}
+              </Button>
+              <IntakeActions />
+            {/snippet}
+          </Dialog>
+        {/if}
+
+        <Contact {sheet} {person} />
+
+        {#snippet introductionLines()}
+          {#each introductions as line (line.id)}
+            <Row
               {sheet}
-              {line}
-              place={INTRODUCTIONS}
-              writes={INTRODUCTIONS}
-              placeholder={t.line.introduction}
+              notes={sheet.notes([line.id])}
+              drafts={line.thing?.state === "draft"
+                ? { ids: [line.id], origin: line.thing.origin }
+                : undefined}
+              questions={sheet.original.differences([line.id])}
+            >
+              {#if line.thing && (introductions.length > 1 || line.thing.direction !== "")}
+                {const { id, direction } = $derived(line.thing)}
+                <div class="pt-2 pl-2.5 text-note text-text-3">
+                  <Ink
+                    name="{id}-direction"
+                    label={t.line.direction}
+                    placeholder={t.line.direction}
+                    text={direction}
+                    turn={sheet.turn}
+                    write={(text: string, step: string) =>
+                      sheet.ask(() => [{ change: "write_direction", id, direction: text }], step)}
+                    onenter={() => sheet.go(1)}
+                  />
+                </div>
+              {/if}
+              <LineOf
+                {sheet}
+                {line}
+                place={INTRODUCTIONS}
+                writes={INTRODUCTIONS}
+                placeholder={t.line.introduction}
+              />
+            </Row>
+          {/each}
+        {/snippet}
+        {#snippet addIntroduction()}
+          {@render add(t.add.introduction, () => void sheet.add(INTRODUCTIONS))}
+        {/snippet}
+        {@render section(t.sections.introduction, introductionLines, addIntroduction)}
+
+        {#each ENTRY_KINDS as kind (kind)}
+          {const entries = $derived(sheet.entries(kind))}
+          {#if entries.length > 0 || USUAL.includes(kind)}
+            {#snippet blocks()}
+              {#each entries as entry (entry.id)}<EntryBlock {sheet} {entry} />{/each}
+            {/snippet}
+            {#snippet addEntry()}
+              {@render add(t.add[kind], () => void sheet.addEntry(kind))}
+            {/snippet}
+            {@render section(t.sections[kind], blocks, addEntry)}
+          {/if}
+        {/each}
+
+        {#snippet skills()}
+          <FactList {sheet} place={SKILLS} writes={SKILLS} placeholder={t.line.skill} columns />
+        {/snippet}
+        {#snippet addSkill()}
+          {@render add(t.add.skill, () => void sheet.add(SKILLS))}
+        {/snippet}
+        {@render section(t.sections.skill, skills, addSkill)}
+
+        {#snippet speaks()}
+          <FactList {sheet} place={SPEAKS} more={level} />
+        {/snippet}
+        {#snippet addLanguage()}
+          <Menu
+            kind="quiet"
+            label={t.add.language}
+            items={SPOKEN.filter(({ code }) => !spoken.includes(code))
+              .map((one) => ({ label: one[words.language], onselect: () => void sheet.addSpoken(one) }))
+              .sort((one, other) => one.label.localeCompare(other.label, words.locale))}
+          />
+        {/snippet}
+        {@render section(t.sections.language, speaks, addLanguage)}
+
+        {#if sheet.facts(CERTIFICATES).length > 0 || sheet.facts(LICENSES).length > 0}
+          {#snippet papers()}
+            <FactList
+              {sheet}
+              place={CERTIFICATES}
+              writes={CERTIFICATES}
+              placeholder={t.line.certificate}
+              more={given}
+            />
+            <FactList {sheet} place={LICENSES} writes={LICENSES} placeholder={t.line.license} />
+          {/snippet}
+          {#snippet addPaper()}
+            {@render add(t.add.certificate, () => void sheet.add(CERTIFICATES))}
+            {@render add(t.add.license, () => void sheet.add(LICENSES))}
+          {/snippet}
+          {@render section(t.sections.certificate, papers, addPaper)}
+        {/if}
+
+        {#if sheet.facts(STATEMENTS).length > 0}
+          {#snippet statements()}
+            <FactList {sheet} place={STATEMENTS} writes={STATEMENTS} placeholder={t.line.statement} />
+          {/snippet}
+          {#snippet addStatement()}
+            {@render add(t.add.statement, () => void sheet.add(STATEMENTS))}
+          {/snippet}
+          {@render section(t.sections.statement, statements, addStatement)}
+        {/if}
+
+        <div class="pt-8">
+          <Row {sheet}>
+            <Menu
+              label={t.add.label}
+              items={[
+                { label: t.add.project, onselect: () => void sheet.addEntry("project") },
+                { label: t.add.course, onselect: () => void sheet.addEntry("course") },
+                { label: t.add.volunteer, onselect: () => void sheet.addEntry("volunteer") },
+                { label: t.add.certificate, onselect: () => void sheet.add(CERTIFICATES) },
+                { label: t.add.license, onselect: () => void sheet.add(LICENSES) },
+                { label: t.add.statement, onselect: () => void sheet.add(STATEMENTS) },
+              ]}
             />
           </Row>
-        {/each}
-      {/snippet}
-      {#snippet addIntroduction()}
-        {@render add(t.add.introduction, () => void sheet.add(INTRODUCTIONS))}
-      {/snippet}
-      {@render section(t.sections.introduction, introductionLines, addIntroduction)}
-
-      {#each ENTRY_KINDS as kind (kind)}
-        {const entries = $derived(sheet.entries(kind))}
-        {#if entries.length > 0 || USUAL.includes(kind)}
-          {#snippet blocks()}
-            {#each entries as entry (entry.id)}<EntryBlock {sheet} {entry} />{/each}
-          {/snippet}
-          {#snippet addEntry()}
-            {@render add(t.add[kind], () => void sheet.addEntry(kind))}
-          {/snippet}
-          {@render section(t.sections[kind], blocks, addEntry)}
-        {/if}
-      {/each}
-
-      {#snippet skills()}
-        <FactList {sheet} place={SKILLS} writes={SKILLS} placeholder={t.line.skill} columns />
-      {/snippet}
-      {#snippet addSkill()}
-        {@render add(t.add.skill, () => void sheet.add(SKILLS))}
-      {/snippet}
-      {@render section(t.sections.skill, skills, addSkill)}
-
-      {#snippet speaks()}
-        <FactList {sheet} place={SPEAKS} more={level} />
-      {/snippet}
-      {#snippet addLanguage()}
-        <Menu
-          kind="quiet"
-          label={t.add.language}
-          items={SPOKEN.filter(({ code }) => !spoken.includes(code))
-            .map((one) => ({ label: one[words.language], onselect: () => void sheet.addSpoken(one) }))
-            .sort((one, other) => one.label.localeCompare(other.label, words.locale))}
-        />
-      {/snippet}
-      {@render section(t.sections.language, speaks, addLanguage)}
-
-      {#if sheet.facts(CERTIFICATES).length > 0 || sheet.facts(LICENSES).length > 0}
-        {#snippet papers()}
-          <FactList
-            {sheet}
-            place={CERTIFICATES}
-            writes={CERTIFICATES}
-            placeholder={t.line.certificate}
-            more={given}
-          />
-          <FactList {sheet} place={LICENSES} writes={LICENSES} placeholder={t.line.license} />
-        {/snippet}
-        {#snippet addPaper()}
-          {@render add(t.add.certificate, () => void sheet.add(CERTIFICATES))}
-          {@render add(t.add.license, () => void sheet.add(LICENSES))}
-        {/snippet}
-        {@render section(t.sections.certificate, papers, addPaper)}
-      {/if}
-
-      {#if sheet.facts(STATEMENTS).length > 0}
-        {#snippet statements()}
-          <FactList {sheet} place={STATEMENTS} writes={STATEMENTS} placeholder={t.line.statement} />
-        {/snippet}
-        {#snippet addStatement()}
-          {@render add(t.add.statement, () => void sheet.add(STATEMENTS))}
-        {/snippet}
-        {@render section(t.sections.statement, statements, addStatement)}
-      {/if}
-
-      <div class="pt-8">
-        <Row {sheet}>
-          <Menu
-            label={t.add.label}
-            items={[
-              { label: t.add.project, onselect: () => void sheet.addEntry("project") },
-              { label: t.add.course, onselect: () => void sheet.addEntry("course") },
-              { label: t.add.volunteer, onselect: () => void sheet.addEntry("volunteer") },
-              { label: t.add.certificate, onselect: () => void sheet.add(CERTIFICATES) },
-              { label: t.add.license, onselect: () => void sheet.add(LICENSES) },
-              { label: t.add.statement, onselect: () => void sheet.add(STATEMENTS) },
-            ]}
-          />
-        </Row>
+        </div>
       </div>
     </div>
+    {#if sheet.original.isOpen && sheet.original.shown}
+      <OriginalPane {sheet} review={sheet.original.shown} />
+    {/if}
   </div>
 {:else}
   <div class="grid justify-items-start gap-3 p-8">

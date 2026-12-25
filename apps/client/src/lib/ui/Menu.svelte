@@ -81,7 +81,7 @@
 {#if open && button}
   <Popover anchor={button} {label} takesFocus={false} onclose={() => (open = false)}>
     <div {@attach focusFirst} role="menu" aria-label={label} tabindex="-1" {onkeydown}>
-      {#each items as item (item.label)}
+      {#each items as item, at (at)}
         <button
           type="button"
           role="menuitem"
