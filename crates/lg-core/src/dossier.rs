@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::date::PartialDate;
 use crate::language::Language;
-use crate::profile::{End, Id, Profile};
+use crate::profile::{End, Id, Level, Profile};
 
 /// A field that tells how to reach the person.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -27,7 +27,7 @@ pub enum Detail {
     Link,
 }
 
-/// What a file says about an entry that the profile already has.
+/// What a file says about an entry or a language that the profile already has.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "field", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Difference {
@@ -50,6 +50,18 @@ pub enum Difference {
         /// The position.
         text: String,
     },
+    /// Another level of a language.
+    Level {
+        /// The level.
+        level: Level,
+    },
+    /// The wording of a fact in a language that the profile does not have.
+    Words {
+        /// Language of the text.
+        language: Language,
+        /// The text.
+        text: String,
+    },
 }
 
 /// Something in a file that waits for a decision of the person.
@@ -70,8 +82,8 @@ pub enum Matter {
     },
     /// The profile says something else.
     Differs {
-        /// The entry of the profile.
-        entry: Id,
+        /// The entry or the fact of the profile.
+        of: Id,
         /// What the file says.
         difference: Difference,
     },

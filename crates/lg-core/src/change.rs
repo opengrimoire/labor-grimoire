@@ -341,10 +341,7 @@ impl Dossier {
     fn accept(&mut self, review: &str, matter: &str) -> Changed {
         match take(self.review(review)?, matter)?.matter {
             Matter::Detail { detail, text } => self.profile.person.accept(detail, text),
-            Matter::Differs { entry, difference } => {
-                self.profile.entry_mut(&entry)?.accept(difference);
-                Ok(())
-            }
+            Matter::Differs { of, difference } => self.profile.accept(&of, difference),
             Matter::Unplaced { .. } => Err(ChangeError::Unfit),
         }
     }
@@ -356,7 +353,7 @@ impl Dossier {
             review.sources.retain(|id, _| ids.contains(id));
             review.unsure_names.retain(|id| ids.contains(id));
             review.open.retain(
-                |open| !matches!(&open.matter, Matter::Differs { entry, .. } if !ids.contains(entry)),
+                |open| !matches!(&open.matter, Matter::Differs { of, .. } if !ids.contains(of)),
             );
         }
     }
@@ -396,7 +393,7 @@ impl Dossier {
     }
 
     /// Checks that each name is valid and appears once, and that the dossier is not larger than the limit.
-    fn check_names(&self) -> Changed {
+    pub(crate) fn check_names(&self) -> Changed {
         if check_ids(self.profile.ids())? > MOST_THINGS {
             return Err(ChangeError::TooMany);
         }
@@ -452,20 +449,26 @@ impl Person {
     }
 }
 
-impl Entry {
-    fn accept(&mut self, difference: Difference) {
+impl Profile {
+    /// Writes what a file says about an entry or a fact.
+    fn accept(&mut self, id: &str, difference: Difference) -> Changed {
         match difference {
             Difference::Dates { start, end } => {
-                self.start = start;
-                self.end = end;
+                let entry = self.entry_mut(id)?;
+                entry.start = start;
+                entry.end = end;
             }
-            Difference::Place { text } => self.place = text,
-            Difference::Role { language, text } => self.role.set(language, text),
+            Difference::Place { text } => self.entry_mut(id)?.place = text,
+            Difference::Role { language, text } => self.entry_mut(id)?.role.set(language, text),
+            Difference::Level { level: new } => match &mut self.fact_mut(id)?.kind {
+                FactKind::Language { level, .. } => *level = Some(new),
+                _ => return Err(ChangeError::Unfit),
+            },
+            Difference::Words { language, text } => self.fact_mut(id)?.words.set(language, text),
         }
+        Ok(())
     }
-}
 
-impl Profile {
     /// The name of each introduction, entry and fact.
     fn ids(&self) -> impl Iterator<Item = &Id> {
         self.introductions
@@ -699,7 +702,7 @@ fn insert<T>(things: &mut Vec<T>, at: usize, thing: T) {
 }
 
 /// A text within the limit, without space around it.
-fn short(text: &str) -> Result<String, ChangeError> {
+pub(crate) fn short(text: &str) -> Result<String, ChangeError> {
     let text = text.trim();
     if text.chars().count() > LONGEST_TEXT {
         return Err(ChangeError::TooLong);
@@ -708,7 +711,7 @@ fn short(text: &str) -> Result<String, ChangeError> {
 }
 
 /// A kind of fact whose own texts are within the limits.
-fn fitting(kind: &FactKind) -> Result<FactKind, ChangeError> {
+pub(crate) fn fitting(kind: &FactKind) -> Result<FactKind, ChangeError> {
     Ok(match kind {
         FactKind::Language { language, .. }
             if language.len() != 2 || !language.bytes().all(|byte| byte.is_ascii_lowercase()) =>

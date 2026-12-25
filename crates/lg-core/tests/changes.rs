@@ -83,7 +83,7 @@ fn imported() -> Dossier {
                 open(
                     "m3",
                     Matter::Differs {
-                        entry: "e1".to_owned(),
+                        of: "e1".to_owned(),
                         difference: Difference::Place {
                             text: "Mérida, Yucatán".to_owned(),
                         },
