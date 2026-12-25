@@ -1,5 +1,8 @@
 # Words that mean the same for a job, in English and Spanish. `crates/lg-core/src/text.rs` explains the language of the
-# phrases. Each group is general work vocabulary. A name of a product belongs here only when people use two names for it.
+# phrases. Each group is general work vocabulary.
+#
+# The words of a group mean the same, so one of them answers another. In a group with `kind = "family"` they are only
+# related, such as two systems for the same work: one of them is close to another, and the person decides.
 
 # Words that say nothing about what a person can do.
 common = [
@@ -55,6 +58,7 @@ any = ["(factura*|invoice*|invoicing|cfdi|timbrado|descarga masiva|billing)"]
 
 [[concept]]
 name = "tax"
+kind = "family"
 any = ["(tax|taxes|taxation|fiscal*|impuesto*|isr|iva|vat|diot|declaracion*|retencion*|withholding|resico|miscelanea|sat|autoridad)"]
 
 [[concept]]
@@ -83,6 +87,7 @@ any = ["(concili*|reconcil*|cuadr*|balance (your|the))"]
 
 [[concept]]
 name = "statements"
+kind = "family"
 any = ["(estados financieros|financial statement*|nif|ifrs|us gaap|gaap|financial report*|normas de informacion financiera)"]
 
 [[concept]]
@@ -95,6 +100,7 @@ any = ["(presupuest*|budget*|forecast*|pronostic*|proyeccion*|variances|variacio
 
 [[concept]]
 name = "payroll"
+kind = "family"
 any = ["(nomina|payroll|imss|infonavit|social security|cuotas)"]
 
 [[concept]]
@@ -127,6 +133,7 @@ any = ["(scanner*|escaner*|handheld|rf gun|lector de codigo*|barcode*|codigo* de
 
 [[concept]]
 name = "deliver"
+kind = "family"
 any = ["(repart*|deliver*|entrega*|ruta|rutas|route|routes|chofer*|driver|conductor|torton|camion*|camioneta*|truck*|carretera|unidades)"]
 
 [[concept]]
@@ -147,6 +154,7 @@ any = ["(electric*|electro*|cablea*|wiring|canalizacion|conduit|tablero* (de con
 
 [[concept]]
 name = "motor"
+kind = "family"
 any = ["(motor|motores|motors|variador*|drives|vfd|bombas|compresor*)"]
 
 [[concept]]
@@ -155,6 +163,7 @@ any = ["(diagrama*|plano|planos|blueprint*|schematic*|unifilar*)"]
 
 [[concept]]
 name = "plc"
+kind = "family"
 any = ["(plc|plcs|siemens|tia portal|allen bradley|automatizacion|controladores)"]
 
 [[concept]]
@@ -171,6 +180,7 @@ any = ["(altura|alturas|arnes|andamio*|working at height*|scaffold*)"]
 
 [[concept]]
 name = "safety"
+kind = "family"
 any = ["(seguridad|safety|osha|proteccion civil|dc 3|epp|ppe|nom)"]
 
 [[concept]]
@@ -247,6 +257,7 @@ any = ["(deteccion de necesidades|diagnostico de necesidades|dnc|needs analysis|
 
 [[concept]]
 name = "turnover"
+kind = "family"
 any = ["(rotacion de|turnover|retention|indicadores|kpi*|metric*|medir resultados|medir*|results)"]
 
 [[concept]]
@@ -259,6 +270,7 @@ any = ["(evaluacion* de desempeno|performance review*|retroalimentacion|feedback
 
 [[concept]]
 name = "labor_law"
+kind = "family"
 any = ["(ley federal del trabajo|labor law|obligaciones patronales|sindicato*|union)"]
 
 [[concept]]
@@ -267,26 +279,32 @@ any = ["(diseno instruccional|instructional design|curriculum|course design|mate
 
 [[concept]]
 name = "lms"
+kind = "family"
 any = ["(lms|moodle|google classroom|canvas|blackboard|plataforma* (de aprendizaje|educativa*))"]
 
 [[concept]]
 name = "video"
+kind = "family"
 any = ["(video*|edicion de video|capcut|premiere)"]
 
 [[concept]]
 name = "slides"
+kind = "family"
 any = ["(powerpoint|canva|slides|google slides|keynote|presentaciones)"]
 
 [[concept]]
 name = "spreadsheet"
+kind = "family"
 any = ["(excel|spreadsheet*|hoja* de calculo|google sheets|sheets|tablas dinamicas|pivot tables|vlookup|xlookup|buscarv|buscarx)"]
 
 [[concept]]
 name = "office"
+kind = "family"
 any = ["(office|paqueteria office|microsoft office|word|excel|outlook)"]
 
 [[concept]]
 name = "dashboard"
+kind = "family"
 any = ["(power bi|tableau|looker|dashboard*|tablero* (sencillos|de indicadores)|visualiz*|data tool*|herramienta de datos)"]
 
 [[concept]]
@@ -295,6 +313,7 @@ any = ["(data|datos|analys*|analisis|analiz*|estadistic*|statistic*|reports|repo
 
 [[concept]]
 name = "database"
+kind = "family"
 any = ["(sql|postgres*|mysql|database*|bases de datos|base de datos|query|queries)"]
 
 [[concept]]
@@ -303,26 +322,32 @@ any = ["(software|developer*|desarrollador*|programa*|programming|engineer|codin
 
 [[concept]]
 name = "service_code"
+kind = "family"
 any = ["(api|apis|microservice*|microservicio*|backend|back end|service|services|fastapi|django|spring|rest)"]
 
 [[concept]]
 name = "frontend"
+kind = "family"
 any = ["(react|vue|angular|svelte|frontend|front end|typescript|javascript|css|html|ui)"]
 
 [[concept]]
 name = "cloud"
+kind = "family"
 any = ["(aws|amazon web services|azure|gcp|google cloud|cloud|terraform|kubernetes|docker|nube)"]
 
 [[concept]]
 name = "stream"
+kind = "family"
 any = ["(kafka|rabbitmq|event stream*|events a day|carrier events|event intake|queue*|streaming)"]
 
 [[concept]]
 name = "payments"
+kind = "family"
 any = ["(payment* (api|processor*|platform)|card payment*|refunds|duplicate charges|idempotency|pci|stripe)"]
 
 [[concept]]
 name = "pipeline"
+kind = "family"
 any = ["(ci cd|github actions|pipelines|jenkins|releases|deploy*|despliegue*)"]
 
 [[concept]]
@@ -331,6 +356,7 @@ any = ["(pytest|unit tests|test coverage|automated tests|testing|pruebas)"]
 
 [[concept]]
 name = "oncall"
+kind = "family"
 any = ["(on call|postmortem*|incident response|production support|observability|datadog|opentelemetry|monitoring)"]
 
 [[concept]]
@@ -343,10 +369,12 @@ any = ["(accessib*|screen reader*|wcag|accesib*)"]
 
 [[concept]]
 name = "erp"
+kind = "family"
 any = ["(erp|sap|oracle|netsuite|contpaqi|aspel|odoo|dynamics)"]
 
 [[concept]]
 name = "hotel_system"
+kind = "family"
 any = ["(pms|opera|property management system|hotel system|sistema hotelero|cloudbeds)"]
 
 [[concept]]
@@ -367,6 +395,7 @@ any = ["(marketing|mercadotecnia|publicidad|advertis*|social media|redes sociale
 
 [[concept]]
 name = "design"
+kind = "family"
 any = ["(photoshop|illustrator|figma|diseno grafico|graphic design)"]
 
 [[concept]]
@@ -383,6 +412,7 @@ any = ["(nocturno*|night*|overnight|nights)"]
 
 [[concept]]
 name = "shift"
+kind = "family"
 any = ["(turno*|shift*|guardia*|rotativ*|rotar*|rotating|weekend*|fines de semana|fin de semana)"]
 
 [[concept]]
@@ -399,10 +429,12 @@ any = ["(bachillerato|preparatoria|prepa|high school|secundaria|ged)"]
 
 [[concept]]
 name = "postgraduate"
+kind = "family"
 any = ["(maestria|master s|masters|posgrado|especialidad|mba)"]
 
 [[concept]]
 name = "certified"
+kind = "family"
 any = ["(certific*|constancia*|dc 3|licensed)"]
 
 [[concept]]
@@ -427,11 +459,16 @@ any = ["(produccion|production line|manufactur*|inyectora*|sopladora*|planta|pla
 
 [[concept]]
 name = "quality"
+kind = "family"
 any = ["(calidad|quality|haccp|inocuidad|iso)"]
 
 [[concept]]
 name = "bilingual"
 any = ["(ingles|english|bilingu*)"]
+
+# A posting asks for more than knowing it. A profile says that the person knows it, and not how well.
+[depth]
+any = ["(advanced|avanzad*|intermediate|intermedi*|expert|experto|experta|in depth|a fondo)"]
 
 # Languages by the two letters of ISO 639.
 [[language]]

@@ -11,6 +11,8 @@
 
   interface Props {
     children: Snippet;
+    /** More about it, between the words and the actions. */
+    details?: Snippet;
     actions?: readonly NoteAction[];
     /** The words that the note points to are marked now. */
     selected?: boolean;
@@ -18,7 +20,7 @@
     onselect?: () => void;
   }
 
-  const { children, actions = [], selected = false, onselect }: Props = $props();
+  const { children, details, actions = [], selected = false, onselect }: Props = $props();
   const id = $props.id();
 </script>
 
@@ -42,6 +44,7 @@
   {:else}
     <p {id} class="text-pencil">{@render children()}</p>
   {/if}
+  {#if details}<div class="w-full empty:hidden">{@render details()}</div>{/if}
   {#if actions.length > 0}
     <div class="-ml-1 flex flex-wrap gap-x-2">
       {#each actions as action (action.label)}

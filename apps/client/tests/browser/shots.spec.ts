@@ -18,6 +18,11 @@ const JOBS = [
   "alicia-mendoza-2",
   "mariana-lopez-2",
 ];
+/** A person, a job that fits this person, and the language of the interface. */
+const APPLICATIONS = [
+  ["ben-carter", "ben-carter-1", "en-US"],
+  ["mariana-lopez", "mariana-lopez-2", "es-MX"],
+] as const;
 const LANGUAGES = [
   ["en", "en-US"],
   ["es", "es-MX"],
@@ -45,16 +50,20 @@ async function shoot(
   await context.close();
 }
 
+/** Goes to the list of jobs. A narrow window has the navigation behind a button. */
+async function openList(page: Page): Promise<void> {
+  const menu = page.locator("header button[aria-expanded]");
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("button", { name: /^(Jobs|Vacantes)$/u }).click();
+  await page.getByRole("grid").waitFor();
+}
+
 /** Opens the list with some jobs of several people. */
 async function openJobs(page: Page): Promise<void> {
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=mariana-lopez`);
   await addJobs(page, id, JOBS.map(posting));
-  // A narrow window has the navigation behind a button.
-  const menu = page.locator("header button[aria-expanded]");
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole("button", { name: "Vacantes", exact: true }).click();
-  await page.getByRole("grid").waitFor();
+  await openList(page);
 }
 
 for (const width of WIDTHS) {
@@ -86,12 +95,18 @@ for (const width of WIDTHS) {
     test(`jobs ${look}`, ({ browser }) =>
       shoot(browser, `jobs-${look}`, { width, theme, locale: "es-MX" }, (page) => openJobs(page)));
 
-    test(`job ${look}`, ({ browser }) =>
-      shoot(browser, `job-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
-        await openJobs(page);
-        await page.getByRole("grid").getByRole("row").nth(1).click();
-        await page.getByRole("article").waitFor();
-      }));
+    for (const [person, name, locale] of APPLICATIONS) {
+      test(`application ${look} ${person}`, ({ browser }) =>
+        shoot(browser, `application-${look}-${person}`, { width, theme, locale }, async (page) => {
+          const id = randomUUID();
+          await page.goto(`/?page=${id}&person=${person}`);
+          await addJobs(page, id, [posting(name)]);
+          await openList(page);
+          await page.getByRole("grid").getByRole("row").nth(1).click();
+          await page.locator("[data-page] img").first().waitFor({ state: "attached" });
+          await page.locator("[data-note] button[aria-pressed]").nth(2).click();
+        }));
+    }
 
     test(`pair ${look}`, ({ browser }) =>
       shoot(browser, `pair-${look}`, { width, theme, locale: "es-MX", height: 1800 }, async (page) => {

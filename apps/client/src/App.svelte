@@ -46,7 +46,8 @@
   current={page}
   onopen={open}
 >
-  <div class="flex min-h-full flex-col">
+  <!-- A page with its own scroll areas takes the height of the window, and not more. -->
+  <div class="flex min-h-full flex-col has-data-fills:h-full">
     <!-- It stands on every page, because it is about all that the person does now. -->
     <div role="alert">
       {#if preferences.notKept}

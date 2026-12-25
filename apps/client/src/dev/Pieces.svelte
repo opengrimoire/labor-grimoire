@@ -3,6 +3,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import Button from "$lib/ui/Button.svelte";
   import Dialog from "$lib/ui/Dialog.svelte";
+  import Dot from "$lib/ui/Dot.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Ink from "$lib/ui/Ink.svelte";
   import Menu from "$lib/ui/Menu.svelte";
@@ -133,6 +134,13 @@
     </div>
   {/snippet}
   {@render piece("Note", notes)}
+
+  {#snippet dots()}
+    {#each ["full", "inner", "half", "empty"] as const as shape (shape)}
+      <span class="inline-flex items-center gap-1.5"><Dot {shape} />{shape}</span>
+    {/each}
+  {/snippet}
+  {@render piece("Dot", dots)}
 
   {#snippet table()}
     <div class="w-full">

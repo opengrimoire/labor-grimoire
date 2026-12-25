@@ -1,6 +1,7 @@
 //! What a text is about, as a set of terms that a fact in one language and a job in the other one can share.
 //!
-//! A term is a concept of `concepts.toml`, or the stem of a word that no concept has.
+//! A term is a concept of `concepts.toml`, or the stem of a word. The words of a family are terms next to the family, so
+//! another member of the same family has only a part of what is asked.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -34,7 +35,9 @@ impl Terms {
             for phrase in &concept.any {
                 let mut from = 0;
                 while let Some(place) = phrase.find_from(&words, from) {
-                    in_concept[place.clone()].fill(true);
+                    if concept.kind == Kind::Synonyms {
+                        in_concept[place.clone()].fill(true);
+                    }
                     from = place.end;
                     found.insert(format!("={}", concept.name));
                 }
@@ -129,6 +132,14 @@ impl Weights {
     }
 }
 
+/// Whether a text asks to know something well, and not only to know it.
+pub(crate) fn asks_for_depth(text: &str) -> bool {
+    let words = words(text);
+    DATA.depth
+        .iter()
+        .any(|phrase| phrase.find(&words).is_some())
+}
+
 /// A language that a requirement names, with its level.
 pub(crate) fn languages(text: &str) -> (Vec<&'static str>, Option<Level>) {
     let words = words(text);
@@ -160,12 +171,21 @@ struct DataFile {
     concept: Vec<ConceptFile>,
     language: Vec<LanguageFile>,
     level: Vec<LevelFile>,
+    depth: DepthFile,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ConceptFile {
     name: String,
+    #[serde(default)]
+    kind: Kind,
+    any: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DepthFile {
     any: Vec<String>,
 }
 
@@ -183,8 +203,20 @@ struct LevelFile {
     any: Vec<String>,
 }
 
+/// How the words of a concept relate to each other.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Kind {
+    /// They mean the same.
+    #[default]
+    Synonyms,
+    /// They are different things of the same sort.
+    Family,
+}
+
 struct Concept {
     name: String,
+    kind: Kind,
     any: Vec<Phrase>,
 }
 
@@ -193,6 +225,7 @@ struct Data {
     concepts: Vec<Concept>,
     languages: Vec<(String, Vec<Phrase>)>,
     levels: Vec<(Level, Vec<Phrase>)>,
+    depth: Vec<Phrase>,
 }
 
 impl Data {
@@ -205,6 +238,7 @@ impl Data {
         };
         Ok(Self {
             common: file.common,
+            depth: parse(&file.depth.any)?,
             concepts: file
                 .concept
                 .into_iter()
@@ -212,6 +246,7 @@ impl Data {
                     let any = parse(&concept.any)?;
                     Ok(Concept {
                         name: concept.name,
+                        kind: concept.kind,
                         any,
                     })
                 })

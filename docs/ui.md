@@ -91,7 +91,7 @@ They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its ow
 | `Select`                | One choice of a list, with typing to find it                                                                                     |
 | `Menu`                  | Actions of one thing. With an icon it is the small button of a line, and the pointer can move the line with it.                  |
 | `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                           |
-| `Note`                  | A note in the margin, with its actions                                                                                           |
+| `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                 |
 | `Table`                 | Rows that the arrows move through                                                                                                |
 | `Dialog`                | A question that blocks the page. It is rare.                                                                                     |
 | `Frame`                 | Navigation and page                                                                                                              |
@@ -113,6 +113,20 @@ The page has one field on top, "Paste the text of a job here", and below it the 
 - A job without a title shows its first words in another style, so nobody takes them for a title.
 - "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
 - The profile and the jobs have one history. Undo opens the page where something changed.
+
+## One job
+
+The job stands at the left and the CV for it at the right. Below 1200 px both share one place, with a switch on top, and each side keeps where it was.
+
+- The text of the job is as it was pasted. The words of a requirement have a thin underline, and a press on them selects the requirement.
+- The margin has one note for each requirement, at the height of its words. When the page is narrow, the note stands under its line.
+- A note says "Shown", "Only in your profile", "Unclear" or "Missing". The app never says "Missing" by itself. It says "Unclear" until the person decides, and proposes what is close.
+- "Shown" needs the same thing, and not one like it: Docker is only close to Kubernetes. What only the person can say, such as a schedule, a permit or how well they know something, is also only close.
+- A selected note shows its facts and lets the person correct them, add a new fact, or say that the requirement does not matter. Everything has a way back.
+- "Check first" lists on top what can exclude a person: schedule, place, permit, license, studies, years, age and gender.
+- The title, the company and the other fields are written in place. An empty one offers the first lines of the text.
+- Selected words of the text can become a requirement. A press on a requirement that the app marked by mistake can say that it does not matter.
+- When a CV cannot be made, the last one stays, and a line on top says so.
 
 ## Original beside the draft
 
@@ -162,7 +176,7 @@ A profile has one or two languages. "Languages" in the toolbar adds the second o
 | Enter in a line               | Write a new line below it, or go to the next field       |
 | Backspace in an empty line    | Remove it and go to the line before                      |
 | Up, Down at the end of a text | Go to the field before or after it, in the same language |
-| Escape                        | Close the top layer                                      |
+| Escape                        | Close the top layer, then select nothing                 |
 
 A new key goes in this table in the same change that adds it.
 

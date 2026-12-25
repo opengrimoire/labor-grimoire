@@ -2,8 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 /** The interface with invented data. It is built apart, so it can never reach a release. */
 const BUILD = "node_modules/.cache/sample-app";
-/** Another port than development, so both can run at the same time. */
-const PORT = 1451;
+/** Another port than development, so both can run at the same time. `TEST_PORT` replaces it when something has it. */
+const PORT = Number(process.env["TEST_PORT"] ?? 1451);
 
 export default defineConfig({
   testDir: "tests/browser",

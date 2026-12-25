@@ -49,6 +49,9 @@ struct Totals {
     baseline: usize,
     states: usize,
     right_states: usize,
+    /// Requirements that the app calls shown, and those of them that the label calls shown too.
+    claimed: usize,
+    right_claims: usize,
 }
 
 #[expect(clippy::cast_precision_loss, reason = "the counts are small")]
@@ -127,10 +130,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let posting = fs::read_to_string(folder.join("jobs").join(format!("{}.txt", label.job)))?;
         let person = people.join(format!("{}.json", label.person));
         let profile: Profile = serde_json::from_str(&fs::read_to_string(person)?)?;
-        let mut by_person = named(marked(&label, &posting)?);
-        for asked in &mut by_person {
-            asked.is_confirmed = true;
-        }
+        let by_person = named(marked(&label, &posting)?);
         let asked = if is_marked {
             by_person.clone()
         } else {
@@ -161,6 +161,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             };
             totals.states += 1;
             totals.right_states += usize::from(answer == asked.state);
+            totals.claimed += usize::from(answer == "shown");
+            totals.right_claims += usize::from(answer == "shown" && asked.state == "shown");
             if !is_quiet && answer != asked.state {
                 println!(
                     "  {} -> {answer} {:?}: {}",
@@ -178,12 +180,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     println!(
-        "must {}, chosen {:.1}%, baseline {:.1}%, states {} right {:.1}%",
+        "must {}, chosen {:.1}%, baseline {:.1}%, states {} right {:.1}%, shown {} right {:.1}%",
         totals.must,
         percent(totals.chosen, totals.must),
         percent(totals.baseline, totals.must),
         totals.states,
         percent(totals.right_states, totals.states),
+        totals.claimed,
+        percent(totals.right_claims, totals.claimed),
     );
     Ok(())
 }

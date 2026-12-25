@@ -7,7 +7,7 @@ use lg_jobs::job::Asked;
 use lg_jobs::requirement::Condition;
 use serde::{Deserialize, Serialize};
 
-use crate::terms::{Terms, Weights, languages};
+use crate::terms::{Terms, Weights, asks_for_depth, languages};
 
 /// From this part of its terms on, a fact answers a requirement.
 const SHOWN: f64 = 0.6;
@@ -15,6 +15,8 @@ const SHOWN: f64 = 0.6;
 pub(crate) const CLOSE: f64 = 0.25;
 /// How much the role and the employer of a fact count, next to its own words.
 const PART_OF_ENTRY: f64 = 0.5;
+/// How well a fact answers something that only the person can say: a part of it.
+const IN_PART: f64 = f64::midpoint(CLOSE, SHOWN);
 
 /// Whether the profile has something that answers a requirement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -22,10 +24,9 @@ const PART_OF_ENTRY: f64 = 0.5;
 pub enum Answer {
     /// Facts answer it.
     Shown,
-    /// A fact answers a part of it or something close, or it is a condition that the profile does not mention. The
-    /// person decides.
+    /// The app found no fact that answers all of it. The person decides.
     Unclear,
-    /// Nothing in the profile answers it.
+    /// The person said that they do not have it.
     Missing,
 }
 
@@ -124,6 +125,7 @@ impl<'a> Comparison<'a> {
         let (languages, level) = languages(text);
         Need {
             terms: Terms::of(text),
+            asks_for_depth: asks_for_depth(text),
             condition: asked.requirement.condition,
             languages,
             level,
@@ -170,6 +172,8 @@ impl<'a> Comparison<'a> {
 pub(crate) struct Need<'a> {
     terms: Terms,
     condition: Option<Condition>,
+    /// A profile says that the person knows something, and not how well.
+    asks_for_depth: bool,
     languages: Vec<&'static str>,
     level: Option<Level>,
     /// What the person says that answers it.
@@ -177,6 +181,27 @@ pub(crate) struct Need<'a> {
 }
 
 impl Need<'_> {
+    /// Returns how much a fact can answer. What the person did before does not say what they accept now, or who they
+    /// are.
+    fn most(&self) -> f64 {
+        let is_personal = matches!(
+            self.condition,
+            Some(
+                Condition::Schedule
+                    | Condition::Place
+                    | Condition::Permission
+                    | Condition::Age
+                    | Condition::Gender
+            )
+        );
+        let is_deep = self.asks_for_depth && self.condition != Some(Condition::Language);
+        if (is_personal || is_deep) && self.answers.is_none() {
+            IN_PART
+        } else {
+            1.0
+        }
+    }
+
     fn fit_of_language(&self, language: &str, level: Option<Level>) -> f64 {
         /// The posting names a language but no level.
         const ENOUGH: Level = Level::B2;
@@ -185,7 +210,7 @@ impl Need<'_> {
         }
         match level {
             Some(level) if level >= self.level.unwrap_or(ENOUGH) => 1.0,
-            _ => f64::midpoint(CLOSE, SHOWN),
+            _ => IN_PART,
         }
     }
 }
@@ -209,7 +234,7 @@ pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Asked]) -> Vec<
                 .known
                 .iter()
                 .chain(&entries)
-                .map(|known| (comparison.fit(known, &need), known.id))
+                .map(|known| (comparison.fit(known, &need).min(need.most()), known.id))
                 .filter(|(fit, _)| *fit >= CLOSE)
                 .collect();
             // The sort is stable, so equal facts keep the order of the person.
@@ -221,15 +246,9 @@ pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Asked]) -> Vec<
                 Answer::Shown
             } else if is_own {
                 Answer::Missing
-            } else if !fits.is_empty()
-                // A profile often does not say a schedule or a place. That is not a gap.
-                || asked.requirement.condition.is_some()
-                // The mark itself can be wrong.
-                || !asked.is_confirmed
-            {
-                Answer::Unclear
             } else {
-                Answer::Missing
+                // The app can overlook an answer, and the mark can be wrong, so only the person says that it is missing.
+                Answer::Unclear
             };
             Coverage {
                 requirement: asked.id.clone(),
@@ -244,6 +263,7 @@ pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Asked]) -> Vec<
 
 #[cfg(test)]
 mod tests {
+    use lg_core::language::Language;
     use lg_core::profile::Profile;
     use lg_jobs::job::named;
     use lg_jobs::requirement::requirements;
@@ -267,12 +287,9 @@ mod tests {
         .expect("a profile")
     }
 
-    /// The answers when the person confirmed every mark.
+    /// What the app proposes.
     fn answers(posting: &str) -> Vec<(Answer, Vec<Id>)> {
-        let mut asked = named(requirements(posting));
-        for asked in &mut asked {
-            asked.is_confirmed = true;
-        }
+        let asked = named(requirements(posting));
         cover(&profile().confirmed(), posting, &asked)
             .into_iter()
             .map(|coverage| (coverage.answer, coverage.facts))
@@ -280,15 +297,13 @@ mod tests {
     }
 
     #[test]
-    fn a_mark_that_nobody_confirmed_is_never_a_gap() {
+    fn the_app_never_says_that_something_is_missing() {
+        assert_eq!(answers("Requirements\n- SQL"), [(Answer::Unclear, vec![])]);
         let posting = "Requirements\n- SQL";
-        let found = cover(
-            &profile().confirmed(),
-            posting,
-            &named(requirements(posting)),
-        );
+        let mut asked = named(requirements(posting));
+        asked[0].is_confirmed = true;
+        let found = cover(&profile().confirmed(), posting, &asked);
         assert_eq!(found[0].answer, Answer::Unclear);
-        assert_eq!(answers(posting)[0].0, Answer::Missing);
     }
 
     #[test]
@@ -322,7 +337,7 @@ mod tests {
             answers("Requirements\n- Train new waiters\n- SQL"),
             [
                 (Answer::Shown, vec!["f1".to_owned()]),
-                (Answer::Missing, vec![])
+                (Answer::Unclear, vec![])
             ]
         );
     }
@@ -335,10 +350,32 @@ mod tests {
     }
 
     #[test]
+    fn a_thing_of_the_same_family_is_only_close() {
+        let posting = "Requisitos\n- Manejo de Google Sheets\n- Excel avanzado";
+        let asked = named(requirements(posting));
+        for coverage in cover(&profile().confirmed(), posting, &asked) {
+            assert_eq!(coverage.answer, Answer::Unclear);
+            assert_eq!(coverage.close, ["s1"]);
+        }
+    }
+
+    #[test]
+    fn only_the_person_says_which_schedule_they_accept() {
+        let mut profile = profile();
+        profile.entries[0].facts[0]
+            .words
+            .set(Language::Es, "Trabajé fines de semana".to_owned());
+        let posting = "Requisitos\n- Disponibilidad para trabajar fines de semana";
+        let found = cover(&profile.confirmed(), posting, &named(requirements(posting)));
+        assert_eq!(found[0].answer, Answer::Unclear);
+        assert_eq!(found[0].close, ["f1"]);
+    }
+
+    #[test]
     fn a_draft_answers_nothing() {
         assert_eq!(
             answers("Requisitos\n- Corte de caja"),
-            [(Answer::Missing, vec![])]
+            [(Answer::Unclear, vec![])]
         );
     }
 }

@@ -1,33 +1,89 @@
 <script lang="ts">
+  import { preferences } from "$lib/app/preferences.svelte";
   import StepButtons from "$lib/app/StepButtons.svelte";
   import type { JobView } from "$lib/backend";
+  import { profile } from "$lib/profile/store.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import { cv } from "./cv.svelte";
+  import { Links } from "./links.svelte";
+  import Paper from "./Paper.svelte";
+  import Posting from "./Posting.svelte";
   import { jobs } from "./store.svelte";
 
-  interface Props {
-    job: JobView;
-  }
+  const { job }: { job: JobView } = $props();
+  const t = $derived(words.t.jobs);
+  const links = new Links(() => cv.view);
 
-  const { job }: Props = $props();
-  const where = $derived([job.about.company, job.about.place].filter((text) => text !== "").join(", "));
+  /** The side that a narrow window shows. A wide one shows both. */
+  let side = $state<"job" | "cv">("job");
+
+  $effect(() => {
+    const { design } = preferences;
+    void cv.show({ job, profile: profile.view, design });
+  });
 </script>
 
-<div class="flex items-center gap-1 px-6 py-2">
-  <Button
-    kind="quiet"
-    onclick={() => {
-      jobs.close();
-    }}
+<svelte:window
+  onkeydown={(event) => {
+    if (event.key === "Escape" && !event.defaultPrevented) links.clear();
+  }}
+/>
+
+{#snippet switchTo(to: "job" | "cv", label: string)}
+  <button
+    type="button"
+    aria-pressed={side === to}
+    class={[
+      "min-h-control border-b-2 px-2 hover:bg-hover",
+      side === to ? "border-text font-semibold" : "border-transparent text-text-2",
+    ]}
+    onclick={() => (side = to)}
   >
-    {words.t.jobs.all}
-  </Button>
-  <StepButtons />
+    {label}
+  </button>
+{/snippet}
+
+<div data-fills class="flex min-h-0 flex-1 flex-col">
+  <div class="flex flex-wrap items-center gap-1 px-5 py-2">
+    <Button
+      kind="quiet"
+      onclick={() => {
+        jobs.close();
+      }}
+    >
+      {t.all}
+    </Button>
+    <StepButtons />
+    <div role="group" aria-label={t.sides.label} class="ml-auto flex gap-2 min-[75rem]:hidden">
+      {@render switchTo("job", t.sides.job)}
+      {@render switchTo("cv", t.sides.cv)}
+    </div>
+  </div>
+  <div role="alert">
+    {#if cv.hasFailed}
+      <div class="flex flex-wrap items-center gap-2 border-t border-rule px-8 py-2">
+        <span class="text-caution"><Icon name="caution" /></span>
+        <p class="max-w-prose">{cv.view ? t.old : t.undrawn}</p>
+        <Button onclick={() => void cv.again()}>{words.t.steps.again}</Button>
+      </div>
+    {/if}
+  </div>
+  <!-- In a narrow window both sides are in the same place, so each one keeps where it was. -->
+  <div
+    class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 min-[75rem]:grid-cols-[minmax(0,1fr)_clamp(26rem,40%,42rem)]"
+  >
+    <div class={["col-start-1 row-start-1 min-h-0 min-w-0", side === "cv" && "max-[75rem]:invisible"]}>
+      <Posting {job} {links} view={cv.view} />
+    </div>
+    <div
+      class={[
+        "col-start-1 row-start-1 min-h-0 min-w-0 overflow-auto bg-frame p-6 min-[75rem]:col-start-2 min-[75rem]:border-l min-[75rem]:border-rule",
+        side === "job" && "max-[75rem]:invisible",
+      ]}
+    >
+      {#if cv.view}<div class="mx-auto max-w-[50rem]"><Paper pages={cv.view.pages} /></div>{/if}
+    </div>
+  </div>
 </div>
-<article class="max-w-prose px-8 pb-12">
-  <header class="border-b border-rule pb-4">
-    <h1 class="text-name font-semibold break-words">{job.about.title || job.opening}</h1>
-    {#if where}<p class="break-words">{where}</p>{/if}
-  </header>
-  <p class="pt-4 break-words whitespace-pre-wrap">{job.pieces.map(({ text }) => text).join("")}</p>
-</article>

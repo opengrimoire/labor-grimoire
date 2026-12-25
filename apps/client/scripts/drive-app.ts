@@ -7,7 +7,8 @@ import { setTimeout as wait } from "node:timers/promises";
 
 /**
  * Operates the real app on a virtual display: a CV that is dropped on the window, one typed text that is still there
- * after the app ends at once, a second start while it is open, a change of the language and a screenshot.
+ * after the app ends at once, a job that is pasted with the keyboard and the page of its CV, a second start while the
+ * app is open, a change of the language and a screenshot.
  *
  * Usage: `node drive-app.ts <app> [output.png]`. It needs `xvfb-run`, and the WebKit driver of the installed
  * WebKitGTK in `WEBKIT_DRIVER`. The app starts from an empty home.
@@ -17,6 +18,8 @@ const DRIVER = process.env["WEBKIT_DRIVER"] ?? path.join(CACHE, "tools/webdriver
 const PORT = 4488;
 const ADDRESS = `http://127.0.0.1:${String(PORT)}`;
 const LONGEST_START = 20_000;
+/** The longest time for one answer of the driver. A command that hangs would stop everything without a reason. */
+const LONGEST_ANSWER = 30_000;
 /** Time to store the last text. The end of a visit kills the app, and nothing can finish then. */
 const SETTLED = 500;
 const TYPED = "Áé ñandú, 2 años de caja";
@@ -25,6 +28,15 @@ const CV = `EXPERIENCIA\nCajera, ${COMPANY}, 2018 - 2021\n• Cobré a 200 clien
 /** The field with the name of the person, which is on the page of the profile and not on the first one. */
 const NAME = "[data-ink=contact-name]";
 const ORGANIZATION = "[data-ink$=-organization]";
+/** The first page of the navigation. */
+const JOBS = "nav > button";
+const POSTING = ["Cajera", "Requisitos:", "- Experiencia en caja"];
+/** Keys as WebDriver writes them: control, enter, and the end of all the keys that are down. */
+const [CONTROL, ENTER, FREE] = ["\uE009", "\uE007", "\uE000"];
+/** Tells the size of the page of a CV that the app could draw, or nothing. */
+const DRAWN = `
+  const image = document.querySelector("[data-page] img");
+  return image && image.complete ? String(image.naturalWidth > 0 && image.clientWidth > 0) : "no image";`;
 
 /** Name of the field with the identifier of an element, as WebDriver defines it. */
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
@@ -46,7 +58,10 @@ async function request(method: string, address: string, body?: unknown): Promise
   const response = await fetch(ADDRESS + address, {
     method,
     headers: { "content-type": "application/json" },
+    signal: AbortSignal.timeout(LONGEST_ANSWER),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  }).catch((cause: unknown) => {
+    throw new Error(`${method} ${address}: no answer`, { cause });
   });
   const answer: unknown = await response.json();
   if (!response.ok) throw new Error(`${method} ${address}: ${JSON.stringify(answer).slice(0, 400)}`);
@@ -105,6 +120,13 @@ async function visit(app: string, use: (visit: Visit) => Promise<void>): Promise
   }
 }
 
+/** Keeps what the window shows. */
+async function photograph(ask: Visit["ask"], output: string): Promise<void> {
+  await mkdir(path.dirname(output), { recursive: true });
+  await writeFile(output, Buffer.from(text(await ask("GET", "/screenshot")), "base64"));
+  console.log(output);
+}
+
 async function drive(home: string, app: string, output: string): Promise<void> {
   await patiently(() => request("GET", "/status"));
   await visit(app, async ({ find, ask }) => {
@@ -121,6 +143,20 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     const company = await ask("GET", `${await find(ORGANIZATION)}/property/value`);
     expectSame("company of a dropped CV after a restart", text(company), COMPANY);
     await startAgain(home, app);
+    await ask("POST", `${await find(JOBS)}/click`, {});
+    const field = await patiently(() => find("main textarea"));
+    // The text goes to the clipboard and back, and nothing has the focus when it is pasted.
+    await ask("POST", `${field}/value`, { text: `${POSTING.join(ENTER)}${CONTROL}ax${FREE}` });
+    await ask("POST", `${await find("main")}/value`, { text: `${CONTROL}v${FREE}` });
+    await ask("POST", `${await patiently(() => find("[role=grid] tbody tr td"))}/click`, {});
+    await patiently(() => find("[data-page] img"));
+    expectSame(
+      "page of the CV is drawn",
+      text(await ask("POST", "/execute/sync", { script: DRAWN, args: [] })),
+      "true",
+    );
+    await ask("POST", "/execute/async", { script: PAINTED, args: [] });
+    await photograph(ask, output.replace(/\.png$/u, "-job.png"));
     // Settings, the second choice, which is the language, and its first option.
     for (const target of ["nav div button", "main .grid > :nth-child(2) [role=combobox]", "[role=option]"]) {
       await ask("POST", `${await find(target)}/click`, {});
@@ -128,9 +164,7 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     const language = await ask("GET", `${await find("html")}/attribute/lang`);
     expectSame("language after a click", text(language), "es");
     await ask("POST", "/execute/async", { script: PAINTED, args: [] });
-    await mkdir(path.dirname(output), { recursive: true });
-    await writeFile(output, Buffer.from(text(await ask("GET", "/screenshot")), "base64"));
-    console.log(output);
+    await photograph(ask, output);
   });
 }
 
