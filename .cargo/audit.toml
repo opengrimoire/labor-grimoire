@@ -1,0 +1,14 @@
+[advisories]
+# Each entry has a review in docs/dependency-audits.md. All of them come with Typst 0.15.1, the latest release.
+ignore = [
+  # quick-xml 0.38.4, only for a citation style that comes from a file. The app gives Typst no such file.
+  "RUSTSEC-2026-0194",
+  "RUSTSEC-2026-0195",
+  # Unmaintained, with no known vulnerability: bincode, yaml-rust, paste, unsafe-libyaml, rustybuzz, ttf-parser.
+  "RUSTSEC-2025-0141",
+  "RUSTSEC-2024-0320",
+  "RUSTSEC-2024-0436",
+  "RUSTSEC-2024-0449",
+  "RUSTSEC-2026-0206",
+  "RUSTSEC-2026-0192",
+]

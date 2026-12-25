@@ -223,6 +223,19 @@ mod tests {
     }
 
     #[test]
+    fn typst_can_read_only_the_page_and_its_data() {
+        let page = Page {
+            data: Bytes::new(b"{}".to_vec()),
+        };
+        assert!(page.source(SHARED.page.id()).is_ok());
+        assert!(page.file(SHARED.data).is_ok());
+        for name in ["style.csl", "books.bib", "books.yml", "photo.svg"] {
+            assert_eq!(page.file(file(name)), Err(FileError::AccessDenied));
+            assert_eq!(page.source(file(name)).err(), Some(FileError::AccessDenied));
+        }
+    }
+
+    #[test]
     fn a_title_never_stays_alone_at_the_end_of_a_page() {
         let mut profile: Profile =
             serde_json::from_str(include_str!("../../../fixtures/people/alicia-mendoza.json"))
