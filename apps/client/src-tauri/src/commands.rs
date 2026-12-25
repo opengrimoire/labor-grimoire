@@ -1,7 +1,8 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
 use lg_app::{
-    App, AppError, Change, Failure, FileBytes, Preferences, ProfileView, Received, Setting,
+    AddedJob, App, AppError, Change, Failure, FileBytes, JobChange, JobView, JobsView, Moved,
+    Preferences, ProfileView, Received, Setting,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -79,15 +80,50 @@ pub async fn receive(
     Ok(app.receive(&name, data.as_ref()).await?)
 }
 
+/// Reads the list of the jobs.
+#[tauri::command]
+pub async fn jobs(app: State<'_, App>) -> Result<JobsView, CommandError> {
+    Ok(app.jobs().await?)
+}
+
+/// Reads one job.
+#[tauri::command]
+pub async fn job(app: State<'_, App>, id: String) -> Result<JobView, CommandError> {
+    Ok(app.job(&id).await?)
+}
+
+/// Saves the text of a posting as a job.
+#[tauri::command]
+pub async fn add_job(app: State<'_, App>, text: String) -> Result<AddedJob, CommandError> {
+    Ok(app.add_job(&text).await?)
+}
+
+/// Corrects a job. `writing` names the field where the person writes.
+#[tauri::command]
+pub async fn change_job(
+    app: State<'_, App>,
+    id: String,
+    changes: Vec<JobChange>,
+    writing: Option<String>,
+) -> Result<JobView, CommandError> {
+    Ok(app.change_job(&id, &changes, writing.as_deref()).await?)
+}
+
+/// Deletes a job.
+#[tauri::command]
+pub async fn remove_job(app: State<'_, App>, id: String) -> Result<JobsView, CommandError> {
+    Ok(app.remove_job(&id).await?)
+}
+
 /// Goes back one step.
 #[tauri::command]
-pub async fn undo(app: State<'_, App>) -> Result<ProfileView, CommandError> {
+pub async fn undo(app: State<'_, App>) -> Result<Moved, CommandError> {
     Ok(app.undo().await?)
 }
 
 /// Repeats the last step that was undone.
 #[tauri::command]
-pub async fn redo(app: State<'_, App>) -> Result<ProfileView, CommandError> {
+pub async fn redo(app: State<'_, App>) -> Result<Moved, CommandError> {
     Ok(app.redo().await?)
 }
 

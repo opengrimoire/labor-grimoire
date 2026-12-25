@@ -2,6 +2,7 @@
 
 use lg_core::change::ChangeError;
 use lg_import::ImportError;
+use lg_jobs::job::PostingError;
 use serde::Serialize;
 use thiserror::Error;
 
@@ -29,6 +30,12 @@ pub enum Failure {
     /// The program that reads files does not start.
     #[error("the reader does not start: {0}")]
     Reader(String),
+    /// A text cannot be a posting.
+    #[error("the posting cannot be saved: {0}")]
+    Posting(PostingError),
+    /// A job does not exist, or not any more.
+    #[error("the job does not exist")]
+    NoJob,
 }
 
 impl From<AppError> for Failure {
@@ -47,6 +54,9 @@ impl From<AppError> for Failure {
             ) => Self::Refused(error.to_string()),
             AppError::Reader(ReaderError::File(error)) => Self::File(error),
             AppError::Reader(ReaderError::Start(error)) => Self::Reader(error.to_string()),
+            AppError::Posting(error) => Self::Posting(error),
+            AppError::NoJob(_) => Self::NoJob,
+            AppError::Random(_) => Self::Refused(error.to_string()),
         }
     }
 }

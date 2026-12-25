@@ -1,0 +1,29 @@
+import { expect, it } from "vitest";
+import CHANGES from "../../../../../fixtures/boundary/job-changes.json";
+import JOB from "../../../../../fixtures/boundary/job-view.json";
+import JOBS from "../../../../../fixtures/boundary/jobs-view.json";
+import { jobsView, jobView, type JobChange } from "./job";
+
+it("a job of the core has the shape that the interface reads", () => {
+  expect(jobView(JOB, "job")).toEqual(JOB);
+  expect(jobsView(JOBS, "jobs")).toEqual(JOBS);
+});
+
+/** The tests of the core read the same changes. */
+const KNOWN: readonly JobChange[] = [
+  { change: "write", field: "title", text: "Cocinera de línea" },
+  { change: "write", field: "company", text: "Casa Nube" },
+  { change: "write", field: "place", text: "Puebla" },
+  { change: "write", field: "salary", text: "$12,000 al mes" },
+  { change: "write", field: "contract", text: "" },
+  { change: "write_posted", date: "2026-03-02" },
+  { change: "write_posted", date: null },
+  { change: "choose_language", language: "en" },
+  { change: "add_requirement", id: "s1", start: 12, end: 40 },
+  { change: "weigh", id: "q1", weight: "wanted" },
+  { change: "count", id: "q1", relevant: false },
+];
+
+it("the interface asks for changes of a job in the shape that the core reads", () => {
+  expect(KNOWN).toEqual(CHANGES);
+});

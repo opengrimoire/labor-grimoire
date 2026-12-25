@@ -12,6 +12,10 @@ export const FILE_PROBLEMS = [
 ] as const;
 export type FileProblem = (typeof FILE_PROBLEMS)[number];
 
+/** Why a text cannot be saved as a job. They match `PostingError` in `crates/lg-jobs/src/job.rs`. */
+export const POSTING_PROBLEMS = ["empty", "too_long"] as const;
+export type PostingProblem = (typeof POSTING_PROBLEMS)[number];
+
 /** The largest file that the core reads, in bytes. It matches `FILE_BYTES` in `crates/lg-import/src/lib.rs`. */
 export const FILE_BYTES = 20 * 1024 * 1024;
 
@@ -26,6 +30,8 @@ const problem = variant("kind", {
   refused: object({ kind: oneOf("refused"), detail: string }),
   file: object({ kind: oneOf("file"), detail: oneOf(...FILE_PROBLEMS) }),
   reader: object({ kind: oneOf("reader"), detail: string }),
+  posting: object({ kind: oneOf("posting"), detail: oneOf(...POSTING_PROBLEMS) }),
+  no_job: object({ kind: oneOf("no_job") }),
   window: object({ kind: oneOf("window"), detail: string }),
 });
 export type Problem = Infer<typeof problem>;

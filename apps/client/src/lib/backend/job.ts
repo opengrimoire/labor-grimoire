@@ -1,0 +1,88 @@
+import { LANGUAGES, profileView, type Language } from "./profile";
+import { array, boolean, nullable, object, oneOf, string, text, type Infer } from "./schema";
+
+/** Requirements that can exclude a person. They match `Condition` in `crates/lg-jobs/src/requirement.rs`. */
+export const CONDITIONS = [
+  "schedule",
+  "place",
+  "permission",
+  "language",
+  "license",
+  "education",
+  "years",
+  "age",
+  "gender",
+] as const;
+export type Condition = (typeof CONDITIONS)[number];
+
+/** They match `Weight` in `crates/lg-jobs/src/requirement.rs`. */
+export const WEIGHTS = ["required", "wanted"] as const;
+export type Weight = (typeof WEIGHTS)[number];
+
+/** Fields of a job with words. They match `Field` in `crates/lg-jobs/src/job.rs`. */
+export const JOB_FIELDS = ["title", "company", "place", "salary", "contract"] as const;
+export type JobField = (typeof JOB_FIELDS)[number];
+
+const day = text(/^\d{4}-\d{2}-\d{2}$/u, "a day");
+const steps = { can_undo: boolean, can_redo: boolean };
+
+const about = object({
+  title: string,
+  company: string,
+  place: string,
+  salary: string,
+  contract: string,
+  posted: nullable(day),
+  language: oneOf(...LANGUAGES),
+});
+
+const ofRow = { id: string, added: day, opening: string, about };
+
+/** Reads the list as `JobsView` in `crates/lg-app/src/job.rs` writes it. */
+export const jobsView = object({ jobs: array(object(ofRow)), ...steps });
+
+const requirement = object({
+  id: string,
+  text: string,
+  condition: nullable(oneOf(...CONDITIONS)),
+  weight: oneOf(...WEIGHTS),
+  relevant: boolean,
+});
+
+/** Reads a job as `JobView` in `crates/lg-app/src/job.rs` writes it. */
+export const jobView = object({
+  ...ofRow,
+  requirements: array(requirement),
+  pieces: array(object({ text: string, requirements: array(string) })),
+  lines: array(string),
+  alike: array(string),
+  ...steps,
+});
+
+/** Reads `AddedJob` in `crates/lg-app/src/job.rs`. */
+export const addedJob = object({ view: jobView, is_new: boolean });
+
+/** Reads `Moved` in `crates/lg-app/src/session.rs`. The job is `null` when the step was one of the profile. */
+export const moved = object({ view: profileView, job: nullable(string) });
+
+export type JobsView = Infer<typeof jobsView>;
+export type JobRow = JobsView["jobs"][number];
+export type JobView = Infer<typeof jobView>;
+export type JobRequirement = Infer<typeof requirement>;
+export type AddedJob = Infer<typeof addedJob>;
+export type Moved = Infer<typeof moved>;
+
+/** One correction of a job. It matches `JobChange` in `crates/lg-jobs/src/job.rs`. */
+export type JobChange =
+  | { readonly change: "write"; readonly field: JobField; readonly text: string }
+  | { readonly change: "write_posted"; readonly date: string | null }
+  | { readonly change: "choose_language"; readonly language: Language }
+  | {
+      readonly change: "add_requirement";
+      readonly id: string;
+      /** Where the selection starts in the whole text, as JavaScript counts. */
+      readonly start: number;
+      readonly end: number;
+    }
+  | { readonly change: "weigh"; readonly id: string; readonly weight: Weight }
+  | { readonly change: "count"; readonly id: string; readonly relevant: boolean };

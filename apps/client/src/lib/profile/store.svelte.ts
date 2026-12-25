@@ -191,7 +191,7 @@ export class ProfileStore {
         return "done";
       }
       if (typeof wish === "string") {
-        this.#show(await this.#backend[wish]());
+        this.#show((await this.#backend[wish]()).view);
         this.turn += 1;
       } else {
         const changes = wish(this.view.dossier.profile);

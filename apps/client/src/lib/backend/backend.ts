@@ -1,3 +1,4 @@
+import type { AddedJob, JobChange, JobsView, JobView, Moved } from "./job";
 import type { Change, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
 
@@ -16,10 +17,10 @@ export interface Backend {
    * one step together.
    */
   change(changes: readonly Change[], writing?: string): Promise<ProfileView>;
-  /** Goes back one step. */
-  undo(): Promise<ProfileView>;
+  /** Goes back one step, of the profile or of a job. */
+  undo(): Promise<Moved>;
   /** Repeats the last step that was undone. */
-  redo(): Promise<ProfileView>;
+  redo(): Promise<Moved>;
   /**
    * Puts what is new in a file, or in a pasted text, into the profile as drafts. It is one step of undo.
    *
@@ -27,6 +28,20 @@ export interface Backend {
    * @param data - The bytes as Base64.
    */
   receive(name: string, data: string): Promise<Received>;
+  /** Reads the list of the jobs. */
+  jobs(): Promise<JobsView>;
+  /** Reads one job. */
+  job(id: string): Promise<JobView>;
+  /** Saves the text of a posting. The same text again gives the job that has it. */
+  addJob(text: string): Promise<AddedJob>;
+  /**
+   * Corrects a job. All changes happen or none, and they are one step of undo.
+   *
+   * @param writing - Name of the field where the person writes, as in `change`.
+   */
+  changeJob(id: string, changes: readonly JobChange[], writing?: string): Promise<JobView>;
+  /** Deletes a job. Undo brings it back until the app closes. */
+  removeJob(id: string): Promise<JobsView>;
   /** Shows the window, which starts hidden. */
   showWindow(): Promise<void>;
   /** Ends when the person closes the window. The window closes by itself soon after, except after `stayOpen`. */

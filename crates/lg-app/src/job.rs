@@ -1,0 +1,480 @@
+//! The saved jobs: a pasted posting, what the app read in it, and what the person corrected.
+
+use std::sync::Arc;
+
+use jiff::Timestamp;
+use jiff::civil::Date;
+use lg_core::profile::Id;
+use lg_core::text::is_same;
+use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
+use lg_jobs::requirement::{Condition, Weight};
+use lg_store::{ListedJob, SavedJob};
+use serde::Serialize;
+
+use crate::session::{Session, Step, Steps};
+use crate::{App, AppError, new_id};
+
+/// A job in the list.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct JobRow {
+    /// Its name.
+    pub id: Id,
+    /// The day when the person saved it.
+    pub added: Date,
+    /// The first words of the posting, for a job without a title.
+    pub opening: String,
+    /// The fields.
+    pub about: About,
+}
+
+/// All jobs as the interface shows them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct JobsView {
+    /// The last one that was saved is first.
+    pub jobs: Vec<JobRow>,
+    /// The steps that are possible.
+    #[serde(flatten)]
+    pub steps: Steps,
+}
+
+/// A part of the posting, with the requirements that it belongs to. All parts together are the whole text.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Piece {
+    /// The text.
+    pub text: String,
+    /// Two requirements can share words.
+    pub requirements: Vec<Id>,
+}
+
+/// Something that the posting asks, as the interface shows it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct AskedView {
+    /// Its name.
+    pub id: Id,
+    /// The words of the posting.
+    pub text: String,
+    /// What kind of condition it is, when it is one that can exclude a person.
+    pub condition: Option<Condition>,
+    /// How much the employer wants it.
+    pub weight: Weight,
+    /// Whether it counts.
+    pub relevant: bool,
+}
+
+/// One job as the interface shows it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct JobView {
+    /// The job without its requirements.
+    #[serde(flatten)]
+    pub row: JobRow,
+    /// What the posting asks, in the order of its text.
+    pub requirements: Vec<AskedView>,
+    /// The posting.
+    pub pieces: Vec<Piece>,
+    /// Its first short lines, as an offer for a field that is empty.
+    pub lines: Vec<String>,
+    /// Other jobs with the same title and company.
+    pub alike: Vec<Id>,
+    /// The steps that are possible.
+    #[serde(flatten)]
+    pub steps: Steps,
+}
+
+/// What a pasted posting did.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct AddedJob {
+    /// The job of this posting.
+    pub view: JobView,
+    /// Whether it is a new one. The same text again gives the job that has it.
+    pub is_new: bool,
+}
+
+/// Divides a posting where a requirement starts or ends.
+fn pieces(posting: &str, requirements: &[Asked]) -> Vec<Piece> {
+    let places = || requirements.iter().map(|asked| &asked.requirement.place);
+    let mut ends: Vec<usize> = places()
+        .flat_map(|place| [place.start, place.end])
+        .chain([0, posting.len()])
+        .collect();
+    ends.sort_unstable();
+    ends.dedup();
+    ends.windows(2)
+        .map(|pair| Piece {
+            text: posting[pair[0]..pair[1]].to_owned(),
+            requirements: requirements
+                .iter()
+                .filter(|asked| {
+                    asked.requirement.place.start <= pair[0]
+                        && asked.requirement.place.end >= pair[1]
+                })
+                .map(|asked| asked.id.clone())
+                .collect(),
+        })
+        .collect()
+}
+
+/// Whether two jobs have the same title and company, when both are known.
+fn is_alike(one: &About, other: &About) -> bool {
+    !one.title.is_empty()
+        && !one.company.is_empty()
+        && is_same(&one.title, &other.title)
+        && is_same(&one.company, &other.company)
+}
+
+impl App {
+    fn day(&self, time: Timestamp) -> Date {
+        time.to_zoned_datetime(self.now().time_zone().clone())
+            .date()
+    }
+
+    fn row(&self, listed: ListedJob) -> JobRow {
+        JobRow {
+            added: self.day(listed.added),
+            id: listed.id,
+            opening: listed.opening,
+            about: listed.about,
+        }
+    }
+
+    async fn job_view(&self, saved: &SavedJob, session: &Session) -> Result<JobView, AppError> {
+        let about = &saved.job.about;
+        Ok(JobView {
+            alike: self
+                .store
+                .jobs()
+                .await?
+                .into_iter()
+                .filter(|other| other.id != saved.id && is_alike(about, &other.about))
+                .map(|other| other.id)
+                .collect(),
+            row: self.row(ListedJob {
+                id: saved.id.clone(),
+                added: saved.added,
+                opening: saved.opening.to_string(),
+                about: about.clone(),
+            }),
+            requirements: saved
+                .job
+                .requirements
+                .iter()
+                .map(|asked| AskedView {
+                    id: asked.id.clone(),
+                    text: asked.requirement.words(&saved.posting).to_owned(),
+                    condition: asked.requirement.condition,
+                    weight: asked.requirement.weight,
+                    relevant: asked.relevant,
+                })
+                .collect(),
+            pieces: pieces(&saved.posting, &saved.job.requirements),
+            lines: first_lines(&saved.posting),
+            steps: session.steps(),
+        })
+    }
+
+    async fn saved_job(&self, id: &str) -> Result<SavedJob, AppError> {
+        self.store
+            .job(id)
+            .await?
+            .ok_or_else(|| AppError::NoJob(id.to_owned()))
+    }
+
+    /// All jobs, for the list.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the jobs cannot be read.
+    pub async fn jobs(&self) -> Result<JobsView, AppError> {
+        let session = self.session.lock().await;
+        let jobs = self.store.jobs().await?;
+        Ok(JobsView {
+            jobs: jobs.into_iter().map(|listed| self.row(listed)).collect(),
+            steps: session.steps(),
+        })
+    }
+
+    /// One job.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the job does not exist or cannot be read.
+    pub async fn job(&self, id: &str) -> Result<JobView, AppError> {
+        let session = self.session.lock().await;
+        self.job_view(&self.saved_job(id).await?, &session).await
+    }
+
+    /// Saves the text of a posting and reads what it says. The same text again changes nothing. It is one step of undo.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the text cannot be a posting or the job cannot be stored.
+    pub async fn add_job(&self, text: &str) -> Result<AddedJob, AppError> {
+        let posting = posting(text)?;
+        let mut session = self.session.lock().await;
+        if let Some(id) = self.store.job_with_posting(&posting).await? {
+            let saved = self.saved_job(&id).await?;
+            return Ok(AddedJob {
+                view: self.job_view(&saved, &session).await?,
+                is_new: false,
+            });
+        }
+        let now = self.now();
+        let saved = SavedJob {
+            id: new_id('j')?,
+            added: now.timestamp(),
+            opening: first_lines(&posting)
+                .into_iter()
+                .next()
+                .unwrap_or_default()
+                .into(),
+            job: Job::read(&posting, now.date()),
+            posting: posting.into(),
+        };
+        self.store.save_job(&saved).await?;
+        session.remember(Step::Job(saved.id.clone(), None), None);
+        Ok(AddedJob {
+            view: self.job_view(&saved, &session).await?,
+            is_new: true,
+        })
+    }
+
+    /// Corrects a job and stores it. All changes happen or none, and they are one step of undo. `writing` names the
+    /// field where the person writes, as in [`App::change`].
+    ///
+    /// # Errors
+    ///
+    /// Fails if the job does not exist, a change is not possible or the job cannot be stored. It is then as before.
+    pub async fn change_job(
+        &self,
+        id: &str,
+        changes: &[JobChange],
+        writing: Option<&str>,
+    ) -> Result<JobView, AppError> {
+        let mut session = self.session.lock().await;
+        let mut saved = self.saved_job(id).await?;
+        let next = saved.job.changed(&saved.posting, changes)?;
+        if next != saved.job {
+            let last = saved.clone();
+            saved.job = next;
+            self.store.save_job(&saved).await?;
+            session.remember(Step::Job(id.to_owned(), Some(Arc::new(last))), writing);
+        }
+        self.job_view(&saved, &session).await
+    }
+
+    /// Deletes a job with its posting. It is one step of undo, so it can come back until the app closes.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the job does not exist or cannot be deleted.
+    pub async fn remove_job(&self, id: &str) -> Result<JobsView, AppError> {
+        let mut session = self.session.lock().await;
+        let saved = self.saved_job(id).await?;
+        self.store.remove_job(id).await?;
+        session.remember(Step::Job(id.to_owned(), Some(Arc::new(saved))), None);
+        drop(session);
+        self.jobs().await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use lg_core::change::Change;
+    use lg_core::dossier::Detail;
+    use lg_jobs::job::{Field, PostingError};
+
+    use super::*;
+
+    const COOK: &str = "Cocinera de línea\nEmpresa: Casa Nube 👩‍🍳\n\nRequisitos:\n- 2 años de experiencia en cocina\n- Inglés básico\n";
+    const WAITER: &str =
+        "Mesero\nEmpresa: Hotel Mirador\n\nRequisitos:\n- Experiencia en servicio\n";
+
+    async fn app() -> App {
+        App::temporary(None).await.expect("an app").at(
+            "2026-03-10T23:30:00-06:00[America/Mexico_City]"
+                .parse()
+                .expect("a time"),
+        )
+    }
+
+    fn write(field: Field, text: &str) -> [JobChange; 1] {
+        [JobChange::Write {
+            field,
+            text: text.to_owned(),
+        }]
+    }
+
+    async fn titles(app: &App) -> Vec<String> {
+        let view = app.jobs().await.expect("the jobs");
+        view.jobs.into_iter().map(|row| row.about.title).collect()
+    }
+
+    #[tokio::test]
+    async fn a_pasted_posting_becomes_a_job_with_marks_in_its_text() {
+        let app = app().await;
+        let added = app.add_job(COOK).await.expect("a job");
+        assert!(added.is_new);
+        let view = added.view;
+        assert_eq!(view.row.added.to_string(), "2026-03-10");
+        assert_eq!(view.row.opening, "Cocinera de línea");
+        assert_eq!(view.row.about.company, "Casa Nube");
+        let text: String = view
+            .pieces
+            .iter()
+            .map(|piece| piece.text.as_str())
+            .collect();
+        assert_eq!(text, posting(COOK).expect("a posting"));
+        for asked in &view.requirements {
+            assert!(
+                view.pieces
+                    .iter()
+                    .any(|piece| piece.requirements.contains(&asked.id)),
+                "{} has no words",
+                asked.id
+            );
+        }
+        assert_eq!(app.job(&view.row.id).await.expect("the job"), view);
+    }
+
+    #[tokio::test]
+    async fn the_same_posting_opens_the_job_that_has_it() {
+        let app = app().await;
+        let first = app.add_job(COOK).await.expect("a job").view;
+        app.change_job(&first.row.id, &write(Field::Title, "Cocinera"), None)
+            .await
+            .expect("a change");
+        // A copy from another program has other line ends and spaces.
+        let copy = COOK.replace('\n', "\r\n");
+        let again = app.add_job(&copy).await.expect("the job");
+        assert!(!again.is_new);
+        assert_eq!(again.view.row.id, first.row.id);
+        assert_eq!(again.view.row.about.title, "Cocinera");
+        assert_eq!(titles(&app).await, ["Cocinera"]);
+    }
+
+    #[tokio::test]
+    async fn another_posting_of_the_same_job_is_only_pointed_out() {
+        let app = app().await;
+        let first = app.add_job(COOK).await.expect("a job").view.row.id;
+        let second = app.add_job(WAITER).await.expect("a job").view.row.id;
+        for id in [&first, &second] {
+            app.change_job(id, &write(Field::Title, "Cocinera"), None)
+                .await
+                .expect("a change");
+        }
+        assert!(app.job(&first).await.expect("a job").alike.is_empty());
+        let view = app
+            .change_job(&second, &write(Field::Company, "casa nube"), None)
+            .await
+            .expect("a change");
+        assert_eq!(view.alike, [first]);
+    }
+
+    #[tokio::test]
+    async fn a_text_that_is_not_a_posting_is_refused() {
+        let app = app().await;
+        for (text, expected) in [
+            (" \n -- \u{200b}".to_owned(), PostingError::Empty),
+            ("palabra ".repeat(20_000), PostingError::TooLong),
+        ] {
+            let error = app.add_job(&text).await.expect_err("a refusal");
+            assert!(
+                matches!(&error, AppError::Posting(found) if *found == expected),
+                "{error}"
+            );
+        }
+        let view = app.jobs().await.expect("the jobs");
+        assert!(view.jobs.is_empty() && !view.steps.can_undo);
+        assert!(matches!(
+            app.job("j1").await.expect_err("no job"),
+            AppError::NoJob(_)
+        ));
+    }
+
+    #[tokio::test]
+    async fn one_history_has_the_steps_of_the_profile_and_of_the_jobs() {
+        let app = app().await;
+        let cook = app.add_job(COOK).await.expect("a job").view;
+        let name = Change::WriteDetail {
+            detail: Detail::Name,
+            text: "Lucía Ferrer".to_owned(),
+        };
+        app.change(&[name], None).await.expect("a change");
+        let changed = app
+            .change_job(&cook.row.id, &write(Field::Place, "Puebla"), None)
+            .await
+            .expect("a change");
+        app.remove_job(&cook.row.id).await.expect("a removal");
+        assert!(titles(&app).await.is_empty());
+
+        let moved = app.undo().await.expect("the job is back");
+        assert_eq!(moved.job.as_ref(), Some(&cook.row.id));
+        let back = app.job(&cook.row.id).await.expect("the job");
+        assert_eq!((&back.row, &back.pieces), (&changed.row, &changed.pieces));
+        app.undo().await.expect("the place is empty again");
+        assert_eq!(
+            app.job(&cook.row.id).await.expect("the job").row.about,
+            cook.row.about
+        );
+        let moved = app.undo().await.expect("the name is empty again");
+        assert_eq!(moved.job, None);
+        assert_eq!(moved.view.dossier.profile.person.name, "");
+        let moved = app.undo().await.expect("no job");
+        assert!(!moved.view.steps.can_undo);
+        assert!(titles(&app).await.is_empty());
+
+        for _ in 0..3 {
+            app.redo().await.expect("a redo");
+        }
+        let again = app.job(&cook.row.id).await.expect("the job");
+        assert_eq!((&again.row, &again.pieces), (&changed.row, &changed.pieces));
+        assert_eq!(
+            app.profile().await.dossier.profile.person.name,
+            "Lucía Ferrer"
+        );
+        app.redo().await.expect("the removal");
+        assert!(titles(&app).await.is_empty());
+        assert!(!app.profile().await.steps.can_redo);
+    }
+
+    #[tokio::test]
+    async fn writing_in_the_same_field_of_two_jobs_is_two_steps() {
+        let app = app().await;
+        let first = app.add_job(COOK).await.expect("a job").view.row.id;
+        let second = app.add_job(WAITER).await.expect("a job").view.row.id;
+        for (id, text) in [(&first, "Pue"), (&first, "Puebla"), (&second, "León")] {
+            app.change_job(id, &write(Field::Place, text), Some("place"))
+                .await
+                .expect("a change");
+        }
+        let place = async |id| app.job(id).await.expect("a job").row.about.place;
+        app.undo().await.expect("an undo");
+        assert_eq!(
+            (place(&first).await, place(&second).await),
+            ("Puebla".to_owned(), String::new())
+        );
+        app.undo().await.expect("an undo");
+        assert_eq!(place(&first).await, "");
+    }
+
+    #[tokio::test]
+    async fn the_jobs_are_the_same_after_the_app_opens_again() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let app = App::open(folder.path()).await.expect("a new app");
+        let id = app.add_job(COOK).await.expect("a job").view.row.id;
+        app.add_job(WAITER).await.expect("a job");
+        app.change_job(&id, &write(Field::Place, "Puebla"), None)
+            .await
+            .expect("a change");
+        let jobs = app.jobs().await.expect("the jobs").jobs;
+        let last = app.job(&id).await.expect("the job");
+        // The app ends without a goodbye, as in a crash.
+        drop(app);
+        let again = App::open(folder.path()).await.expect("the same folder");
+        assert_eq!(again.jobs().await.expect("the jobs").jobs, jobs);
+        let read = again.job(&id).await.expect("the job");
+        assert_eq!(
+            (read.row, read.requirements, read.pieces),
+            (last.row, last.requirements, last.pieces)
+        );
+    }
+}

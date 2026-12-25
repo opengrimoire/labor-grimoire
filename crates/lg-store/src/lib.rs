@@ -2,6 +2,7 @@
 
 mod dossier;
 mod error;
+mod job;
 mod settings;
 
 use std::path::Path;
@@ -10,6 +11,7 @@ use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 
 pub use error::StoreError;
+pub use job::{ListedJob, SavedJob};
 pub use settings::{Setting, Settings, Theme, WindowSize};
 
 /// Every change of the shape of the database, in order. A published file never changes.
@@ -205,6 +207,27 @@ mod tests {
         let error = Store::open(&place.path).await.expect_err("a refusal");
         assert!(matches!(error, StoreError::Newer), "{error}");
         assert!(before == fs::read(&place.path).expect("the file"));
+    }
+
+    #[tokio::test]
+    async fn a_database_from_before_the_jobs_gets_their_table_and_keeps_its_profile() {
+        let place = folder();
+        let store = Store::open(&place.path).await.expect("a new database");
+        store.save_dossier(&named("Lucía")).await.expect("a save");
+        for old in [
+            "DROP TABLE jobs",
+            "DELETE FROM _sqlx_migrations WHERE version > 2",
+        ] {
+            sqlx::query(old)
+                .execute(&store.writer)
+                .await
+                .expect("an older database");
+        }
+        store.close().await;
+
+        let store = Store::open(&place.path).await.expect("the same database");
+        assert_eq!(store.dossier().await.expect("a dossier"), named("Lucía"));
+        assert!(store.jobs().await.expect("the jobs").is_empty());
     }
 
     #[tokio::test]

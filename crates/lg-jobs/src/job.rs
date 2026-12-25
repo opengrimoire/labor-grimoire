@@ -23,9 +23,14 @@ const MOST_REQUIREMENTS: usize = 500;
 const LONGEST_FIELD: usize = 300;
 /// The most letters of a requirement that the person selects.
 const LONGEST_REQUIREMENT: usize = 600;
+/// How many of the first lines the person can choose from.
+const FIRST_LINES: usize = 6;
+/// The most letters of one of them.
+const LONGEST_LINE: usize = 80;
 
 /// Why a text cannot be a posting.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Error, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PostingError {
     /// It has no words.
     #[error("the text has no words")]
@@ -47,9 +52,9 @@ pub struct Asked {
     pub relevant: bool,
 }
 
-/// What is known about a job. An empty text is unknown.
+/// The fields of a job. An empty text is unknown.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Job {
+pub struct About {
     /// The name of the job.
     pub title: String,
     /// Who offers it.
@@ -64,6 +69,13 @@ pub struct Job {
     pub posted: Option<Date>,
     /// The language of the posting, which is the first choice for the documents.
     pub language: Language,
+}
+
+/// What is known about a job.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Job {
+    /// Its fields.
+    pub about: About,
     /// What the posting asks, in the order of its text.
     pub requirements: Vec<Asked>,
 }
@@ -146,6 +158,34 @@ pub fn posting(text: &str) -> Result<String, PostingError> {
     Ok(posting)
 }
 
+/// The first lines of a posting that can be a title, a company or a place. A long one keeps its first words.
+#[must_use]
+pub fn first_lines(posting: &str) -> Vec<String> {
+    posting
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.contains(char::is_alphanumeric))
+        .take(FIRST_LINES)
+        .map(first_words)
+        .collect()
+}
+
+fn first_words(line: &str) -> String {
+    let mut short = String::new();
+    let mut letters = 0;
+    for word in line.split_whitespace() {
+        letters += word.chars().count() + 1;
+        if letters > LONGEST_LINE + 1 && !short.is_empty() {
+            break;
+        }
+        if !short.is_empty() {
+            short.push(' ');
+        }
+        short.push_str(word);
+    }
+    short.chars().take(LONGEST_LINE).collect()
+}
+
 impl Job {
     /// Reads a posting that [`posting`] wrote. It happens once, and later the person corrects the result.
     #[must_use]
@@ -162,13 +202,15 @@ impl Job {
         let mut requirements = requirements(posting);
         requirements.truncate(MOST_REQUIREMENTS);
         Self {
-            title: title.unwrap_or_default(),
-            company: company.unwrap_or_default(),
-            place: place.unwrap_or_default(),
-            salary: salary.unwrap_or_default(),
-            contract: contract.unwrap_or_default(),
-            posted,
-            language,
+            about: About {
+                title: title.unwrap_or_default(),
+                company: company.unwrap_or_default(),
+                place: place.unwrap_or_default(),
+                salary: salary.unwrap_or_default(),
+                contract: contract.unwrap_or_default(),
+                posted,
+                language,
+            },
             requirements: requirements
                 .into_iter()
                 .enumerate()
@@ -203,8 +245,8 @@ impl Job {
     fn apply(&mut self, posting: &str, change: &JobChange) -> Result<(), ChangeError> {
         match change {
             JobChange::Write { field, text } => *self.field(*field) = one_line(text)?,
-            JobChange::WritePosted { date } => self.posted = *date,
-            JobChange::ChooseLanguage { language } => self.language = *language,
+            JobChange::WritePosted { date } => self.about.posted = *date,
+            JobChange::ChooseLanguage { language } => self.about.language = *language,
             JobChange::AddRequirement { id, start, end } => {
                 self.add(posting, id, *start..*end)?;
             }
@@ -216,11 +258,11 @@ impl Job {
 
     fn field(&mut self, field: Field) -> &mut String {
         match field {
-            Field::Title => &mut self.title,
-            Field::Company => &mut self.company,
-            Field::Place => &mut self.place,
-            Field::Salary => &mut self.salary,
-            Field::Contract => &mut self.contract,
+            Field::Title => &mut self.about.title,
+            Field::Company => &mut self.about.company,
+            Field::Place => &mut self.about.place,
+            Field::Salary => &mut self.about.salary,
+            Field::Contract => &mut self.about.contract,
         }
     }
 
@@ -352,9 +394,9 @@ mod tests {
     #[test]
     fn a_posting_becomes_a_job_with_names_for_its_requirements() {
         let (text, job) = read();
-        assert_eq!(job.title, "Cocinero de línea");
-        assert_eq!(job.company, "Grupo Nube");
-        assert_eq!(job.salary, "");
+        assert_eq!(job.about.title, "Cocinero de línea");
+        assert_eq!(job.about.company, "Grupo Nube");
+        assert_eq!(job.about.salary, "");
         assert_eq!(
             words(&text, &job),
             [
@@ -441,9 +483,12 @@ mod tests {
         let next = job
             .changed(&text, &[write(" Casa\n  Nube Norte ")])
             .expect("a name");
-        assert_eq!(next.company, "Casa Nube Norte");
+        assert_eq!(next.about.company, "Casa Nube Norte");
         assert_eq!(
-            job.changed(&text, &[write("")]).expect("nothing").company,
+            job.changed(&text, &[write("")])
+                .expect("nothing")
+                .about
+                .company,
             ""
         );
         assert_eq!(

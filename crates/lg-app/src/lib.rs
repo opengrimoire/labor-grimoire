@@ -5,8 +5,10 @@ mod door;
 mod failure;
 mod file;
 mod folder;
+mod job;
 mod profile;
 mod reader;
+mod session;
 
 use std::fs::File;
 use std::io;
@@ -16,19 +18,24 @@ use std::sync::Arc;
 pub use door::{Door, knock};
 pub use failure::Failure;
 pub use file::FileBytes;
+use jiff::ZonedDateTime;
+pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, Piece};
 pub use lg_core::change::{Change, ChangeError};
 pub use lg_core::dossier::Dossier;
 pub use lg_core::language::Language;
+use lg_core::profile::Id;
 pub use lg_import::ImportError;
+pub use lg_jobs::job::{JobChange, PostingError};
 use lg_store::Store;
 pub use lg_store::{Setting, Settings, StoreError, Theme, WindowSize};
 pub use profile::{ProfileView, Received};
 pub use reader::{READ_FILE, Reader, ReaderError, read_file};
 use serde::{Deserialize, Serialize};
+pub use session::{Moved, Steps};
 use thiserror::Error;
 use tokio::sync::Mutex;
 
-use crate::profile::Session;
+use crate::session::Session;
 
 /// Name of the database in the folder of the app.
 const DATABASE: &str = "labor.sqlite";
@@ -51,6 +58,15 @@ pub enum AppError {
     /// A file cannot be read.
     #[error(transparent)]
     Reader(#[from] ReaderError),
+    /// A text cannot be a posting.
+    #[error(transparent)]
+    Posting(#[from] PostingError),
+    /// A job does not exist, or not any more.
+    #[error("there is no job `{0}`")]
+    NoJob(Id),
+    /// The system gives no random numbers.
+    #[error("there are no random numbers: {0}")]
+    Random(io::Error),
 }
 
 /// Why nothing of this session is kept. The interface has a text for each one.
@@ -77,9 +93,18 @@ impl From<&AppError> for NotKept {
             | AppError::AlreadyOpen
             | AppError::Folder(..)
             | AppError::Change(_)
-            | AppError::Reader(_) => Self::Folder,
+            | AppError::Reader(_)
+            | AppError::Posting(_)
+            | AppError::NoJob(_)
+            | AppError::Random(_) => Self::Folder,
         }
     }
+}
+
+/// A name that nothing else has, also after an undo. The letter tells what it names.
+fn new_id(letter: char) -> Result<Id, AppError> {
+    let number = getrandom::u64().map_err(|error| AppError::Random(error.into()))?;
+    Ok(format!("{letter}{number:016x}"))
 }
 
 /// The choices that the interface shows.
@@ -97,6 +122,8 @@ pub struct App {
     session: Arc<Mutex<Session>>,
     not_kept: Option<NotKept>,
     reader: Arc<Reader>,
+    /// A moment that never passes, for tests and invented data. Without it the clock of the system counts.
+    moment: Option<ZonedDateTime>,
     /// It is free again when the last copy of the app is gone.
     _lock: Option<Arc<File>>,
 }
@@ -148,6 +175,7 @@ impl App {
             session: Arc::new(Mutex::new(session)),
             not_kept,
             reader: Arc::new(Reader::of_this_program()),
+            moment: None,
             _lock: lock.map(Arc::new),
         })
     }
@@ -159,6 +187,19 @@ impl App {
             reader: Arc::new(reader),
             ..self
         }
+    }
+
+    /// Stops the clock at a moment, so invented data is the same on each day.
+    #[must_use]
+    pub fn at(self, moment: ZonedDateTime) -> Self {
+        Self {
+            moment: Some(moment),
+            ..self
+        }
+    }
+
+    fn now(&self) -> ZonedDateTime {
+        self.moment.clone().unwrap_or_else(ZonedDateTime::now)
     }
 
     /// Why the data is gone after the app closes, or nothing when it is kept.

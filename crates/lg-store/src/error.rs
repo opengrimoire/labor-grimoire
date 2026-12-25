@@ -59,3 +59,9 @@ impl From<serde_json::Error> for StoreError {
         Self::Damaged(error.to_string())
     }
 }
+
+impl From<jiff::Error> for StoreError {
+    fn from(error: jiff::Error) -> Self {
+        Self::Damaged(error.to_string())
+    }
+}

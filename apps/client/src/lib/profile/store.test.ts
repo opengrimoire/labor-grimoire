@@ -28,8 +28,8 @@ class SlowCore {
   readonly backend = {
     profile: () => Promise.resolve(view),
     change: (changes: readonly Change[]) => this.#ask(JSON.stringify(changes)),
-    undo: () => this.#ask("undo"),
-    redo: () => this.#ask("redo"),
+    undo: async () => ({ view: await this.#ask("undo"), job: null }),
+    redo: async () => ({ view: await this.#ask("redo"), job: null }),
   } as unknown as Backend;
 
   async answer(answer: () => ProfileView): Promise<void> {

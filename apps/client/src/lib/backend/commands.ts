@@ -1,5 +1,6 @@
 import type { Backend, Send } from "./backend";
 import { readError } from "./errors";
+import { addedJob, jobsView, jobView, moved } from "./job";
 import { profileView, received } from "./profile";
 import { nothing, type Schema } from "./schema";
 import { preferences } from "./types";
@@ -24,8 +25,14 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     saveSetting: (setting) => ask("save_setting", nothing, { setting }),
     profile: () => ask("profile", profileView),
     change: (changes, writing) => ask("change", profileView, { changes, writing: writing ?? null }),
-    undo: () => ask("undo", profileView),
-    redo: () => ask("redo", profileView),
+    undo: () => ask("undo", moved),
+    redo: () => ask("redo", moved),
     receive: (name, data) => ask("receive", received, { name, data }),
+    jobs: () => ask("jobs", jobsView),
+    job: (id) => ask("job", jobView, { id }),
+    addJob: (text) => ask("add_job", addedJob, { text }),
+    changeJob: (id, changes, writing) =>
+      ask("change_job", jobView, { id, changes, writing: writing ?? null }),
+    removeJob: (id) => ask("remove_job", jobsView, { id }),
   };
 }

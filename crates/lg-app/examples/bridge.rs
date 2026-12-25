@@ -7,7 +7,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use lg_app::{
-    App, AppError, Change, Dossier, Failure, FileBytes, NotKept, READ_FILE, Setting, read_file,
+    App, AppError, Change, Dossier, Failure, FileBytes, JobChange, NotKept, READ_FILE, Setting,
+    read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -46,6 +47,21 @@ enum Command {
         changes: Vec<Change>,
         writing: Option<String>,
     },
+    Jobs {},
+    Job {
+        id: String,
+    },
+    AddJob {
+        text: String,
+    },
+    ChangeJob {
+        id: String,
+        changes: Vec<JobChange>,
+        writing: Option<String>,
+    },
+    RemoveJob {
+        id: String,
+    },
     Undo {},
     Redo {},
     Receive {
@@ -83,6 +99,15 @@ async fn run(command: Command, app: &App) -> Result<Answer, Box<dyn Error>> {
         Command::Change { changes, writing } => {
             Answer::of(app.change(&changes, writing.as_deref()).await)
         }
+        Command::Jobs {} => Answer::of(app.jobs().await),
+        Command::Job { id } => Answer::of(app.job(&id).await),
+        Command::AddJob { text } => Answer::of(app.add_job(&text).await),
+        Command::ChangeJob {
+            id,
+            changes,
+            writing,
+        } => Answer::of(app.change_job(&id, &changes, writing.as_deref()).await),
+        Command::RemoveJob { id } => Answer::of(app.remove_job(&id).await),
         Command::Undo {} => Answer::of(app.undo().await),
         Command::Redo {} => Answer::of(app.redo().await),
         Command::Receive { name, data } => Answer::of(app.receive(&name, data.as_ref()).await),

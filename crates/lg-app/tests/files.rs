@@ -21,7 +21,7 @@ async fn app() -> App {
 async fn refusal(bytes: &[u8]) -> ImportError {
     let app = app().await;
     let error = app.receive("cv.pdf", bytes).await.expect_err("a bad file");
-    assert!(!app.profile().await.can_undo);
+    assert!(!app.profile().await.steps.can_undo);
     app.receive("cv.txt", CV.as_bytes())
         .await
         .expect("the next file");
@@ -115,7 +115,7 @@ async fn a_file_becomes_drafts_in_one_step() {
     assert_eq!(again.view.dossier, dossier);
 
     let undone = app.undo().await.expect("one step");
-    assert!(!undone.can_undo && undone.dossier.profile.entries.is_empty());
+    assert!(!undone.view.steps.can_undo && undone.view.dossier.profile.entries.is_empty());
 }
 
 #[tokio::test]

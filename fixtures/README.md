@@ -7,7 +7,7 @@ Everything in this folder is invented, except the schema of a standard: people, 
 - `labels/<person>-<number>.json`: what a careful reader found in that job for that person.
 - `questions/<language>.json`: questions of application forms, each with its kind and scope.
 - `forms/`: application pages made by hand for the tests of the extension. `ashby.html` and `workable.html` follow the structure of those systems, `frame.html` shows a form in a frame of another origin, and `controlled.js` has the fields that a script of the page controls. They count each submit, and no test may cause one.
-- `boundary/`: a profile and a list of changes in every shape that the core and the interface send to each other. The tests of both sides read them.
+- `boundary/`: a profile, a job, a list of jobs and lists of changes in every shape that the core and the interface send to each other. The tests of both sides read them.
 - `schemas/json-resume.json`: the schema of JSON Resume, version 1.11.0 of the package `@jsonresume/schema`, under the MIT license in `json-resume-license.md`. The export of a profile has to be valid for it.
 - `held/`: jobs, labels and questions that no method was built with. Use them only for a final measure. Do not read them to improve a method.
 

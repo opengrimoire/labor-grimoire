@@ -11,8 +11,10 @@ publish.workspace = true
 [dependencies]
 base64.workspace = true
 getrandom.workspace = true
+jiff = { workspace = true, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 lg-core.workspace = true
 lg-import.workspace = true
+lg-jobs.workspace = true
 lg-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -26,7 +28,6 @@ rustix.workspace = true
 windows.workspace = true
 
 [dev-dependencies]
-jiff.workspace = true
 lg-document.workspace = true
 tempfile.workspace = true
 
