@@ -1,36 +1,28 @@
 //! The database of Labor Grimoire. It is one SQLite file on the device of the user.
 
+mod dossier;
+mod error;
 mod settings;
 
 use std::path::Path;
 
-use sqlx::migrate::{MigrateError, Migrator};
+use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
-use thiserror::Error;
 
+pub use error::StoreError;
 pub use settings::{Setting, Settings, Theme, WindowSize};
 
 /// Every change of the shape of the database, in order. A published file never changes.
 static MIGRATIONS: Migrator = sqlx::migrate!();
 
-/// SQLite has one writer. The other connections let the interface read while something is written.
-const CONNECTIONS: u32 = 4;
+/// Connections that only read, so that the interface can read while something is written.
+const READERS: u32 = 3;
 
-/// Why the data of the user cannot be read or written.
-#[derive(Debug, Error)]
-pub enum StoreError {
-    /// The database refused a request.
-    #[error("the database cannot be used: {0}")]
-    Database(#[from] sqlx::Error),
-    /// The database is damaged, or a newer version of the app wrote it.
-    #[error("the database has a shape that this version does not know: {0}")]
-    Shape(#[from] MigrateError),
-}
-
-/// The open database.
+/// The open database. SQLite has one writer, so all writes wait for the same connection.
 #[derive(Clone, Debug)]
 pub struct Store {
-    pool: SqlitePool,
+    writer: SqlitePool,
+    reader: SqlitePool,
 }
 
 impl Store {
@@ -38,17 +30,20 @@ impl Store {
     ///
     /// # Errors
     ///
-    /// Fails if the file cannot be opened, is damaged, or belongs to a newer version of the app.
+    /// Fails if the file cannot be opened, is damaged, or belongs to a newer version of the app. The file then stays
+    /// as it was.
     pub async fn open(path: &Path) -> Result<Self, StoreError> {
         let options = options()
             .filename(path)
             .create_if_missing(true)
             .journal_mode(SqliteJournalMode::Wal);
-        let pool = SqlitePoolOptions::new()
-            .max_connections(CONNECTIONS)
-            .connect_with(options)
+        let writer = one_connection().connect_with(options.clone()).await?;
+        MIGRATIONS.run(&writer).await?;
+        let reader = SqlitePoolOptions::new()
+            .max_connections(READERS)
+            .connect_with(options.pragma("query_only", "ON"))
             .await?;
-        Self::with(pool).await
+        Ok(Self { writer, reader })
     }
 
     /// Opens a database in memory, which ends with the app.
@@ -57,25 +52,30 @@ impl Store {
     ///
     /// Fails only if there is no memory.
     pub async fn temporary() -> Result<Self, StoreError> {
-        // Each connection would have its own database, so there is only one, and it never closes.
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .idle_timeout(None)
-            .max_lifetime(None)
+        // Each connection would have its own database, so one does all the work.
+        let writer = one_connection()
             .connect_with(options().in_memory(true))
             .await?;
-        Self::with(pool).await
-    }
-
-    async fn with(pool: SqlitePool) -> Result<Self, StoreError> {
-        MIGRATIONS.run(&pool).await?;
-        Ok(Self { pool })
+        MIGRATIONS.run(&writer).await?;
+        Ok(Self {
+            reader: writer.clone(),
+            writer,
+        })
     }
 
     /// Finishes all writes and closes the file.
     pub async fn close(&self) {
-        self.pool.close().await;
+        self.reader.close().await;
+        self.writer.close().await;
     }
+}
+
+/// A pool with one connection that never closes by itself.
+fn one_connection() -> SqlitePoolOptions {
+    SqlitePoolOptions::new()
+        .max_connections(1)
+        .idle_timeout(None)
+        .max_lifetime(None)
 }
 
 fn options() -> SqliteConnectOptions {
@@ -83,4 +83,169 @@ fn options() -> SqliteConnectOptions {
     SqliteConnectOptions::new()
         .foreign_keys(true)
         .pragma("secure_delete", "ON")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::process::Command;
+    use std::{env, fs};
+
+    use lg_core::change::Change;
+    use lg_core::dossier::{Detail, Dossier};
+
+    use super::*;
+
+    /// Tells a copy of the test program which database it has to leave in the middle of a write.
+    const CRASHES: &str = "LG_TEST_CRASHES";
+
+    struct Folder {
+        _folder: tempfile::TempDir,
+        path: PathBuf,
+    }
+
+    fn folder() -> Folder {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("labor.sqlite");
+        Folder {
+            _folder: folder,
+            path,
+        }
+    }
+
+    fn named(name: &str) -> Dossier {
+        Dossier::default()
+            .changed(&[Change::WriteDetail {
+                detail: Detail::Name,
+                text: name.to_owned(),
+            }])
+            .expect("a name")
+    }
+
+    async fn check(store: &Store) -> String {
+        sqlx::query_scalar("PRAGMA integrity_check")
+            .fetch_one(&store.reader)
+            .await
+            .expect("a check")
+    }
+
+    /// Writes more than the memory of the connection holds, so a part is already in the files, and ends at once.
+    async fn crash(path: &Path) -> ! {
+        let store = Store::open(path).await.expect("the database");
+        sqlx::query("PRAGMA cache_size = 1")
+            .execute(&store.writer)
+            .await
+            .expect("a small memory");
+        let mut write = store
+            .writer
+            .begin_with("BEGIN IMMEDIATE")
+            .await
+            .expect("a transaction");
+        sqlx::query("UPDATE dossier SET value = '{}'")
+            .execute(&mut *write)
+            .await
+            .expect("a change");
+        for number in 0..200 {
+            sqlx::query("INSERT INTO settings (name, value) VALUES (?1, json_quote(?2))")
+                .bind(format!("setting {number}"))
+                .bind("a".repeat(10_000))
+                .execute(&mut *write)
+                .await
+                .expect("a row");
+        }
+        std::process::abort();
+    }
+
+    #[tokio::test]
+    async fn a_crash_in_the_middle_of_a_write_keeps_the_last_state() {
+        if let Some(path) = env::var_os(CRASHES) {
+            crash(Path::new(&path)).await;
+        }
+        let place = folder();
+        let store = Store::open(&place.path).await.expect("a new database");
+        store.save_dossier(&named("Lucía")).await.expect("a save");
+        store.close().await;
+
+        let status = Command::new(env::current_exe().expect("this program"))
+            .args([
+                "--exact",
+                "tests::a_crash_in_the_middle_of_a_write_keeps_the_last_state",
+            ])
+            .env(CRASHES, &place.path)
+            .output()
+            .expect("a copy of this program")
+            .status;
+        assert!(!status.success());
+        let log = fs::metadata(place.path.with_extension("sqlite-wal")).expect("the log");
+        assert!(log.len() > 100_000, "the crash left half a write");
+
+        let store = Store::open(&place.path).await.expect("the same database");
+        assert_eq!(store.dossier().await.expect("a dossier"), named("Lucía"));
+        assert_eq!(
+            store.settings().await.expect("settings"),
+            Settings::default()
+        );
+        assert_eq!(check(&store).await, "ok");
+    }
+
+    #[tokio::test]
+    async fn a_database_of_a_newer_version_is_refused_and_not_touched() {
+        let place = folder();
+        let store = Store::open(&place.path).await.expect("a new database");
+        sqlx::query(
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+             VALUES (9999, 'later', TRUE, x'00', 0)",
+        )
+        .execute(&store.writer)
+        .await
+        .expect("a migration of the future");
+        store.close().await;
+        let before = fs::read(&place.path).expect("the file");
+
+        let error = Store::open(&place.path).await.expect_err("a refusal");
+        assert!(matches!(error, StoreError::Newer), "{error}");
+        assert!(before == fs::read(&place.path).expect("the file"));
+    }
+
+    #[tokio::test]
+    async fn a_file_that_is_not_a_database_is_refused_and_not_touched() {
+        let place = folder();
+        let text = "This is not a database. ".repeat(500);
+        fs::write(&place.path, &text).expect("a file");
+        let error = Store::open(&place.path).await.expect_err("a refusal");
+        assert!(matches!(error, StoreError::Damaged(_)), "{error}");
+        assert_eq!(fs::read_to_string(&place.path).expect("the file"), text);
+    }
+
+    #[tokio::test]
+    async fn a_full_disk_keeps_the_last_state_and_says_so() {
+        let place = folder();
+        let store = Store::open(&place.path).await.expect("a new database");
+        store.save_dossier(&named("Lucía")).await.expect("a save");
+        sqlx::query("PRAGMA max_page_count = 1")
+            .execute(&store.writer)
+            .await
+            .expect("a limit");
+        let long = named(&"a".repeat(4_000));
+        let mut large = long.clone();
+        large.profile.person.links = vec![
+            lg_core::profile::Link {
+                label: "a".repeat(4_000),
+                url: "https://example.com".to_owned(),
+            };
+            30
+        ];
+        let error = store.save_dossier(&large).await.expect_err("no space");
+        assert!(matches!(error, StoreError::Full), "{error}");
+        assert_eq!(store.dossier().await.expect("a dossier"), named("Lucía"));
+        assert_eq!(check(&store).await, "ok");
+    }
+
+    #[tokio::test]
+    async fn a_connection_that_reads_cannot_write() {
+        let place = folder();
+        let store = Store::open(&place.path).await.expect("a new database");
+        let write = sqlx::query("DELETE FROM settings").execute(&store.reader);
+        assert!(write.await.is_err());
+    }
 }

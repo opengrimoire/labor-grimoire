@@ -3,6 +3,7 @@
   import { LANGUAGES, THEMES, type Language, type Theme } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Frame from "$lib/ui/Frame.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
   import Select from "$lib/ui/Select.svelte";
   import TextArea from "$lib/ui/TextArea.svelte";
 
@@ -21,6 +22,15 @@
   current={page}
   onopen={(chosen) => (page = chosen)}
 >
+  <!-- It stands on every page, because it is about all that the person does now. -->
+  <div role="alert">
+    {#if preferences.notKept}
+      <p class="flex gap-2 border-b border-rule px-8 py-3">
+        <span class="mt-0.5 text-caution"><Icon name="caution" /></span>
+        <span class="max-w-prose">{words.t.notKept[preferences.notKept]}</span>
+      </p>
+    {/if}
+  </div>
   <div class="p-8">
     {#if page === "profile"}
       <div class="max-w-prose">
@@ -43,7 +53,6 @@
           onselect={(language: Language) => void preferences.chooseLanguage(language)}
         />
       </div>
-      {#if !preferences.kept}<p class="mt-6 max-w-prose">{words.t.settings.notKept}</p>{/if}
     {/if}
   </div>
 </Frame>

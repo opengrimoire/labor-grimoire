@@ -1,6 +1,6 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
-use lg_app::{App, AppError, Language, Setting, Theme};
+use lg_app::{App, AppError, Language, NotKept, Setting, Theme};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use thiserror::Error;
@@ -36,7 +36,7 @@ impl From<tauri::Error> for CommandError {
 pub struct Preferences {
     theme: Theme,
     language: Option<Language>,
-    kept: bool,
+    not_kept: Option<NotKept>,
 }
 
 /// Reads the choices of the user.
@@ -46,7 +46,7 @@ pub async fn preferences(app: State<'_, App>) -> Result<Preferences, CommandErro
     Ok(Preferences {
         theme: settings.theme,
         language: settings.language,
-        kept: app.is_kept(),
+        not_kept: app.not_kept(),
     })
 }
 

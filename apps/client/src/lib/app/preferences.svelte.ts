@@ -1,11 +1,11 @@
-import type { Backend, Language, Preferences as Stored, Setting, Theme } from "$lib/backend";
+import type { Backend, Language, NotKept, Preferences as Stored, Setting, Theme } from "$lib/backend";
 import { systemLanguage, words } from "$lib/texts/index.svelte";
 
 /** The choices of the user. They have an effect at once, and the core keeps them. */
 class Preferences {
   theme = $state<Theme>("system");
-  /** The choices are still there the next time. */
-  kept = $state(true);
+  /** Why what the person does now is lost at the end, or nothing when it is kept. */
+  notKept = $state<NotKept | null>(null);
   #backend: Backend | undefined;
   #saved = Promise.resolve();
 
@@ -18,7 +18,7 @@ class Preferences {
     } catch (error) {
       console.error(error);
     }
-    this.kept = stored?.kept ?? false;
+    this.notKept = stored ? stored.not_kept : "folder";
     this.theme = stored?.theme ?? "system";
     words.language = stored?.language ?? systemLanguage();
     this.#show();
@@ -57,8 +57,8 @@ class Preferences {
     try {
       await this.#backend?.saveSetting(setting);
     } catch (error) {
-      // The choice works until the app closes, and the settings say so.
-      this.kept = false;
+      // The choice works until the app closes, and the page says so.
+      this.notKept ??= "folder";
       console.error(error);
     }
   }

@@ -1,0 +1,238 @@
+//! The profile while the app is open: each change is stored at once, and can be undone until the app closes.
+
+use std::sync::Arc;
+
+use lg_core::change::Change;
+use lg_core::dossier::Dossier;
+
+use crate::{App, AppError};
+
+/// The most steps that can be undone.
+const MOST_STEPS: usize = 100;
+
+/// The profile now, before each step, and after each step that was undone.
+#[derive(Debug, Default)]
+pub(crate) struct Session {
+    now: Arc<Dossier>,
+    before: Vec<Arc<Dossier>>,
+    after: Vec<Arc<Dossier>>,
+}
+
+impl Session {
+    pub(crate) fn new(dossier: Dossier) -> Self {
+        Self {
+            now: Arc::new(dossier),
+            ..Self::default()
+        }
+    }
+
+    fn view(&self) -> ProfileView {
+        ProfileView {
+            dossier: Arc::clone(&self.now),
+            can_undo: !self.before.is_empty(),
+            can_redo: !self.after.is_empty(),
+        }
+    }
+
+    fn step(&mut self, next: Arc<Dossier>, same_step: bool) {
+        let last = std::mem::replace(&mut self.now, next);
+        // After an undo there is no step to go on with.
+        if !(same_step && self.after.is_empty() && !self.before.is_empty()) {
+            self.before.push(last);
+            if self.before.len() > MOST_STEPS {
+                self.before.remove(0);
+            }
+        }
+        self.after.clear();
+    }
+}
+
+/// The profile as the interface shows it.
+#[derive(Clone, Debug)]
+pub struct ProfileView {
+    /// The profile and its open reviews.
+    pub dossier: Arc<Dossier>,
+    /// A step can be undone.
+    pub can_undo: bool,
+    /// A step that was undone can come back.
+    pub can_redo: bool,
+}
+
+impl App {
+    /// The profile now.
+    pub async fn profile(&self) -> ProfileView {
+        self.session.lock().await.view()
+    }
+
+    /// Changes the profile and stores it. All changes happen or none, and they are one step of undo. With `same_step`
+    /// they belong to the last step, because the person still writes in the same field.
+    ///
+    /// # Errors
+    ///
+    /// Fails if a change is not possible or the profile cannot be stored. The profile is then as before.
+    pub async fn change(
+        &self,
+        changes: &[Change],
+        same_step: bool,
+    ) -> Result<ProfileView, AppError> {
+        let mut session = self.session.lock().await;
+        let next = session.now.changed(changes)?;
+        if next != *session.now {
+            self.store.save_dossier(&next).await?;
+            session.step(Arc::new(next), same_step);
+        }
+        Ok(session.view())
+    }
+
+    /// Goes back one step. Without a step nothing happens.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the profile cannot be stored. The profile is then as before.
+    pub async fn undo(&self) -> Result<ProfileView, AppError> {
+        let mut session = self.session.lock().await;
+        if let Some(last) = session.before.last().cloned() {
+            self.store.save_dossier(&last).await?;
+            session.before.pop();
+            let undone = std::mem::replace(&mut session.now, last);
+            session.after.push(undone);
+        }
+        Ok(session.view())
+    }
+
+    /// Repeats the last step that was undone. Without one nothing happens.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the profile cannot be stored. The profile is then as before.
+    pub async fn redo(&self) -> Result<ProfileView, AppError> {
+        let mut session = self.session.lock().await;
+        if let Some(next) = session.after.last().cloned() {
+            self.store.save_dossier(&next).await?;
+            session.after.pop();
+            let last = std::mem::replace(&mut session.now, next);
+            session.before.push(last);
+        }
+        Ok(session.view())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use lg_core::dossier::Detail;
+    use lg_core::language::Language;
+    use lg_core::profile::{EntryKind, FactKind};
+
+    use super::*;
+
+    fn name(text: &str) -> [Change; 1] {
+        [Change::WriteDetail {
+            detail: Detail::Name,
+            text: text.to_owned(),
+        }]
+    }
+
+    /// One step of each kind that a person does while they write a profile.
+    fn steps() -> Vec<Vec<Change>> {
+        let id = |text: &str| text.to_owned();
+        let fact = |name: &str, entry: Option<&str>| Change::AddFact {
+            id: id(name),
+            entry: entry.map(id),
+            fact: FactKind::Statement,
+            language: Language::Es,
+            text: format!("Texto de {name}"),
+            at: 0,
+        };
+        vec![
+            name("Lucía Ferrer").to_vec(),
+            vec![
+                Change::AddEntry {
+                    id: id("e1"),
+                    kind: EntryKind::Job,
+                    at: 0,
+                },
+                Change::WriteOrganization {
+                    id: id("e1"),
+                    text: id("Hotel Mirador"),
+                },
+            ],
+            vec![fact("f1", Some("e1")), fact("f2", Some("e1"))],
+            vec![Change::MoveFact {
+                id: id("f1"),
+                entry: None,
+                at: 0,
+            }],
+            vec![Change::Star {
+                id: id("f2"),
+                starred: true,
+            }],
+            vec![Change::WriteWords {
+                id: id("f1"),
+                language: Language::En,
+                text: id("A text"),
+            }],
+            vec![Change::Remove {
+                ids: vec![id("e1")],
+            }],
+        ]
+    }
+
+    #[tokio::test]
+    async fn every_step_can_be_undone_and_repeated() {
+        let app = App::temporary(None).await.expect("an app");
+        let mut states = vec![app.profile().await.dossier];
+        for step in steps() {
+            states.push(app.change(&step, false).await.expect("a step").dossier);
+        }
+        for state in states.iter().rev().skip(1) {
+            assert_eq!(app.undo().await.expect("an undo").dossier, *state);
+            assert_eq!(app.store.dossier().await.expect("a dossier"), **state);
+        }
+        let first = app.undo().await.expect("nothing to undo");
+        assert_eq!(first.dossier, states[0]);
+        assert!(!first.can_undo && first.can_redo);
+        for state in &states[1..] {
+            assert_eq!(app.redo().await.expect("a redo").dossier, *state);
+        }
+        assert!(!app.profile().await.can_redo);
+    }
+
+    #[tokio::test]
+    async fn writing_in_one_field_is_one_step() {
+        let app = App::temporary(None).await.expect("an app");
+        for (text, same_step) in [("Lu", false), ("Lucía", true), ("Lucía Ferrer", true)] {
+            app.change(&name(text), same_step).await.expect("a change");
+        }
+        let view = app.undo().await.expect("an undo");
+        assert_eq!(view.dossier.profile.person.name, "");
+        assert!(!view.can_undo);
+        // The field still has its focus, but the step that it went on with is gone.
+        app.change(&name("Ana"), true).await.expect("a change");
+        let view = app.undo().await.expect("an undo");
+        assert_eq!(view.dossier.profile.person.name, "");
+    }
+
+    #[tokio::test]
+    async fn a_change_that_is_not_possible_leaves_no_step() {
+        let app = App::temporary(None).await.expect("an app");
+        let unknown = [Change::Remove {
+            ids: vec!["f1".to_owned()],
+        }];
+        assert!(app.change(&unknown, false).await.is_err());
+        app.change(&name(" "), false).await.expect("no difference");
+        assert!(!app.profile().await.can_undo);
+    }
+
+    #[tokio::test]
+    async fn the_profile_is_the_same_after_the_app_opens_again() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let app = App::open(folder.path()).await.expect("a new app");
+        for step in &steps()[..6] {
+            app.change(step, false).await.expect("a step");
+        }
+        let last = app.profile().await.dossier;
+        // The first app is still open, as after a crash.
+        let again = App::open(folder.path()).await.expect("the same folder");
+        assert_eq!(again.profile().await.dossier, last);
+    }
+}

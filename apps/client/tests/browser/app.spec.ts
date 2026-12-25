@@ -29,6 +29,22 @@ test("a narrow window has a menu, and a change of width keeps the text", async (
   await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
+test("the first page says why nothing is kept", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toHaveText("");
+  for (const [reason, text] of [
+    ["newer", "Update the app"],
+    ["damaged", "cannot read your data"],
+    ["full", "disk is full"],
+    ["folder", "cannot use its folder"],
+  ] as const) {
+    await page.goto(`/?not_kept=${reason}`);
+    await expect(page.getByRole("alert")).toContainText(text);
+  }
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+});
+
 for (const theme of ["light", "dark"] as const) {
   test(`every page is accessible in the ${theme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });

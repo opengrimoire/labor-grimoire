@@ -5,7 +5,7 @@ mod window;
 
 use std::path::Path;
 
-use lg_app::{App, AppError, Settings};
+use lg_app::{App, AppError, NotKept, Settings};
 use tauri::Manager;
 
 /// A development build adds this to its identifier, so it never touches the data of the installed app.
@@ -37,13 +37,14 @@ pub fn run() -> tauri::Result<()> {
         .run(context)
 }
 
-/// Opens the data of the user. Without it the app still starts, and the interface says that nothing is kept.
+/// Opens the data of the user. Without it the app still starts, and the interface says why nothing is kept.
 async fn open(folder: &Path) -> Result<(App, Settings), AppError> {
     match read(folder).await {
         Ok(found) => Ok(found),
         Err(error) => {
             eprintln!("{error}");
-            Ok((App::temporary().await?, Settings::default()))
+            let reason = NotKept::from(&error);
+            Ok((App::temporary(Some(reason)).await?, Settings::default()))
         }
     }
 }

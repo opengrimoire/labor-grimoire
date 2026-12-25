@@ -71,7 +71,7 @@ impl Store {
     /// Fails if the database cannot be read.
     pub async fn settings(&self) -> Result<Settings, StoreError> {
         let rows: Vec<(String, String)> = sqlx::query_as("SELECT name, value FROM settings")
-            .fetch_all(&self.pool)
+            .fetch_all(&self.reader)
             .await?;
         let mut settings = Settings::default();
         for (name, value) in rows {
@@ -101,7 +101,7 @@ impl Store {
         )
         .bind(name)
         .bind(value.to_string())
-        .execute(&self.pool)
+        .execute(&self.writer)
         .await?;
         Ok(())
     }
@@ -146,7 +146,7 @@ mod tests {
     async fn a_setting_of_another_version_does_not_break_the_others() {
         let store = Store::temporary().await.expect("a database");
         sqlx::query("INSERT INTO settings (name, value) VALUES ('theme', '\"sepia\"'), ('language', '\"en\"')")
-            .execute(&store.pool)
+            .execute(&store.writer)
             .await
             .expect("two rows");
         let settings = store.settings().await.expect("settings");
