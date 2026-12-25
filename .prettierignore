@@ -1,6 +1,4 @@
-/docs/
 /lab/
-*.md
 dist/
 target/
 pnpm-lock.yaml

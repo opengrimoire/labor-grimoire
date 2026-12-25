@@ -30,22 +30,22 @@ People who look for work are often tired and worried. The app is calm and exact.
 
 There is a light and a dark theme, and the app can follow the system. The values are in `apps/client/src/lib/styles/tokens.css`. Components use the names and never a value of their own.
 
-| Token | Use |
-| --- | --- |
-| `frame` | Navigation, the area around the page, the margin |
-| `surface` | The page |
-| `raised` | Menus, notes that float, dialogs, text fields |
-| `hover` | The row under the pointer or the keyboard, never the selected one |
-| `scrim` | Over the page, behind a dialog |
-| `rule` | Thin lines |
-| `rule-strong` | Borders of fields |
-| `text` | Main text, main button, selected line, focus outline |
-| `on-text` | Text on the main button |
-| `text-2` | Labels and headers |
-| `text-3` | Notes and dates |
-| `pencil` | Notes of the app, and the underline of the words that they point to |
-| `pencil-soft` | Background of the words that belong to the selected note |
-| `caution` | The icon of a warning, never its text or background |
+| Token         | Use                                                                 |
+| ------------- | ------------------------------------------------------------------- |
+| `frame`       | Navigation, the area around the page, the margin                    |
+| `surface`     | The page                                                            |
+| `raised`      | Menus, notes that float, dialogs, text fields                       |
+| `hover`       | The row under the pointer or the keyboard, never the selected one   |
+| `scrim`       | Over the page, behind a dialog                                      |
+| `rule`        | Thin lines                                                          |
+| `rule-strong` | Borders of fields                                                   |
+| `text`        | Main text, main button, selected line, focus outline                |
+| `on-text`     | Text on the main button                                             |
+| `text-2`      | Labels and headers                                                  |
+| `text-3`      | Notes and dates                                                     |
+| `pencil`      | Notes of the app, and the underline of the words that they point to |
+| `pencil-soft` | Background of the words that belong to the selected note            |
+| `caution`     | The icon of a warning, never its text or background                 |
 
 Each text color has a contrast of at least 4.5 on every background that it stands on, and `rule-strong` has at least 3. `pencil-soft` has a low contrast with the page, so marked words also have an underline of 2 px in `pencil`.
 
@@ -55,13 +55,13 @@ There is no green for good and no red for bad. A state has a shape and a word: a
 
 The app uses one family, Public Sans, which comes with it.
 
-| Role | Size and line in px | Weight |
-| --- | --- | --- |
-| Name of a job | 22 / 28 | 600 |
-| Title of a page | 18 / 24 | 600 |
-| Section | 15 / 20 | 600 |
-| Body, table, field, button | 14 / 21 | 400 |
-| Note, date | 12.5 / 17 | 400 |
+| Role                       | Size and line in px | Weight |
+| -------------------------- | ------------------- | ------ |
+| Name of a job              | 22 / 28             | 600    |
+| Title of a page            | 18 / 24             | 600    |
+| Section                    | 15 / 20             | 600    |
+| Body, table, field, button | 14 / 21             | 400    |
+| Note, date                 | 12.5 / 17           | 400    |
 
 Prose is at most 68 characters wide. Sizes are in `rem`, so that the text size of the system works. The designs of a CV have their own fonts.
 
@@ -83,17 +83,17 @@ The navigation is 160 px wide and has words only: Today, Jobs, Find, Profile, an
 
 They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its own. `pnpm run dev` shows them all at `/#pieces`.
 
-| Piece | What it does |
-| --- | --- |
-| `Button` | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width. |
-| `TextField`, `TextArea` | One line, and a text that grows with its content. Both have a label that a screen reader can read. |
-| `Select` | One choice of a list, with typing to find it |
-| `Menu` | Actions of one thing |
-| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it |
-| `Note` | A note in the margin, with its actions |
-| `Table` | Rows that the arrows move through |
-| `Dialog` | A question that blocks the page. It is rare. |
-| `Frame` | Navigation and page |
+| Piece                   | What it does                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width. |
+| `TextField`, `TextArea` | One line, and a text that grows with its content. Both have a label that a screen reader can read.         |
+| `Select`                | One choice of a list, with typing to find it                                                               |
+| `Menu`                  | Actions of one thing                                                                                       |
+| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                     |
+| `Note`                  | A note in the margin, with its actions                                                                     |
+| `Table`                 | Rows that the arrows move through                                                                          |
+| `Dialog`                | A question that blocks the page. It is rare.                                                               |
+| `Frame`                 | Navigation and page                                                                                        |
 
 ## Behavior
 
@@ -109,13 +109,13 @@ They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its ow
 
 ## Keyboard
 
-| Key | Action |
-| --- | --- |
-| Arrows, Home, End | Move in a table, a menu or between notes |
-| Enter | Open |
-| Space | Select a row |
-| `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, and do it again |
-| Escape | Close the top layer |
+| Key                      | Action                                   |
+| ------------------------ | ---------------------------------------- |
+| Arrows, Home, End        | Move in a table, a menu or between notes |
+| Enter                    | Open                                     |
+| Space                    | Select a row                             |
+| `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, and do it again                    |
+| Escape                   | Close the top layer                      |
 
 A new key goes in this table in the same change that adds it.
 
