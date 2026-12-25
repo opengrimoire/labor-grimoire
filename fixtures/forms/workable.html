@@ -1,0 +1,159 @@
+<!doctype html>
+<!-- Made by hand, with an invented company. It has the structure of a form of Workable: choices drawn over a hidden
+input, an address that the page filled by itself, and a photo next to the CV. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Warehouse supervisor at Bodega Norte</title>
+    <style>
+      body {
+        font: 16px/1.5 sans-serif;
+        max-width: 40rem;
+        margin: 2rem auto;
+      }
+      form > div,
+      fieldset {
+        margin-block: 1.25rem;
+      }
+      input:not([type="radio"], [type="checkbox"], [type="file"]),
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5rem;
+      }
+      [data-role="dropzone"] {
+        border: 1px dashed;
+        padding: 1rem;
+        text-align: center;
+      }
+      [data-role="dropzone"] input,
+      [role="radio"] input,
+      [role="checkbox"] input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+      }
+      [role="radio"],
+      [role="checkbox"] {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        border: 1px solid;
+        vertical-align: middle;
+      }
+      [role="radio"] {
+        border-radius: 50%;
+      }
+      [aria-checked="true"] {
+        background: currentcolor;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Warehouse supervisor</h1>
+    <p>Bodega Norte, Torreón</p>
+    <form data-ui="application-form" id="form">
+      <h2>Personal information</h2>
+      <div>
+        <label for="firstname"><span id="firstname_label">First name</span></label>
+        <input id="firstname" name="firstname" type="text" data-ui="firstname" required aria-labelledby="firstname_label" />
+      </div>
+      <div>
+        <label for="lastname"><span id="lastname_label">Last name</span></label>
+        <input id="lastname" name="lastname" type="text" data-ui="lastname" required aria-labelledby="lastname_label" />
+      </div>
+      <div>
+        <label for="email"><span id="email_label">Email</span></label>
+        <input id="email" name="email" type="email" data-ui="email" required aria-labelledby="email_label" />
+      </div>
+      <div>
+        <label for="headline"><span id="headline_label">Headline</span> (Optional)</label>
+        <input id="headline" name="headline" type="text" data-ui="headline" aria-labelledby="headline_label" />
+      </div>
+      <div>
+        <label for="phone"><span id="phone_label">Phone</span> (Optional)</label>
+        <input id="phone" name="phone" type="tel" data-ui="phone" aria-labelledby="phone_label" />
+        <small>The hiring team may use this number to contact you about this job.</small>
+      </div>
+      <div>
+        <label for="address"><span id="address_label">Address</span> (Optional)</label>
+        <input
+          id="address"
+          name="address"
+          type="text"
+          data-ui="address"
+          value="Torreón, Mexico"
+          aria-labelledby="address_label"
+        />
+      </div>
+      <div>
+        <label for="avatar"><span id="avatar_label">Photo</span> (Optional)</label>
+        <div data-role="dropzone">
+          <input id="avatar" type="file" data-ui="avatar" accept=".jpg,.jpeg,.gif,.png" aria-labelledby="avatar_label" />
+          <button type="button">Choose file</button> or drag and drop here
+          <p id="avatar-name"></p>
+        </div>
+      </div>
+      <h2>Profile</h2>
+      <div>Education (Optional) <button type="button" data-ui="add-section">+ Add</button></div>
+      <div>
+        <label for="summary"><span id="summary_label">Summary</span> (Optional)</label>
+        <textarea id="summary" name="summary" data-ui="summary" aria-labelledby="summary_label"></textarea>
+      </div>
+      <div>
+        <label for="resume"><span id="resume_label">Resume</span></label>
+        <div data-role="dropzone">
+          <input id="resume" type="file" data-ui="resume" accept=".pdf,.doc,.docx,.odt,.rtf" aria-labelledby="resume_label" />
+          <button type="button">Choose file</button> or drag and drop here
+          <p id="resume-name"></p>
+        </div>
+      </div>
+      <h2>Details</h2>
+      <div>
+        <label for="cover_letter"><span id="cover_letter_label">Cover letter</span> (Optional)</label>
+        <textarea id="cover_letter" name="cover_letter" data-ui="cover_letter" aria-labelledby="cover_letter_label"></textarea>
+      </div>
+      <div>
+        <span id="CA_1_label">Do you have a forklift license?</span>
+        <fieldset role="radiogroup" data-ui="CA_1" aria-labelledby="CA_1_label">
+          <label for="CA_1_1">
+            <span role="radio" aria-checked="false" tabindex="0" id="wrapper_CA_1_1"
+              ><input type="radio" id="CA_1_1" name="CA_1" value="1" tabindex="-1" aria-hidden="true"
+            /></span>
+            <span>Yes</span>
+          </label>
+          <label for="CA_1_2">
+            <span role="radio" aria-checked="false" tabindex="0" id="wrapper_CA_1_2"
+              ><input type="radio" id="CA_1_2" name="CA_1" value="2" tabindex="-1" aria-hidden="true"
+            /></span>
+            <span>No</span>
+          </label>
+        </fieldset>
+      </div>
+      <div>
+        <label for="CA_2"><span id="CA_2_label">What are your salary expectations for this position?</span></label>
+        <input id="CA_2" name="CA_2" type="number" data-ui="CA_2" aria-labelledby="CA_2_label" />
+      </div>
+      <div>
+        <label for="gdpr">
+          <span role="checkbox" aria-checked="false" tabindex="0"
+            ><input type="checkbox" id="gdpr" name="gdpr" tabindex="-1" aria-hidden="true"
+          /></span>
+          <span>I have read the privacy notice, and I agree that Bodega Norte keeps my data</span>
+        </label>
+      </div>
+      <button type="submit" data-ui="apply-button">Submit application</button>
+    </form>
+    <script src="controlled.js"></script>
+    <script>
+      for (const input of document.querySelectorAll("[role=radio] input, [role=checkbox] input")) {
+        input.addEventListener("change", () => {
+          for (const one of document.getElementsByName(input.name)) {
+            one.parentElement.setAttribute("aria-checked", String(one.checked));
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
