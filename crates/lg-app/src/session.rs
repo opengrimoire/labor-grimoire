@@ -1,11 +1,13 @@
-//! What the open app remembers: the profile, and one history of steps for everything that the person changes. A step
-//! can be undone until the app closes.
+//! What the open app remembers: the profile, the answers to forms, and one history of steps for everything that the
+//! person changes. A step can be undone until the app closes.
 
 use std::sync::Arc;
 
 use lg_core::dossier::Dossier;
 use lg_core::life::Life;
 use lg_core::profile::Id;
+use lg_forms::answer::Library;
+use lg_forms::form::{Answers, Form};
 use lg_store::{SavedJob, Write};
 use serde::Serialize;
 
@@ -19,6 +21,8 @@ const MOST_STEPS: usize = 100;
 pub(crate) struct Step {
     /// The whole profile, when the step changed it.
     pub(crate) profile: Option<Arc<Dossier>>,
+    /// All answers to forms, when the step changed one.
+    pub(crate) library: Option<Arc<Library>>,
     /// The jobs that it changed.
     pub(crate) jobs: Vec<JobStep>,
 }
@@ -30,12 +34,14 @@ pub(crate) enum JobStep {
     Content(Id, Option<Arc<SavedJob>>),
     /// Where its application was.
     Life(Id, Life),
+    /// What the person said in its form. The questions that arrived meanwhile stay.
+    Answers(Id, Answers),
 }
 
 impl JobStep {
     fn id(&self) -> &Id {
         match self {
-            Self::Content(id, _) | Self::Life(id, _) => id,
+            Self::Content(id, _) | Self::Life(id, _) | Self::Answers(id, _) => id,
         }
     }
 }
@@ -47,14 +53,15 @@ impl Step {
 
     pub(crate) fn jobs(jobs: Vec<JobStep>) -> Self {
         Self {
-            profile: None,
             jobs,
+            ..Self::default()
         }
     }
 
     /// Whether both changed the same things, for a person that goes on writing in the same place.
     fn has_target_of(&self, other: &Self) -> bool {
         self.profile.is_some() == other.profile.is_some()
+            && self.library.is_some() == other.library.is_some()
             && self
                 .jobs
                 .iter()
@@ -62,24 +69,29 @@ impl Step {
                 .eq(other.jobs.iter().map(JobStep::id))
     }
 
-    fn writes(&self) -> Vec<Write<'_>> {
-        let jobs = self.jobs.iter().map(|job| match job {
-            JobStep::Content(_, Some(saved)) => Write::Job(saved),
-            JobStep::Content(id, None) => Write::NoJob(id),
-            JobStep::Life(id, life) => Write::Life(id, life),
+    /// What the step puts back. The forms are read first, because only the answers of a form come back.
+    fn writes<'a>(&'a self, forms: &'a [(Id, Form)]) -> Vec<Write<'a>> {
+        let jobs = self.jobs.iter().filter_map(|job| match job {
+            JobStep::Content(_, Some(saved)) => Some(Write::Job(saved)),
+            JobStep::Content(id, None) => Some(Write::NoJob(id)),
+            JobStep::Life(id, life) => Some(Write::Life(id, life)),
+            JobStep::Answers(..) => None,
         });
         self.profile
             .iter()
             .map(|profile| Write::Dossier(profile))
+            .chain(self.library.iter().map(|library| Write::Library(library)))
             .chain(jobs)
+            .chain(forms.iter().map(|(id, form)| Write::Form(id, form)))
             .collect()
     }
 }
 
-/// The profile now and the steps around it. The jobs of now are in the database.
+/// The profile and the answers now, and the steps around them. The jobs of now are in the database.
 #[derive(Debug, Default)]
 pub(crate) struct Session {
     pub(crate) profile: Arc<Dossier>,
+    pub(crate) library: Arc<Library>,
     before: Vec<Step>,
     after: Vec<Step>,
     /// The field that the last step wrote in, while the person still writes there.
@@ -102,8 +114,10 @@ pub struct Moved {
     pub view: ProfileView,
     /// The job that came back, changed or went away, if the step has one.
     pub job: Option<Id>,
-    /// The jobs whose applications moved.
+    /// The jobs whose applications or answers moved.
     pub applications: Vec<Id>,
+    /// The saved answers moved.
+    pub library: bool,
 }
 
 /// The two ways through the history.
@@ -114,9 +128,10 @@ enum Way {
 }
 
 impl Session {
-    pub(crate) fn new(profile: Dossier) -> Self {
+    pub(crate) fn new(profile: Dossier, library: Library) -> Self {
         Self {
             profile: Arc::new(profile),
+            library: Arc::new(library),
             ..Self::default()
         }
     }
@@ -152,7 +167,7 @@ impl Session {
         self.remember(
             Step {
                 profile: Some(last),
-                jobs: Vec::new(),
+                ..Step::default()
             },
             writing,
         );
@@ -189,6 +204,8 @@ impl App {
         let mut session = self.session.lock().await;
         let mut content = None;
         let mut applications = Vec::new();
+        let mut forms = Vec::new();
+        let mut library = false;
         if let Some(step) = session.side(way).last().cloned() {
             let mut other = Step::default();
             for job in &step.jobs {
@@ -204,10 +221,24 @@ impl App {
                         applications.push(id.clone());
                         JobStep::Life(id, now.life)
                     }
+                    JobStep::Answers(_, answers) => {
+                        let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;
+                        applications.push(id.clone());
+                        let form = Form {
+                            answers: answers.clone(),
+                            ..now.form.clone()
+                        };
+                        forms.push((id.clone(), form));
+                        JobStep::Answers(id, now.form.answers)
+                    }
                 });
             }
-            self.store.write(&step.writes()).await?;
+            self.store.write(&step.writes(&forms)).await?;
             session.side(way).pop();
+            if let Some(last) = step.library {
+                library = true;
+                other.library = Some(std::mem::replace(&mut session.library, last));
+            }
             if let Some(profile) = step.profile {
                 other.profile = Some(std::mem::replace(&mut session.profile, profile));
             }
@@ -223,6 +254,7 @@ impl App {
             view: ProfileView::of(&session),
             job: content,
             applications,
+            library,
         })
     }
 }

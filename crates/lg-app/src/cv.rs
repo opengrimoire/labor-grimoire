@@ -10,6 +10,7 @@ use lg_core::profile::Confirmed;
 use lg_document::compose::{Content, compose};
 use lg_document::model::Document;
 use lg_document::{DocumentError, page};
+use lg_forms::form::Form;
 use lg_jobs::job::Job;
 use lg_jobs::plan::Plan;
 use lg_match::cover::{Coverage, cover};
@@ -170,7 +171,11 @@ impl App {
     /// Needs the session, so nothing changes while it reads.
     pub(crate) async fn maker_now(&self, session: &Session, id: &str) -> Result<Maker, AppError> {
         Ok(Maker {
-            saved: self.saved_job(id).await?,
+            // The answers of the form change nothing in a CV, so an answer does not make it again.
+            saved: SavedJob {
+                form: Form::default(),
+                ..self.saved_job(id).await?
+            },
             dossier: session.profile.clone(),
             design: self.settings().await?.design,
             today: PartialDate::Day(self.now().date()),

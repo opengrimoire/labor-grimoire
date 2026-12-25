@@ -2,8 +2,9 @@
 
 use lg_app::{
     AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, Happened, Id,
-    JobChange, JobView, JobsView, Moved, NewAnswer, Preferences, ProfileView, Progress, Received,
-    Rows, SavedCv, Setting,
+    JobChange, JobView, JobsView, Language, LibraryChange, LibraryView, Moved, NewAnswer,
+    Preferences, ProfileView, Progress, Received, Reply, Rows, SavedCv, Setting, SheetView, Target,
+    WaitingView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -163,6 +164,58 @@ pub async fn happen(
 #[tauri::command]
 pub async fn progress(app: State<'_, App>, since: usize) -> Result<Progress, CommandError> {
     Ok(app.progress(since).await?)
+}
+
+/// Reads the form of an application.
+#[tauri::command]
+pub async fn sheet(app: State<'_, App>, id: String) -> Result<SheetView, CommandError> {
+    Ok(app.sheet(&id).await?)
+}
+
+/// Does the same with some questions of some applications. `writing` names the field where the person writes.
+#[tauri::command]
+pub async fn reply(
+    app: State<'_, App>,
+    targets: Vec<Target>,
+    reply: Reply,
+    writing: Option<String>,
+) -> Result<Rows, CommandError> {
+    Ok(app.reply(&targets, &reply, writing.as_deref()).await?)
+}
+
+/// Says in which country a job is.
+#[tauri::command]
+pub async fn choose_country(
+    app: State<'_, App>,
+    id: String,
+    country: Option<String>,
+) -> Result<SheetView, CommandError> {
+    Ok(app.choose_country(&id, country).await?)
+}
+
+/// Reads the questions that the applications wait for.
+#[tauri::command]
+pub async fn waiting(app: State<'_, App>) -> Result<WaitingView, CommandError> {
+    Ok(app.waiting().await?)
+}
+
+/// Reads the saved answers.
+#[tauri::command]
+pub async fn library(app: State<'_, App>, language: Language) -> Result<LibraryView, CommandError> {
+    Ok(app.library(language).await)
+}
+
+/// Changes the saved answers. `writing` names the field where the person writes.
+#[tauri::command]
+pub async fn change_library(
+    app: State<'_, App>,
+    change: LibraryChange,
+    language: Language,
+    writing: Option<String>,
+) -> Result<LibraryView, CommandError> {
+    Ok(app
+        .change_library(change, language, writing.as_deref())
+        .await?)
 }
 
 /// Deletes a job.

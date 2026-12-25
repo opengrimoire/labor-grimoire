@@ -1,6 +1,8 @@
 //! What the interface learns when something fails: a kind that it has a text for, and not the words of a library.
 
 use lg_core::change::ChangeError;
+use lg_forms::answer::AnswerError;
+use lg_forms::form::FormError;
 use lg_import::ImportError;
 use lg_jobs::job::PostingError;
 use serde::Serialize;
@@ -50,8 +52,16 @@ impl From<AppError> for Failure {
             AppError::Store(_) | AppError::AlreadyOpen | AppError::Folder(..) => {
                 Self::NotKept(NotKept::from(&error))
             }
-            AppError::Change(ChangeError::TooLong) => Self::TooLong,
-            AppError::Change(ChangeError::TooMany) => Self::TooMany,
+            AppError::Change(ChangeError::TooLong) | AppError::Answer(AnswerError::TooLong) => {
+                Self::TooLong
+            }
+            AppError::Change(ChangeError::TooMany)
+            | AppError::Answer(AnswerError::TooMany)
+            | AppError::Form(FormError::TooMany) => Self::TooMany,
+            AppError::Answer(
+                error @ (AnswerError::Empty | AnswerError::Unfit | AnswerError::Yours),
+            ) => Self::Refused(error.to_string()),
+            AppError::Form(error @ FormError::Unreadable) => Self::Refused(error.to_string()),
             AppError::Change(
                 error @ (ChangeError::Unknown(_)
                 | ChangeError::Name(_)

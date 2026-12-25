@@ -1,6 +1,7 @@
 import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
 import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Rows } from "./job";
-import type { Change, ProfileView, Received } from "./profile";
+import type { LibraryChange, LibraryView, Reply, SheetView, Target, WaitingView } from "./forms";
+import type { Change, Language, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
 
 /** What the interface can ask of the core. The desktop app and the page in a browser both offer it. */
@@ -65,6 +66,26 @@ export interface Backend {
    * @param since - The number in the last answer, or 0.
    */
   progress(since: number): Promise<Progress>;
+  /** Reads the form of an application. */
+  sheet(id: string): Promise<SheetView>;
+  /**
+   * Does the same with some questions of some applications. It is one step of undo.
+   *
+   * @param writing - Name of the field where the person writes, as in `change`.
+   */
+  reply(targets: readonly Target[], reply: Reply, writing?: string): Promise<Rows>;
+  /** Says in which country a job is. With `null` the posting says it. */
+  chooseCountry(id: string, country: string | null): Promise<SheetView>;
+  /** Reads the questions that the applications wait for. */
+  waiting(): Promise<WaitingView>;
+  /** Reads the saved answers, with their texts in a language. */
+  library(language: Language): Promise<LibraryView>;
+  /**
+   * Changes the saved answers. It is one step of undo.
+   *
+   * @param writing - Name of the field where the person writes, as in `change`.
+   */
+  changeLibrary(change: LibraryChange, language: Language, writing?: string): Promise<LibraryView>;
   /** Deletes a job. Undo brings it back until the app closes. */
   removeJob(id: string): Promise<JobsView>;
   /** Shows the window, which starts hidden. */

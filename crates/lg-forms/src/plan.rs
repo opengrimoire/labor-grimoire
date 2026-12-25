@@ -80,6 +80,8 @@ pub struct Proposal {
     pub written: Written,
     /// The same as a text that a person reads. It is empty for a file.
     pub text: String,
+    /// The answer of the person behind it, to correct it. The profile and the documents have none.
+    pub value: Option<Value>,
     /// Where it comes from.
     pub from: From,
 }
@@ -185,7 +187,7 @@ pub fn plan(form: &Form, sources: &Sources) -> Vec<Field> {
                 scope: &scope,
                 has_second_name,
             };
-            let state = field.state(asked.asks, form.given.get(&asked.key));
+            let state = field.state(asked.asks, form.answers.given.get(&asked.key));
             Field {
                 asked,
                 scope,
@@ -344,6 +346,7 @@ impl Reading<'_> {
             proposal: Proposal {
                 written,
                 text: String::new(),
+                value: None,
                 from: From::Documents,
             },
         }
@@ -451,6 +454,7 @@ impl Reading<'_> {
         Some(Proposal {
             written: value.write(self.question, language)?,
             text: value.text(language),
+            value: Some(value.clone()),
             from,
         })
     }
@@ -468,6 +472,7 @@ impl Reading<'_> {
         Some(Proposal {
             written: write_text(&text, self.question)?,
             text,
+            value: None,
             from: From::Profile,
         })
     }
@@ -658,7 +663,7 @@ mod tests {
 
     fn salary() -> Value {
         Value::Salary {
-            amount: 25_000,
+            cents: 2_500_000,
             currency: "MXN".to_owned(),
             period: Period::Month,
             basis: Basis::Net,
@@ -826,7 +831,8 @@ mod tests {
             .into_iter()
             .map(|field| field.asked.key)
             .collect();
-        let give = |form: &mut Form, key: &str, given| form.given.insert(key.to_owned(), given);
+        let give =
+            |form: &mut Form, key: &str, given| form.answers.given.insert(key.to_owned(), given);
         let states = |case: &Case, form: &Form| -> Vec<(&'static str, String)> {
             let fields = case.plan(form);
             fields
@@ -863,7 +869,7 @@ mod tests {
         let case = Case::default();
         let mut form = form(vec![question("Date of birth", &[])]);
         let key = case.plan(&form).remove(0).asked.key;
-        form.given.insert(
+        form.answers.given.insert(
             key,
             Given::Here {
                 value: text("1990-01-01"),

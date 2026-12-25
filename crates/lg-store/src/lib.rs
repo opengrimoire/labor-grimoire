@@ -4,6 +4,7 @@ mod copy;
 mod dossier;
 mod error;
 mod job;
+mod library;
 mod settings;
 mod write;
 
@@ -12,9 +13,9 @@ use std::path::Path;
 use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 
-pub use copy::{CopiedFile, Copy, Sent};
+pub use copy::{CopiedFile, Copy, Sent, SentAnswer};
 pub use error::StoreError;
-pub use job::{Files, ListedJob, SavedJob};
+pub use job::{Files, ListedJob, PreparedJob, SavedJob};
 pub use settings::{Setting, Settings, Theme, WindowSize};
 pub use write::Write;
 
@@ -100,6 +101,8 @@ mod tests {
     use lg_core::change::Change;
     use lg_core::dossier::{Detail, Dossier};
     use lg_core::life::Life;
+    use lg_forms::answer::Library;
+    use lg_forms::form::Form;
 
     use super::*;
 
@@ -226,6 +229,7 @@ mod tests {
             .await
             .expect("a save");
         for old in [
+            "DROP TABLE library",
             "DROP TABLE applications",
             "DROP TABLE copy_files",
             "DROP TABLE copies",
@@ -249,6 +253,7 @@ mod tests {
         let place = folder();
         let store = Store::open(&place.path).await.expect("a new database");
         for old in [
+            "DROP TABLE library",
             "DROP TABLE applications",
             "DROP TABLE copy_files",
             "DROP TABLE copies",
@@ -272,6 +277,44 @@ mod tests {
         assert_eq!(saved.life, Life::default());
         assert_eq!(saved.files, None);
         assert_eq!(store.jobs().await.expect("the jobs").len(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_application_from_before_the_answers_keeps_everything() {
+        let place = folder();
+        let store = Store::open(&place.path).await.expect("a new database");
+        for old in [
+            "DROP TABLE library",
+            "ALTER TABLE applications DROP COLUMN form",
+            "DELETE FROM _sqlx_migrations WHERE version > 5",
+            "INSERT INTO jobs (id, added, opening, about, requirements, posting) VALUES ('j1', 1, 'Cook', \
+             '{\"title\":\"Cook\",\"company\":\"\",\"place\":\"\",\"salary\":\"\",\"contract\":\"\",\"posted\":null,\
+             \"language\":\"en\"}', '[]', 'Cook wanted')",
+            "INSERT INTO copies (id, content) VALUES ('c1', '{\"about\":{\"title\":\"Cook\",\"company\":\"\",\"place\":\"\",\
+             \"salary\":\"\",\"contract\":\"\",\"posted\":null,\"language\":\"en\"},\"posting\":\"Cook wanted\"}')",
+            "INSERT INTO copy_files (copy, name, bytes) VALUES ('c1', 'CV.pdf', x'00ff')",
+            "INSERT INTO applications (job, life, files) VALUES ('j1', \
+             '{\"stage\":{\"stage\":\"sent\",\"on\":\"2026-03-10\",\"copy\":\"c1\"}}', NULL)",
+        ] {
+            sqlx::query(old)
+                .execute(&store.writer)
+                .await
+                .expect("an older database");
+        }
+        store.close().await;
+
+        let store = Store::open(&place.path).await.expect("the same database");
+        let saved = store.job("j1").await.expect("a read").expect("the job");
+        assert_eq!(saved.form, Form::default());
+        assert_eq!(saved.life.sending().expect("it was sent").copy, "c1");
+        let copy = store.copy("c1").await.expect("a read").expect("the copy");
+        assert_eq!(copy.content.posting, "Cook wanted");
+        assert!(copy.content.answers.is_empty());
+        assert_eq!(copy.files[0].bytes, [0, 255]);
+        assert_eq!(
+            store.library().await.expect("a library"),
+            Library::default()
+        );
     }
 
     #[tokio::test]

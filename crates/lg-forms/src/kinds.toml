@@ -349,7 +349,7 @@ any = ["(reliable|own|form of|access to|have ~) (transportation|vehicle|car|tran
 [[kind]]
 name = "workplace"
 any = [
-  "(on site|onsite|in office|in person|hybrid|in the office)", "commut* ~ (to|into|this|work)", "(comfortable|willing|able|okay|ok) ~ commut*", "able to work out of our", "(work|be|come) ~ (in|into|from|at) (the|our) ~ office", "meet the location requirement*", "work location (preference|requirement*)", "(trabajar|asistir|laborar|acudir|modalidad) ~ (presencial*|hibrid*|sitio|oficina*|sucursal|planta)", "(llegar|trasladar*) ~ (sucursal|oficina|planta|centro de trabajo|zona|lugar)", "(presencial|hibrido|home office)",
+  "(on site|onsite|in office|in person|hybrid|in the office)", "commut* ~ (to|into|this|work)", "(comfortable|willing|able|okay|ok) ~ commut*", "able to work out of our", "(work|be|come) ~ (in|into|from|at) (the|our) ~ office", "meet the location requirement*", "work location (preference|requirement*)", "(trabajar|asistir|laborar|acudir|modalidad) ~ (presencial*|hibrid*|sitio|oficina*|sucursal|planta)", "(llegar|trasladar*) ~ (sucursal|oficina|planta|centro de trabajo|zona|lugar)", "(presencial|hibrido|home office)", "modalidad (de trabajo|laboral|preferida)",
 ]
 unless = ["(distance|distancia)", "hours", "(reside|live) (in|within|near)", "(are you|you are|currently) ~ (located|based) (in|within|near)", "(near|within|closest|nearest) ~ hub", "which hub", "experience", "interview"]
 

@@ -76,7 +76,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             false_alarms += usize::from(!found.is_empty());
         }
         let is_mexico =
-            region(&Job::read(&passage.text, today), &passage.text) == Some(Region::Mexico);
+            region(&Job::read(&passage.text, today).about, &passage.text) == Some(Region::Mexico);
         regions.expected += usize::from(passage.mexico == Some(true));
         match (passage.mexico, is_mexico) {
             (Some(true), true) => regions.found += 1,

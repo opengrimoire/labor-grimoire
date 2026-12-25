@@ -1,7 +1,10 @@
 //! What the core and the interface say to each other. The tests of the interface read the same files, so a change of a
 //! shape on one side fails on the other.
 
-use lg_app::{App, Change, CvView, Dossier, Happened, JobChange, JobView, JobsView, NewAnswer};
+use lg_app::{
+    App, Change, CvView, Dossier, FormData, Happened, JobChange, JobView, JobsView, Language,
+    LibraryChange, NewAnswer, Reply, Target,
+};
 use lg_core::life::{Failed, Outcome, Shown};
 use lg_document::image::Area;
 use lg_jobs::plan::Decision;
@@ -18,6 +21,11 @@ const ANSWERS: &str = include_str!("../../../fixtures/boundary/new-answers.json"
 const SIGNS: &str = include_str!("../../../fixtures/boundary/signs.json");
 const HAPPENED: &str = include_str!("../../../fixtures/boundary/happened.json");
 const LIFE: &str = include_str!("../../../fixtures/boundary/life.json");
+const SHEET_VIEW: &str = include_str!("../../../fixtures/boundary/sheet-view.json");
+const WAITING_VIEW: &str = include_str!("../../../fixtures/boundary/waiting-view.json");
+const LIBRARY_VIEW: &str = include_str!("../../../fixtures/boundary/library-view.json");
+const REPLIES: &str = include_str!("../../../fixtures/boundary/replies.json");
+const LIBRARY_CHANGES: &str = include_str!("../../../fixtures/boundary/library-changes.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
 const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico.\n";
 /// It asks for things that the person has, has in part and does not have.
@@ -182,4 +190,89 @@ fn the_interface_writes_the_answer_to_a_requirement() {
     let expected: Value = serde_json::from_str(ANSWERS).expect("a list");
     let read: Vec<NewAnswer> = serde_json::from_str(ANSWERS).expect("the answers");
     assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
+}
+
+#[test]
+fn the_interface_can_answer_a_question_and_change_a_saved_answer() {
+    let expected: Value = serde_json::from_str(REPLIES).expect("a list");
+    let read: Vec<Reply> = serde_json::from_str(REPLIES).expect("the replies");
+    assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
+    let expected: Value = serde_json::from_str(LIBRARY_CHANGES).expect("a list");
+    let read: Vec<LibraryChange> = serde_json::from_str(LIBRARY_CHANGES).expect("the changes");
+    assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
+}
+
+/// The questions of a page, one for each thing that can happen with a field.
+const PAGE: &str = r#"{ "from": "page", "questions": [
+    { "label": "Correo electrónico", "input": "text" },
+    { "label": "Apellidos", "input": "text", "section": "Tus datos" },
+    { "label": "Pretensión salarial", "input": "text" },
+    { "label": "¿Cuándo puedes empezar?", "input": "text" },
+    { "label": "Modalidad de trabajo", "input": "choice", "options": ["Remoto", "Presencial"] },
+    { "label": "Fecha de nacimiento", "input": "date" },
+    { "label": "¿Qué te gusta de las nubes?", "description": "Con tus palabras", "input": "long_text", "is_required": false },
+    { "label": "Currículum", "input": "file" }
+] }"#;
+
+/// Gives a name that does not change to everything that the app named by chance.
+fn named(mut view: Value, names: &[(&str, &str)]) -> Value {
+    let mut text = view.to_string();
+    for (chance, name) in names {
+        text = text.replace(chance, name);
+    }
+    view = serde_json::from_str(&text).expect("a view");
+    view
+}
+
+#[tokio::test]
+async fn the_interface_gets_the_questions_in_the_shape_that_it_knows() {
+    let expected: Value = serde_json::from_str(VIEW).expect("a view");
+    let dossier: Dossier = serde_json::from_value(expected["dossier"].clone()).expect("a dossier");
+    let app = App::sample(&dossier, None).await.expect("an app").at(
+        "2026-03-10T09:00:00-06:00[America/Mexico_City]"
+            .parse()
+            .expect("a time"),
+    );
+    let id = app.add_job(POSTING).await.expect("a job").view.row.id;
+    let form: FormData = serde_json::from_str(PAGE).expect("a form");
+    let fields = app.receive_form(&id, form).await.expect("a sheet").fields;
+    let answer = Reply::Write {
+        value: serde_json::from_value(json!({
+            "is": "salary", "cents": 1_400_000, "currency": "MXN", "period": "month", "basis": "net",
+        }))
+        .expect("a salary"),
+        here: false,
+    };
+    let target = Target {
+        job: id.clone(),
+        key: fields[2].asked.key.clone(),
+    };
+    app.reply(&[target], &answer, None).await.expect("a reply");
+    app.happen(std::slice::from_ref(&id), Happened::Prepare)
+        .await
+        .expect("a start");
+    let work = tokio::spawn({
+        let app = app.clone();
+        async move { app.work(|error| panic!("{error}")).await }
+    });
+    app.progress(0).await.expect("the end");
+    work.abort();
+
+    let library = app.library(Language::Es).await;
+    let names = [
+        (id.as_str(), "j1"),
+        (library.answers[0].saved.id.as_str(), "a1"),
+    ];
+    let view = |view: Value| named(view, &names);
+    let sheet = view(serde_json::to_value(app.sheet(&id).await.expect("a sheet")).expect("a view"));
+    let waiting = view(serde_json::to_value(app.waiting().await.expect("a view")).expect("a view"));
+    let library = view(serde_json::to_value(&library).expect("a view"));
+    for (view, expected) in [
+        (sheet, SHEET_VIEW),
+        (waiting, WAITING_VIEW),
+        (library, LIBRARY_VIEW),
+    ] {
+        let expected: Value = serde_json::from_str(expected).expect("a view");
+        assert_eq!(view, expected, "the view is now {view}");
+    }
 }

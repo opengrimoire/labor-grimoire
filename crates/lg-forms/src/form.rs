@@ -55,18 +55,26 @@ pub enum Given {
     },
 }
 
+/// What the person said in the form of an application.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Answers {
+    /// The country of the job. Two letters of ISO 3166.
+    pub country: Option<String>,
+    /// The answers, by the key of the question.
+    pub given: BTreeMap<String, Given>,
+}
+
 /// The form of an application.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Form {
     /// Where the questions come from.
     pub source: Source,
-    /// The country of the job, when the person says it. Two letters of ISO 3166.
-    pub country: Option<String>,
     /// The questions that were read. The usual ones are not here, because the app has them.
     pub questions: Vec<Question>,
-    /// The answers, by the key of the question.
-    pub given: BTreeMap<String, Given>,
+    /// What the person said.
+    pub answers: Answers,
 }
 
 /// A form cannot be read.

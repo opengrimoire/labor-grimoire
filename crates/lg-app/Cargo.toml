@@ -14,6 +14,7 @@ getrandom.workspace = true
 jiff = { workspace = true, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 lg-core.workspace = true
 lg-document.workspace = true
+lg-forms.workspace = true
 lg-import.workspace = true
 lg-jobs.workspace = true
 lg-match.workspace = true

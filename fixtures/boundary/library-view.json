@@ -1,0 +1,46 @@
+{
+  "answers": [
+    {
+      "country": "MX",
+      "id": "a1",
+      "kind": "expected_salary",
+      "on": "2026-03-10",
+      "part_of": null,
+      "question": {
+        "description": "",
+        "input": "text",
+        "is_cut": false,
+        "is_required": true,
+        "label": "Pretensión salarial",
+        "options": [],
+        "section": ""
+      },
+      "text": "14,000 MXN al mes, neto",
+      "value": {
+        "cents": 1400000,
+        "basis": "net",
+        "currency": "MXN",
+        "is": "salary",
+        "period": "month"
+      }
+    }
+  ],
+  "can_redo": false,
+  "can_undo": true,
+  "offers": [
+    {
+      "country": null,
+      "key": "8f7684c27543df9a6f061412",
+      "kind": "start_date",
+      "question": {
+        "description": "",
+        "input": "text",
+        "is_cut": false,
+        "is_required": true,
+        "label": "¿Cuándo puedes empezar?",
+        "options": [],
+        "section": ""
+      }
+    }
+  ]
+}

@@ -65,7 +65,7 @@ export type Outcome = (typeof OUTCOMES)[number];
 
 const sign = oneOf(...SCAM_SIGNS, ...LIMIT_SIGNS);
 const day = text(/^\d{4}-\d{2}-\d{2}$/u, "a day");
-const steps = { can_undo: boolean, can_redo: boolean };
+export const steps = { can_undo: boolean, can_redo: boolean };
 
 const about = object({
   title: string,
@@ -88,8 +88,11 @@ const ofRow = {
   closed: nullable(object({ outcome: oneOf(...OUTCOMES), on: day })),
 };
 
+/** Reads `JobRow` in `crates/lg-app/src/job.rs`. */
+export const jobRow = object(ofRow);
+
 /** Reads the list as `JobsView` in `crates/lg-app/src/job.rs` writes it. */
-export const jobsView = object({ jobs: array(object(ofRow)), ...steps });
+export const jobsView = object({ jobs: array(jobRow), ...steps });
 
 const requirement = object({
   id: string,
@@ -116,16 +119,21 @@ export const jobView = object({
 export const addedJob = object({ view: jobView, is_new: boolean });
 
 /** Reads `Rows` in `crates/lg-app/src/application.rs`. */
-export const rows = object({ jobs: array(object(ofRow)), ...steps });
+export const rows = object({ jobs: array(jobRow), ...steps });
 
 /** Reads `Progress` in `crates/lg-app/src/prepare.rs`. */
-export const progress = object({ number: integer, jobs: array(object(ofRow)) });
+export const progress = object({ number: integer, jobs: array(jobRow) });
 
 /**
  * Reads `Moved` in `crates/lg-app/src/session.rs`. The job is `null` when the step was one of the profile or of several
- * applications, which `applications` names.
+ * applications, which `applications` names. `library` says that the saved answers are other ones now.
  */
-export const moved = object({ view: profileView, job: nullable(string), applications: array(string) });
+export const moved = object({
+  view: profileView,
+  job: nullable(string),
+  applications: array(string),
+  library: boolean,
+});
 
 export type JobsView = Infer<typeof jobsView>;
 export type JobRow = JobsView["jobs"][number];

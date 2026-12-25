@@ -1,0 +1,5 @@
+[
+  { "change": "write", "id": "a1", "value": { "is": "notice", "days": 0 } },
+  { "change": "add", "key": "k1", "value": { "is": "notice", "days": 30 } },
+  { "change": "remove", "id": "a1" }
+]

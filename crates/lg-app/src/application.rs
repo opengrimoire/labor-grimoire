@@ -6,9 +6,11 @@ use jiff::civil::Date;
 use lg_core::change::ChangeError;
 use lg_core::life::{Closed, Event, Outcome, Sending, Stage};
 use lg_core::profile::Id;
-use lg_store::{Copy, SavedJob, Sent, Write};
+use lg_forms::plan::State;
+use lg_store::{Copy, SavedJob, Sent, SentAnswer, Write};
 use serde::{Deserialize, Serialize};
 
+use crate::answers::Answering;
 use crate::session::{JobStep, Step};
 use crate::{App, AppError, JobRow, Steps, new_id};
 
@@ -62,6 +64,7 @@ impl App {
             return Err(ChangeError::Unfit.into());
         }
         let mut session = self.session.lock().await;
+        let answering = self.answering(&session);
         let mut jobs = Vec::new();
         let mut before = Vec::new();
         let mut copies = Vec::new();
@@ -97,7 +100,7 @@ impl App {
             };
             if let Ok(next) = next {
                 if let Some(copy) = sent {
-                    copies.push(self.copy_of(&saved, copy).await?);
+                    copies.push(self.copy_of(&answering, &saved, copy).await?);
                 }
                 let last = std::mem::replace(&mut saved.life, next);
                 before.push(JobStep::Life(saved.id.clone(), last));
@@ -112,13 +115,22 @@ impl App {
             self.wake.notify_one();
         }
         Ok(Rows {
-            jobs: jobs.iter().map(|saved| self.row(saved.listed())).collect(),
+            jobs: jobs
+                .iter()
+                .map(|saved| self.row_of(&answering, saved))
+                .collect(),
             steps: session.steps(),
         })
     }
 
-    /// The files that exist now, as they are. Nothing is made again here, because the person already sent them.
-    async fn copy_of(&self, saved: &SavedJob, id: Id) -> Result<Copy, AppError> {
+    /// The files and the answers that exist now, as they are. Nothing is made again here, because the person already
+    /// sent them.
+    async fn copy_of(
+        &self,
+        answering: &Answering,
+        saved: &SavedJob,
+        id: Id,
+    ) -> Result<Copy, AppError> {
         let files = match &saved.files {
             Some(files) => self.documents.read(&saved.id, files.clone()).await?,
             None => Vec::new(),
@@ -128,10 +140,28 @@ impl App {
             content: Sent {
                 about: saved.job.about.clone(),
                 posting: saved.posting.to_string(),
+                answers: sent_answers(answering, saved),
             },
             files,
         })
     }
+}
+
+/// The answers that were ready, with the words of the form.
+fn sent_answers(answering: &Answering, saved: &SavedJob) -> Vec<SentAnswer> {
+    answering
+        .fields(&saved.job.about, &saved.posting, &saved.form)
+        .into_iter()
+        .filter_map(|field| match field.state {
+            // The files are in the copy.
+            State::Ready { proposal } if !proposal.text.is_empty() => Some(SentAnswer {
+                section: field.asked.question.section,
+                question: field.asked.question.label,
+                answer: proposal.text,
+            }),
+            _ => None,
+        })
+        .collect()
 }
 
 #[cfg(test)]

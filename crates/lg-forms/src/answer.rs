@@ -14,8 +14,10 @@ use crate::kind::{Input, Kind, Question};
 pub const LONGEST_ANSWER: usize = 10_000;
 /// The most answers that the library keeps.
 const MOST_ANSWERS: usize = 5_000;
-/// The largest amount of a salary.
-const MOST_MONEY: u64 = 1_000_000_000;
+/// The largest amount of a salary, in cents.
+const MOST_MONEY: u64 = 1_000_000_000 * CENTS;
+/// The cents of one unit of a currency.
+const CENTS: u64 = 100;
 /// The longest notice, in days.
 const LONGEST_NOTICE: u16 = 366;
 
@@ -64,8 +66,8 @@ pub enum Value {
     },
     /// A salary. It is never converted to another period or currency.
     Salary {
-        /// The amount, without cents.
-        amount: u64,
+        /// The amount in cents, because a wage for an hour can have them.
+        cents: u64,
         /// The currency as three letters of ISO 4217.
         currency: String,
         /// The time that it pays.
@@ -196,7 +198,7 @@ fn notice_text(days: u16, language: Language) -> String {
 }
 
 fn salary_text(
-    amount: u64,
+    cents: u64,
     currency: &str,
     period: Period,
     basis: Basis,
@@ -222,7 +224,16 @@ fn salary_text(
         (Basis::Net, Language::Es) => "neto",
         (Basis::Net, Language::En) => "net",
     };
-    format!("{} {currency} {period}, {basis}", grouped(amount))
+    format!("{} {currency} {period}, {basis}", money(cents))
+}
+
+/// An amount with a comma for each thousand, as in Mexico and the United States, and with cents when it has them.
+fn money(cents: u64) -> String {
+    let whole = grouped(cents / CENTS);
+    match cents % CENTS {
+        0 => whole,
+        rest => format!("{whole}.{rest:02}"),
+    }
 }
 
 /// A number with a comma for each thousand, as in Mexico and the United States.
@@ -247,11 +258,11 @@ impl Value {
             Self::Options { options } => options.join(", "),
             Self::Checked { checked } => yes_or_no(*checked, language).to_owned(),
             Self::Salary {
-                amount,
+                cents,
                 currency,
                 period,
                 basis,
-            } => salary_text(*amount, currency, *period, *basis, language),
+            } => salary_text(*cents, currency, *period, *basis, language),
             Self::Day { day } => day_text(*day, language),
             Self::Notice { days } => notice_text(*days, language),
         }
@@ -307,11 +318,11 @@ impl Value {
                 options.iter().map(|option| option.chars().count()).sum()
             }
             Self::Salary {
-                amount, currency, ..
+                cents, currency, ..
             } => {
                 let is_currency =
                     currency.len() == 3 && currency.bytes().all(|sign| sign.is_ascii_uppercase());
-                if !is_currency || *amount == 0 || *amount > MOST_MONEY {
+                if !is_currency || *cents == 0 || *cents > MOST_MONEY {
                     return Err(AnswerError::Unfit);
                 }
                 0
@@ -430,10 +441,13 @@ impl Library {
         saved.value.check()?;
         let old = self
             .same(saved.kind, saved.country.as_deref(), &saved.question)
-            .map(|old| old.id.clone());
+            .cloned();
         if let Some(old) = old {
-            self.answers.retain(|one| one.id != old);
-            saved.id = old;
+            saved.id.clone_from(&old.id);
+            if saved == old {
+                return Ok(old.id);
+            }
+            self.answers.retain(|one| one.id != old.id);
         }
         if self.answers.len() >= MOST_ANSWERS {
             return Err(AnswerError::TooMany);
@@ -466,11 +480,24 @@ mod tests {
 
     fn salary() -> Value {
         Value::Salary {
-            amount: 25_000,
+            cents: 2_500_000,
             currency: "MXN".to_owned(),
             period: Period::Month,
             basis: Basis::Net,
         }
+    }
+
+    #[test]
+    fn a_salary_shows_its_cents_only_when_it_has_some() {
+        let hourly = |cents| Value::Salary {
+            cents,
+            currency: "USD".to_owned(),
+            period: Period::Hour,
+            basis: Basis::Gross,
+        };
+        assert!(hourly(1750).text(Language::En).starts_with("17.50 USD"));
+        assert!(hourly(1705).text(Language::En).starts_with("17.05 USD"));
+        assert!(hourly(1700).text(Language::En).starts_with("17 USD"));
     }
 
     #[test]
@@ -577,8 +604,8 @@ mod tests {
 
     #[test]
     fn an_answer_that_is_not_possible_is_refused() {
-        let money = |amount, currency: &str| Value::Salary {
-            amount,
+        let money = |cents, currency: &str| Value::Salary {
+            cents,
             currency: currency.to_owned(),
             period: Period::Month,
             basis: Basis::Gross,

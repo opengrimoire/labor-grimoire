@@ -1,0 +1,14 @@
+[
+  { "reply": "write", "value": { "is": "text", "text": "Sí, en Puebla" }, "here": true },
+  { "reply": "write", "value": { "is": "options", "options": ["Yes"] }, "here": false },
+  { "reply": "write", "value": { "is": "checked", "checked": true }, "here": false },
+  {
+    "reply": "write",
+    "value": { "is": "salary", "cents": 1400000, "currency": "MXN", "period": "month", "basis": "net" },
+    "here": false
+  },
+  { "reply": "write", "value": { "is": "day", "day": "2026-04-01" }, "here": false },
+  { "reply": "write", "value": { "is": "notice", "days": 14 }, "here": false },
+  { "reply": "accept" },
+  { "reply": "clear" }
+]

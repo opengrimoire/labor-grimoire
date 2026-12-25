@@ -2645,6 +2645,7 @@ dependencies = [
  "jiff",
  "lg-core",
  "lg-document",
+ "lg-forms",
  "lg-import",
  "lg-jobs",
  "lg-match",
@@ -2748,6 +2749,7 @@ version = "0.1.0"
 dependencies = [
  "jiff",
  "lg-core",
+ "lg-forms",
  "lg-jobs",
  "serde",
  "serde_json",

@@ -1,6 +1,7 @@
 //! The only door to the product. The commands of the desktop app, the browser extension and the tests call the
 //! same functions here.
 
+mod answers;
 mod application;
 mod cv;
 mod cv_file;
@@ -19,6 +20,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub use answers::{
+    FormData, LibraryChange, LibraryView, Reply, SheetView, Target, Waiting, WaitingView,
+};
 pub use application::{Happened, Rows};
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
@@ -35,6 +39,8 @@ pub use lg_core::dossier::Dossier;
 pub use lg_core::language::Language;
 pub use lg_core::profile::Id;
 use lg_document::DocumentError;
+use lg_forms::answer::AnswerError;
+use lg_forms::form::FormError;
 pub use lg_import::ImportError;
 pub use lg_jobs::job::{JobChange, PostingError};
 pub use lg_store::{Setting, Settings, StoreError, Theme, WindowSize};
@@ -77,6 +83,12 @@ pub enum AppError {
     /// A job does not exist, or not any more.
     #[error("there is no job `{0}`")]
     NoJob(Id),
+    /// An answer cannot be kept.
+    #[error(transparent)]
+    Answer(#[from] AnswerError),
+    /// The questions of a form cannot be read.
+    #[error(transparent)]
+    Form(#[from] FormError),
     /// A document cannot be made.
     #[error(transparent)]
     Document(#[from] DocumentError),
@@ -115,6 +127,8 @@ impl From<&AppError> for NotKept {
             | AppError::Reader(_)
             | AppError::Posting(_)
             | AppError::NoJob(_)
+            | AppError::Answer(_)
+            | AppError::Form(_)
             | AppError::Document(_)
             | AppError::Save(_)
             | AppError::Random(_) => Self::Folder,
@@ -198,7 +212,7 @@ impl App {
         not_kept: Option<NotKept>,
         lock: Option<Lock>,
     ) -> Result<Self, AppError> {
-        let session = Session::new(store.dossier().await?);
+        let session = Session::new(store.dossier().await?, store.library().await?);
         Ok(Self {
             store,
             session: Arc::new(Mutex::new(session)),

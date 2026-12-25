@@ -8,8 +8,9 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use lg_app::{
-    App, AppError, Change, Dossier, Failure, FileBytes, FileKind, Happened, Id, JobChange,
-    NewAnswer, NotKept, READ_FILE, SavedCv, Setting, read_file,
+    App, AppError, Change, Dossier, Failure, FileBytes, FileKind, FormData, Happened, Id,
+    JobChange, Language, LibraryChange, NewAnswer, NotKept, READ_FILE, Reply, SavedCv, Setting,
+    Target, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -88,6 +89,32 @@ enum Command {
     Progress {
         since: usize,
     },
+    Sheet {
+        id: String,
+    },
+    Reply {
+        targets: Vec<Target>,
+        reply: Reply,
+        writing: Option<String>,
+    },
+    ChooseCountry {
+        id: String,
+        country: Option<String>,
+    },
+    Waiting {},
+    Library {
+        language: Language,
+    },
+    ChangeLibrary {
+        change: LibraryChange,
+        language: Language,
+        writing: Option<String>,
+    },
+    /// The interface never sends it. A test does, in the place of the extension.
+    ReceiveForm {
+        id: String,
+        data: FormData,
+    },
     RemoveJob {
         id: String,
     },
@@ -149,6 +176,26 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         }
         Command::Happen { ids, happened } => Answer::of(app.happen(&ids, happened).await),
         Command::Progress { since } => Answer::of(app.progress(since).await),
+        Command::Sheet { id } => Answer::of(app.sheet(&id).await),
+        Command::Reply {
+            targets,
+            reply,
+            writing,
+        } => Answer::of(app.reply(&targets, &reply, writing.as_deref()).await),
+        Command::ChooseCountry { id, country } => {
+            Answer::of(app.choose_country(&id, country).await)
+        }
+        Command::Waiting {} => Answer::of(app.waiting().await),
+        Command::Library { language } => Answer::of(Ok(app.library(language).await)),
+        Command::ChangeLibrary {
+            change,
+            language,
+            writing,
+        } => Answer::of(
+            app.change_library(change, language, writing.as_deref())
+                .await,
+        ),
+        Command::ReceiveForm { id, data } => Answer::of(app.receive_form(&id, data).await),
         Command::RemoveJob { id } => Answer::of(app.remove_job(&id).await),
         Command::Undo {} => Answer::of(app.undo().await),
         Command::Redo {} => Answer::of(app.redo().await),

@@ -26,6 +26,21 @@ pub struct Sent {
     pub about: About,
     /// The posting.
     pub posting: String,
+    /// What the app wrote or proposed as ready, in the words of that day.
+    #[serde(default)]
+    pub answers: Vec<SentAnswer>,
+}
+
+/// One question of the form with its answer.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SentAnswer {
+    /// The title above the question.
+    pub section: String,
+    /// The question.
+    pub question: String,
+    /// The answer.
+    pub answer: String,
 }
 
 /// One file of a copy.

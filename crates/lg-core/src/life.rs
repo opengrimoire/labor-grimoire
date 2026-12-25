@@ -132,6 +132,12 @@ pub enum Shown {
 }
 
 impl Life {
+    /// Whether the app did its part and the person did not send it or close it yet.
+    #[must_use]
+    pub fn is_prepared(&self) -> bool {
+        self.closed.is_none() && matches!(self.stage, Stage::Prepared { .. })
+    }
+
     /// The life after an event.
     ///
     /// # Errors

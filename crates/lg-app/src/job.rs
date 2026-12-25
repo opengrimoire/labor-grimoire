@@ -10,6 +10,7 @@ use lg_core::language::Language;
 use lg_core::life::{Closed, Failed, Life, Shown, Stage};
 use lg_core::profile::{FactKind, Id, Profile};
 use lg_core::text::is_same;
+use lg_forms::form::Form;
 use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
 use lg_jobs::plan::Decision;
 use lg_jobs::requirement::{Condition, Weight};
@@ -19,7 +20,7 @@ use lg_store::{ListedJob, SavedJob, Write};
 use serde::{Deserialize, Serialize};
 
 use crate::cv::spawn;
-use crate::session::{Moved, Step, Steps};
+use crate::session::{Moved, Session, Step, Steps};
 use crate::{App, AppError, ProfileView, new_id};
 
 /// A job in the list.
@@ -200,12 +201,11 @@ impl App {
             .date()
     }
 
-    pub(crate) fn row(&self, listed: ListedJob) -> JobRow {
+    pub(crate) fn row(&self, listed: ListedJob, is_waiting: bool) -> JobRow {
         let life = &listed.life;
         JobRow {
             added: self.day(listed.added),
-            // Nothing can be open before the app knows what the forms ask.
-            state: life.shown(false),
+            state: life.shown(is_waiting),
             failed: match life.stage {
                 Stage::Prepared { failed } => failed,
                 _ => None,
@@ -218,8 +218,24 @@ impl App {
         }
     }
 
+    /// The rows of the list.
+    async fn rows(
+        &self,
+        session: &Session,
+        listed: Vec<ListedJob>,
+    ) -> Result<Vec<JobRow>, AppError> {
+        let waiting = self.waiting_jobs(&self.answering(session)).await?;
+        Ok(listed
+            .into_iter()
+            .map(|job| {
+                let is_waiting = waiting.contains(&job.id);
+                self.row(job, is_waiting)
+            })
+            .collect())
+    }
+
     /// `listed` has all saved jobs. The caller reads them before it stores something, so nothing can fail after that.
-    fn job_view(&self, saved: &SavedJob, listed: &[ListedJob], steps: Steps) -> JobView {
+    fn job_view(&self, session: &Session, saved: &SavedJob, listed: &[ListedJob]) -> JobView {
         let about = &saved.job.about;
         let warnings = warnings(&saved.posting);
         JobView {
@@ -228,7 +244,7 @@ impl App {
                 .filter(|other| other.id != saved.id && is_alike(about, &other.about))
                 .map(|other| other.id.clone())
                 .collect(),
-            row: self.row(saved.listed()),
+            row: self.row_of(&self.answering(session), saved),
             requirements: saved
                 .job
                 .requirements
@@ -250,9 +266,9 @@ impl App {
                     text: saved.posting[warning.place].to_owned(),
                 })
                 .collect(),
-            region: region(&saved.job, &saved.posting),
+            region: region(about, &saved.posting),
             lines: first_lines(&saved.posting),
-            steps,
+            steps: session.steps(),
         }
     }
 
@@ -272,7 +288,7 @@ impl App {
         let session = self.session.lock().await;
         let jobs = self.store.jobs().await?;
         Ok(JobsView {
-            jobs: jobs.into_iter().map(|listed| self.row(listed)).collect(),
+            jobs: self.rows(&session, jobs).await?,
             steps: session.steps(),
         })
     }
@@ -286,9 +302,7 @@ impl App {
         let session = self.session.lock().await;
         let saved = self.saved_job(id).await?;
         let listed = self.store.jobs().await?;
-        let steps = session.steps();
-        drop(session);
-        Ok(self.job_view(&saved, &listed, steps))
+        Ok(self.job_view(&session, &saved, &listed))
     }
 
     /// Saves the text of a posting and reads what it says. The same text again changes nothing. It is one step of undo.
@@ -311,7 +325,7 @@ impl App {
         if let Some(id) = self.store.job_with_posting(&posting).await? {
             let saved = self.saved_job(&id).await?;
             return Ok(AddedJob {
-                view: self.job_view(&saved, &listed, session.steps()),
+                view: self.job_view(&session, &saved, &listed),
                 is_new: false,
             });
         }
@@ -327,11 +341,12 @@ impl App {
             posting: posting.into(),
             life: Life::default(),
             files: None,
+            form: Form::default(),
         };
         self.store.write(&[Write::Job(&saved)]).await?;
         session.remember(Step::job(&saved.id, None), None);
         Ok(AddedJob {
-            view: self.job_view(&saved, &listed, session.steps()),
+            view: self.job_view(&session, &saved, &listed),
             is_new: true,
         })
     }
@@ -362,7 +377,7 @@ impl App {
             self.store.write(&[Write::Job(&saved)]).await?;
             session.remember(Step::job(id, Some(last)), writing);
         }
-        Ok(self.job_view(&saved, &listed, session.steps()))
+        Ok(self.job_view(&session, &saved, &listed))
     }
 
     /// Writes a new fact as the answer to a requirement: it goes in the profile, answers the requirement and stays in the
@@ -414,6 +429,7 @@ impl App {
             view: ProfileView::of(&session),
             job: Some(saved.id),
             applications: Vec::new(),
+            library: false,
         })
     }
 
@@ -430,7 +446,7 @@ impl App {
         session.remember(Step::job(id, Some(saved)), None);
         listed.retain(|job| job.id != id);
         Ok(JobsView {
-            jobs: listed.into_iter().map(|job| self.row(job)).collect(),
+            jobs: self.rows(&session, listed).await?,
             steps: session.steps(),
         })
     }

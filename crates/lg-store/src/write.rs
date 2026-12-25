@@ -3,10 +3,13 @@
 use lg_core::dossier::Dossier;
 use lg_core::life::Life;
 use lg_core::profile::Id;
+use lg_forms::answer::Library;
+use lg_forms::form::Form;
 
 use crate::copy::{Copy, write_copy};
 use crate::dossier::write_dossier;
-use crate::job::{SavedJob, delete_job, write_job, write_life};
+use crate::job::{SavedJob, delete_job, write_form, write_job, write_life};
+use crate::library::write_library;
 use crate::{Store, StoreError};
 
 /// One thing to store.
@@ -14,10 +17,14 @@ use crate::{Store, StoreError};
 pub enum Write<'a> {
     /// The profile in place of the last one.
     Dossier(&'a Dossier),
+    /// The answers that the person gave to forms, in place of the last ones.
+    Library(&'a Library),
     /// A job, new or changed. The posting and the application of a job that is already there stay as they are.
     Job(&'a SavedJob),
     /// Where the application to a job is now.
     Life(&'a Id, &'a Life),
+    /// The form of the application to a job.
+    Form(&'a Id, &'a Form),
     /// A copy of what was sent. It has a name that no other copy has.
     Copy(&'a Copy),
     /// Deletes a job with its posting and its application. Without the job nothing happens.
@@ -35,8 +42,10 @@ impl Store {
         for write in writes {
             match write {
                 Write::Dossier(dossier) => write_dossier(&mut transaction, dossier).await?,
+                Write::Library(library) => write_library(&mut transaction, library).await?,
                 Write::Job(saved) => write_job(&mut transaction, saved).await?,
                 Write::Life(id, life) => write_life(&mut transaction, id, life).await?,
+                Write::Form(id, form) => write_form(&mut transaction, id, form).await?,
                 Write::Copy(copy) => write_copy(&mut transaction, copy).await?,
                 Write::NoJob(id) => delete_job(&mut transaction, id).await?,
             }

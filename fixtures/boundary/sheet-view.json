@@ -1,0 +1,261 @@
+{
+  "can_redo": false,
+  "can_undo": true,
+  "country": "MX",
+  "fields": [
+    {
+      "asks": {
+        "is": "known",
+        "kind": "email"
+      },
+      "key": "fd8ad941f0f29b81008d5bb7",
+      "question": {
+        "description": "",
+        "input": "text",
+        "is_cut": false,
+        "is_required": true,
+        "label": "Correo electrónico",
+        "options": [],
+        "section": ""
+      },
+      "scope": {
+        "is": "everywhere"
+      },
+      "state": {
+        "is": "ready",
+        "proposal": {
+          "from": {
+            "is": "profile"
+          },
+          "text": "lucia.ferrer@example.com",
+          "value": null,
+          "written": {
+            "as": "text",
+            "text": "lucia.ferrer@example.com"
+          }
+        }
+      }
+    },
+    {
+      "asks": {
+        "is": "known",
+        "kind": "last_name"
+      },
+      "key": "23bfa25b5d1fa7696ee477e4",
+      "question": {
+        "description": "",
+        "input": "text",
+        "is_cut": false,
+        "is_required": true,
+        "label": "Apellidos",
+        "options": [],
+        "section": "Tus datos"
+      },
+      "scope": {
+        "is": "everywhere"
+      },
+      "state": {
+        "is": "look",
+        "proposal": {
+          "from": {
+            "is": "profile"
+          },
+          "text": "Ferrer",
+          "value": null,
+          "written": {
+            "as": "text",
+            "text": "Ferrer"
+          }
+        }
+      }
+    },
+    {
+      "asks": {
+        "is": "known",
+        "kind": "expected_salary"
+      },
+      "key": "6d50d5e6306e9429bf408354",
+      "question": {
+        "description": "",
+        "input": "text",
+        "is_cut": false,
+        "is_required": true,
+        "label": "Pretensión salarial",
+        "options": [],
+        "section": ""
+      },
+      "scope": {
+        "country": "MX",
+        "is": "in"
+      },
+      "state": {
+        "is": "ready",
+        "proposal": {
+          "from": {
+            "id": "a1",
+            "is": "library",
+            "question": null
+          },
+          "text": "14,000 MXN al mes, neto",
+          "value": {
+            "basis": "net",
+            "cents": 1400000,
+            "currency": "MXN",
+            "is": "salary",
+            "period": "month"
+          },
+          "written": {
+            "as": "text",
+            "text": "14,000 MXN al mes, neto"
+          }
+        }
+      }
+    },
+    {
+      "asks": {
+        "is": "known",
+        "kind": "start_date"
+      },
+      "key": "8f7684c27543df9a6f061412",
+      "question": {
+        "description": "",
+        "input": "text",
+        "is_cut": false,
+        "is_required": true,
+        "label": "¿Cuándo puedes empezar?",
+        "options": [],
+        "section": ""
+      },
+      "scope": {
+        "is": "everywhere"
+      },
+      "state": {
+        "before": null,
+        "is": "open"
+      }
+    },
+    {
+      "asks": {
+        "is": "known",
+        "kind": "workplace"
+      },
+      "key": "d5323814ddf8238859f4e994",
+      "question": {
+        "description": "",
+        "input": "choice",
+        "is_cut": false,
+        "is_required": true,
+        "label": "Modalidad de trabajo",
+        "options": [
+          "Remoto",
+          "Presencial"
+        ],
+        "section": ""
+      },
+      "scope": {
+        "is": "everywhere"
+      },
+      "state": {
+        "before": null,
+        "is": "open"
+      }
+    },
+    {
+      "asks": {
+        "is": "yours",
+        "kind": "age"
+      },
+      "key": "c9c0095244d23349d9d60394",
+      "question": {
+        "description": "",
+        "input": "date",
+        "is_cut": false,
+        "is_required": true,
+        "label": "Fecha de nacimiento",
+        "options": [],
+        "section": ""
+      },
+      "scope": {
+        "is": "everywhere"
+      },
+      "state": {
+        "group": "age",
+        "is": "yours"
+      }
+    },
+    {
+      "asks": {
+        "is": "unknown"
+      },
+      "key": "fd3c76126458e7da826c7a46",
+      "question": {
+        "description": "Con tus palabras",
+        "input": "long_text",
+        "is_cut": false,
+        "is_required": false,
+        "label": "¿Qué te gusta de las nubes?",
+        "options": [],
+        "section": ""
+      },
+      "scope": {
+        "is": "everywhere"
+      },
+      "state": {
+        "is": "unknown"
+      }
+    },
+    {
+      "asks": {
+        "is": "known",
+        "kind": "cv_file"
+      },
+      "key": "22f525177556581d77718c52",
+      "question": {
+        "description": "",
+        "input": "file",
+        "is_cut": false,
+        "is_required": true,
+        "label": "Currículum",
+        "options": [],
+        "section": ""
+      },
+      "scope": {
+        "is": "everywhere"
+      },
+      "state": {
+        "is": "ready",
+        "proposal": {
+          "from": {
+            "is": "documents"
+          },
+          "text": "",
+          "value": null,
+          "written": {
+            "as": "cv"
+          }
+        }
+      }
+    }
+  ],
+  "is_country_chosen": false,
+  "language": "es",
+  "row": {
+    "about": {
+      "company": "Casa Nube",
+      "contract": "Tiempo indeterminado",
+      "language": "es",
+      "place": "Puebla, Puebla",
+      "posted": null,
+      "salary": "$12,000 a $14,000 mensuales",
+      "title": "Cocinera de línea"
+    },
+    "added": "2026-03-10",
+    "closed": null,
+    "failed": null,
+    "id": "j1",
+    "opening": "🍳 Cocinera de línea",
+    "sent": null,
+    "state": "needs_you"
+  },
+  "source": "page"
+}

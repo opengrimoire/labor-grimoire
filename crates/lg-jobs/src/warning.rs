@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 use lg_core::text::{Phrase, PhraseError, Word};
 use serde::{Deserialize, Serialize};
 
-use crate::job::Job;
+use crate::job::About;
 use crate::requirement::{body, sentences, words_at};
 
 /// A label with at most this many words belongs to the value after its colon, as in "Sexo: femenino".
@@ -78,6 +78,16 @@ pub enum Region {
     Mexico,
 }
 
+impl Region {
+    /// The country, as two letters of ISO 3166.
+    #[must_use]
+    pub const fn country(self) -> &'static str {
+        match self {
+            Self::Mexico => "MX",
+        }
+    }
+}
+
 /// Returns the signs of a posting in the order of the text, each one once.
 #[must_use]
 pub fn warnings(posting: &str) -> Vec<Warning> {
@@ -104,7 +114,7 @@ pub fn warnings(posting: &str) -> Vec<Warning> {
 /// Returns the region of a job when its place or its posting leaves no doubt. A language, a currency sign or a name
 /// that several countries share is not enough.
 #[must_use]
-pub fn region(job: &Job, posting: &str) -> Option<Region> {
+pub fn region(about: &About, posting: &str) -> Option<Region> {
     let names = |rule: &RegionRule, text: &str| {
         let words = words_at(text, 0..text.len());
         sentences(&words).any(|sentence| finds(&rule.any, &rule.unless, sentence).is_some())
@@ -113,7 +123,7 @@ pub fn region(job: &Job, posting: &str) -> Option<Region> {
         .regions
         .iter()
         .find(|rule| {
-            let place = &job.about.place;
+            let place = &about.place;
             let words = words_at(place, 0..place.len());
             finds(&rule.place, &rule.unless, &words).is_some()
                 || names(rule, place)
@@ -315,6 +325,7 @@ mod tests {
     use jiff::civil::Date;
 
     use super::*;
+    use crate::job::Job;
 
     fn signs(posting: &str) -> Vec<(Sign, &str)> {
         warnings(posting)
@@ -324,7 +335,10 @@ mod tests {
     }
 
     fn region_of(posting: &str) -> Option<Region> {
-        region(&Job::read(posting, Date::constant(2026, 1, 1)), posting)
+        region(
+            &Job::read(posting, Date::constant(2026, 1, 1)).about,
+            posting,
+        )
     }
 
     #[test]

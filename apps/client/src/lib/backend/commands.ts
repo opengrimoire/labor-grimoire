@@ -1,6 +1,7 @@
 import type { Backend, Send } from "./backend";
 import { cvText, cvView, savedCv } from "./cv";
 import { readError } from "./errors";
+import { libraryView, sheetView, waitingView } from "./forms";
 import { addedJob, jobsView, jobView, moved, progress, rows } from "./job";
 import { profileView, received } from "./profile";
 import { nothing, nullable, type Schema } from "./schema";
@@ -40,6 +41,13 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     saveCv: (id, kind, title) => ask("save_cv", nullable(savedCv), { id, kind, title }),
     happen: (ids, happened) => ask("happen", rows, { ids, happened }),
     progress: (since) => ask("progress", progress, { since }),
+    sheet: (id) => ask("sheet", sheetView, { id }),
+    reply: (targets, reply, writing) => ask("reply", rows, { targets, reply, writing: writing ?? null }),
+    chooseCountry: (id, country) => ask("choose_country", sheetView, { id, country }),
+    waiting: () => ask("waiting", waitingView),
+    library: (language) => ask("library", libraryView, { language }),
+    changeLibrary: (change, language, writing) =>
+      ask("change_library", libraryView, { change, language, writing: writing ?? null }),
     removeJob: (id) => ask("remove_job", jobsView, { id }),
   };
 }

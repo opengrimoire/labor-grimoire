@@ -5,6 +5,7 @@ use std::sync::Arc;
 use jiff::Timestamp;
 use lg_core::life::Life;
 use lg_core::profile::Id;
+use lg_forms::form::Form;
 use lg_jobs::job::{About, Job};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqliteConnection};
@@ -29,6 +30,8 @@ pub struct SavedJob {
     pub life: Life,
     /// The files that the app made.
     pub files: Option<Files>,
+    /// The form with the answers of the person. [`Write::Job`] stores it only for a new job, and [`Write::Form`] changes it.
+    pub form: Form,
 }
 
 impl SavedJob {
@@ -70,6 +73,20 @@ pub struct ListedJob {
     pub life: Life,
 }
 
+/// An application whose documents are ready and that the person did not send yet, with everything that decides its
+/// open questions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreparedJob {
+    /// The name of the job.
+    pub id: Id,
+    /// The fields of the job.
+    pub about: About,
+    /// The posting.
+    pub posting: String,
+    /// The form.
+    pub form: Form,
+}
+
 #[derive(FromRow)]
 struct ListRow {
     id: Id,
@@ -84,6 +101,7 @@ struct Row {
     #[sqlx(flatten)]
     listed: ListRow,
     files: Option<String>,
+    form: Option<String>,
     requirements: String,
     plan: String,
     posting: String,
@@ -119,6 +137,7 @@ impl Row {
                 .files
                 .map(|files| serde_json::from_str(&files))
                 .transpose()?,
+            form: read_form(self.form.as_deref())?,
         })
     }
 }
@@ -146,7 +165,7 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn job(&self, id: &str) -> Result<Option<SavedJob>, StoreError> {
         let row: Option<Row> = sqlx::query_as(
-            "SELECT id, added, opening, about, life, files, requirements, plan, posting \
+            "SELECT id, added, opening, about, life, files, form, requirements, plan, posting \
              FROM jobs JOIN applications ON job = id WHERE id = ?1",
         )
         .bind(id)
@@ -167,6 +186,31 @@ impl Store {
                 .fetch_optional(&self.reader)
                 .await?,
         )
+    }
+
+    /// The applications that are prepared and not closed, the last job that was saved first.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be read, or if its content is not a job.
+    pub async fn prepared_jobs(&self) -> Result<Vec<PreparedJob>, StoreError> {
+        let rows: Vec<(Id, String, String, Option<String>)> = sqlx::query_as(
+            "SELECT id, about, posting, form FROM jobs JOIN applications ON job = id \
+             WHERE life ->> '$.stage.stage' = 'prepared' AND life ->> '$.closed' IS NULL \
+             ORDER BY added DESC, jobs.rowid DESC",
+        )
+        .fetch_all(&self.reader)
+        .await?;
+        rows.into_iter()
+            .map(|(id, about, posting, form)| {
+                Ok(PreparedJob {
+                    id,
+                    about: serde_json::from_str(&about)?,
+                    posting,
+                    form: read_form(form.as_deref())?,
+                })
+            })
+            .collect()
     }
 
     /// The jobs whose documents the app still has to make, the first one that was saved first.
@@ -208,6 +252,20 @@ impl Store {
     }
 }
 
+/// A job that nobody answered anything for has no form in the database.
+fn read_form(stored: Option<&str>) -> Result<Form, StoreError> {
+    Ok(stored
+        .map(serde_json::from_str)
+        .transpose()?
+        .unwrap_or_default())
+}
+
+fn form_text(form: &Form) -> Result<Option<String>, StoreError> {
+    Ok((*form != Form::default())
+        .then(|| serde_json::to_string(form))
+        .transpose()?)
+}
+
 /// The posting of a job never changes, so a second time it is not written. Its application has a write of its own.
 pub(crate) async fn write_job(
     database: &mut SqliteConnection,
@@ -234,11 +292,13 @@ pub(crate) async fn write_job(
         .map(serde_json::to_string)
         .transpose()?;
     sqlx::query(
-        "INSERT INTO applications (job, life, files) VALUES (?1, ?2, ?3) ON CONFLICT (job) DO NOTHING",
+        "INSERT INTO applications (job, life, files, form) VALUES (?1, ?2, ?3, ?4) \
+         ON CONFLICT (job) DO NOTHING",
     )
     .bind(&saved.id)
     .bind(serde_json::to_string(&saved.life)?)
     .bind(files)
+    .bind(form_text(&saved.form)?)
     .execute(database)
     .await?;
     Ok(())
@@ -252,6 +312,19 @@ pub(crate) async fn write_life(
     sqlx::query("UPDATE applications SET life = ?2 WHERE job = ?1")
         .bind(id)
         .bind(serde_json::to_string(life)?)
+        .execute(database)
+        .await?;
+    Ok(())
+}
+
+pub(crate) async fn write_form(
+    database: &mut SqliteConnection,
+    id: &str,
+    form: &Form,
+) -> Result<(), StoreError> {
+    sqlx::query("UPDATE applications SET form = ?2 WHERE job = ?1")
+        .bind(id)
+        .bind(form_text(form)?)
         .execute(database)
         .await?;
     Ok(())
@@ -275,6 +348,9 @@ mod tests {
 
     use jiff::civil::date;
     use lg_core::life::{Closed, Event, Outcome, Sending, Stage};
+    use lg_forms::answer::{Library, Saved, Value};
+    use lg_forms::form::Given;
+    use lg_forms::kind::{Kind, Question};
     use lg_jobs::job::{Field, JobChange};
 
     use super::*;
@@ -289,6 +365,7 @@ mod tests {
             job: Job::read(posting, date(2026, 3, 10)),
             life: Life::default(),
             files: None,
+            form: Form::default(),
         }
     }
 
@@ -392,6 +469,60 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_form_of_an_application_has_its_own_write() {
+        let store = Store::temporary().await.expect("a database");
+        let mut saved = saved("j1", 1, "Cocinera\nPuebla");
+        store.write(&[Write::Job(&saved)]).await.expect("a save");
+        let old = saved.clone();
+        saved.form.answers.country = Some("MX".to_owned());
+        saved.form.answers.given.insert(
+            "k1".to_owned(),
+            Given::Library {
+                id: "a1".to_owned(),
+            },
+        );
+        let library = Library {
+            answers: vec![Saved {
+                id: "a1".to_owned(),
+                kind: Kind::Travel,
+                country: None,
+                question: Question::default(),
+                value: Value::Text {
+                    text: "Sí 👍".to_owned(),
+                },
+                on: date(2026, 3, 10),
+                part_of: None,
+            }],
+        };
+        store
+            .write(&[
+                Write::Form(&saved.id, &saved.form),
+                Write::Library(&library),
+            ])
+            .await
+            .expect("the answers");
+        assert_eq!(store.library().await.expect("a library"), library);
+        // An old copy of the job does not take the answers away.
+        store
+            .write(&[Write::Job(&old)])
+            .await
+            .expect("the old copy");
+        assert_eq!(store.job("j1").await.expect("a job"), Some(saved.clone()));
+        assert!(store.prepared_jobs().await.expect("the jobs").is_empty());
+        let ready = Life::default()
+            .next(Event::Prepare)
+            .and_then(|life| life.next(Event::Finish(None)))
+            .expect("an end");
+        store
+            .write(&[Write::Life(&saved.id, &ready)])
+            .await
+            .expect("a life");
+        let prepared = store.prepared_jobs().await.expect("the jobs");
+        assert_eq!(prepared.len(), 1);
+        assert_eq!(prepared[0].form, saved.form);
+    }
+
+    #[tokio::test]
     async fn only_an_application_that_waits_gets_the_end_of_the_work() {
         let store = Store::temporary().await.expect("a database");
         let waits = Life::default().next(Event::Prepare).expect("a start");
@@ -429,6 +560,7 @@ mod tests {
             content: Sent {
                 about: saved.job.about.clone(),
                 posting: saved.posting.to_string(),
+                answers: Vec::new(),
             },
             files: vec![CopiedFile {
                 name: "Lucía Ferrer CV.pdf".to_owned(),
@@ -475,6 +607,7 @@ mod tests {
             content: Sent {
                 about: saved.job.about.clone(),
                 posting: String::new(),
+                answers: Vec::new(),
             },
             files: Vec::new(),
         };

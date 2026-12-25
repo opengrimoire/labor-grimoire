@@ -30,7 +30,7 @@ async function start(
   let now = withReviews(reviews);
   const backend = {
     profile: () => Promise.resolve(now),
-    undo: () => Promise.resolve({ view: now, job: null, applications: [] }),
+    undo: () => Promise.resolve({ view: now, job: null, applications: [], library: false }),
   } as unknown as Backend;
   const store = new ProfileStore();
   await store.load(backend);

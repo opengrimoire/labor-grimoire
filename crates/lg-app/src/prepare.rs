@@ -264,9 +264,11 @@ impl App {
             Err(_) => (since, BTreeSet::new()),
         };
         let mut jobs = Vec::new();
+        let session = self.session.lock().await;
+        let answering = self.answering(&session);
         for id in ids {
             if let Some(saved) = self.store.job(&id).await? {
-                jobs.push(self.row(saved.listed()));
+                jobs.push(self.row_of(&answering, &saved));
             }
         }
         Ok(Progress { number, jobs })
@@ -290,6 +292,7 @@ mod tests {
     /// Tells a copy of the test program in which folder it has to end in the middle of its work.
     const CRASHES: &str = "LG_TEST_CRASHES";
     const JOBS: usize = 5;
+    const DONE: Stage = Stage::Prepared { failed: None };
 
     fn person() -> Vec<Change> {
         vec![Change::WriteDetail {
@@ -348,6 +351,15 @@ mod tests {
         names
     }
 
+    /// What the worker did. The questions of a form can still wait for the person.
+    async fn stages(app: &App) -> Vec<Stage> {
+        let mut stages = Vec::new();
+        for row in app.jobs().await.expect("the jobs").jobs {
+            stages.push(app.saved_job(&row.id).await.expect("a job").life.stage);
+        }
+        stages
+    }
+
     async fn states(app: &App) -> Vec<Shown> {
         let jobs = app.jobs().await.expect("the jobs").jobs;
         jobs.into_iter().map(|job| job.state).collect()
@@ -359,7 +371,7 @@ mod tests {
         let ids = start(&app, 3).await;
         assert_eq!(states(&app).await, [Shown::Preparing; 3]);
         finish(&app, 3).await;
-        assert_eq!(states(&app).await, [Shown::Ready; 3]);
+        assert_eq!(stages(&app).await, vec![DONE; 3]);
         for id in &ids {
             let saved = app.saved_job(id).await.expect("a job");
             let files = saved.files.expect("the files");
@@ -398,7 +410,7 @@ mod tests {
         let task = work(&app);
         app.progress(3).await.expect("the end");
         task.abort();
-        assert_eq!(states(&app).await, [Shown::Ready; 3]);
+        assert_eq!(stages(&app).await, vec![DONE; 3]);
     }
 
     #[tokio::test]
@@ -435,7 +447,7 @@ mod tests {
         app.redo().await.expect("a redo");
         app.progress(1).await.expect("the end");
         task.abort();
-        assert_eq!(states(&app).await, [Shown::Ready; 2]);
+        assert_eq!(stages(&app).await, vec![DONE; 2]);
         app.undo().await.expect("an undo");
         app.remove_job(&ids[0]).await.expect("a removal");
         app.undo().await.expect("an undo");
@@ -483,7 +495,7 @@ mod tests {
         create_private(&unknown).expect("a folder");
 
         finish(&app, waiting.len()).await;
-        assert_eq!(states(&app).await, [Shown::Ready; JOBS]);
+        assert_eq!(stages(&app).await, vec![DONE; JOBS]);
         assert!(!unknown.exists());
         for job in app.jobs().await.expect("the jobs").jobs {
             assert_eq!(
