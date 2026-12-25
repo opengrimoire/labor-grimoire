@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ClosingQuestion from "$lib/app/ClosingQuestion.svelte";
   import { preferences } from "$lib/app/preferences.svelte";
   import { LANGUAGES, THEMES, type Language, type Theme } from "$lib/backend";
   import FileDrop from "$lib/profile/FileDrop.svelte";
@@ -14,6 +15,7 @@
   let page = $state<Page>("profile");
 </script>
 
+<ClosingQuestion />
 <FileDrop ondrop={() => (page = "profile")} />
 
 <Frame

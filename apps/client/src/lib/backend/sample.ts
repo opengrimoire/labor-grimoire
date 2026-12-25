@@ -35,8 +35,18 @@ export function sampleBackend(): Backend {
       return response.json();
     }),
     showWindow: () => Promise.resolve(),
-    // A page in a browser closes without asking.
-    closing: () => new Promise(() => undefined),
+    // A page in a browser closes without asking. A test closes the window with this event.
+    closing: () =>
+      new Promise((resolve) => {
+        addEventListener(
+          "sample:close",
+          () => {
+            resolve();
+          },
+          { once: true },
+        );
+      }),
+    stayOpen: () => Promise.resolve(),
     closeWindow: () => Promise.resolve(),
   };
 }

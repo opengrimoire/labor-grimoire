@@ -129,12 +129,12 @@ A profile has one or two languages. "Languages" in the toolbar adds the second o
 - The selected state is a line or a check mark in `text`, never only a background.
 - A text field has no outline, ring or fill when it has the focus. Everything else has an outline of 2 px, only for the keyboard.
 - A line shows its controls beside it when it has the pointer or the focus. For a finger they are always there.
-- Saving is automatic. There is no save button for text, and undo works for each change of a session. A window that closes stores the last text first.
+- Saving is automatic. There is no save button for text, and undo works for each change of a session. A text that cannot be saved stays on the page and is tried again with the next change. A window that closes stores the last text first, and asks when it cannot.
 - While something loads, show nothing for 200 ms, then the shape of the content with thin bars.
 - An error has a quiet icon, one plain sentence and an action. It says what happened and what still works. It has no red box, no code on the first level and no blame.
 - A failure never looks like an empty list, and never like loading.
 - A draft has a line in `pencil` at its left until the person confirms it.
-- Something that was deleted can come back with undo. Only "Delete everything" asks first.
+- Something that was deleted can come back with undo. Only "Delete everything" asks first, and closing the window with something that is not saved.
 - Selects, tooltips and confirmations are our own, never the native ones.
 - A proposal of an AI is a note in the margin like any other.
 

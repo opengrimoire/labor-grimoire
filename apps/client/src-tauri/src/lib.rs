@@ -47,6 +47,7 @@ pub fn run() -> tauri::Result<()> {
             commands::redo,
             commands::show_window,
             commands::closing,
+            commands::stay_open,
             commands::close_window,
         ])
         .run(context)

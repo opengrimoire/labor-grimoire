@@ -209,6 +209,9 @@ test("a link needs the address of a page", async ({ page }) => {
   await page.getByRole("button", { name: "Add a link" }).click();
   await expect(field(page, "Name of the link")).toBeFocused();
   await page.keyboard.type("Portfolio");
+  await field(page, "Your name").click();
+  await expect(page.getByText("The link needs an address to be saved.")).toBeVisible();
+  await field(page, "Name of the link").click();
   await page.keyboard.press("Enter");
   await page.keyboard.type("javascript:alert(1)");
   await expect(page.getByText("This is not the address of a page.")).toBeVisible();

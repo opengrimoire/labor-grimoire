@@ -1,5 +1,5 @@
 import { flushSync, mount } from "svelte";
-import { closeWhenStored } from "$lib/app/closing";
+import { closing } from "$lib/app/closing.svelte";
 import { preferences } from "$lib/app/preferences.svelte";
 import { loadBackend } from "$lib/backend";
 import { profile } from "$lib/profile/store.svelte";
@@ -20,4 +20,4 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   mount(App, { target });
 }
 flushSync();
-await Promise.all([closeWhenStored(backend, [preferences, profile]), backend.showWindow()]);
+await Promise.all([closing.watch(backend, [preferences, profile]), backend.showWindow()]);

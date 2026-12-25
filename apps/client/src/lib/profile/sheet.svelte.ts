@@ -283,12 +283,15 @@ export class Sheet {
     }, writing);
   }
 
-  /** Writes one or both dates of an entry. */
+  /** Writes one or both dates of an entry. Each date is a step of its own for undo. */
   writeDates(id: string, dates: Partial<Pick<Entry, "start" | "end">>): Promise<boolean> {
-    return this.ask(({ entries }) => {
-      const entry = entries.find((one) => one.id === id);
-      return entry ? [{ change: "write_dates", id, start: entry.start, end: entry.end, ...dates }] : [];
-    }, `${id}-dates`);
+    return this.ask(
+      ({ entries }) => {
+        const entry = entries.find((one) => one.id === id);
+        return entry ? [{ change: "write_dates", id, start: entry.start, end: entry.end, ...dates }] : [];
+      },
+      `${id}-${Object.keys(dates).join("-")}`,
+    );
   }
 
   /** Adds a language that the person speaks, with its name in both languages of the documents. */

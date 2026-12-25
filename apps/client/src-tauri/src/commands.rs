@@ -97,13 +97,19 @@ pub fn show_window(handle: AppHandle) -> Result<(), CommandError> {
     Ok(window::show(&handle)?)
 }
 
-/// Answers when the person closes the window. The interface then stores what waits and calls [`close_window`].
+/// Answers when the person closes the window. The interface then calls [`stay_open`] or [`close_window`].
 #[tauri::command]
 pub async fn closing(handle: AppHandle) {
     window::closing(&handle).await;
 }
 
-/// Closes the window. Everything is stored.
+/// Keeps the window open. The interface stores what waits, and asks the person about what it cannot store.
+#[tauri::command]
+pub fn stay_open(handle: AppHandle) {
+    window::stay_open(&handle);
+}
+
+/// Closes the window. Everything is stored, or the person accepts that it is not.
 #[tauri::command]
 pub fn close_window(handle: AppHandle) -> Result<(), CommandError> {
     Ok(window::close(&handle)?)

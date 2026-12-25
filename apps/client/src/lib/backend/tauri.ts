@@ -17,5 +17,6 @@ export const tauriBackend: Backend = {
   ...commands((command, input) => invoke<unknown>(command, { ...input })),
   showWindow: () => tell("show_window"),
   closing: () => tell("closing"),
+  stayOpen: () => tell("stay_open"),
   closeWindow: () => tell("close_window"),
 };

@@ -12,6 +12,12 @@ interface Step {
   readonly finish: (isDone: boolean) => void;
 }
 
+/** A text that the core could not store yet. */
+interface Late extends Step {
+  readonly wish: Wish;
+  readonly writing: string;
+}
+
 /** Whether the person has written nothing and brought no file. Preferences such as the languages do not count. */
 function isEmpty({ profile, reviews }: ProfileView["dossier"]): boolean {
   const { person, introductions, entries, facts } = profile;
@@ -31,7 +37,18 @@ export class ProfileStore {
   hasStarted = $state(false);
   #backend: Backend | undefined;
   readonly #waiting: Step[] = [];
+  /** Texts that are not stored, for example because the disk is full. They go before everything that comes later. */
+  #late = $state.raw<readonly Late[]>([]);
   #isWorking = false;
+
+  /** Undo has something to take back, also a text that is not stored yet. */
+  get canUndo(): boolean {
+    return this.#late.length > 0 || this.view?.can_undo === true;
+  }
+
+  get canRedo(): boolean {
+    return this.#late.length === 0 && this.view?.can_redo === true;
+  }
 
   /** Reads the profile. After a failure the page can ask for it again. */
   async load(backend: Backend | undefined = this.#backend): Promise<void> {
@@ -45,6 +62,9 @@ export class ProfileStore {
 
   /**
    * Asks for a change, after all earlier ones. Gives whether it happened.
+   *
+   * A text that cannot be stored now is tried again before each later step. Its answer comes when it is stored, or when
+   * undo takes it back.
    *
    * @param writing - Name of the field where the person writes. While a step of the same field waits, only the newest
    * text counts, so writing never waits for the disk.
@@ -88,15 +108,16 @@ export class ProfileStore {
       throw error;
     }
     if (review === null) return false;
-    preferences.kept();
     // The answer can be older than the text that the person wrote meanwhile, so the page asks again in its turn.
     await this.#add("profile");
+    this.#kept();
     return true;
   }
 
-  /** Ends when nothing waits. */
-  async rest(): Promise<void> {
+  /** Ends when nothing waits. Gives whether everything that the person wrote is stored. */
+  async rest(): Promise<boolean> {
     await this.#add(() => []);
+    return this.#late.length === 0 && !this.hasFailed;
   }
 
   #show(view: ProfileView | undefined): void {
@@ -117,34 +138,77 @@ export class ProfileStore {
   async #work(): Promise<void> {
     if (this.#isWorking) return;
     this.#isWorking = true;
-    for (let step = this.#waiting.shift(); step; step = this.#waiting.shift())
-      step.finish(await this.#do(step));
+    for (let step = this.#waiting.shift(); step; step = this.#waiting.shift()) await this.#take(step);
     this.#isWorking = false;
   }
 
-  async #do({ wish, writing }: Step): Promise<boolean> {
-    if (!this.#backend || !this.view) return false;
+  /** Does one step, after the texts that are still not stored. */
+  async #take(step: Step): Promise<void> {
+    const { wish, writing, finish } = step;
+    const last = this.#late.at(-1);
+    if (wish === "undo" && last) {
+      this.#late = this.#late.slice(0, -1);
+      this.turn += 1;
+      last.finish(false);
+      finish(true);
+      return;
+    }
+    const late = typeof wish === "function" && writing !== undefined ? { ...step, wish, writing } : undefined;
+    if (late && last?.writing === late.writing) {
+      // Only the newest text of the same writing counts.
+      void late.done.then(last.finish);
+      this.#late = [...this.#late.slice(0, -1), late];
+      await this.#storeLate();
+      return;
+    }
+    const isFree = await this.#storeLate();
+    const result = isFree || wish === "profile" ? await this.#do(step) : "not_kept";
+    if (late && result === "not_kept") this.#late = [...this.#late, late];
+    else finish(result === "done");
+  }
+
+  /** Tries again to store what is late, from the oldest on. Gives whether nothing is late any more. */
+  async #storeLate(): Promise<boolean> {
+    for (const late of this.#late) {
+      const result = await this.#do(late);
+      if (result === "not_kept") return false;
+      this.#late = this.#late.slice(1);
+      late.finish(result === "done");
+      this.#kept();
+    }
+    return true;
+  }
+
+  #kept(): void {
+    if (this.#late.length === 0) preferences.kept();
+  }
+
+  async #do({ wish, writing }: Step): Promise<"done" | "not_kept" | "failed"> {
+    if (!this.#backend || !this.view) return "failed";
     try {
       if (wish === "profile") {
         this.#show(await this.#backend.profile());
-        return true;
+        return "done";
       }
       if (typeof wish === "string") {
         this.#show(await this.#backend[wish]());
         this.turn += 1;
       } else {
         const changes = wish(this.view.dossier.profile);
-        if (changes.length === 0) return true;
+        if (changes.length === 0) return "done";
         this.#show(await this.#backend.change(changes, writing));
       }
       this.hasFailed = false;
-      preferences.kept();
-      return true;
+      this.#kept();
+      return "done";
     } catch (error) {
-      if (error instanceof CoreError && error.problem.kind === "not_kept") preferences.lost(error);
-      else if (wish !== "profile") this.hasFailed = true;
       console.error(error);
-      return false;
+      if (error instanceof CoreError && error.problem.kind === "not_kept") {
+        preferences.lost(error);
+        return "not_kept";
+      }
+      if (wish !== "profile") this.hasFailed = true;
+      return "failed";
     }
   }
 }

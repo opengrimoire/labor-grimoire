@@ -259,13 +259,13 @@
               <IconButton
                 label={t.undo}
                 icon="undo"
-                disabled={profile.view?.can_undo !== true}
+                disabled={!profile.canUndo}
                 onclick={() => void profile.undo()}
               />
               <IconButton
                 label={t.redo}
                 icon="redo"
-                disabled={profile.view?.can_redo !== true}
+                disabled={!profile.canRedo}
                 onclick={() => void profile.redo()}
               />
               <div class="flex-1" role="alert">

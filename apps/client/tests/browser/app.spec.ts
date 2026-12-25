@@ -57,3 +57,31 @@ for (const theme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("a window with something that is not saved asks before it closes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start without a CV" }).click();
+  let isFull = true;
+  await page.route("**/core", async (route) => {
+    const { command } = route.request().postDataJSON() as { command: string };
+    if (isFull && command === "change")
+      await route.fulfill({ status: 422, json: { kind: "not_kept", detail: "full" } });
+    else await route.continue();
+  });
+  const name = page.getByRole("textbox", { name: "Your name" });
+  await name.fill("Elena Prado");
+  await expect(page.getByRole("alert").first()).toContainText("disk is full");
+  const close = (): Promise<unknown> => page.evaluate(() => dispatchEvent(new Event("sample:close")));
+  await close();
+  const question = page.getByRole("dialog", { name: "Close without saving everything?" });
+  await expect(question).toContainText("disk is full");
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+  await question.getByRole("button", { name: "Keep it open" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(name).toHaveValue("Elena Prado");
+  isFull = false;
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill("elena@example.org");
+  await expect(page.getByRole("alert").first()).toHaveText("");
+  await expect(name).toHaveValue("Elena Prado");
+});

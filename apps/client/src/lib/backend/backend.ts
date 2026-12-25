@@ -29,8 +29,10 @@ export interface Backend {
   receive(name: string, data: string): Promise<Received>;
   /** Shows the window, which starts hidden. */
   showWindow(): Promise<void>;
-  /** Ends when the person closes the window, which then waits for `closeWindow`. */
+  /** Ends when the person closes the window. The window closes by itself soon after, except after `stayOpen`. */
   closing(): Promise<void>;
+  /** The window stays open until `closeWindow`, or until the person closes it again. */
+  stayOpen(): Promise<void>;
   /** Closes the window. */
   closeWindow(): Promise<void>;
 }

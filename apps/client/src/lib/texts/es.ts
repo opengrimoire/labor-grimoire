@@ -55,6 +55,7 @@ export const es: Texts = {
     country: "País",
     link: { label: "Nombre del enlace", url: "Dirección del enlace", add: "Agregar un enlace" },
     badLink: "Esta no es la dirección de una página.",
+    linkWaits: "El enlace necesita una dirección para guardarse.",
     sections: {
       introduction: "Presentación",
       job: "Trabajos",
@@ -191,6 +192,12 @@ export const es: Texts = {
     themes: { system: "Sistema", light: "Claro", dark: "Oscuro" },
     language: "Idioma",
     languages: { es: "Español", en: "English" },
+  },
+  closing: {
+    title: "¿Cerrar sin guardar todo?",
+    waits: "Los últimos cambios aún no se guardan.",
+    close: "Cerrar sin guardar",
+    stay: "Dejar abierta",
   },
   notKept: {
     newer:

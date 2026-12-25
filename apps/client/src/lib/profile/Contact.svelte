@@ -13,6 +13,8 @@
 
   /** A new link that has no address yet. */
   let newLabel = $state<string>();
+  /** The person left the new link without its address. */
+  let isUnfinished = $state(false);
   /** The address that cannot be the one of a page. */
   let badLink = $state<number>();
 
@@ -51,6 +53,7 @@
 
   async function addLink(): Promise<void> {
     newLabel = "";
+    isUnfinished = false;
     await tick();
     await sheet.focus(`contact-label-${String(person.links.length)}`);
   }
@@ -88,7 +91,13 @@
         </div>
       </div>
       {#each links as link, at (at)}
-        <div class="flex flex-wrap items-baseline gap-x-3">
+        <div
+          class="flex flex-wrap items-baseline gap-x-3"
+          onfocusout={({ currentTarget, relatedTarget }) => {
+            const isInside = relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
+            if (at === person.links.length) isUnfinished = !isInside && newLabel?.trim() !== "";
+          }}
+        >
           <Ink
             name="contact-label-{at}"
             label={t.link.label}
@@ -110,7 +119,13 @@
               onenter={() => sheet.go(1)}
             />
           </span>
-          {#if badLink === at}<span class="text-note" role="alert">{t.badLink}</span>{/if}
+          <span class="text-note" role="alert">
+            {#if badLink === at}
+              {t.badLink}
+            {:else if isUnfinished && at === person.links.length}
+              {t.linkWaits}
+            {/if}
+          </span>
         </div>
       {/each}
       {#if newLabel === undefined}

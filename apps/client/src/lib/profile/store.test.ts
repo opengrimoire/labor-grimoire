@@ -3,6 +3,7 @@ import VIEW from "../../../../../fixtures/boundary/profile-view.json";
 import { CoreError, type Backend, type Change, type ProfileView } from "$lib/backend";
 import { preferences } from "$lib/app/preferences.svelte";
 import { profileView } from "$lib/backend/profile";
+import { Sheet } from "./sheet.svelte";
 import { ProfileStore, type Wish } from "./store.svelte";
 
 const view = profileView(VIEW, "profile");
@@ -155,4 +156,67 @@ test("only a profile without anything in it has not started, and undo does not t
   await core.answer(() => empty);
   await undone;
   expect(store.hasStarted).toBe(true);
+});
+
+const isFull = (): ProfileView => {
+  throw new CoreError({ kind: "not_kept", detail: "full" });
+};
+const textsOf = (core: SlowCore): string[] =>
+  core.asked.map((asked) => /"text":"(.*?)"/u.exec(asked)?.[1] ?? asked);
+
+test("a text that the full disk refused is stored before the next one, and the warning stays until then", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { core, store } = await start();
+  const first = store.change(name("A"), "name-1");
+  await core.answer(isFull);
+  const longer = store.change(name("Ana"), "name-1");
+  await core.answer(isFull);
+  expect(await Promise.all([store.rest(), core.answer(isFull)])).toEqual([false, undefined]);
+  expect([preferences.notKept, store.view, store.canUndo]).toEqual(["full", view, true]);
+  // A click does not wait for a free disk.
+  const click = store.change(name("click"));
+  await core.answer(isFull);
+  expect(await click).toBe(false);
+  const other = store.change(name("Lima"), "place-1");
+  await core.answer(() => named("Ana"));
+  await core.answer(isFull);
+  await vi.waitFor(() => {
+    expect(store.view?.dossier.profile.person.name).toBe("Ana");
+  });
+  expect(await Promise.all([first, longer])).toEqual([true, true]);
+  expect(preferences.notKept).toBe("full");
+  const rest = store.rest();
+  await core.answer(() => named("Lima"));
+  expect(await Promise.all([rest, other])).toEqual([true, true]);
+  expect(textsOf(core)).toEqual(["A", "Ana", "Ana", "Ana", "Ana", "Lima", "Lima"]);
+  expect(preferences.notKept).toBeNull();
+});
+
+test("undo first takes back a text that is not stored", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { core, store } = await start();
+  const failed = store.change(name("Ana"), "name-1");
+  await core.answer(isFull);
+  const undone = store.undo();
+  expect(await Promise.all([failed, undone])).toEqual([false, true]);
+  expect([store.turn, core.asked.length]).toEqual([1, 1]);
+  expect(await store.rest()).toBe(true);
+});
+
+test("the start and the end of a job do not replace each other while they wait", async () => {
+  const { core, store } = await start();
+  const sheet = new Sheet(store);
+  const [entry] = view.dossier.profile.entries;
+  if (!entry) throw new Error("the example has no entry");
+  void store.change(name("Ana"));
+  void sheet.writeDates(entry.id, { start: "2019" });
+  const last = sheet.writeDates(entry.id, { end: "2020" });
+  await core.answer(() => view);
+  await core.answer(() => view);
+  await core.answer(() => view);
+  expect(await last).toBe(true);
+  expect(core.asked.slice(1).map((asked) => JSON.parse(asked) as unknown)).toEqual([
+    [expect.objectContaining({ id: entry.id, start: "2019" })],
+    [expect.objectContaining({ id: entry.id, end: "2020" })],
+  ]);
 });

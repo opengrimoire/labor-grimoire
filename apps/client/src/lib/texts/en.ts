@@ -53,6 +53,7 @@ export const en = {
     country: "Country",
     link: { label: "Name of the link", url: "Address of the link", add: "Add a link" },
     badLink: "This is not the address of a page.",
+    linkWaits: "The link needs an address to be saved.",
     sections: {
       introduction: "Introduction",
       job: "Jobs",
@@ -189,6 +190,12 @@ export const en = {
     themes: { system: "System", light: "Light", dark: "Dark" },
     language: "Language",
     languages: { es: "Español", en: "English" },
+  },
+  closing: {
+    title: "Close without saving everything?",
+    waits: "The last changes are not saved yet.",
+    close: "Close without saving",
+    stay: "Keep it open",
   },
   notKept: {
     newer:
