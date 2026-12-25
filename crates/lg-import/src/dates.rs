@@ -10,8 +10,8 @@ use lg_core::text::plain;
 /// Two dates of a line, or one date alone.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Period {
-    /// When it began.
-    pub start: PartialDate,
+    /// When it began. "Graduated 2017" tells only the end.
+    pub start: Option<PartialDate>,
     /// When it ended. One date alone leaves it unknown.
     pub end: End,
     /// The bytes of the line that say it, with the brackets around them.
@@ -65,6 +65,25 @@ const SINCE: [&str; 4] = ["since", "desde", "from", "de"];
 
 /// Those of [`SINCE`] that alone say that it has not ended.
 const STILL: [&str; 2] = ["since", "desde"];
+
+/// Words before a date that ended something, as in "Graduated 2017".
+const FINISHED: [&str; 15] = [
+    "graduated",
+    "graduation",
+    "completed",
+    "finished",
+    "awarded",
+    "expected",
+    "titulado",
+    "titulada",
+    "graduado",
+    "graduada",
+    "egresado",
+    "egresada",
+    "egreso",
+    "titulacion",
+    "graduacion",
+];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Token {
@@ -279,18 +298,29 @@ impl Tokens {
             .then_some(at + 1)
     }
 
-    fn period(&self, at: usize, language: Language) -> Option<(PartialDate, End, usize)> {
+    /// Reads "Graduated 2017" and "Egresada en junio de 2017", which tell only the end.
+    fn finished(&self, at: usize, language: Language) -> Option<(Option<PartialDate>, End, usize)> {
+        self.word(at).filter(|word| FINISHED.contains(word))?;
+        let mut next = at + 1;
+        next += usize::from(self.is_sign(next, &[':']));
+        next += usize::from(matches!(self.word(next), Some("in" | "en")));
+        let (end, after) = self.date(next, language)?;
+        let is_range = self.until(after).is_some() || self.current(after).is_some();
+        (!is_range).then_some((None, End::On(end), after))
+    }
+
+    fn period(&self, at: usize, language: Language) -> Option<(Option<PartialDate>, End, usize)> {
         let since = self.word(at).filter(|word| SINCE.contains(word));
         let (start, after) = self.date(at + usize::from(since.is_some()), language)?;
         if let Some(next) = self.current(after) {
-            return Some((start, End::Current, next));
+            return Some((Some(start), End::Current, next));
         }
         if let Some(second) = self.until(after) {
             if let Some(next) = self.current(second) {
-                return Some((start, End::Current, next));
+                return Some((Some(start), End::Current, next));
             }
             if let Some((end, next)) = self.date(second, language) {
-                return Some((start, End::On(end), next));
+                return Some((Some(start), End::On(end), next));
             }
         }
         // "Aug - Dec 2025" has its year at the end, so the first month alone is not a date and is read below.
@@ -299,18 +329,22 @@ impl Tokens {
         } else {
             End::Unknown
         };
-        Some((start, end, after))
+        Some((Some(start), end, after))
     }
 
     /// Reads "Aug - Dec 2025", where the two months share one year.
-    fn shared_year(&self, at: usize, language: Language) -> Option<(PartialDate, End, usize)> {
+    fn shared_year(
+        &self,
+        at: usize,
+        language: Language,
+    ) -> Option<(Option<PartialDate>, End, usize)> {
         let first = self.month(at)?;
         let after = at + 1 + usize::from(self.is_sign(at + 1, &['.']));
         let second = self.until(after)?;
         self.month(second)?;
         let (end, next) = self.date(second, language)?;
         Some((
-            PartialDate::month_of(end.year(), first)?,
+            Some(PartialDate::month_of(end.year(), first)?),
             End::On(end),
             next,
         ))
@@ -333,6 +367,7 @@ pub fn find(line: &str, language: Language) -> Option<Period> {
             .then(|| {
                 tokens
                     .shared_year(at, language)
+                    .or_else(|| tokens.finished(at, language))
                     .or_else(|| tokens.period(at, language))
             })
             .flatten();
@@ -346,7 +381,8 @@ pub fn find(line: &str, language: Language) -> Option<Period> {
                 Some(_) => true,
                 None => false,
             };
-        let backwards = matches!(end, End::On(end) if start.order(end).is_gt());
+        let backwards =
+            matches!((start, end), (Some(start), End::On(end)) if start.order(end).is_gt());
         if glued || backwards {
             at += 1;
             continue;
@@ -362,7 +398,7 @@ pub fn find(line: &str, language: Language) -> Option<Period> {
             end,
             at: from..to,
         };
-        if period.end != End::Unknown {
+        if period.start.is_some() && period.end != End::Unknown {
             return Some(period);
         }
         alone.get_or_insert(period);
@@ -378,7 +414,9 @@ mod tests {
     fn read(line: &str, language: Language) -> Option<(String, Option<String>, &str)> {
         find(line, language).map(|period| {
             (
-                period.start.to_string(),
+                period
+                    .start
+                    .map_or_else(String::new, |date| date.to_string()),
                 Option::<String>::from(period.end),
                 &line[period.at],
             )
@@ -437,6 +475,10 @@ mod tests {
             ("Enero 2025 / A la fecha", Es, "2025-01", Some("current")),
             ("2013 / 2017", Es, "2013", Some("2017")),
             ("(2024)", Es, "2024", None),
+            ("Graduated 2017", En, "", Some("2017")),
+            ("Expected graduation: May 2027", En, "", Some("2027-05")),
+            ("Egresada en junio de 2017", Es, "", Some("2017-06")),
+            ("Titulada en 2015, 2010 - 2014", Es, "2010", Some("2014")),
         ] {
             let found = read(line, language).unwrap_or_else(|| panic!("no date in {line}"));
             assert_eq!(

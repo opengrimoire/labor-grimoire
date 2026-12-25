@@ -88,7 +88,7 @@ any = ["(perfil|resumen|objetivo|presentacion|profile|summary|objective|about)"]
 
 [[title_word]]
 part = "volunteer"
-any = ["(voluntari*|volunteer*|community|comunitari*|labor social)"]
+any = ["(voluntari*|volunteer*|community|comunitari*|labor social|altruis*|solidari*|charit*|giving back|pro bono)"]
 
 [[title_word]]
 part = "language"
@@ -120,10 +120,22 @@ any = ["(formacion|estudi*|educacion|educativ*|academic*|escuela*|escolar*)", "(
 part = "job"
 any = ["(experiencia*|trabaj*|empleo*|laboral*|profesional|trayectoria|puesto*)", "(experience*|work*|job*|employment|career|position*|internship*)"]
 
+# A title of the whole document, which begins no part.
+[document]
+any = ["^ (curriculum vitae|curriculum|vitae|cv|resume|hoja de vida) $"]
+
+# Words before the value of a field of an entry, as in "Employer: Hotel Mirador". A colon has to follow.
+[field]
+organization = ["^ (empresa|compania|empleador|organizacion|institucion|escuela|universidad|plantel|company|employer|organization|organisation|institution|school|university) $"]
+role = ["^ (puesto|cargo|posicion|rol|grado|titulo|carrera|nivel|position|role|title|job title|degree|program) (desempenado|ocupado|obtenido)? $"]
+dates = ["^ (periodo|fecha|fechas|duracion|antiguedad|period|date|dates|duration) $"]
+place = ["^ (lugar|ubicacion|ciudad|location|city|place) $"]
+tasks = ["^ (funciones|actividades|responsabilidades|logros|tareas|duties|responsibilities|achievements|tasks) (principales|realizadas|key|main)? $"]
+
 # Words that a contact line has before the value.
 [label]
-email = ["^ (e mail|email|mail|correo|correo electronico)"]
-phone = ["^ (phone|tel|telefono|cel|celular|movil|mobile|cell|whatsapp|telefono celular|telefono movil|phone number)"]
+email = ["^ (e mail|email|mail|correo electronico|correo)"]
+phone = ["^ (phone number|phone|tel|telefono celular|telefono movil|telefono|cel|celular|movil|mobile|cell|whatsapp)"]
 place = ["^ (address|location|city|lives in|based in|direccion|domicilio|ubicacion|ciudad|residencia|lugar de residencia|vive en)"]
 link = ["^ (linkedin|github|gitlab|portfolio|portafolio|website|web|sitio web|site|pagina|behance)"]
 # The app never asks for these, so it leaves them where the person decides.
@@ -164,7 +176,7 @@ any = ["(diplomado|curso|taller|seminario|certificacion|certificado|capacitacion
 
 # A role with one of these words is work without pay, below a title that says nothing about it.
 [volunteer]
-any = ["(voluntari*|volunteer*)"]
+any = ["(voluntari*|volunteer*|servicio social|social service)"]
 
 # Languages, to tell where the next one begins.
 [tongue]

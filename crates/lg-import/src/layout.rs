@@ -180,13 +180,16 @@ fn split(page: usize, mut pieces: Vec<Piece>, gutter: &mut Option<f32>) -> Vec<R
     let found = find_gutter(&pieces).or_else(|| {
         let x = (*gutter)?;
         let range = free_range(&pieces, x);
-        (range.start == 0 && range.len() >= LINES_OF_COLUMN).then_some((x, range))
+        let is_whole_page = range.len() == pieces.len();
+        (range.start == 0 && (is_whole_page || range.len() >= LINES_OF_COLUMN))
+            .then_some((x, range))
     });
     let Some((x, range)) = found else {
         *gutter = None;
         return vec![whole(pieces)];
     };
-    *gutter = Some(x);
+    // Lines of the whole width end the columns, and the next page does not go on with them.
+    *gutter = (range.end == pieces.len()).then_some(x);
     let below = pieces.split_off(range.end);
     let middle = pieces.split_off(range.start);
     let (left, right): (Vec<Piece>, Vec<Piece>) =
@@ -366,6 +369,17 @@ fn without_numbers(row: &Row) -> String {
         .collect()
 }
 
+/// The text before the number of its own page, as in "Rosa Tamez, page 2".
+fn before_page_number(text: &str, page: usize) -> Option<String> {
+    let text = plain(text);
+    let before = text.strip_suffix(&page.to_string())?.trim_end();
+    let before = ["pagina", "page", "pag."]
+        .iter()
+        .find_map(|word| before.strip_suffix(word))?;
+    let name = before.trim_end_matches(|sign: char| !sign.is_alphanumeric());
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
 /// Finds the lines that the top or bottom of each page repeats, and the page numbers.
 fn mark_furniture(flows: &mut [Vec<Row>], pages: &[Page]) {
     let edge = |row: &Row| {
@@ -398,7 +412,9 @@ fn mark_furniture(flows: &mut [Vec<Row>], pages: &[Page]) {
                 .get(row.page)
                 .is_some_and(|top| (row.y - top).abs() < SAME_EDGE)
             && text.len() < text_of(&row.spans).len()
-            && first_page.iter().any(|other| other.trim() == text.trim());
+            && first_page.iter().any(|other| other.trim() == text.trim())
+            || before_page_number(&text_of(&row.spans), row.page + 1)
+                .is_some_and(|name| first_page.iter().any(|other| plain(other.trim()) == name));
         if !edge(row) {
             row.furniture = is_header;
             continue;
@@ -753,6 +769,66 @@ mod tests {
                 "Closed the cash desk",
             ]
         );
+    }
+
+    /// Two columns of four lines each.
+    fn columns() -> Page {
+        let mut page = page();
+        for (index, (left, right)) in [
+            ("Contact", "Work experience"),
+            ("555 0118 is my phone", "Hotel Jacaranda, front desk"),
+            ("Skills", "Checked in guests at night"),
+            ("Opera PMS", "Closed the cash desk"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let y = 100.0 + 30.0 * index as f32;
+            write(&mut page, 300.0, y, right);
+            write(&mut page, 40.0, y, left);
+        }
+        page
+    }
+
+    #[test]
+    fn the_columns_go_on_in_the_next_page() {
+        let mut next = page();
+        write(&mut next, 300.0, 100.0, "Trained two new clerks");
+        write(&mut next, 40.0, 100.0, "Native Spanish");
+        write(&mut next, 40.0, 130.0, "Basic English");
+        let texts = texts(&arrange(&[columns(), next]));
+        assert_eq!(
+            texts[3..7],
+            [
+                "Opera PMS",
+                "Native Spanish",
+                "Basic English",
+                "Work experience"
+            ]
+        );
+        assert_eq!(
+            texts[9..],
+            ["Closed the cash desk", "Trained two new clerks"]
+        );
+    }
+
+    #[test]
+    fn a_name_with_the_number_of_its_page_is_not_content() {
+        let mut first = page();
+        write(&mut first, 40.0, 100.0, "Rosa Tamez");
+        write(&mut first, 40.0, 140.0, "Closed the desk of the hotel");
+        write(&mut first, 40.0, 400.0, "Rosa Tamez, page 1");
+        let mut second = page();
+        write(&mut second, 40.0, 100.0, "Trained two new clerks");
+        write(&mut second, 40.0, 300.0, "Rosa Tamez, page 2");
+        let sheet = arrange(&[first, second]);
+        let furniture: Vec<String> = sheet
+            .lines
+            .iter()
+            .filter(|line| line.furniture)
+            .map(Line::text)
+            .collect();
+        assert_eq!(furniture, ["Rosa Tamez, page 1", "Rosa Tamez, page 2"]);
     }
 
     #[test]

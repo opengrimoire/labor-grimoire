@@ -34,6 +34,8 @@ pub(crate) enum Part {
 struct RulesFile {
     heading: Vec<HeadingFile>,
     title_word: Vec<HeadingFile>,
+    document: AnyFile,
+    field: FieldFile,
     label: LabelFile,
     organization: AnyFile,
     role: AnyFile,
@@ -56,6 +58,27 @@ struct HeadingFile {
 #[serde(deny_unknown_fields)]
 struct AnyFile {
     any: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FieldFile {
+    organization: Vec<String>,
+    role: Vec<String>,
+    place: Vec<String>,
+    dates: Vec<String>,
+    tasks: Vec<String>,
+}
+
+/// The field of an entry that a word before a colon names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Field {
+    Organization,
+    Role,
+    Place,
+    Dates,
+    /// What the person did there.
+    Tasks,
 }
 
 #[derive(Deserialize)]
@@ -122,6 +145,8 @@ pub(crate) struct Rules {
     headings: Vec<(Part, Phrases)>,
     title_words: Vec<(Part, Phrases)>,
     labels: Vec<(Label, Phrases)>,
+    fields: Vec<(Field, Phrases)>,
+    pub document: Phrases,
     pub organization: Phrases,
     pub role: Phrases,
     pub degree: Phrases,
@@ -155,6 +180,14 @@ pub(crate) static RULES: LazyLock<Rules> = LazyLock::new(|| {
             (Label::Place, Phrases::new(&file.label.place)),
             (Label::Link, Phrases::new(&file.label.link)),
         ],
+        fields: vec![
+            (Field::Organization, Phrases::new(&file.field.organization)),
+            (Field::Role, Phrases::new(&file.field.role)),
+            (Field::Place, Phrases::new(&file.field.place)),
+            (Field::Dates, Phrases::new(&file.field.dates)),
+            (Field::Tasks, Phrases::new(&file.field.tasks)),
+        ],
+        document: Phrases::new(&file.document.any),
         organization: Phrases::new(&file.organization.any),
         role: Phrases::new(&file.role.any),
         degree: Phrases::new(&file.degree.any),
@@ -194,6 +227,15 @@ impl Rules {
             .iter()
             .find(|(_, phrases)| phrases.are_in(title))
             .map_or(Part::Unknown, |(part, _)| *part)
+    }
+
+    /// The field that a text such as "Employer: Hotel Mirador" names, and its value.
+    pub(crate) fn field<'a>(&self, text: &'a str) -> Option<(Field, &'a str)> {
+        let (label, value) = text.split_once(':')?;
+        self.fields
+            .iter()
+            .find(|(_, phrases)| phrases.are_in(label))
+            .map(|(field, _)| (*field, value.trim()))
     }
 
     /// The label at the start of a text, and the text after it.

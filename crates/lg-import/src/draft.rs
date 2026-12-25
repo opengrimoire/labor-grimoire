@@ -9,8 +9,8 @@ use lg_core::profile::{End, EntryKind};
 use lg_core::text::{plain, words};
 
 use crate::dates::{self, Period};
-use crate::details::{is_email, is_link, is_phone};
-use crate::rules::{Label, Part, RULES};
+use crate::details::{is_detail, is_email, is_link, is_phone};
+use crate::rules::{Field, Label, Part, RULES};
 use crate::sheet::{Line, Sheet, has_letters};
 
 /// The most words of a line that names a job.
@@ -35,6 +35,8 @@ pub enum Place {
     Entry(usize),
     /// It belongs to a list of skills, languages or certificates.
     List,
+    /// Each page repeats it, as the number of the page.
+    Furniture,
     /// The rules are not sure, and the person decides.
     Nowhere,
 }
@@ -44,8 +46,8 @@ pub enum Place {
 pub struct Item {
     /// The text.
     pub text: String,
-    /// The line of the sheet.
-    pub line: usize,
+    /// The lines of the sheet that say it.
+    pub lines: Vec<usize>,
 }
 
 /// A job, a study or something similar. An empty field is one that the rules are not sure of.
@@ -104,7 +106,7 @@ pub struct Draft {
 #[must_use]
 pub fn draft(sheet: &Sheet) -> Draft {
     let language = language_of(sheet);
-    let parts = parts(sheet);
+    let mut parts = parts(sheet);
     let mut reading = Reading {
         lines: &sheet.lines,
         language,
@@ -122,7 +124,7 @@ pub fn draft(sheet: &Sheet) -> Draft {
             }),
         draft: Draft {
             language: Some(language),
-            places: vec![Place::Nowhere; sheet.lines.len()],
+            places: sheet.lines.iter().map(first_place).collect(),
             ..Draft::default()
         },
         raw: Vec::new(),
@@ -132,12 +134,40 @@ pub fn draft(sheet: &Sheet) -> Draft {
             reading.draft.places[title] = Place::Title;
         }
     }
-    reading.name(&parts);
+    let name = reading.name(&parts);
+    if let Some(name) = name {
+        join_head(&mut parts, name);
+    }
     for part in &parts {
         reading.part(part);
     }
     reading.name_fields();
     reading.draft
+}
+
+/// Where a line belongs before the rules read it.
+fn first_place(line: &Line) -> Place {
+    if line.furniture {
+        Place::Furniture
+    } else if RULES.document.are_in(&line.text()) {
+        Place::Title
+    } else {
+        Place::Nowhere
+    }
+}
+
+/// A file can have the name and the contact details in a box that the reader takes after a part of the CV. The lines
+/// from the name to the next title are the head of the CV, wherever they are.
+fn join_head(parts: &mut [Section], name: usize) {
+    let Some((head, others)) = parts.split_first_mut() else {
+        return;
+    };
+    for part in others {
+        if let Some(at) = part.lines.iter().position(|line| *line == name) {
+            head.lines.extend(part.lines.split_off(at));
+            return;
+        }
+    }
 }
 
 /// Common words that one language has and the other does not.
@@ -251,7 +281,7 @@ fn parts(sheet: &Sheet) -> Vec<Section> {
         lines: Vec::new(),
     }];
     for (index, line) in lines.iter().enumerate() {
-        if line.furniture {
+        if first_place(line) != Place::Nowhere {
             continue;
         }
         let text = line.text();
@@ -283,7 +313,7 @@ fn parts(sheet: &Sheet) -> Vec<Section> {
                 title: None,
                 inline: Some(Item {
                     text: rest,
-                    line: index,
+                    lines: vec![index],
                 }),
                 lines: Vec::new(),
             });
@@ -313,6 +343,8 @@ struct RawEntry {
     pieces: Vec<String>,
     /// It has fewer lines than the others above its dates, as the second role in the same company.
     is_short: bool,
+    /// The organization and the role that a label names, as in "Employer: Hotel Mirador".
+    named: [Option<String>; 2],
     /// The entry before it in the same part.
     before: Option<usize>,
     /// The words between the pieces say that the role is the first one.
@@ -364,8 +396,8 @@ impl Reading<'_> {
         self.lines[line].text()
     }
 
-    /// The largest line of the first page that is not a title.
-    fn name(&mut self, parts: &[Section]) {
+    /// Takes the largest line of the first page that is not a title, and tells which one it is.
+    fn name(&mut self, parts: &[Section]) -> Option<usize> {
         let is_name = |lines: &[Line], line: usize| {
             let text = lines[line].text();
             (1..=LONGEST_NAME).contains(&word_count(&text))
@@ -403,9 +435,7 @@ impl Reading<'_> {
             // The name can be in a column that the reader takes later.
             largest(&mut everywhere.into_iter()).filter(|line| self.lines[*line].size > of_titles)
         });
-        let Some(line) = found else {
-            return;
-        };
+        let line = found?;
         self.draft.name = self.text(line);
         self.draft.places[line] = Place::Contact;
         // A large name can need two lines.
@@ -425,9 +455,17 @@ impl Reading<'_> {
             self.draft.name = format!("{} {}", self.draft.name, self.text(next));
             self.draft.places[next] = Place::Contact;
         }
+        Some(line)
     }
 
     fn part(&mut self, section: &Section) {
+        // The email of a reference is not the one of the person.
+        if !matches!(
+            section.part,
+            None | Some(Part::Contact | Part::Other | Part::Unknown)
+        ) {
+            self.stray_details(&section.lines);
+        }
         match section.part {
             None | Some(Part::Contact) => {
                 for line in &section.lines {
@@ -468,14 +506,15 @@ impl Reading<'_> {
 
     /// A part whose title says nothing can still show periods with a start and an end, as only jobs and studies do.
     fn unknown(&mut self, lines: &[usize]) {
+        let is_study = lines
+            .iter()
+            .any(|line| self.is_header(*line) && RULES.degree.are_in(&self.text(*line)));
+        // One date is enough for a study, but any other line can have a year.
         let has_periods = lines.iter().any(|line| {
             self.header_period(*line)
-                .is_some_and(|period| period.end != End::Unknown)
+                .is_some_and(|period| is_study || period.end != End::Unknown)
         });
         if has_periods {
-            let is_study = lines
-                .iter()
-                .any(|line| self.is_header(*line) && RULES.degree.are_in(&self.text(*line)));
             self.entries(if is_study { Part::Study } else { Part::Job }, lines);
         }
     }
@@ -483,7 +522,7 @@ impl Reading<'_> {
     fn item(&self, line: usize) -> Item {
         Item {
             text: self.text(line).replace('\t', " "),
-            line,
+            lines: vec![line],
         }
     }
 
@@ -499,18 +538,64 @@ impl Reading<'_> {
         }
     }
 
+    /// Finds the contact details that a file has inside another part, as a column that begins with them. The lines beside
+    /// an email or a phone can have the place.
+    fn stray_details(&mut self, lines: &[usize]) {
+        for (index, line) in lines.iter().enumerate() {
+            let text = self.text(*line);
+            let text = text.trim();
+            // Two years have as many digits as a short phone.
+            let is_reach =
+                text.split_whitespace().any(is_email) || (is_phone(text) && is_detail(text));
+            let is_free = self.draft.places[*line] == Place::Nowhere;
+            if !is_reach || !is_free || self.lines[*line].bullet || !self.contact(*line, true) {
+                continue;
+            }
+            let block = self.lines[*line].block;
+            let above = lines[..index].iter().rev();
+            let below = lines[index + 1..].iter();
+            for side in [
+                &mut above.copied() as &mut dyn Iterator<Item = usize>,
+                &mut below.copied(),
+            ] {
+                for other in side {
+                    let is_near = self.lines[other].block == block && !self.lines[other].bullet;
+                    if !is_near || !self.contact(other, true) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     /// Reads a line with ways to reach the person. A line that has more than that is taken and stays "not placed".
     fn contact(&mut self, line: usize, in_head: bool) -> bool {
         let text = self.text(line);
         let mut taken = false;
         let mut left = false;
-        for piece in text.split(is_separator) {
+        let mut label: Option<&str> = None;
+        for piece in text
+            .split(is_separator)
+            .flat_map(|piece| piece.split(" * "))
+            .flat_map(|piece| piece.split(" / "))
+        {
             let piece = piece.trim().trim_start_matches(|sign: char| {
                 !sign.is_alphanumeric() && !matches!(sign, '+' | '(' | '@')
             });
             if piece.is_empty() {
                 continue;
             }
+            // A table has the label in one cell and the value in the next one.
+            if RULES
+                .label(piece)
+                .is_some_and(|(_, value)| value.is_empty())
+            {
+                left |= label.replace(piece).is_some();
+                continue;
+            }
+            let piece = &label
+                .take()
+                .map_or_else(|| piece.to_owned(), |label| format!("{label} {piece}"));
             if self.contact_piece(piece, in_head) {
                 taken = true;
                 continue;
@@ -521,10 +606,11 @@ impl Reading<'_> {
                 left |= !is_known;
             }
         }
-        if taken && !left {
+        let is_contact = taken && !left && label.is_none();
+        if is_contact {
             self.draft.places[line] = Place::Contact;
         }
-        taken && !left
+        is_contact
     }
 
     fn contact_piece(&mut self, piece: &str, in_head: bool) -> bool {
@@ -563,13 +649,18 @@ impl Reading<'_> {
         let is_languages = section.part == Some(Part::Language);
         let mut add = |text: &str, line: usize| {
             for item in split_items(text, is_languages, is_long_list) {
-                items.push(Item { text: item, line });
+                items.push(Item {
+                    text: item,
+                    lines: vec![line],
+                });
             }
         };
         let mut placed = Vec::new();
         if let Some(inline) = &section.inline {
-            add(&inline.text, inline.line);
-            placed.push(inline.line);
+            for line in &inline.lines {
+                add(&inline.text, *line);
+                placed.push(*line);
+            }
         }
         for line in &section.lines {
             if self.draft.places[*line] == Place::Nowhere && !self.contact(*line, false) {
@@ -603,15 +694,41 @@ impl Reading<'_> {
             return;
         }
         if let Some(inline) = &section.inline {
-            self.draft.places[inline.line] = Place::List;
+            for line in &inline.lines {
+                self.draft.places[*line] = Place::List;
+            }
             self.draft.certificates.push(inline.clone());
         }
+        let mut before: Option<usize> = None;
         for line in lines {
-            if self.draft.places[*line] == Place::Nowhere {
-                self.draft.places[*line] = Place::List;
-                self.draft.certificates.push(self.item(*line));
+            if self.draft.places[*line] != Place::Nowhere {
+                before = None;
+                continue;
+            }
+            self.draft.places[*line] = Place::List;
+            let item = self.item(*line);
+            let is_rest = before.is_some_and(|before| self.is_rest(before, *line));
+            if is_rest && let Some(last) = self.draft.certificates.last_mut() {
+                last.text = format!("{} {}", last.text, item.text);
+                last.lines.extend(item.lines);
+                before = None;
+            } else {
+                self.draft.certificates.push(item);
+                before = Some(*line);
             }
         }
+    }
+
+    /// Whether a line has the school and the date of the course in the line before.
+    fn is_rest(&self, before: usize, line: usize) -> bool {
+        let (course, school) = (self.text(before), self.text(line));
+        let has_date = |text: &str| dates::find(text, self.language).is_some();
+        self.lines[before].block == self.lines[line].block
+            && !self.lines[line].bullet
+            && !has_date(&course)
+            && has_date(&school)
+            && RULES.course.are_in(&course)
+            && !RULES.course.are_in(&school)
     }
 
     /// The dates of a line, if they are where a header has them and not inside a sentence.
@@ -641,6 +758,10 @@ impl Reading<'_> {
         let is_short = word_count(before) + word_count(after) <= LONGEST_HEADER;
         // "I worked there in 2019." has a date at its end, and it is a sentence.
         let is_sentence = text.ends_with('.') && word_count(before) > 5;
+        // "Graduated in 2015, with a license to practice" is something that the person tells.
+        if period.start.is_none() && !(after.is_empty() && is_edge(before, true)) {
+            return None;
+        }
         let fits = in_brackets
             || has_gap
             || (separated && stands_alone)
@@ -663,8 +784,20 @@ impl Reading<'_> {
             .copied()
             .filter(|line| self.draft.places[*line] == Place::Nowhere)
             .collect();
-        let periods: Vec<Option<Period>> =
+        let mut periods: Vec<Option<Period>> =
             lines.iter().map(|line| self.header_period(*line)).collect();
+        // "Graduated in 2017" below a study that has its dates belongs to that study.
+        for index in 1..lines.len() {
+            let is_alone = periods[index]
+                .as_ref()
+                .is_some_and(|period| period.start.is_none() && period.at.start == 0);
+            if is_alone
+                && periods[..index].iter().any(Option::is_some)
+                && !self.is_header_above(&lines, &periods, index)
+            {
+                periods[index] = None;
+            }
+        }
         let Some(first) = periods.iter().position(Option::is_some) else {
             return;
         };
@@ -710,6 +843,17 @@ impl Reading<'_> {
         }
     }
 
+    /// Whether the line above has no dates and names a study.
+    fn is_header_above(&self, lines: &[usize], periods: &[Option<Period>], index: usize) -> bool {
+        let text = self.text(lines[index - 1]);
+        // The second line of a header can be the school or the degree of the dates above it.
+        let is_first = index < 2 || periods[index - 2].is_none();
+        periods[index - 1].is_none()
+            && is_first
+            && self.is_header(lines[index - 1])
+            && RULES.degree.are_in(&text)
+    }
+
     /// Finds entries without dates between the others. Their first line looks as the first line of the others, and
     /// comes after an item of a list.
     fn undated(
@@ -752,13 +896,18 @@ impl Reading<'_> {
         let mut units: Vec<Vec<String>> = Vec::new();
         let mut place = String::new();
         let mut header = Vec::new();
+        let mut named = [None, None];
         for (index, line) in lines.iter().enumerate() {
-            let found: usize = units.iter().map(Vec::len).sum();
+            if index > dated && matches!(RULES.field(&self.text(*line)), Some((Field::Tasks, _))) {
+                break;
+            }
+            let found = units.iter().map(Vec::len).sum::<usize>() + named.iter().flatten().count();
             let cut = period
                 .as_ref()
                 .filter(|_| index == dated)
                 .map(|period| period.at.clone());
-            let pieces = pieces(&self.lines[*line], cut);
+            let mut pieces = pieces(&self.lines[*line], cut);
+            let labels = take_labels(&mut pieces);
             let is_alone = pieces.len() == 1;
             let (places, names): (Vec<String>, Vec<String>) =
                 pieces.into_iter().partition(|piece| {
@@ -783,6 +932,19 @@ impl Reading<'_> {
                 }
             }
             header.push(*line);
+            for (field, value) in labels {
+                let target = match field {
+                    Field::Organization => named[0].get_or_insert_default(),
+                    Field::Role => named[1].get_or_insert_default(),
+                    _ => &mut place,
+                };
+                // A second value for the same field stays where the person decides.
+                if target.is_empty() {
+                    *target = value;
+                } else {
+                    units.push(vec![value]);
+                }
+            }
             if place.is_empty() {
                 place = places.first().cloned().unwrap_or_default();
             }
@@ -810,6 +972,7 @@ impl Reading<'_> {
             part,
             pieces: two_pieces(units),
             is_short,
+            named,
             before,
             has_role_first: false,
         });
@@ -818,7 +981,7 @@ impl Reading<'_> {
             organization: String::new(),
             role: String::new(),
             place,
-            start: period.as_ref().map(|period| period.start),
+            start: period.as_ref().and_then(|period| period.start),
             end: period.map_or(End::Unknown, |period| period.end),
             facts,
             header,
@@ -835,7 +998,10 @@ impl Reading<'_> {
         }
         sentences(&item.text)
             .into_iter()
-            .map(|text| Item { text, line })
+            .map(|text| Item {
+                text,
+                lines: vec![line],
+            })
             .collect()
     }
 
@@ -845,7 +1011,8 @@ impl Reading<'_> {
         split_single(&mut self.raw);
         let mut whole = Votes::default();
         let mut by_part: HashMap<Part, Votes> = HashMap::new();
-        for raw in self.raw.iter().filter(|raw| !raw.has_role_first) {
+        let unnamed = |raw: &&RawEntry| !raw.has_role_first && raw.named == [None, None];
+        for raw in self.raw.iter().filter(unnamed) {
             whole.add(raw);
             by_part.entry(raw.part).or_default().add(raw);
         }
@@ -861,8 +1028,21 @@ impl Reading<'_> {
                     .or(own)
             };
             let mut pieces = raw.pieces.into_iter();
-            let (first, second) = (pieces.next(), pieces.next());
+            let [organization, role] = raw.named;
+            let (first, second) = match (&organization, &role) {
+                (None, None) => (pieces.next(), pieces.next()),
+                // One label tells the other field too.
+                (Some(_), None) | (None, Some(_)) => (pieces.next(), None),
+                (Some(_), Some(_)) => (None, None),
+            };
             let (organization, role) = match (first, second) {
+                (first, _) if organization.is_some() || role.is_some() => {
+                    let first = first.unwrap_or_default();
+                    (
+                        organization.unwrap_or_else(|| first.clone()),
+                        role.unwrap_or(first),
+                    )
+                }
                 (Some(first), Some(second)) if organization_first == Some(true) => (first, second),
                 (Some(first), Some(second)) if organization_first == Some(false) => (second, first),
                 (Some(first), Some(second)) => {
@@ -963,6 +1143,26 @@ fn pieces(line: &Line, cut: Option<std::ops::Range<usize>>) -> Vec<String> {
         .filter(|piece| has_letters(piece))
         .map(str::to_owned)
         .collect()
+}
+
+/// Takes the pieces that a label names. The dates and the tasks need no label, so theirs is dropped.
+fn take_labels(pieces: &mut Vec<String>) -> Vec<(Field, String)> {
+    let mut taken = Vec::new();
+    pieces.retain(|piece| {
+        // The label of the dates stands alone after the dates left the text.
+        let alone = format!("{piece}:");
+        match RULES.field(piece).or_else(|| RULES.field(&alone)) {
+            Some((Field::Dates, "")) => false,
+            Some((field, value))
+                if !value.is_empty() && !matches!(field, Field::Dates | Field::Tasks) =>
+            {
+                taken.push((field, value.to_owned()));
+                false
+            }
+            _ => true,
+        }
+    });
+    taken
 }
 
 /// Leaves two pieces first, if the header has them, and the rest after.
@@ -1480,6 +1680,80 @@ mod tests {
                 Place::Contact
             ]
         );
+    }
+
+    #[test]
+    fn labels_tell_the_fields_of_an_entry() {
+        let draft = read(
+            "Currículum vitae\nRosa Tamez\nCorreo electrónico: rosa.tamez@example.org\nExperiencia laboral\n\
+             Empresa: Varela\nPuesto: Lumbre\nPeriodo: 2020 - 2022\n- Cerré la caja cada noche",
+        );
+        assert_eq!(draft.name, "Rosa Tamez");
+        assert_eq!(draft.places[0], Place::Title);
+        assert_eq!(draft.places[2], Place::Contact);
+        assert_eq!(draft.entries.len(), 1);
+        assert_eq!(
+            named(&draft.entries[0]),
+            ("Varela", "Lumbre", "2020".to_owned())
+        );
+        assert_eq!(draft.entries[0].facts.len(), 1);
+    }
+
+    #[test]
+    fn a_name_after_the_last_part_still_names_the_person() {
+        let mut sheet = crate::read_text(
+            "Work experience\nHotel Mirador, Night clerk    2020 - 2022\n- Closed the desk\n\
+             Rosa Tamez\nrosa.tamez@example.org | 81 5555 0100",
+        )
+        .expect("a text");
+        // Only a name that is larger than the titles can be in another part.
+        sheet.lines[3].size = 24.0;
+        let draft = draft(&sheet);
+        assert_eq!(draft.name, "Rosa Tamez");
+        assert_eq!(draft.places[3..], [Place::Contact, Place::Contact]);
+        assert_eq!(draft.entries[0].facts.len(), 1);
+    }
+
+    #[test]
+    fn contact_details_inside_another_part_are_found() {
+        let draft = read(
+            "Rosa Tamez\nWork experience\nHotel Mirador, Night clerk    2020 - 2022\n- Closed the desk\n\
+             rosa.tamez@example.org\n81 5555 0100",
+        );
+        assert_eq!(draft.places[4..], [Place::Contact, Place::Contact]);
+        assert_eq!(draft.entries.len(), 1);
+        assert_eq!(draft.entries[0].facts.len(), 1);
+    }
+
+    #[test]
+    fn a_study_under_an_unknown_title_needs_only_one_date() {
+        let draft = read(
+            "Rosa Tamez\nrosa.tamez@example.org\nSKILLS\nCash desk\nLANGUAGES\nSpanish\nQUALIFICATIONS\nBachelor in Accounting\nUniversidad del Valle | Graduated 2017",
+        );
+        assert_eq!(draft.entries.len(), 1);
+        assert_eq!(draft.entries[0].kind, EntryKind::Study);
+        assert_eq!(draft.entries[0].start, None);
+        assert_eq!(draft.entries[0].end, End::On(PartialDate::Year(2017)));
+    }
+
+    #[test]
+    fn a_course_goes_on_in_the_line_with_its_school_and_date() {
+        let draft = read(
+            "Rosa Tamez\n\nCourses\nCourse on safe work at heights\nInstituto Lumbre, 2024\nCourse on first aid\nCruz del Valle, 2023",
+        );
+        let courses: Vec<&str> = draft
+            .certificates
+            .iter()
+            .map(|item| item.text.as_str())
+            .collect();
+        assert_eq!(
+            courses,
+            [
+                "Course on safe work at heights Instituto Lumbre, 2024",
+                "Course on first aid Cruz del Valle, 2023"
+            ]
+        );
+        assert_eq!(draft.certificates[0].lines.len(), 2);
     }
 
     #[test]
