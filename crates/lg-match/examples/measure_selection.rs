@@ -9,14 +9,21 @@ use std::error::Error;
 use std::path::Path;
 use std::{env, fs};
 
+use jiff::civil::date;
 use lg_core::date::PartialDate;
 use lg_core::profile::{End, Entry, Profile};
-use lg_jobs::job::named;
+use lg_jobs::job::{Job, named};
 use lg_jobs::plan::Plan;
 use lg_jobs::requirement::{Condition, Requirement, Weight, requirements};
 use lg_match::cover::{Answer, cover};
+use lg_match::letter::{closest, is_for_letter, propose};
 use lg_match::select::{Limits, rank};
 use serde::Deserialize;
+
+/// The most facts that the app proposes for a letter.
+const MOST_FACTS: usize = 3;
+/// The offers that the person sees without scrolling.
+const FIRST_OFFERS: usize = 5;
 
 /// The labels were written in this year.
 const TODAY: PartialDate = PartialDate::Year(2026);
@@ -58,6 +65,15 @@ struct Totals {
     /// Requirements that the app calls shown, and those of them that the label calls shown too.
     claimed: usize,
     right_claims: usize,
+    /// Letters, those without facts, their facts, and those of them that belong or do not belong in the CV.
+    letters: usize,
+    empty_letters: usize,
+    letter: [usize; 3],
+    /// The same facts when the best ones of the CV fill the letter.
+    filled: [usize; 3],
+    /// The first facts that the letter offers besides its own, and the first ones of the profile.
+    offered: [usize; 3],
+    in_order: [usize; 3],
 }
 
 #[expect(clippy::cast_precision_loss, reason = "the counts are small")]
@@ -164,6 +180,42 @@ fn main() -> Result<(), Box<dyn Error>> {
         totals.must += must.len();
         totals.chosen += found;
         totals.baseline += base;
+        let language = Job::read(&posting, date(2026, 1, 1)).about.language;
+        let confirmed = profile.confirmed();
+        let letter = propose(&confirmed, &posting, &asked, &[], language).facts;
+        let mut filled = letter.clone();
+        for choice in ranking.best(MOST_FACTS).facts {
+            let is_able = profile
+                .fact(&choice.id)
+                .is_some_and(|fact| is_for_letter(fact, language));
+            if filled.len() < MOST_FACTS && is_able && !filled.contains(&choice.id) {
+                filled.push(choice.id);
+            }
+        }
+        let offered: Vec<String> = closest(&confirmed, &posting, &asked, language)
+            .into_iter()
+            .filter(|id| !letter.contains(id))
+            .take(FIRST_OFFERS)
+            .collect();
+        let in_order: Vec<String> = confirmed
+            .all_facts()
+            .filter(|(_, fact)| is_for_letter(fact, language) && !letter.contains(&fact.id))
+            .map(|(_, fact)| fact.id.clone())
+            .take(FIRST_OFFERS)
+            .collect();
+        totals.letters += 1;
+        totals.empty_letters += usize::from(letter.is_empty());
+        for (facts, counts) in [
+            (letter, &mut totals.letter),
+            (filled, &mut totals.filled),
+            (offered, &mut totals.offered),
+            (in_order, &mut totals.in_order),
+        ] {
+            let of = |some: &BTreeSet<String>| facts.iter().filter(|id| some.contains(*id)).count();
+            counts[0] += facts.len();
+            counts[1] += of(&must);
+            counts[2] += of(&not);
+        }
         let answers = cover(&profile.confirmed(), &posting, &by_person);
         for (asked, coverage) in label.requirements.iter().zip(&answers) {
             let answer = match coverage.answer {
@@ -203,6 +255,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         percent(totals.right_states, totals.states),
         totals.claimed,
         percent(totals.right_claims, totals.claimed),
+    );
+    println!(
+        "letters {}, without facts {}, facts/must/not {:?}, filled with the CV {:?}, first offers {:?}, in the order of the profile {:?}",
+        totals.letters,
+        totals.empty_letters,
+        totals.letter,
+        totals.filled,
+        totals.offered,
+        totals.in_order
     );
     Ok(())
 }

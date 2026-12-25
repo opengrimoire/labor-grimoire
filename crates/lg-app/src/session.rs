@@ -1,9 +1,11 @@
 //! What the open app remembers: the profile, the answers to forms, and one history of steps for everything that the
 //! person changes. A step can be undone until the app closes.
 
+use std::mem::discriminant;
 use std::sync::Arc;
 
 use lg_core::dossier::Dossier;
+use lg_core::letter::Letter;
 use lg_core::life::Life;
 use lg_core::profile::Id;
 use lg_forms::answer::Library;
@@ -36,12 +38,21 @@ pub(crate) enum JobStep {
     Life(Id, Life),
     /// What the person said in its form. The questions that arrived meanwhile stay.
     Answers(Id, Answers),
+    /// Its letter.
+    Letter(Id, Letter),
 }
 
 impl JobStep {
+    fn is_like(&self, other: &Self) -> bool {
+        self.id() == other.id() && discriminant(self) == discriminant(other)
+    }
+
     fn id(&self) -> &Id {
         match self {
-            Self::Content(id, _) | Self::Life(id, _) | Self::Answers(id, _) => id,
+            Self::Content(id, _)
+            | Self::Life(id, _)
+            | Self::Answers(id, _)
+            | Self::Letter(id, _) => id,
         }
     }
 }
@@ -62,11 +73,12 @@ impl Step {
     fn has_target_of(&self, other: &Self) -> bool {
         self.profile.is_some() == other.profile.is_some()
             && self.library.is_some() == other.library.is_some()
+            && self.jobs.len() == other.jobs.len()
             && self
                 .jobs
                 .iter()
-                .map(JobStep::id)
-                .eq(other.jobs.iter().map(JobStep::id))
+                .zip(&other.jobs)
+                .all(|(one, other)| one.is_like(other))
     }
 
     /// What the step puts back. The forms are read first, because only the answers of a form come back.
@@ -75,6 +87,7 @@ impl Step {
             JobStep::Content(_, Some(saved)) => Some(Write::Job(saved)),
             JobStep::Content(id, None) => Some(Write::NoJob(id)),
             JobStep::Life(id, life) => Some(Write::Life(id, life)),
+            JobStep::Letter(id, letter) => Some(Write::Letter(id, letter)),
             JobStep::Answers(..) => None,
         });
         self.profile
@@ -114,9 +127,9 @@ pub struct Moved {
     pub view: ProfileView,
     /// The job that came back, changed or went away, if the step has one.
     pub job: Option<Id>,
-    /// The jobs whose applications or answers moved.
+    /// The jobs whose applications, answers or letters moved.
     pub applications: Vec<Id>,
-    /// The saved answers moved.
+    /// The saved answers or paragraphs moved.
     pub library: bool,
 }
 
@@ -220,6 +233,11 @@ impl App {
                         let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;
                         applications.push(id.clone());
                         JobStep::Life(id, now.life)
+                    }
+                    JobStep::Letter(..) => {
+                        let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;
+                        applications.push(id.clone());
+                        JobStep::Letter(id, now.letter)
                     }
                     JobStep::Answers(_, answers) => {
                         let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;

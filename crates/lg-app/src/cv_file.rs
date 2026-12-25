@@ -112,12 +112,12 @@ fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
 }
 
 /// A name that every system accepts.
-fn file_name(person: &str, kind: FileKind) -> String {
+fn file_name(person: &str, word: &str, kind: FileKind) -> String {
     let is_forbidden =
         |sign: char| sign.is_control() || is_invisible(sign) || r#"<>:"/\|?*"#.contains(sign);
     let mut clean = person.replace(is_forbidden, " ");
     clean.truncate(clean.floor_char_boundary(LONGEST_NAME));
-    let words: Vec<&str> = clean.split_whitespace().chain(["CV"]).collect();
+    let words: Vec<&str> = clean.split_whitespace().chain([word]).collect();
     // A name that starts with a dot is hidden.
     let name = words.join(" ");
     let name = name.trim_start_matches(['.', ' ']);
@@ -136,7 +136,7 @@ impl CvFile {
         Ok(Self {
             revision: document.revision()?,
             kind,
-            name: file_name(&document.name, kind),
+            name: file_name(&document.name, document.kind.word(document.language), kind),
             bytes,
             text,
             difference,
@@ -215,9 +215,10 @@ mod tests {
 
     #[test]
     fn a_name_works_on_every_system() {
-        let pdf = |name| file_name(name, FileKind::Pdf);
+        let pdf = |name| file_name(name, "CV", FileKind::Pdf);
         assert_eq!(pdf("Lucía Ferrer"), "Lucía Ferrer CV.pdf");
-        assert_eq!(file_name("Ana", FileKind::Docx), "Ana CV.docx");
+        let letter = file_name("Lucía Ferrer", "Carta de presentación", FileKind::Docx);
+        assert_eq!(letter, "Lucía Ferrer Carta de presentación.docx");
         assert_eq!(pdf(""), "CV.pdf");
         assert_eq!(pdf("../../Ana\\ <b>\u{202e}\n"), "Ana b CV.pdf");
         assert_eq!(pdf("..."), "CV.pdf");

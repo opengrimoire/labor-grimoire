@@ -1,6 +1,7 @@
 import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
 import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Rows } from "./job";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, WaitingView } from "./forms";
+import type { LetterChange, LetterView } from "./letter";
 import type { Change, Language, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
 
@@ -86,6 +87,16 @@ export interface Backend {
    * @param writing - Name of the field where the person writes, as in `change`.
    */
   changeLibrary(change: LibraryChange, language: Language, writing?: string): Promise<LibraryView>;
+  /** Reads the letter of an application, or the one that the app proposes. */
+  letter(id: string): Promise<LetterView>;
+  /**
+   * Changes the letter of an application. It is one step of undo.
+   *
+   * @param writing - Name of the field where the person writes, as in `change`.
+   */
+  changeLetter(id: string, change: LetterChange, writing?: string): Promise<LetterView>;
+  /** Saves the letter of an application, as `saveCv` does. It fails when the letter is not ready. */
+  saveLetter(id: string, kind: FileKind, title: string): Promise<SavedCv | null>;
   /** Deletes a job. Undo brings it back until the app closes. */
   removeJob(id: string): Promise<JobsView>;
   /** Shows the window, which starts hidden. */

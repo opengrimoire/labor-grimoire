@@ -1,5 +1,6 @@
 import type { Backend } from "./backend";
 import { commands } from "./commands";
+import type { SavedCv } from "./cv";
 import { CoreError } from "./errors";
 
 /** Where the development server passes a command to the core. It matches `ADDRESS` in `vite.core.ts`. */
@@ -38,15 +39,18 @@ export function sampleBackend(): Backend {
     if (!response.ok) throw new Error(await response.text());
     return response.json();
   });
+  /** How the dialog to save a file ends here. */
+  function ended(file: SavedCv | null): SavedCv | null {
+    const end = asked.get("save");
+    if (end === "closed" || file === null) return null;
+    if (end === "refused") throw new CoreError({ kind: "save" });
+    return end === "different" ? { ...file, difference: DIFFERENCE } : file;
+  }
+
   return {
     ...core,
-    saveCv: async (id, kind, title) => {
-      const file = await core.saveCv(id, kind, title);
-      const end = asked.get("save");
-      if (end === "closed" || file === null) return null;
-      if (end === "refused") throw new CoreError({ kind: "save" });
-      return end === "different" ? { ...file, difference: DIFFERENCE } : file;
-    },
+    saveCv: async (id, kind, title) => ended(await core.saveCv(id, kind, title)),
+    saveLetter: async (id, kind, title) => ended(await core.saveLetter(id, kind, title)),
     showWindow: () => Promise.resolve(),
     // A page in a browser closes without asking. A test closes the window with this event.
     closing: () =>

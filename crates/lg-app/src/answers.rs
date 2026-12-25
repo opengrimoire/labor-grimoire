@@ -6,18 +6,21 @@ use std::sync::Arc;
 use jiff::civil::Date;
 use lg_core::change::ChangeError;
 use lg_core::country;
-use lg_core::language::Language;
+use lg_core::language::{Language, Words};
+use lg_core::letter::{Letter, Paragraph, Place};
 use lg_core::profile::{Confirmed, Id};
 use lg_forms::answer::{AnswerError, Library, Saved, Value, Written};
-use lg_forms::form::{Asked, Form, Given, Source, same_question};
+use lg_forms::form::{Answers, Asked, Form, Given, Source, same_question};
 use lg_forms::greenhouse;
 use lg_forms::kind::{Asks, Kind, Question, Reuse};
 use lg_forms::plan::{Field, From, Proposal, Scope, Sources, State, part_of, plan};
-use lg_jobs::job::About;
-use lg_jobs::warning::region;
-use lg_store::{SavedJob, Write};
+use lg_jobs::job::{About, Asked as AskedFor};
+use lg_jobs::plan::Plan;
+use lg_jobs::warning::{Region, region};
+use lg_store::{PreparedJob, SavedJob, Write};
 use serde::{Deserialize, Serialize};
 
+use crate::letter::{Progress, written};
 use crate::session::{JobStep, Session, Step, Steps};
 use crate::{App, AppError, JobRow, Rows, new_id};
 
@@ -84,6 +87,8 @@ pub struct Waiting {
 pub struct WaitingView {
     /// The one that most applications ask is first.
     pub questions: Vec<Waiting>,
+    /// The jobs whose letter the person has to finish.
+    pub letters: Vec<Id>,
     /// The steps that are possible.
     #[serde(flatten)]
     pub steps: Steps,
@@ -119,6 +124,8 @@ pub struct LibraryView {
     pub answers: Vec<SavedAnswer>,
     /// What the person can answer before a form asks it.
     pub offers: Vec<Offer>,
+    /// The paragraphs for letters. The newest one is first.
+    pub paragraphs: Vec<Paragraph>,
     /// The steps that are possible.
     #[serde(flatten)]
     pub steps: Steps,
@@ -142,7 +149,26 @@ pub enum LibraryChange {
         /// The answer.
         value: Value,
     },
-    /// Forgets an answer.
+    /// Keeps a new paragraph for letters.
+    AddParagraph {
+        /// Where it goes.
+        place: Place,
+        /// The language of the words.
+        language: Language,
+        /// The words.
+        text: String,
+    },
+    /// Corrects a paragraph in one language. Each letter that uses it gets the new words. Without words in any language
+    /// it is forgotten.
+    WriteParagraph {
+        /// Its name.
+        id: Id,
+        /// The language of the words.
+        language: Language,
+        /// The words.
+        text: String,
+    },
+    /// Forgets an answer or a paragraph.
     Remove {
         /// Its name.
         id: Id,
@@ -165,34 +191,90 @@ pub enum FormData {
     },
 }
 
+/// The parts of a saved job that decide its form and its letter.
+#[derive(Clone, Copy)]
+pub(crate) struct Application<'a> {
+    pub(crate) about: &'a About,
+    pub(crate) posting: &'a str,
+    /// A job of the list has none here, because only a new proposal needs them.
+    pub(crate) requirements: &'a [AskedFor],
+    plan: &'a Plan,
+    pub(crate) form: &'a Form,
+    pub(crate) letter: &'a Letter,
+}
+
+impl<'a> std::convert::From<&'a SavedJob> for Application<'a> {
+    fn from(saved: &'a SavedJob) -> Self {
+        Self {
+            about: &saved.job.about,
+            posting: &saved.posting,
+            requirements: &saved.job.requirements,
+            plan: &saved.job.plan,
+            form: &saved.form,
+            letter: &saved.letter,
+        }
+    }
+}
+
+impl<'a> std::convert::From<&'a PreparedJob> for Application<'a> {
+    fn from(job: &'a PreparedJob) -> Self {
+        Self {
+            about: &job.about,
+            posting: &job.posting,
+            requirements: &[],
+            plan: &job.plan,
+            form: &job.form,
+            letter: &job.letter,
+        }
+    }
+}
+
+impl Application<'_> {
+    /// The language of the documents.
+    pub(crate) fn language(&self) -> Language {
+        self.plan.language.unwrap_or(self.about.language)
+    }
+
+    /// The country that the person chose, or the one that the posting leaves no doubt about.
+    fn country(&self) -> Option<&str> {
+        let chosen = self.form.answers.country.as_deref();
+        chosen.or_else(|| region(self.about, self.posting).map(Region::country))
+    }
+}
+
 /// What decides the answers of every form, taken at one moment.
 pub(crate) struct Answering {
-    profile: Confirmed,
-    library: Arc<Library>,
-    today: Date,
+    pub(crate) profile: Confirmed,
+    pub(crate) library: Arc<Library>,
+    pub(crate) today: Date,
 }
 
 impl Answering {
-    fn plan(&self, about: &About, country: Option<&str>, form: &Form) -> Vec<Field> {
+    fn plan(&self, application: &Application<'_>, letter: &Progress) -> Vec<Field> {
+        let letter = letter.text();
         let sources = Sources {
             profile: &self.profile,
             library: &self.library,
-            country,
-            language: about.language,
+            country: application.country(),
+            language: application.about.language,
             today: self.today,
-            has_letter: false,
+            letter: letter.as_deref(),
         };
-        plan(form, &sources)
+        plan(application.form, &sources)
     }
 
-    pub(crate) fn fields(&self, about: &About, posting: &str, form: &Form) -> Vec<Field> {
-        self.plan(about, country_of(about, posting, form), form)
+    pub(crate) fn fields(&self, application: &Application<'_>) -> Vec<Field> {
+        self.plan(application, &self.letter(application))
     }
 
-    pub(crate) fn is_waiting(&self, about: &About, posting: &str, form: &Form) -> bool {
-        self.fields(about, posting, form)
-            .iter()
-            .any(Field::is_waiting)
+    /// Whether the person has to do something before the application can go out.
+    fn is_waiting(&self, application: &Application<'_>) -> bool {
+        let letter = self.letter(application);
+        letter == Progress::Unfinished
+            || self
+                .plan(application, &letter)
+                .iter()
+                .any(Field::is_waiting)
     }
 
     /// Does what the person says about one question. The answer has to be ready after that, so an answer that the form
@@ -237,7 +319,7 @@ impl Answering {
     }
 
     fn field(&self, saved: &SavedJob, key: &str) -> Result<Field, AppError> {
-        self.fields(&saved.job.about, &saved.posting, &saved.form)
+        self.fields(&Application::from(saved))
             .into_iter()
             .find(|field| field.asked.key == key)
             .ok_or_else(|| ChangeError::Unknown(key.to_owned()).into())
@@ -253,6 +335,10 @@ impl Answering {
     ) -> Result<Given, AnswerError> {
         if let Asks::Yours(_) = field.asked.asks {
             return Err(AnswerError::Yours);
+        }
+        // The documents have pages of their own.
+        if let Asks::Known(Kind::CvFile | Kind::LetterFile) = field.asked.asks {
+            return Err(AnswerError::Unfit);
         }
         let shared = shared(field).filter(|_| !here);
         let Some((kind, country)) = shared else {
@@ -314,6 +400,35 @@ impl Answering {
                 }
                 return Ok(());
             }
+            LibraryChange::AddParagraph {
+                place,
+                language,
+                text,
+            } => {
+                Arc::make_mut(&mut self.library).keep_paragraph(Paragraph {
+                    id,
+                    place,
+                    words: Words::one(language, written(&text)?),
+                    on: self.today,
+                })?;
+                return Ok(());
+            }
+            LibraryChange::WriteParagraph { id, language, text } => {
+                let mut paragraph = self
+                    .library
+                    .paragraph(&id)
+                    .cloned()
+                    .ok_or_else(|| ChangeError::Unknown(id.clone()))?;
+                paragraph.words.set(language, written(&text)?);
+                paragraph.on = self.today;
+                let library = Arc::make_mut(&mut self.library);
+                if paragraph.words.is_empty() {
+                    library.forget(&id);
+                } else {
+                    library.keep_paragraph(paragraph)?;
+                }
+                return Ok(());
+            }
             LibraryChange::Write { id, value } => {
                 let old = self.library.get(&id).cloned();
                 let old = old.ok_or(ChangeError::Unknown(id))?;
@@ -356,12 +471,6 @@ fn shared(field: &Field) -> Option<(Kind, Option<&str>)> {
     }
 }
 
-/// The country that the person chose, or the one that the posting leaves no doubt about.
-fn country_of<'a>(about: &About, posting: &str, form: &'a Form) -> Option<&'a str> {
-    let chosen = form.answers.country.as_deref();
-    chosen.or_else(|| region(about, posting).map(|region| region.country()))
-}
-
 /// The answer that a proposal stands for, for a form that has the same question again.
 fn value_of(proposal: &Proposal, question: &Question) -> Option<Value> {
     match &proposal.written {
@@ -388,21 +497,21 @@ impl App {
 
     /// The row of one job.
     pub(crate) fn row_of(&self, answering: &Answering, saved: &SavedJob) -> JobRow {
-        let is_waiting = saved.life.is_prepared()
-            && answering.is_waiting(&saved.job.about, &saved.posting, &saved.form);
+        let is_waiting =
+            saved.life.is_prepared() && answering.is_waiting(&Application::from(saved));
         self.row(saved.listed(), is_waiting)
     }
 
     fn sheet_view(&self, session: &Session, saved: &SavedJob) -> SheetView {
         let answering = self.answering(session);
-        let about = &saved.job.about;
-        let country = country_of(about, &saved.posting, &saved.form);
+
+        let application = Application::from(saved);
         SheetView {
             row: self.row_of(&answering, saved),
             source: saved.form.source,
-            language: about.language,
-            fields: answering.plan(about, country, &saved.form),
-            country: country.map(str::to_owned),
+            language: saved.job.about.language,
+            fields: answering.fields(&application),
+            country: application.country().map(str::to_owned),
             is_country_chosen: saved.form.answers.country.is_some(),
             steps: session.steps(),
         }
@@ -458,37 +567,49 @@ impl App {
         })
     }
 
-    /// Stores what changed. Without a change there is no step.
+    /// Stores the answers that changed. Without a change there is no step.
     async fn keep_answers(
         &self,
         session: &mut Session,
         answering: &Answering,
-        jobs: &[(SavedJob, lg_forms::form::Answers)],
+        jobs: &[(SavedJob, Answers)],
         writing: Option<&str>,
     ) -> Result<(), AppError> {
-        let moved: Vec<_> = jobs
+        let writes = jobs
             .iter()
             .filter(|(saved, last)| saved.form.answers != *last)
+            .map(|(saved, _)| Write::Form(&saved.id, &saved.form))
             .collect();
+        // A person that goes on writing changes the library and not the form, so every form is a part of the step.
+        let steps = jobs
+            .iter()
+            .map(|(saved, last)| JobStep::Answers(saved.id.clone(), last.clone()))
+            .collect();
+        self.keep_step(session, answering, writes, steps, writing)
+            .await
+    }
+
+    /// Stores these jobs, and the library when it changed. Without a change there is no step.
+    pub(crate) async fn keep_step(
+        &self,
+        session: &mut Session,
+        answering: &Answering,
+        mut writes: Vec<Write<'_>>,
+        steps: Vec<JobStep>,
+        writing: Option<&str>,
+    ) -> Result<(), AppError> {
         let is_library_new = answering.library != session.library;
-        if moved.is_empty() && !is_library_new {
+        if writes.is_empty() && !is_library_new {
             return Ok(());
         }
-        let library = is_library_new.then(|| Write::Library(&answering.library));
-        let forms = moved
-            .iter()
-            .map(|(saved, _)| Write::Form(&saved.id, &saved.form));
-        let writes: Vec<Write<'_>> = library.into_iter().chain(forms).collect();
+        if is_library_new {
+            writes.push(Write::Library(&answering.library));
+        }
         self.store.write(&writes).await?;
         let last = std::mem::replace(&mut session.library, Arc::clone(&answering.library));
         let step = Step {
             library: is_library_new.then_some(last),
-            // A person that goes on writing changes the library and not the form, so every form is a part of the step.
-            ..Step::jobs(
-                jobs.iter()
-                    .map(|(saved, last)| JobStep::Answers(saved.id.clone(), last.clone()))
-                    .collect(),
-            )
+            ..Step::jobs(steps)
         };
         session.remember(step, writing);
         Ok(())
@@ -549,7 +670,7 @@ impl App {
         let jobs = self.store.prepared_jobs().await?;
         Ok(jobs
             .into_iter()
-            .filter(|job| answering.is_waiting(&job.about, &job.posting, &job.form))
+            .filter(|job| answering.is_waiting(&Application::from(job)))
             .map(|job| job.id)
             .collect())
     }
@@ -564,10 +685,18 @@ impl App {
         let session = self.session.lock().await;
         let answering = self.answering(&session);
         let mut questions: Vec<Waiting> = Vec::new();
+        let mut letters = Vec::new();
         let mut places: HashMap<(String, Option<String>), usize> = HashMap::new();
         for job in self.store.prepared_jobs().await? {
-            for field in answering.fields(&job.about, &job.posting, &job.form) {
+            let application = Application::from(&job);
+            let letter = answering.letter(&application);
+            let mut waits_for_letter = letter == Progress::Unfinished;
+            for field in answering.plan(&application, &letter) {
                 if !field.is_waiting() {
+                    continue;
+                }
+                if field.requires_letter() {
+                    waits_for_letter = true;
                     continue;
                 }
                 let target = Target {
@@ -591,10 +720,14 @@ impl App {
                     targets: vec![target],
                 });
             }
+            if waits_for_letter {
+                letters.push(job.id.clone());
+            }
         }
         questions.sort_by_key(|question| std::cmp::Reverse(question.targets.len()));
         Ok(WaitingView {
             questions,
+            letters,
             steps: session.steps(),
         })
     }
@@ -613,6 +746,7 @@ impl App {
                     saved: saved.clone(),
                 })
                 .collect(),
+            paragraphs: answering.library.paragraphs.iter().rev().cloned().collect(),
             steps: session.steps(),
         }
     }

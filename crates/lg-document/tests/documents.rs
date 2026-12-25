@@ -1,10 +1,14 @@
 //! Every invented person, in each of their languages, written and read again.
 
+use std::collections::BTreeMap;
+
 use lg_core::design::Design;
 use lg_core::language::{Language, Words};
+use lg_core::letter::Place;
 use lg_core::profile::{EntryKind, Link, Profile};
 use lg_document::compose::{Content, compose};
 use lg_document::image::Area;
+use lg_document::letter::{self, usual};
 use lg_document::model::{Block, Document, Paper};
 use lg_document::{DocumentError, docx, image, page, pdf, read_back};
 
@@ -260,4 +264,36 @@ fn a_person_without_jobs_starts_with_studies_and_projects() {
         headings[..3],
         ["Perfil profesional", "Educación", "Proyectos"]
     );
+}
+
+#[test]
+fn a_letter_says_the_same_in_both_files() {
+    const WHY: &str = "Conozco su tienda desde niña.\nQuiero aprender del equipo que la abrió.";
+    for profile in people() {
+        let profile = profile.confirmed();
+        for language in &profile.languages {
+            let facts = profile.all_facts().take(3);
+            let facts: Vec<_> = facts.map(|(_, fact)| fact.id.clone()).collect();
+            let mut parts: BTreeMap<Place, String> = Place::ALL
+                .into_iter()
+                .filter_map(|place| {
+                    let text = usual(place, "Cajera", "Tienda Sol", *language)?;
+                    Some((place, text))
+                })
+                .collect();
+            parts.insert(Place::Why, WHY.to_owned());
+            for design in Design::ALL {
+                let document = Document {
+                    design,
+                    ..letter::compose(&profile, &parts, &facts, *language)
+                };
+                let name = format!("{} {language:?} {design:?}", profile.id);
+                let page = pdf::write(&document).expect("a PDF");
+                assert_eq!(page.pages, 1, "{name}");
+                assert_same(&document, &page.bytes, &name);
+                assert_same(&document, &docx::write(&document).expect("a DOCX"), &name);
+                assert_inside(&document, &name);
+            }
+        }
+    }
 }

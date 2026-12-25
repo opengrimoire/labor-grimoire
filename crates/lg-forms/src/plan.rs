@@ -144,6 +144,18 @@ impl Field {
             && matches!(self.asked.asks, Asks::Known(_))
             && matches!(self.state, State::Open { .. })
     }
+
+    /// Whether a letter goes here.
+    #[must_use]
+    pub fn takes_letter(&self) -> bool {
+        self.asked.asks == Asks::Known(Kind::LetterFile)
+    }
+
+    /// Whether the form does not go out without a letter.
+    #[must_use]
+    pub fn requires_letter(&self) -> bool {
+        self.asked.question.is_required && self.takes_letter()
+    }
 }
 
 /// Everything that decides an answer.
@@ -159,8 +171,8 @@ pub struct Sources<'a> {
     pub language: Language,
     /// The present day.
     pub today: Date,
-    /// Whether this application has a letter that is ready.
-    pub has_letter: bool,
+    /// The text of the letter of this application, when it is ready.
+    pub letter: Option<&'a str>,
 }
 
 /// Decides what happens with each question of a form.
@@ -321,9 +333,12 @@ impl Reading<'_> {
 
     fn known(&self, kind: Kind) -> State {
         match kind {
-            Kind::CvFile => return self.document(Written::Cv),
-            Kind::LetterFile if self.sources.has_letter => return self.document(Written::Letter),
-            Kind::LetterFile => return State::Open { before: None },
+            Kind::CvFile => return self.document(Written::Cv, ""),
+            Kind::LetterFile => {
+                let open = State::Open { before: None };
+                let letter = self.sources.letter;
+                return letter.map_or(open, |text| self.document(Written::Letter, text));
+            }
             _ => {}
         }
         match kind.reuse() {
@@ -338,14 +353,22 @@ impl Reading<'_> {
         }
     }
 
-    fn document(&self, written: Written) -> State {
-        if self.question.input != Input::File {
-            return State::Open { before: None };
-        }
+    /// A document goes in a field for files. A field for text gets its text, when there is one.
+    fn document(&self, file: Written, text: &str) -> State {
+        let (written, text) = match self.question.input {
+            Input::File => (file, ""),
+            Input::LongText if !text.is_empty() => (
+                Written::Text {
+                    text: text.to_owned(),
+                },
+                text,
+            ),
+            _ => return State::Open { before: None },
+        };
         State::Ready {
             proposal: Proposal {
                 written,
-                text: String::new(),
+                text: text.to_owned(),
                 value: None,
                 from: From::Documents,
             },
@@ -601,6 +624,7 @@ mod tests {
         library: Library,
         country: Option<&'static str>,
         language: Language,
+        letter: Option<&'static str>,
     }
 
     impl Default for Case {
@@ -610,6 +634,7 @@ mod tests {
                 library: Library::default(),
                 country: Some("MX"),
                 language: Language::En,
+                letter: None,
             }
         }
     }
@@ -624,7 +649,7 @@ mod tests {
                     country: self.country,
                     language: self.language,
                     today: TODAY,
-                    has_letter: false,
+                    letter: self.letter,
                 },
             )
         }
@@ -646,6 +671,43 @@ mod tests {
                     part_of,
                 })
                 .unwrap();
+        }
+    }
+
+    #[test]
+    fn a_ready_letter_goes_in_a_file_or_in_a_long_field() {
+        let field = |input, is_required| Question {
+            label: "Cover letter".to_owned(),
+            input,
+            is_required,
+            ..Question::default()
+        };
+        let without = Case::default();
+        let with = Case {
+            letter: Some("Dear hiring team"),
+            ..Case::default()
+        };
+        for (input, written) in [
+            (Input::File, Written::Letter),
+            (
+                Input::LongText,
+                Written::Text {
+                    text: "Dear hiring team".to_owned(),
+                },
+            ),
+        ] {
+            for is_required in [true, false] {
+                let form = form(vec![field(input, is_required)]);
+                let missing = without.plan(&form).remove(0);
+                assert_eq!(missing.state, State::Open { before: None });
+                assert_eq!(missing.is_waiting(), is_required);
+                assert_eq!(missing.requires_letter(), is_required);
+                let State::Ready { proposal } = with.plan(&form).remove(0).state else {
+                    panic!("the letter is ready");
+                };
+                assert_eq!(proposal.written, written);
+                assert_eq!(proposal.from, From::Documents);
+            }
         }
     }
 

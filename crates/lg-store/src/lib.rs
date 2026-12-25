@@ -15,7 +15,7 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePo
 
 pub use copy::{CopiedFile, Copy, Sent, SentAnswer};
 pub use error::StoreError;
-pub use job::{Files, ListedJob, PreparedJob, SavedJob};
+pub use job::{Files, LetterFiles, ListedJob, PreparedJob, SavedJob};
 pub use settings::{Setting, Settings, Theme, WindowSize};
 pub use write::Write;
 
@@ -286,6 +286,7 @@ mod tests {
         for old in [
             "DROP TABLE library",
             "ALTER TABLE applications DROP COLUMN form",
+            "ALTER TABLE applications DROP COLUMN letter",
             "DELETE FROM _sqlx_migrations WHERE version > 5",
             "INSERT INTO jobs (id, added, opening, about, requirements, posting) VALUES ('j1', 1, 'Cook', \
              '{\"title\":\"Cook\",\"company\":\"\",\"place\":\"\",\"salary\":\"\",\"contract\":\"\",\"posted\":null,\
@@ -306,10 +307,12 @@ mod tests {
         let store = Store::open(&place.path).await.expect("the same database");
         let saved = store.job("j1").await.expect("a read").expect("the job");
         assert_eq!(saved.form, Form::default());
+        assert_eq!(saved.letter, lg_core::letter::Letter::default());
         assert_eq!(saved.life.sending().expect("it was sent").copy, "c1");
         let copy = store.copy("c1").await.expect("a read").expect("the copy");
         assert_eq!(copy.content.posting, "Cook wanted");
         assert!(copy.content.answers.is_empty());
+        assert_eq!(copy.content.letter, None);
         assert_eq!(copy.files[0].bytes, [0, 255]);
         assert_eq!(
             store.library().await.expect("a library"),

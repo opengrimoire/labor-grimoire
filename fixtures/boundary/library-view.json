@@ -17,8 +17,8 @@
       },
       "text": "14,000 MXN al mes, neto",
       "value": {
-        "cents": 1400000,
         "basis": "net",
+        "cents": 1400000,
         "currency": "MXN",
         "is": "salary",
         "period": "month"
@@ -40,6 +40,24 @@
         "label": "¿Cuándo puedes empezar?",
         "options": [],
         "section": ""
+      }
+    }
+  ],
+  "paragraphs": [
+    {
+      "id": "p2",
+      "on": "2026-03-10",
+      "place": "opening",
+      "words": {
+        "es": "Me gusta el orden en la cocina."
+      }
+    },
+    {
+      "id": "p1",
+      "on": "2026-03-10",
+      "place": "opening",
+      "words": {
+        "es": "Cocino desde los quince años."
       }
     }
   ]

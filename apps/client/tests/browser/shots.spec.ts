@@ -149,6 +149,34 @@ for (const width of WIDTHS) {
         await page.getByRole("button", { name: /Not on this CV/u }).click();
       }));
 
+    test(`letter ${look}`, ({ browser }) =>
+      shoot(browser, `letter-${look}`, { width, theme }, async (page) => {
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=ben-carter`);
+        await addJobs(page, id, [posting("ben-carter-1")]);
+        await openList(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.getByRole("button", { name: "Cover letter", exact: true }).click();
+        await page
+          .getByRole("textbox", { name: "Who you are" })
+          .fill("I build payment systems that people can trust.");
+        await page.getByRole("button", { name: /^More of your experience/u }).click();
+      }));
+
+    test(`letter in Spanish ${look}`, ({ browser }) =>
+      shoot(browser, `letter-es-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=mariana-lopez`);
+        await addJobs(page, id, [posting("mariana-lopez-2")]);
+        await openList(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.getByRole("button", { name: "Carta", exact: true }).click();
+        await page
+          .getByRole("textbox", { name: "Por qué esta empresa" })
+          .fill("Su cadena de frío es la mejor de la región.");
+        await page.getByText("La app todavía no sabe").waitFor();
+      }));
+
     test(`files ${look}`, ({ browser }) =>
       shoot(browser, `files-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
         const id = randomUUID();

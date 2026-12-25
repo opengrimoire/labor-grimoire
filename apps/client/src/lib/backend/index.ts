@@ -6,12 +6,14 @@ export type { FileProblem, PostingProblem, Problem } from "./errors";
 export type * from "./cv";
 export type * from "./forms";
 export type * from "./job";
+export type * from "./letter";
 export type * from "./profile";
 export type * from "./types";
 export { DETAILS, ENTRY_KINDS, LANGUAGES, LEVELS } from "./profile";
 export { FILE_KINDS } from "./cv";
 export { BASES, PERIODS } from "./forms";
 export { CONDITIONS, JOB_FIELDS, LENGTHS, OUTCOMES, SCAM_SIGNS, STATES, WEIGHTS } from "./job";
+export { KEPT_PLACES } from "./letter";
 export { DESIGNS, THEMES } from "./types";
 
 /** Loads the core of this build. The build tool removes the branch that it does not need. */

@@ -11,13 +11,15 @@ use std::process::ExitCode;
 use common::{confirm_everything, details, empty_home, one_profile, people, reader};
 use jiff::civil::date;
 use jiff::tz::TimeZone;
-use lg_app::{App, FormData, Happened, Moved, Reply, Waiting};
+use lg_app::{App, FileKind, FormData, Happened, LetterChange, Moved, PartFrom, Reply, Waiting};
 use lg_core::dossier::Dossier;
 use lg_core::language::Language;
+use lg_core::letter::Place;
 use lg_core::life::{Outcome, Shown};
 use lg_core::profile::{Confirmed, Id, Profile};
 use lg_core::text::comparable;
 use lg_document::compose::{Content, compose};
+use lg_document::model;
 use lg_document::{docx, pdf};
 use lg_forms::answer::{Basis, Period, Value};
 use lg_forms::form::Source;
@@ -51,6 +53,7 @@ const GREENHOUSE: &str = r#"{
         {"label": "Last Name", "required": true, "fields": [{"name": "last_name", "type": "input_text", "values": []}]},
         {"label": "Email", "required": true, "fields": [{"name": "email", "type": "input_text", "values": []}]},
         {"label": "Resume/CV", "required": true, "fields": [{"name": "resume", "type": "input_file", "values": []}]},
+        {"label": "Cover Letter", "required": true, "fields": [{"name": "cover_letter", "type": "input_file", "values": []}]},
         {"label": "Are you legally authorized to work in Mexico?", "required": true,
          "fields": [{"name": "question_1", "type": "multi_value_single_select",
             "values": [{"label": "Yes", "value": 1}, {"label": "No", "value": 0}]}]},
@@ -62,6 +65,18 @@ const GREENHOUSE: &str = r#"{
         {"id": 7, "label": "What is your gender?", "required": false, "type": "multi_value_single_select",
          "answer_options": [{"id": 1, "label": "Woman"}, {"id": 2, "label": "Man"}]}]}
 }"#;
+
+/// Why this person wants to work at two of the companies. Nobody else can write it.
+const REASONS: [(usize, &str); 2] = [
+    (
+        0,
+        "Your team closes its budget in five days, and I want to learn how you do it.",
+    ),
+    (
+        3,
+        "Quiero trabajar cerca de mi casa y con una tesorería que paga a tiempo.",
+    ),
+];
 
 /// Prints each check, and counts the ones that fail.
 #[derive(Default)]
@@ -181,7 +196,7 @@ async fn answer_all(app: &App) -> usize {
     count
 }
 
-/// Reads the files of one application from the disk with the program that reads any CV.
+/// Reads the CV files of one application from the disk with the program that reads any CV.
 async fn read_back(
     folder: &Path,
     truth: &Profile,
@@ -196,6 +211,9 @@ async fn read_back(
             .expect("a name")
             .to_string_lossy()
             .into_owned();
+        if name.contains(model::Kind::Letter.word(language)) {
+            continue;
+        }
         let bytes = std::fs::read(&path).expect("the content");
         let empty = empty_home().await;
         let received = empty.receive(&name, &bytes).await.expect("a CV");
@@ -228,6 +246,40 @@ async fn read_back(
         problems.push("the two files say different things".to_owned());
     }
     (content, problems)
+}
+
+/// Writes a part of a letter.
+async fn write(app: &App, id: &str, place: Place, text: &str) {
+    let text = text.to_owned();
+    let change = LetterChange::Write { place, text };
+    app.change_letter(id, change, None).await.expect("a letter");
+}
+
+/// Reads the two files of a letter, and gives what is wrong with them.
+async fn read_letter(app: &App, id: &str, reason: &str, truth: &Profile) -> Vec<String> {
+    let mut problems = Vec::new();
+    let letter = app.letter(id).await.expect("a letter");
+    let known = facts(truth, letter.language);
+    if letter.facts.is_empty() {
+        problems.push("the letter has no facts".to_owned());
+    }
+    for fact in letter.facts {
+        if !known.contains(&comparable(&fact.text)) {
+            problems.push(format!("nobody confirmed {:?}", fact.text));
+        }
+    }
+    for kind in FileKind::ALL {
+        let file = app.letter_file(id, kind).await.expect("a file");
+        if let Some(difference) = file.difference {
+            problems.push(format!("{} differs: {difference:?}", file.name));
+        }
+        for text in [reason, &truth.person.name] {
+            if !comparable(&file.text).contains(&comparable(text)) {
+                problems.push(format!("{} does not say {text:?}", file.name));
+            }
+        }
+    }
+    problems
 }
 
 async fn run(checks: &mut Checks, home: &Path) {
@@ -309,6 +361,27 @@ async fn run(checks: &mut Checks, home: &Path) {
         &(Source::Page, 3),
     );
 
+    let (early, reason) = REASONS[1];
+    let opening = "Soy contadora y llevo la tesorería de empresas medianas.";
+    write(&app, &ids[early], Place::Opening, opening).await;
+    let place = Place::Opening;
+    app.change_letter(&ids[early], LetterChange::Keep { place }, None)
+        .await
+        .expect("a saved paragraph");
+    write(&app, &ids[early], Place::Why, reason).await;
+    let next = app.letter(&ids[1]).await.expect("a letter");
+    let proposed = next.parts.iter().find(|part| part.place == place);
+    checks.same(
+        "a paragraph that the person saved is in the next letter",
+        &proposed.map(|part| {
+            (
+                part.text.as_str(),
+                matches!(part.from, PartFrom::Kept { .. }),
+            )
+        }),
+        &Some((opening, true)),
+    );
+
     app.happen(&ids, Happened::Prepare).await.expect("a start");
     checks.same(
         "6 applications wait for their files",
@@ -332,6 +405,20 @@ async fn run(checks: &mut Checks, home: &Path) {
     let answers = answer_all(&app).await;
     let what = format!("{answers} answers are enough for {places} open questions");
     checks.check(what, &[]);
+    let (late, reason) = REASONS[0];
+    let letters = app.waiting().await.expect("the letters").letters;
+    checks.same(
+        "1 application waits for the letter that its form requires",
+        &letters,
+        &vec![ids[late].clone()],
+    );
+    write(&app, &ids[late], Place::Why, reason).await;
+    // The app has no fact that surely fits this job, so the person takes the closest one.
+    let letter = app.letter(&ids[late]).await.expect("a letter");
+    let id = letter.more_facts[0].id.clone();
+    app.change_letter(&ids[late], LetterChange::AddFact { id }, None)
+        .await
+        .expect("a fact");
     checks.same(
         "6 applications are ready",
         &states(&app, &ids).await,
@@ -348,6 +435,19 @@ async fn run(checks: &mut Checks, home: &Path) {
     }
     checks.check(
         "6 PDF and 6 DOCX files say only confirmed facts when they are read back",
+        &problems,
+    );
+    let mut problems = Vec::new();
+    for (at, reason) in REASONS {
+        problems.extend(read_letter(&app, &ids[at], reason, &truth).await);
+    }
+    let folder = home.join("documents").join(&ids[early]);
+    let files = std::fs::read_dir(folder).expect("the files").count();
+    if files != 4 {
+        problems.push(format!("{files} files are beside the CV and the letter"));
+    }
+    checks.check(
+        "2 letters say the reason of the person and only confirmed facts",
         &problems,
     );
     checks.same(

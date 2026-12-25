@@ -31,6 +31,8 @@ const KNOWN_CHANGES: readonly LibraryChange[] = [
   { change: "write", id: "a1", value: { is: "notice", days: 0 } },
   { change: "add", key: "k1", value: { is: "notice", days: 30 } },
   { change: "remove", id: "a1" },
+  { change: "add_paragraph", place: "opening", language: "es", text: "Soy puntual." },
+  { change: "write_paragraph", id: "p1", language: "en", text: "I am on time." },
 ];
 
 it("the interface answers in the shape that the core reads", () => {

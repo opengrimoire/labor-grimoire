@@ -295,6 +295,18 @@ fn first(ranked: &[Line], limit: usize, is_decided: bool) -> Vec<&Line> {
     lines
 }
 
+/// What a job is about: its requirements, or all of its text when it has none.
+pub(crate) fn whole(posting: &str, requirements: &[Asked]) -> Terms {
+    let mut whole = Terms::default();
+    for asked in requirements.iter().filter(|asked| asked.relevant) {
+        whole.add(Terms::of(asked.requirement.words(posting)));
+    }
+    if whole.is_empty() {
+        whole = Terms::of(posting);
+    }
+    whole
+}
+
 /// A job with what it asks, ready to compare.
 struct Needs<'a> {
     needs: Vec<(Id, Need<'a>)>,
@@ -304,15 +316,8 @@ struct Needs<'a> {
 }
 
 impl<'a> Needs<'a> {
-    fn of(comparison: &Comparison<'_>, posting: &str, requirements: &'a [Asked]) -> Self {
-        let requirements = || requirements.iter().filter(|asked| asked.relevant);
-        let mut whole = Terms::default();
-        for asked in requirements() {
-            whole.add(Terms::of(asked.requirement.words(posting)));
-        }
-        if whole.is_empty() {
-            whole = Terms::of(posting);
-        }
+    fn of(comparison: &Comparison<'_>, posting: &str, all: &'a [Asked]) -> Self {
+        let requirements = || all.iter().filter(|asked| asked.relevant);
         Self {
             needs: requirements()
                 .map(|asked| (asked.id.clone(), comparison.need(posting, asked)))
@@ -323,7 +328,7 @@ impl<'a> Needs<'a> {
                     Weight::Wanted => WANTED,
                 })
                 .collect(),
-            whole,
+            whole: whole(posting, all),
         }
     }
 

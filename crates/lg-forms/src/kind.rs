@@ -341,7 +341,7 @@ struct KindFile {
     #[serde(default)]
     unless: Vec<String>,
     #[serde(default)]
-    input: Option<Input>,
+    inputs: Vec<Input>,
 }
 
 /// The rules of a group of questions that only the person answers.
@@ -363,7 +363,7 @@ struct KindRule {
     pairs: Vec<(Phrase, Phrase)>,
     options: Vec<Phrase>,
     unless: Vec<Phrase>,
-    input: Option<Input>,
+    inputs: Vec<Input>,
 }
 
 struct Rules {
@@ -445,7 +445,7 @@ impl Rules {
                         .collect::<Result<_, PhraseError>>()?,
                     options: phrases(&kind.options)?,
                     unless: phrases(&kind.unless)?,
-                    input: kind.input,
+                    inputs: kind.inputs,
                 })
             })
             .collect::<Result<_, PhraseError>>()?;
@@ -549,7 +549,7 @@ impl KindRule {
             || self.pairs.iter().any(|(one, other)| {
                 one.find(&read.label).is_some() && other.find(&read.label).is_some()
             });
-        self.input.is_none_or(|expected| expected == read.input)
+        (self.inputs.is_empty() || self.inputs.contains(&read.input))
             && (is_named
                 || read
                     .options

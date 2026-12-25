@@ -2,8 +2,9 @@
 
 use jiff::civil::Date;
 use lg_core::language::Language;
+use lg_core::letter::Paragraph;
 use lg_core::profile::Id;
-use lg_core::text::comparable;
+use lg_core::text::{comparable, is_same};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -14,6 +15,8 @@ use crate::kind::{Input, Kind, Question};
 pub const LONGEST_ANSWER: usize = 10_000;
 /// The most answers that the library keeps.
 const MOST_ANSWERS: usize = 5_000;
+/// The most paragraphs that the library keeps.
+const MOST_PARAGRAPHS: usize = 200;
 /// The largest amount of a salary, in cents.
 const MOST_MONEY: u64 = 1_000_000_000 * CENTS;
 /// The cents of one unit of a currency.
@@ -122,7 +125,7 @@ pub enum AnswerError {
     #[error("the answer has more than {LONGEST_ANSWER} letters")]
     TooLong,
     /// The library is full.
-    #[error("there are more than {MOST_ANSWERS} answers")]
+    #[error("the library is full")]
     TooMany,
     /// The answer does not fit the question.
     #[error("the answer does not fit the question")]
@@ -397,12 +400,14 @@ impl Saved {
     }
 }
 
-/// The answers that the person gave.
+/// What the person wrote once for many applications.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Library {
     /// The oldest one is first.
     pub answers: Vec<Saved>,
+    /// The paragraphs for letters. The oldest one is first.
+    pub paragraphs: Vec<Paragraph>,
 }
 
 impl Library {
@@ -457,16 +462,62 @@ impl Library {
         Ok(id)
     }
 
-    /// Forgets an answer. Gives whether it was there.
+    /// Forgets an answer or a paragraph. Gives whether it was there.
     pub fn forget(&mut self, id: &str) -> bool {
-        let before = self.answers.len();
+        let before = (self.answers.len(), self.paragraphs.len());
         self.answers.retain(|saved| saved.id != id);
-        self.answers.len() < before
+        self.paragraphs.retain(|one| one.id != id);
+        (self.answers.len(), self.paragraphs.len()) != before
+    }
+
+    /// The paragraph with a name.
+    #[must_use]
+    pub fn paragraph(&self, id: &str) -> Option<&Paragraph> {
+        self.paragraphs.iter().find(|one| one.id == id)
+    }
+
+    /// Keeps a paragraph, and gives its name. One that is there already with the same words stays alone.
+    ///
+    /// # Errors
+    ///
+    /// Fails if it has no words, it does not belong to a place that keeps paragraphs, or the library is full.
+    pub fn keep_paragraph(&mut self, new: Paragraph) -> Result<Id, AnswerError> {
+        if !new.place.is_kept() {
+            return Err(AnswerError::Unfit);
+        }
+        if new.words.is_empty() {
+            return Err(AnswerError::Empty);
+        }
+        if let Some(old) = self.paragraphs.iter_mut().find(|one| one.id == new.id) {
+            if old.words != new.words {
+                *old = new.clone();
+            }
+            return Ok(new.id);
+        }
+        let is_same = |one: &&Paragraph| {
+            one.place == new.place
+                && new.words.iter().all(|(language, text)| {
+                    let old = one.words.get(language);
+                    old.is_some_and(|old| is_same(old, text))
+                })
+        };
+        if let Some(same) = self.paragraphs.iter().find(is_same) {
+            return Ok(same.id.clone());
+        }
+        if self.paragraphs.len() >= MOST_PARAGRAPHS {
+            return Err(AnswerError::TooMany);
+        }
+        let id = new.id.clone();
+        self.paragraphs.push(new);
+        Ok(id)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use lg_core::language::Words;
+    use lg_core::letter::Place;
+
     use super::*;
 
     fn choice(options: &[&str]) -> Question {
@@ -600,6 +651,37 @@ mod tests {
         assert_eq!(library.answers.len(), 3);
         assert!(library.forget("a"));
         assert!(!library.forget("a"));
+    }
+
+    #[test]
+    fn a_paragraph_with_the_same_words_is_kept_once() {
+        let paragraph = |id: &str, place, text: &str| Paragraph {
+            id: id.to_owned(),
+            place,
+            words: Words::one(Language::En, text),
+            on: Date::constant(2026, 1, 1),
+        };
+        let mut library = Library::default();
+        let mut keep = |new| library.keep_paragraph(new);
+        let first = paragraph("p1", Place::Opening, "I bake bread.");
+        assert_eq!(keep(first), Ok("p1".to_owned()));
+        let same = paragraph("p2", Place::Opening, "I bake  bread.");
+        assert_eq!(keep(same), Ok("p1".to_owned()));
+        let other_place = paragraph("p3", Place::Closing, "I bake bread.");
+        assert_eq!(keep(other_place), Ok("p3".to_owned()));
+        let corrected = paragraph("p1", Place::Opening, "I bake cakes.");
+        assert_eq!(keep(corrected), Ok("p1".to_owned()));
+        let empty = paragraph("p4", Place::Opening, " ");
+        assert_eq!(keep(empty), Err(AnswerError::Empty));
+        let reason = paragraph("p5", Place::Why, "I live near you.");
+        assert_eq!(keep(reason), Err(AnswerError::Unfit));
+        let words = |library: &Library, id| library.paragraph(id).map(|one| one.words.clone());
+        assert_eq!(
+            words(&library, "p1"),
+            Some(Words::one(Language::En, "I bake cakes."))
+        );
+        assert!(library.forget("p1") && !library.forget("p1"));
+        assert_eq!(library.paragraphs.len(), 1);
     }
 
     #[test]

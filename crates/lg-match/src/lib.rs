@@ -2,5 +2,6 @@
 //! gives a score to the person: the numbers only order facts.
 
 pub mod cover;
+pub mod letter;
 pub mod select;
 mod terms;

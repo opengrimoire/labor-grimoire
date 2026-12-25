@@ -8,9 +8,9 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use lg_app::{
-    App, AppError, Change, Dossier, Failure, FileBytes, FileKind, FormData, Happened, Id,
-    JobChange, Language, LibraryChange, NewAnswer, NotKept, READ_FILE, Reply, SavedCv, Setting,
-    Target, read_file,
+    App, AppError, Change, CvFile, Dossier, Failure, FileBytes, FileKind, FormData, Happened, Id,
+    JobChange, Language, LetterChange, LibraryChange, NewAnswer, NotKept, READ_FILE, Reply,
+    SavedCv, Setting, Target, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -110,6 +110,20 @@ enum Command {
         language: Language,
         writing: Option<String>,
     },
+    Letter {
+        id: String,
+    },
+    ChangeLetter {
+        id: String,
+        change: LetterChange,
+        writing: Option<String>,
+    },
+    SaveLetter {
+        id: String,
+        kind: FileKind,
+        #[serde(rename = "title")]
+        _title: String,
+    },
     /// The interface never sends it. A test does, in the place of the extension.
     ReceiveForm {
         id: String,
@@ -147,6 +161,15 @@ impl Answer {
     }
 }
 
+/// What the interface learns about a file after it is saved.
+fn saved(file: CvFile) -> SavedCv {
+    SavedCv {
+        revision: file.revision,
+        name: file.name,
+        difference: file.difference,
+    }
+}
+
 async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
     match command {
         Command::Preferences {} => Answer::of(app.preferences().await),
@@ -167,13 +190,7 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::Cv { id } => Answer::of(app.cv_view(&id).await),
         Command::CvText { id, kind } => Answer::of(app.cv_text(&id, kind).await),
         // A browser has no dialog, so the file is made and read, and goes nowhere.
-        Command::SaveCv { id, kind, .. } => {
-            Answer::of(app.cv_file(&id, kind).await.map(|file| SavedCv {
-                revision: file.revision,
-                name: file.name,
-                difference: file.difference,
-            }))
-        }
+        Command::SaveCv { id, kind, .. } => Answer::of(app.cv_file(&id, kind).await.map(saved)),
         Command::Happen { ids, happened } => Answer::of(app.happen(&ids, happened).await),
         Command::Progress { since } => Answer::of(app.progress(since).await),
         Command::Sheet { id } => Answer::of(app.sheet(&id).await),
@@ -195,6 +212,15 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
             app.change_library(change, language, writing.as_deref())
                 .await,
         ),
+        Command::Letter { id } => Answer::of(app.letter(&id).await),
+        Command::ChangeLetter {
+            id,
+            change,
+            writing,
+        } => Answer::of(app.change_letter(&id, change, writing.as_deref()).await),
+        Command::SaveLetter { id, kind, .. } => {
+            Answer::of(app.letter_file(&id, kind).await.map(saved))
+        }
         Command::ReceiveForm { id, data } => Answer::of(app.receive_form(&id, data).await),
         Command::RemoveJob { id } => Answer::of(app.remove_job(&id).await),
         Command::Undo {} => Answer::of(app.undo().await),

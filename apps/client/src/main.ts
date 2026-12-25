@@ -6,6 +6,7 @@ import { loadBackend } from "$lib/backend";
 import { library } from "$lib/answers/library.svelte";
 import { cv } from "$lib/jobs/cv.svelte";
 import { files } from "$lib/jobs/files.svelte";
+import { letter } from "$lib/jobs/letter.svelte";
 import { jobs } from "$lib/jobs/store.svelte";
 import { profile } from "$lib/profile/store.svelte";
 import App from "./App.svelte";
@@ -24,6 +25,7 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   jobs.start(backend);
   cv.start(backend);
   files.start(backend);
+  letter.start(backend);
   library.start(backend);
   await profile.load(backend);
   mount(App, { target });

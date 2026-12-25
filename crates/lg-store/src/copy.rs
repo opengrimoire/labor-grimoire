@@ -29,6 +29,9 @@ pub struct Sent {
     /// What the app wrote or proposed as ready, in the words of that day.
     #[serde(default)]
     pub answers: Vec<SentAnswer>,
+    /// The text of the letter, when it was ready.
+    #[serde(default)]
+    pub letter: Option<String>,
 }
 
 /// One question of the form with its answer.

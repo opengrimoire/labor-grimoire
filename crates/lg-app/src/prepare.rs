@@ -9,7 +9,8 @@ use std::time::Duration;
 use lg_core::life::{Event, Failed};
 use lg_core::profile::Id;
 use lg_document::DocumentError;
-use lg_store::{CopiedFile, Files};
+use lg_document::model::Document;
+use lg_store::{CopiedFile, Files, LetterFiles};
 use serde::Serialize;
 use tempfile::TempDir;
 use tokio::time::timeout;
@@ -65,9 +66,12 @@ impl Documents {
         let folder = self.of(job);
         spawn(move || {
             let mut found = Vec::new();
-            for name in files.names {
-                match std::fs::read(folder.join(&name)) {
-                    Ok(bytes) => found.push(CopiedFile { name, bytes }),
+            for name in files.all_names() {
+                match std::fs::read(folder.join(name)) {
+                    Ok(bytes) => found.push(CopiedFile {
+                        name: name.clone(),
+                        bytes,
+                    }),
                     Err(error) if error.kind() == io::ErrorKind::NotFound => {}
                     Err(error) => return Err(AppError::Folder(folder, error)),
                 }
@@ -124,31 +128,54 @@ fn failed_to_write(error: &io::Error) -> Failed {
     }
 }
 
-/// Writes the files of a job. Both are ready before one goes to the disk.
-fn write(maker: &Maker, folder: &Path, last: Option<&Files>) -> Result<Files, Failed> {
-    let failed = |error| match error {
+fn failed_document(error: &DocumentError) -> Failed {
+    match error {
         DocumentError::Signs(_) => Failed::Signs,
         DocumentError::Layout(_) | DocumentError::Write(_) => Failed::Document,
-    };
-    let document = maker.cv().map_err(failed)?.document;
-    let source = document.revision().map_err(failed)?;
+    }
+}
+
+/// Makes every kind of file of a document. Each one has to say what the document says.
+fn files_of(document: &Document) -> Result<Vec<CvFile>, Failed> {
     let files = FileKind::ALL
         .into_iter()
-        .map(|kind| CvFile::of(&document, kind))
+        .map(|kind| CvFile::of(document, kind))
         .collect::<Result<Vec<_>, _>>()
-        .map_err(failed)?;
+        .map_err(|error| failed_document(&error))?;
     if files.iter().any(|file| file.difference.is_some()) {
         return Err(Failed::Document);
     }
+    Ok(files)
+}
+
+/// Writes the files of a job. All of them are ready before one goes to the disk.
+fn write(maker: &Maker, folder: &Path, last: Option<&Files>) -> Result<Files, Failed> {
+    let revision =
+        |document: &Document| document.revision().map_err(|error| failed_document(&error));
+    let cv = maker.cv().map_err(|error| failed_document(&error))?;
+    let cv_files = files_of(&cv.document)?;
+    let letter_files = maker.letter.as_ref().map(files_of).transpose()?;
+    let names = |files: &[CvFile]| files.iter().map(|file| file.name.clone()).collect();
+    let files = Files {
+        source: revision(&cv.document)?,
+        names: names(&cv_files),
+        letter: match (&maker.letter, &letter_files) {
+            (Some(letter), Some(files)) => Some(LetterFiles {
+                source: revision(letter)?,
+                names: names(files),
+            }),
+            _ => None,
+        },
+    };
     create_private(folder).map_err(|error| failed_to_write(&error))?;
-    for file in &files {
+    for file in cv_files.iter().chain(letter_files.iter().flatten()) {
         file.write(&folder.join(&file.name))
             .map_err(|error| failed_to_write(&error))?;
     }
-    let names: Vec<String> = files.into_iter().map(|file| file.name).collect();
-    // After a change of the name of the person, the old files would stay beside the new ones.
-    for old in last.iter().flat_map(|files| &files.names) {
-        if !names.contains(old) {
+    // After a change of the name of the person, or without the letter, old files would stay beside the new ones.
+    let now: BTreeSet<&String> = files.all_names().collect();
+    for old in last.iter().flat_map(|files| files.all_names()) {
+        if !now.contains(old) {
             match std::fs::remove_file(folder.join(old)) {
                 Err(error) if error.kind() != io::ErrorKind::NotFound => {
                     return Err(failed_to_write(&error));
@@ -157,7 +184,7 @@ fn write(maker: &Maker, folder: &Path, last: Option<&Files>) -> Result<Files, Fa
             }
         }
     }
-    Ok(Files { source, names })
+    Ok(files)
 }
 
 impl App {

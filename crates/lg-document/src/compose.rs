@@ -8,7 +8,7 @@ use lg_core::profile::{
     Confirmed, Entry, EntryKind, Fact, FactKind, Id, Level, Link, page_address,
 };
 
-use crate::model::{Block, Contact, Document, EntryBlock, Line, Paper, Section, clean};
+use crate::model::{Block, Contact, Document, EntryBlock, Kind, Line, Paper, Section, clean};
 use crate::names::{self, Part};
 
 /// What a document has.
@@ -103,12 +103,16 @@ pub fn compose(profile: &Confirmed, content: &Content, language: Language) -> Do
     add(Part::Others, list(others));
 
     let name = clean(&profile.person.name);
+    let kind = Kind::Cv;
     Document {
+        kind,
         language,
         country: profile.person.country.clone(),
         design: Design::default(),
         paper: Paper::of(&profile.person.country),
-        title: format!("CV {name}").trim_end().to_owned(),
+        title: format!("{} {name}", kind.word(language))
+            .trim_end()
+            .to_owned(),
         name,
         contacts: contacts(profile),
         sections,
@@ -216,7 +220,7 @@ fn run(lines: Vec<Line>) -> Vec<Block> {
     vec![Block::Run { lines, separator }]
 }
 
-fn contacts(profile: &Confirmed) -> Vec<Contact> {
+pub(crate) fn contacts(profile: &Confirmed) -> Vec<Contact> {
     let person = &profile.person;
     let mut contacts = Vec::new();
     let mut add = |text: String, address: Option<String>| {

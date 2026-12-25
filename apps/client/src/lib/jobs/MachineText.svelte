@@ -58,7 +58,7 @@
         <p class="max-w-prose">{t.unmade}</p>
       </div>
     {:else if read?.difference}
-      <div class="border-b border-rule px-6 py-2"><Difference difference={read.difference} /></div>
+      <div class="border-b border-rule px-6 py-2"><Difference difference={read.difference} of="cv" /></div>
     {/if}
   </div>
   {#if read}

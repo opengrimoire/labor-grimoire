@@ -44,20 +44,22 @@ pub fn missing_signs(document: &Document) -> Vec<MissingSign> {
     let mut missing = Vec::new();
     document.each_text(|source, text| {
         for sign in text.chars() {
-            let is_known = SHARED
-                .fonts
-                .iter()
-                .any(|font| font.info().coverage.contains(u32::from(sign)));
             let one = MissingSign {
                 sign,
                 source: source.cloned(),
             };
-            if !is_known && !missing.contains(&one) {
+            if !has_sign(sign) && !missing.contains(&one) {
                 missing.push(one);
             }
         }
     });
     missing
+}
+
+/// Whether one of the fonts has a sign.
+pub(crate) fn has_sign(sign: char) -> bool {
+    let mut fonts = SHARED.fonts.iter();
+    fonts.any(|font| font.info().coverage.contains(u32::from(sign)))
 }
 
 /// Lays a document out with the widest spaces that do not need one more page.

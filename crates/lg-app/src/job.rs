@@ -7,6 +7,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use lg_core::change::{Change, ChangeError};
 use lg_core::language::Language;
+use lg_core::letter::Letter;
 use lg_core::life::{Closed, Failed, Life, Shown, Stage};
 use lg_core::profile::{FactKind, Id, Profile};
 use lg_core::text::is_same;
@@ -342,6 +343,7 @@ impl App {
             life: Life::default(),
             files: None,
             form: Form::default(),
+            letter: Letter::default(),
         };
         self.store.write(&[Write::Job(&saved)]).await?;
         session.remember(Step::job(&saved.id, None), None);

@@ -10,7 +10,7 @@ use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
 use crate::DocumentError;
-use crate::model::{BETWEEN_CONTACTS, Block, Document, EntryBlock, Line, Paper};
+use crate::model::{BETWEEN_CONTACTS, Block, Document, EntryBlock, Kind, Line, Paper};
 use crate::{names, page};
 
 /// Every part of the file begins with this.
@@ -76,6 +76,7 @@ struct Space {
     section: u32,
     heading: u32,
     entry: u32,
+    letter: u32,
 }
 
 impl Space {
@@ -97,6 +98,7 @@ impl Space {
             section: between(130, 240),
             heading: between(60, 90),
             entry: between(100, 170),
+            letter: between(120, 200),
         }
     }
 }
@@ -160,6 +162,8 @@ struct Body {
     addresses: Vec<String>,
     language: lg_core::language::Language,
     country: String,
+    /// The style of a paragraph.
+    text_style: &'static str,
 }
 
 impl Body {
@@ -169,6 +173,10 @@ impl Body {
             addresses: Vec::new(),
             language: document.language,
             country: document.country.clone(),
+            text_style: match document.kind {
+                Kind::Cv => "Normal",
+                Kind::Letter => "BodyText",
+            },
         }
     }
 
@@ -185,7 +193,9 @@ impl Body {
             self.paragraph("Contact", &contacts.join(&run(BETWEEN_CONTACTS)));
         }
         for section in &document.sections {
-            self.paragraph("Heading1", &run(&section.heading));
+            if !section.heading.is_empty() {
+                self.paragraph("Heading1", &run(&section.heading));
+            }
             for block in &section.blocks {
                 self.block(block);
             }
@@ -196,7 +206,7 @@ impl Body {
         match block {
             Block::Paragraph(line) => {
                 let words = self.words(line);
-                self.paragraph("Normal", &words);
+                self.paragraph(self.text_style, &words);
             }
             Block::Entry(entry) => self.entry(entry),
             Block::Run { lines, separator } => {
@@ -392,6 +402,7 @@ fn styles(document: &Document, space: &Space, locale: &str) -> String {
         section,
         heading,
         entry,
+        letter,
         ..
     } = space;
     let defaults = format!(
@@ -402,6 +413,12 @@ fn styles(document: &Document, space: &Space, locale: &str) -> String {
     let quiet = format!(r#"<w:color w:val="{QUIET}"/>"#);
     let all = [
         style("Normal", "Normal", "", ""),
+        style(
+            "BodyText",
+            "Body Text",
+            &format!(r#"<w:spacing w:before="{letter}"/>"#),
+            "",
+        ),
         style(
             "Title",
             "Title",

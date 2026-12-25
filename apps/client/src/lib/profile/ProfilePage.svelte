@@ -2,6 +2,7 @@
   import { onMount, tick, type Snippet } from "svelte";
   import { ENTRY_KINDS, LEVELS, type EntryKind, type Fact, type Language, type Level } from "$lib/backend";
   import SavedAnswers from "$lib/answers/SavedAnswers.svelte";
+  import SavedParagraphs from "$lib/answers/SavedParagraphs.svelte";
   import StepButtons from "$lib/app/StepButtons.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -445,6 +446,11 @@
             <Row {sheet}><SavedAnswers /></Row>
           {/snippet}
           {@render section(words.t.answers.saved, answers)}
+
+          {#snippet paragraphs()}
+            <Row {sheet}><SavedParagraphs /></Row>
+          {/snippet}
+          {@render section(words.t.jobs.letter.saved.title, paragraphs)}
         {/if}
       </div>
     </div>

@@ -4,6 +4,7 @@
 pub mod compose;
 pub mod docx;
 pub mod image;
+pub mod letter;
 pub mod model;
 mod names;
 pub mod page;

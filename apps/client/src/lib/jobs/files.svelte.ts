@@ -1,16 +1,22 @@
-import { CoreError, type Backend, type CvText, type CvView, type FileKind, type SavedCv } from "$lib/backend";
+import { CoreError, type Backend, type CvText, type FileKind, type SavedCv } from "$lib/backend";
+
+/** One document of an application. */
+export interface Paper {
+  readonly job: string;
+  readonly is: "cv" | "letter";
+}
 
 /** What happened with the last file that the person wanted. */
 export type Outcome =
   | { readonly is: "nothing" }
   | { readonly is: "saving" }
-  | { readonly is: "saved"; readonly job: string; readonly file: SavedCv }
+  | { readonly is: "saved"; readonly paper: Paper; readonly file: SavedCv }
   /** `unmade` is a problem with the file, and `unsaved` one with the place that the person chose. */
-  | { readonly is: "unmade" | "unsaved"; readonly job: string };
+  | { readonly is: "unmade" | "unsaved"; readonly paper: Paper };
 
 const NOTHING: Outcome = { is: "nothing" };
 
-/** The files of a CV. It is the one owner of {@link Outcome}. */
+/** The files of the documents. It is the one owner of {@link Outcome}. */
 export class FileStore {
   #outcome = $state.raw<Outcome>(NOTHING);
   #backend: Backend | undefined;
@@ -20,36 +26,42 @@ export class FileStore {
   }
 
   /**
-   * What to say beside the CV of a job. After a change of the CV, a saved file is not a file of it any more. A failure
-   * stays until the next try.
+   * What to say beside a document. After a change of it, a saved file is not a file of it any more. A failure stays
+   * until the next try.
+   *
+   * @param revision - The document as it is now, or nothing when it cannot be a file.
    */
-  of(job: string, view: CvView): Outcome {
+  of(paper: Paper, revision: string | null): Outcome {
     const outcome = this.#outcome;
-    if ("job" in outcome && outcome.job !== job) return NOTHING;
-    return outcome.is === "saved" && outcome.file.revision !== view.revision ? NOTHING : outcome;
+    if ("paper" in outcome && (outcome.paper.job !== paper.job || outcome.paper.is !== paper.is))
+      return NOTHING;
+    return outcome.is === "saved" && outcome.file.revision !== revision ? NOTHING : outcome;
   }
 
   /**
-   * Asks the person for a place, and saves the CV there. To close the dialog is not a failure.
+   * Asks the person for a place, and saves the document there. To close the dialog is not a failure.
    *
    * @param title - The title of the dialog.
    * @param rest - Ends when every change until now is in the core, so the file has them too.
    */
-  async save(job: string, kind: FileKind, title: string, rest: () => Promise<unknown>): Promise<void> {
+  async save(paper: Paper, kind: FileKind, title: string, rest: () => Promise<unknown>): Promise<void> {
     if (this.#outcome.is === "saving") return;
     this.#outcome = { is: "saving" };
     await rest();
-    this.#outcome = await this.#try(job, kind, title);
+    this.#outcome = await this.#try(paper, kind, title);
   }
 
-  async #try(job: string, kind: FileKind, title: string): Promise<Outcome> {
+  async #try(paper: Paper, kind: FileKind, title: string): Promise<Outcome> {
     try {
-      const file = await this.#core().saveCv(job, kind, title);
-      return file ? { is: "saved", job, file } : NOTHING;
+      const core = this.#core();
+      const file = await (paper.is === "cv"
+        ? core.saveCv(paper.job, kind, title)
+        : core.saveLetter(paper.job, kind, title));
+      return file ? { is: "saved", paper, file } : NOTHING;
     } catch (error) {
       console.error(error);
       const isPlace = error instanceof CoreError && error.problem.kind === "save";
-      return { is: isPlace ? "unsaved" : "unmade", job };
+      return { is: isPlace ? "unsaved" : "unmade", paper };
     }
   }
 

@@ -6,6 +6,7 @@ use std::sync::Arc;
 use lg_core::date::PartialDate;
 use lg_core::design::Design;
 use lg_core::dossier::Dossier;
+use lg_core::letter::Letter;
 use lg_core::profile::Confirmed;
 use lg_document::compose::{Content, compose};
 use lg_document::model::Document;
@@ -18,6 +19,8 @@ use lg_match::select::{Choice, Limits, Selection, rank};
 use lg_store::SavedJob;
 use serde::Serialize;
 
+use crate::answers::Application;
+use crate::letter::Progress;
 use crate::session::Session;
 use crate::{App, AppError};
 
@@ -123,13 +126,15 @@ fn most(
     Ok(fitting)
 }
 
-/// Everything that one CV needs, taken at one moment.
+/// Everything that the documents of one job need, taken at one moment.
 #[derive(PartialEq, Eq)]
 pub(crate) struct Maker {
     dossier: Arc<Dossier>,
     pub(crate) saved: SavedJob,
     design: Design,
     today: PartialDate,
+    /// The letter, when it is ready. One that the person still writes does not make the documents again.
+    pub(crate) letter: Option<Document>,
 }
 
 impl Maker {
@@ -170,15 +175,23 @@ impl App {
 
     /// Needs the session, so nothing changes while it reads.
     pub(crate) async fn maker_now(&self, session: &Session, id: &str) -> Result<Maker, AppError> {
+        let saved = self.saved_job(id).await?;
+        let design = self.settings().await?.design;
+        let letter = match self.answering(session).letter(&Application::from(&saved)) {
+            Progress::Ready(letter) => Some(Document { design, ..letter }),
+            Progress::Absent | Progress::Unfinished => None,
+        };
         Ok(Maker {
-            // The answers of the form change nothing in a CV, so an answer does not make it again.
+            // The answers of the form change nothing in a document, so an answer does not make it again.
             saved: SavedJob {
                 form: Form::default(),
-                ..self.saved_job(id).await?
+                letter: Letter::default(),
+                ..saved
             },
             dossier: session.profile.clone(),
-            design: self.settings().await?.design,
+            design,
             today: PartialDate::Day(self.now().date()),
+            letter,
         })
     }
 

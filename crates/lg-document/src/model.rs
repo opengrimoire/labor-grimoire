@@ -100,15 +100,39 @@ pub enum Block {
 /// A titled part of the document.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Section {
-    /// The title.
+    /// The title. A letter has none.
     pub heading: String,
     /// What it has.
     pub blocks: Vec<Block>,
 }
 
+/// What a document is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    /// A CV.
+    Cv,
+    /// The letter of an application.
+    Letter,
+}
+
+impl Kind {
+    /// The word for it in the name of a file.
+    #[must_use]
+    pub const fn word(self, language: Language) -> &'static str {
+        match (self, language) {
+            (Self::Cv, _) => "CV",
+            (Self::Letter, Language::Es) => "Carta de presentación",
+            (Self::Letter, Language::En) => "Cover letter",
+        }
+    }
+}
+
 /// A whole document.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Document {
+    /// What it is.
+    pub kind: Kind,
     /// The language of the document.
     pub language: Language,
     /// The country of the person, as two letters of ISO 3166, or nothing. It chooses the spelling rules.
@@ -220,7 +244,7 @@ impl Document {
         Ok(name)
     }
 
-    /// The plain text, for a field that asks for the text of a CV. Without sizes or bold letters, blank lines and the
+    /// The plain text, for a field that asks for the text of a CV: the name, how to reach the person, and the rest. Without sizes or bold letters, blank lines and the
     /// signs of the lists show where each job begins.
     #[must_use]
     pub fn plain_text(&self) -> String {
@@ -229,7 +253,17 @@ impl Document {
             .iter()
             .map(|contact| contact.text.as_str())
             .collect();
-        let mut groups = vec![vec![self.name.clone(), contacts.join(BETWEEN_CONTACTS)]];
+        let mut head = vec![self.name.clone(), contacts.join(BETWEEN_CONTACTS)];
+        head.retain(|line| !line.is_empty());
+        let parts = [head.join("\n"), self.body_text()];
+        let parts = parts.iter().filter(|part| !part.is_empty());
+        parts.map(String::as_str).collect::<Vec<_>>().join("\n\n")
+    }
+
+    /// The plain text without the name and how to reach the person, for a field of a form that has them in other fields.
+    #[must_use]
+    pub fn body_text(&self) -> String {
+        let mut groups = Vec::new();
         let item = |line: &Line| format!("{ITEM_SIGN}{}", line.text);
         for section in &self.sections {
             // The title goes with the first block.

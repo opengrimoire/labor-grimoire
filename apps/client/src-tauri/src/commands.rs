@@ -2,9 +2,9 @@
 
 use lg_app::{
     AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, Happened, Id,
-    JobChange, JobView, JobsView, Language, LibraryChange, LibraryView, Moved, NewAnswer,
-    Preferences, ProfileView, Progress, Received, Reply, Rows, SavedCv, Setting, SheetView, Target,
-    WaitingView,
+    JobChange, JobView, JobsView, Language, LetterChange, LetterView, LibraryChange, LibraryView,
+    Moved, NewAnswer, Preferences, ProfileView, Progress, Received, Reply, Rows, SavedCv, Setting,
+    SheetView, Target, WaitingView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -216,6 +216,36 @@ pub async fn change_library(
     Ok(app
         .change_library(change, language, writing.as_deref())
         .await?)
+}
+
+/// Reads the letter of an application, or the one that the app proposes.
+#[tauri::command]
+pub async fn letter(app: State<'_, App>, id: String) -> Result<LetterView, CommandError> {
+    Ok(app.letter(&id).await?)
+}
+
+/// Changes the letter of an application. `writing` names the field where the person writes.
+#[tauri::command]
+pub async fn change_letter(
+    app: State<'_, App>,
+    id: String,
+    change: LetterChange,
+    writing: Option<String>,
+) -> Result<LetterView, CommandError> {
+    Ok(app.change_letter(&id, change, writing.as_deref()).await?)
+}
+
+/// Saves the letter of an application where the person says, as `save_cv` does.
+#[tauri::command]
+pub async fn save_letter(
+    handle: AppHandle,
+    app: State<'_, App>,
+    id: String,
+    kind: FileKind,
+    title: String,
+) -> Result<Option<SavedCv>, CommandError> {
+    let file = app.letter_file(&id, kind).await?;
+    save::save(&handle, file, &title).await
 }
 
 /// Deletes a job.

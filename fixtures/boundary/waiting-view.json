@@ -1,6 +1,9 @@
 {
   "can_redo": false,
   "can_undo": true,
+  "letters": [
+    "j1"
+  ],
   "questions": [
     {
       "field": {

@@ -1,4 +1,5 @@
 import { jobRow, steps } from "./job";
+import { paragraph, type ParagraphChange } from "./letter";
 import { LANGUAGES } from "./profile";
 import {
   array,
@@ -114,6 +115,8 @@ const target = object({ job: string, key: string });
 /** Reads `WaitingView` in `crates/lg-app/src/answers.rs`. */
 export const waitingView = object({
   questions: array(object({ field, language: oneOf(...LANGUAGES), targets: array(target) })),
+  /** The applications that wait for their letter. */
+  letters: array(string),
   ...steps,
 });
 
@@ -132,6 +135,8 @@ export const libraryView = object({
     }),
   ),
   offers: array(object({ key: string, question, kind: string, country: nullable(string) })),
+  /** The newest one is first. */
+  paragraphs: array(paragraph),
   ...steps,
 });
 
@@ -158,4 +163,6 @@ export type LibraryChange =
   | { readonly change: "write"; readonly id: string; readonly value: Answer }
   /** Answers one of the offers, by its key. */
   | { readonly change: "add"; readonly key: string; readonly value: Answer }
-  | { readonly change: "remove"; readonly id: string };
+  /** Forgets an answer or a paragraph. */
+  | { readonly change: "remove"; readonly id: string }
+  | ParagraphChange;

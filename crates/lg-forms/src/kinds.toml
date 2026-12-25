@@ -245,12 +245,12 @@ any = [
 
 [[kind]]
 name = "cv_file"
-input = "file"
+inputs = ["file"]
 any = ["(cv|resume|curriculum|vitae)", "hoja de vida"]
 
 [[kind]]
 name = "letter_file"
-input = "file"
+inputs = ["file", "long_text"]
 any = ["(cover|motivation) letter", "carta de (presentacion|motivos|motivacion)"]
 
 [[kind]]

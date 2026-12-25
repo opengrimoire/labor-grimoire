@@ -1,4 +1,4 @@
-// The page of a CV. Every text comes from `data.json` as a value, so no text of a person can be Typst code.
+// The page of a CV or a letter. Every text comes from `data.json` as a value, so no text of a person can be Typst code.
 #let data = json("data.json")
 #let ink = rgb("#1f2328")
 #let quiet = rgb("#4a5058")
@@ -21,6 +21,8 @@
   section: between(1.1em, 1.6em),
   heading: between(0.6em, 0.75em),
   entry: between(0.9em, 1.25em),
+  // A letter is short, and its paragraphs are apart.
+  letter: between(0.8em, 1.3em),
 )
 
 #set document(title: data.title, author: data.name, date: none)
@@ -30,6 +32,7 @@
 )
 #set text(font: design.text, size: design.size, fill: ink, lang: data.language, hyphenate: false)
 #set par(leading: space.line, spacing: space.paragraph, justify: false)
+#set par(spacing: space.letter) if data.kind == "letter"
 #set list(marker: [•], indent: 0pt, body-indent: 0.6em, spacing: space.line)
 
 #show title: set text(font: design.heading, ..design.name)
@@ -90,7 +93,7 @@
 }
 
 #for section in data.sections {
-  heading(level: 1, section.heading)
+  if section.heading != "" { heading(level: 1, section.heading) } else { v(space.section) }
   for part in section.blocks {
     if part.kind == "paragraph" {
       par(words(part))

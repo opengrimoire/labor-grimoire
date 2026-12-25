@@ -26,10 +26,11 @@ export class LibraryStore {
     this.isUnread = !(await this.steps.read(() => this.#read()));
   }
 
-  /** Changes a saved answer, or answers a question before a form asks it. Gives whether it happened. */
-  change(change: LibraryChange): Promise<boolean> {
+  /** Changes a saved answer or a paragraph for letters, as in {@link Steps.change}. */
+  change(change: LibraryChange, writing?: string): Promise<boolean> {
     return this.steps.change(
-      async () => (this.view = await this.#core.changeLibrary(change, words.language)),
+      async () => (this.view = await this.#core.changeLibrary(change, words.language, writing)),
+      writing,
     );
   }
 

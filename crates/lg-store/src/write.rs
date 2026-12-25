@@ -1,6 +1,7 @@
 //! Everything that a step of the person stores.
 
 use lg_core::dossier::Dossier;
+use lg_core::letter::Letter;
 use lg_core::life::Life;
 use lg_core::profile::Id;
 use lg_forms::answer::Library;
@@ -8,7 +9,7 @@ use lg_forms::form::Form;
 
 use crate::copy::{Copy, write_copy};
 use crate::dossier::write_dossier;
-use crate::job::{SavedJob, delete_job, write_form, write_job, write_life};
+use crate::job::{SavedJob, delete_job, write_form, write_job, write_letter, write_life};
 use crate::library::write_library;
 use crate::{Store, StoreError};
 
@@ -25,6 +26,8 @@ pub enum Write<'a> {
     Life(&'a Id, &'a Life),
     /// The form of the application to a job.
     Form(&'a Id, &'a Form),
+    /// The letter of the application to a job.
+    Letter(&'a Id, &'a Letter),
     /// A copy of what was sent. It has a name that no other copy has.
     Copy(&'a Copy),
     /// Deletes a job with its posting and its application. Without the job nothing happens.
@@ -46,6 +49,7 @@ impl Store {
                 Write::Job(saved) => write_job(&mut transaction, saved).await?,
                 Write::Life(id, life) => write_life(&mut transaction, id, life).await?,
                 Write::Form(id, form) => write_form(&mut transaction, id, form).await?,
+                Write::Letter(id, letter) => write_letter(&mut transaction, id, letter).await?,
                 Write::Copy(copy) => write_copy(&mut transaction, copy).await?,
                 Write::NoJob(id) => delete_job(&mut transaction, id).await?,
             }

@@ -2736,6 +2736,7 @@ dependencies = [
 name = "lg-match"
 version = "0.1.0"
 dependencies = [
+ "jiff",
  "lg-core",
  "lg-jobs",
  "serde",

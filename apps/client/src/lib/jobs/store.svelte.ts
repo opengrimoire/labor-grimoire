@@ -99,6 +99,11 @@ export class JobStore {
     });
   }
 
+  /** Shows in the list what an answer about something else says of a job. */
+  update(row: JobRow): void {
+    this.rows = this.rows?.map((one) => (one.id === row.id ? row : one));
+  }
+
   /** Deletes a job. Undo brings it back. */
   remove(id: string): Promise<boolean> {
     return this.steps.change(async () => {
@@ -121,7 +126,7 @@ export class JobStore {
   /** Puts a job on the screen, if the person did not leave it meanwhile, and in the list. */
   #show(view: JobView): JobView {
     if (this.opened === view.id) this.job = view;
-    this.rows = this.rows?.map((row) => (row.id === view.id ? rowOf(view) : row));
+    this.update(rowOf(view));
     return view;
   }
 

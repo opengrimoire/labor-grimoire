@@ -127,7 +127,7 @@ The last section of the profile has the answers that go to more than one form. E
 
 ## One job
 
-The job stands at the left and the CV for it at the right. Below 1200 px both share one place, with a switch on top, and each side keeps where it was.
+The job stands at the left and the document for it at the right: the CV or the letter, with a switch over it. Below 1200 px all three share one place, with the switch on top, and each one keeps where it was.
 
 - The text of the job is as it was pasted. The words of a requirement have a thin underline, and a press on them selects the requirement.
 - The margin has one note for each requirement, at the height of its words. When the page is narrow, the note stands under its line.
@@ -145,10 +145,21 @@ The job stands at the left and the CV for it at the right. Below 1200 px both sh
 - The language, the length and the letters stand over the page. The language follows the job until the person chooses one. The letters are the same for all documents.
 - When what the person keeps needs more pages than they allow, a line says so. The app never takes it away.
 - When a CV cannot be made, the last one stays, and a line on top says so.
-- "Save the CV" stands at the bottom and offers PDF and Word. The dialog of the system asks for the place, and proposes the name of the person. After that, the bar says the name of the file until the CV changes. To close the dialog says nothing.
+- "Save the CV" or "Save the letter" stands at the bottom and offers PDF and Word. The dialog of the system asks for the place, and proposes the name of the person. After that, the bar says the name of the file until the CV changes. To close the dialog says nothing.
 - The app reads each file that it makes with the same reader that brings in files, and compares it with the CV. When they differ, the file is still saved, and the bar shows both texts at the first difference.
 - "What a machine reads" shows the text that comes out of the file in the place of the page. The page keeps where it was.
 - A PDF refuses a sign that its letters do not have, so that nobody gets an empty box. A line over the page names each sign and leads to its text. A file for Word can have any sign.
+
+### The letter
+
+A letter is optional. A line on top says whether the form asks for one, or that the app does not know yet.
+
+- The letter is written on its own page. Each part is a field: the greeting, the purpose, the opening, the facts, why this company, the closing and the farewell.
+- The app proposes the usual words, the paragraphs that the person keeps and at most three facts that clearly answer a requirement. It proposes no fact when it is not sure. "More of your experience" lists the others, and those that are closest to the job are first.
+- "Why this company" starts empty, and a note says that only the person can write it. The letter is not ready before that.
+- The menu of a part keeps a paragraph for other letters, puts the usual words back or takes the part out. "Start again" leaves the letter as the app proposes it, and undo brings the words of the person back.
+- A part in another language stays visible with a note, and the letter is not ready until it is written in the language of the letter or taken out.
+- The bar at the bottom saves the file or copies the text. When the letter is not ready, it says the one thing that comes next.
 
 ## Original beside the draft
 
@@ -159,6 +170,10 @@ After a file comes in, its text stands beside the profile. From a window of 992 
 - A contact detail, and what a later file says in another way, are notes in the margin with "Use" and "Leave out". "Confirm all" never answers them.
 - When nothing proves which name of a job is the position, a note offers to swap the two names, in one place or everywhere.
 - The person can hide the original with "Hide" on top of it, and a button in the toolbar brings it back. It ends only when they press "Done", and undo brings it back.
+
+## Paragraphs for letters
+
+The profile has the openings and closings that the person keeps, after the answers for forms. Each one can have a text in both languages. A correction reaches every letter that uses it and was not sent.
 
 ## Two languages
 

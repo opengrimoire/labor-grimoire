@@ -35,7 +35,8 @@ const level = oneOf(...LEVELS);
 const date = text(/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/u, "a date");
 /** `null` means that nobody knows it, and `current` that it has not ended. */
 const end = nullable(text(/^(?:current|\d{4}(?:-\d{2}(?:-\d{2})?)?)$/u, "a date or current"));
-const words = object({ es: optional(string), en: optional(string) });
+/** Reads `Words` in `crates/lg-core/src/language.rs`. */
+export const words = object({ es: optional(string), en: optional(string) });
 const state = oneOf("draft", "confirmed");
 const origin = variant("from", {
   typed: object({ from: oneOf("typed") }),

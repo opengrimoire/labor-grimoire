@@ -3,8 +3,9 @@
 
 use lg_app::{
     App, Change, CvView, Dossier, FormData, Happened, JobChange, JobView, JobsView, Language,
-    LibraryChange, NewAnswer, Reply, Target,
+    LetterChange, LibraryChange, NewAnswer, Reply, Target,
 };
+use lg_core::letter::Place;
 use lg_core::life::{Failed, Outcome, Shown};
 use lg_document::image::Area;
 use lg_jobs::plan::Decision;
@@ -26,6 +27,8 @@ const WAITING_VIEW: &str = include_str!("../../../fixtures/boundary/waiting-view
 const LIBRARY_VIEW: &str = include_str!("../../../fixtures/boundary/library-view.json");
 const REPLIES: &str = include_str!("../../../fixtures/boundary/replies.json");
 const LIBRARY_CHANGES: &str = include_str!("../../../fixtures/boundary/library-changes.json");
+const LETTER_VIEW: &str = include_str!("../../../fixtures/boundary/letter-view.json");
+const LETTER_CHANGES: &str = include_str!("../../../fixtures/boundary/letter-changes.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
 const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico.\n";
 /// It asks for things that the person has, has in part and does not have.
@@ -202,6 +205,13 @@ fn the_interface_can_answer_a_question_and_change_a_saved_answer() {
     assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
 }
 
+#[test]
+fn the_interface_can_ask_for_every_change_of_a_letter() {
+    let expected: Value = serde_json::from_str(LETTER_CHANGES).expect("a list");
+    let read: Vec<LetterChange> = serde_json::from_str(LETTER_CHANGES).expect("the changes");
+    assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
+}
+
 /// The questions of a page, one for each thing that can happen with a field.
 const PAGE: &str = r#"{ "from": "page", "questions": [
     { "label": "Correo electrónico", "input": "text" },
@@ -258,19 +268,56 @@ async fn the_interface_gets_the_questions_in_the_shape_that_it_knows() {
     app.progress(0).await.expect("the end");
     work.abort();
 
+    // The letter can have a fact only after the person confirmed it.
+    let confirm = json!([{ "change": "confirm", "ids": ["e1", "f1", "f2"] }]);
+    let confirm: Vec<Change> = serde_json::from_value(confirm).expect("a change");
+    app.change(&confirm, None).await.expect("two facts");
+    // One paragraph is in the letter, and the other one is an offer.
+    for text in [
+        "Cocino desde los quince años.",
+        "Me gusta el orden en la cocina.",
+    ] {
+        let change = LibraryChange::AddParagraph {
+            place: Place::Opening,
+            language: Language::Es,
+            text: text.to_owned(),
+        };
+        app.change_library(change, Language::Es, None)
+            .await
+            .expect("a paragraph");
+    }
     let library = app.library(Language::Es).await;
+    let write = |place, text: &str| LetterChange::Write {
+        place,
+        text: text.to_owned(),
+    };
+    app.change_letter(&id, write(Place::Greeting, "Hola, Casa Nube:"), None)
+        .await
+        .expect("a letter");
+    let begun = app.waiting().await.expect("a view");
+    app.change_letter(&id, LetterChange::AddFact { id: "f1".into() }, None)
+        .await
+        .expect("a letter");
+    let letter = app
+        .change_letter(&id, write(Place::Why, "Vivo cerca."), None)
+        .await
+        .expect("a letter");
     let names = [
         (id.as_str(), "j1"),
         (library.answers[0].saved.id.as_str(), "a1"),
+        (library.paragraphs[0].id.as_str(), "p2"),
+        (library.paragraphs[1].id.as_str(), "p1"),
     ];
     let view = |view: Value| named(view, &names);
     let sheet = view(serde_json::to_value(app.sheet(&id).await.expect("a sheet")).expect("a view"));
-    let waiting = view(serde_json::to_value(app.waiting().await.expect("a view")).expect("a view"));
+    let waiting = view(serde_json::to_value(&begun).expect("a view"));
+    let letter = view(serde_json::to_value(&letter).expect("a view"));
     let library = view(serde_json::to_value(&library).expect("a view"));
     for (view, expected) in [
         (sheet, SHEET_VIEW),
         (waiting, WAITING_VIEW),
         (library, LIBRARY_VIEW),
+        (letter, LETTER_VIEW),
     ] {
         let expected: Value = serde_json::from_str(expected).expect("a view");
         assert_eq!(view, expected, "the view is now {view}");

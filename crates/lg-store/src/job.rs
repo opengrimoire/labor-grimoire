@@ -3,10 +3,13 @@
 use std::sync::Arc;
 
 use jiff::Timestamp;
+use lg_core::letter::Letter;
 use lg_core::life::Life;
 use lg_core::profile::Id;
 use lg_forms::form::Form;
 use lg_jobs::job::{About, Job};
+use lg_jobs::plan::Plan;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqliteConnection};
 
@@ -32,6 +35,8 @@ pub struct SavedJob {
     pub files: Option<Files>,
     /// The form with the answers of the person. [`Write::Job`] stores it only for a new job, and [`Write::Form`] changes it.
     pub form: Form,
+    /// The letter. As with the form, [`Write::Letter`] changes it.
+    pub letter: Letter,
 }
 
 impl SavedJob {
@@ -52,7 +57,28 @@ impl SavedJob {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Files {
-    /// What they were made from. Another value now means that they are old.
+    /// What the CV was made from. Another value now means that its files are old.
+    pub source: String,
+    /// The names of the files of the CV, without the folder.
+    pub names: Vec<String>,
+    /// The files of the letter, when there was one.
+    #[serde(default)]
+    pub letter: Option<LetterFiles>,
+}
+
+impl Files {
+    /// The names of all files, those of the CV first.
+    pub fn all_names(&self) -> impl Iterator<Item = &String> {
+        let letter = self.letter.iter().flat_map(|letter| &letter.names);
+        self.names.iter().chain(letter)
+    }
+}
+
+/// The files of a letter. They get old on their own, so a change of the letter never makes the CV again.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LetterFiles {
+    /// What they were made from.
     pub source: String,
     /// Their names, without the folder.
     pub names: Vec<String>,
@@ -83,8 +109,12 @@ pub struct PreparedJob {
     pub about: About,
     /// The posting.
     pub posting: String,
+    /// What the person decided about the documents.
+    pub plan: Plan,
     /// The form.
     pub form: Form,
+    /// The letter.
+    pub letter: Letter,
 }
 
 #[derive(FromRow)]
@@ -102,9 +132,33 @@ struct Row {
     listed: ListRow,
     files: Option<String>,
     form: Option<String>,
+    letter: Option<String>,
     requirements: String,
     plan: String,
     posting: String,
+}
+
+#[derive(FromRow)]
+struct PreparedRow {
+    id: Id,
+    about: String,
+    posting: String,
+    plan: String,
+    form: Option<String>,
+    letter: Option<String>,
+}
+
+impl PreparedRow {
+    fn read(self) -> Result<PreparedJob, StoreError> {
+        Ok(PreparedJob {
+            id: self.id,
+            about: serde_json::from_str(&self.about)?,
+            posting: self.posting,
+            plan: serde_json::from_str(&self.plan)?,
+            form: read(self.form.as_deref())?,
+            letter: read(self.letter.as_deref())?,
+        })
+    }
 }
 
 impl ListRow {
@@ -137,7 +191,8 @@ impl Row {
                 .files
                 .map(|files| serde_json::from_str(&files))
                 .transpose()?,
-            form: read_form(self.form.as_deref())?,
+            form: read(self.form.as_deref())?,
+            letter: read(self.letter.as_deref())?,
         })
     }
 }
@@ -165,7 +220,7 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn job(&self, id: &str) -> Result<Option<SavedJob>, StoreError> {
         let row: Option<Row> = sqlx::query_as(
-            "SELECT id, added, opening, about, life, files, form, requirements, plan, posting \
+            "SELECT id, added, opening, about, life, files, form, letter, requirements, plan, posting \
              FROM jobs JOIN applications ON job = id WHERE id = ?1",
         )
         .bind(id)
@@ -194,23 +249,14 @@ impl Store {
     ///
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn prepared_jobs(&self) -> Result<Vec<PreparedJob>, StoreError> {
-        let rows: Vec<(Id, String, String, Option<String>)> = sqlx::query_as(
-            "SELECT id, about, posting, form FROM jobs JOIN applications ON job = id \
+        let rows: Vec<PreparedRow> = sqlx::query_as(
+            "SELECT id, about, posting, plan, form, letter FROM jobs JOIN applications ON job = id \
              WHERE life ->> '$.stage.stage' = 'prepared' AND life ->> '$.closed' IS NULL \
              ORDER BY added DESC, jobs.rowid DESC",
         )
         .fetch_all(&self.reader)
         .await?;
-        rows.into_iter()
-            .map(|(id, about, posting, form)| {
-                Ok(PreparedJob {
-                    id,
-                    about: serde_json::from_str(&about)?,
-                    posting,
-                    form: read_form(form.as_deref())?,
-                })
-            })
-            .collect()
+        rows.into_iter().map(PreparedRow::read).collect()
     }
 
     /// The jobs whose documents the app still has to make, the first one that was saved first.
@@ -252,17 +298,17 @@ impl Store {
     }
 }
 
-/// A job that nobody answered anything for has no form in the database.
-fn read_form(stored: Option<&str>) -> Result<Form, StoreError> {
+/// What nobody touched, such as a form without answers, is nothing in the database.
+fn read<T: Default + DeserializeOwned>(stored: Option<&str>) -> Result<T, StoreError> {
     Ok(stored
         .map(serde_json::from_str)
         .transpose()?
         .unwrap_or_default())
 }
 
-fn form_text(form: &Form) -> Result<Option<String>, StoreError> {
-    Ok((*form != Form::default())
-        .then(|| serde_json::to_string(form))
+fn text<T: Default + PartialEq + Serialize>(value: &T) -> Result<Option<String>, StoreError> {
+    Ok((*value != T::default())
+        .then(|| serde_json::to_string(value))
         .transpose()?)
 }
 
@@ -292,13 +338,14 @@ pub(crate) async fn write_job(
         .map(serde_json::to_string)
         .transpose()?;
     sqlx::query(
-        "INSERT INTO applications (job, life, files, form) VALUES (?1, ?2, ?3, ?4) \
+        "INSERT INTO applications (job, life, files, form, letter) VALUES (?1, ?2, ?3, ?4, ?5) \
          ON CONFLICT (job) DO NOTHING",
     )
     .bind(&saved.id)
     .bind(serde_json::to_string(&saved.life)?)
     .bind(files)
-    .bind(form_text(&saved.form)?)
+    .bind(text(&saved.form)?)
+    .bind(text(&saved.letter)?)
     .execute(database)
     .await?;
     Ok(())
@@ -324,7 +371,20 @@ pub(crate) async fn write_form(
 ) -> Result<(), StoreError> {
     sqlx::query("UPDATE applications SET form = ?2 WHERE job = ?1")
         .bind(id)
-        .bind(form_text(form)?)
+        .bind(text(form)?)
+        .execute(database)
+        .await?;
+    Ok(())
+}
+
+pub(crate) async fn write_letter(
+    database: &mut SqliteConnection,
+    id: &str,
+    letter: &Letter,
+) -> Result<(), StoreError> {
+    sqlx::query("UPDATE applications SET letter = ?2 WHERE job = ?1")
+        .bind(id)
+        .bind(text(letter)?)
         .execute(database)
         .await?;
     Ok(())
@@ -347,6 +407,8 @@ mod tests {
     use std::collections::BTreeSet;
 
     use jiff::civil::date;
+    use lg_core::language::{Language, Words};
+    use lg_core::letter::{Paragraph, Part, Place};
     use lg_core::life::{Closed, Event, Outcome, Sending, Stage};
     use lg_forms::answer::{Library, Saved, Value};
     use lg_forms::form::Given;
@@ -366,6 +428,7 @@ mod tests {
             life: Life::default(),
             files: None,
             form: Form::default(),
+            letter: Letter::default(),
         }
     }
 
@@ -433,6 +496,7 @@ mod tests {
         Files {
             source: "a1".to_owned(),
             names: vec!["Lucía Ferrer CV.pdf".to_owned()],
+            letter: None,
         }
     }
 
@@ -469,7 +533,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_form_of_an_application_has_its_own_write() {
+    async fn the_form_and_the_letter_of_an_application_have_their_own_writes() {
         let store = Store::temporary().await.expect("a database");
         let mut saved = saved("j1", 1, "Cocinera\nPuebla");
         store.write(&[Write::Job(&saved)]).await.expect("a save");
@@ -479,6 +543,13 @@ mod tests {
             "k1".to_owned(),
             Given::Library {
                 id: "a1".to_owned(),
+            },
+        );
+        saved.letter.facts = Some(vec!["f1".to_owned()]);
+        saved.letter.parts.insert(
+            Place::Opening,
+            Part::Kept {
+                id: "p1".to_owned(),
             },
         );
         let library = Library {
@@ -493,16 +564,23 @@ mod tests {
                 on: date(2026, 3, 10),
                 part_of: None,
             }],
+            paragraphs: vec![Paragraph {
+                id: "p1".to_owned(),
+                place: Place::Opening,
+                words: Words::one(Language::Es, "Cocino desde niña."),
+                on: date(2026, 3, 10),
+            }],
         };
         store
             .write(&[
                 Write::Form(&saved.id, &saved.form),
+                Write::Letter(&saved.id, &saved.letter),
                 Write::Library(&library),
             ])
             .await
             .expect("the answers");
         assert_eq!(store.library().await.expect("a library"), library);
-        // An old copy of the job does not take the answers away.
+        // An old copy of the job does not take the answers and the letter away.
         store
             .write(&[Write::Job(&old)])
             .await
@@ -520,6 +598,14 @@ mod tests {
         let prepared = store.prepared_jobs().await.expect("the jobs");
         assert_eq!(prepared.len(), 1);
         assert_eq!(prepared[0].form, saved.form);
+        assert_eq!(prepared[0].letter, saved.letter);
+        assert_eq!(prepared[0].plan, saved.job.plan);
+        // A job that was deleted comes back with both.
+        saved.life = ready;
+        for write in [Write::NoJob(&saved.id), Write::Job(&saved)] {
+            store.write(&[write]).await.expect("a removal and an undo");
+        }
+        assert_eq!(store.job("j1").await.expect("a job"), Some(saved));
     }
 
     #[tokio::test]
@@ -560,6 +646,7 @@ mod tests {
             content: Sent {
                 about: saved.job.about.clone(),
                 posting: saved.posting.to_string(),
+                letter: None,
                 answers: Vec::new(),
             },
             files: vec![CopiedFile {
@@ -607,6 +694,7 @@ mod tests {
             content: Sent {
                 about: saved.job.about.clone(),
                 posting: String::new(),
+                letter: None,
                 answers: Vec::new(),
             },
             files: Vec::new(),

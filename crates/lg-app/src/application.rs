@@ -10,7 +10,7 @@ use lg_forms::plan::State;
 use lg_store::{Copy, SavedJob, Sent, SentAnswer, Write};
 use serde::{Deserialize, Serialize};
 
-use crate::answers::Answering;
+use crate::answers::{Answering, Application};
 use crate::session::{JobStep, Step};
 use crate::{App, AppError, JobRow, Steps, new_id};
 
@@ -141,6 +141,7 @@ impl App {
                 about: saved.job.about.clone(),
                 posting: saved.posting.to_string(),
                 answers: sent_answers(answering, saved),
+                letter: answering.letter(&Application::from(saved)).text(),
             },
             files,
         })
@@ -150,7 +151,7 @@ impl App {
 /// The answers that were ready, with the words of the form.
 fn sent_answers(answering: &Answering, saved: &SavedJob) -> Vec<SentAnswer> {
     answering
-        .fields(&saved.job.about, &saved.posting, &saved.form)
+        .fields(&Application::from(saved))
         .into_iter()
         .filter_map(|field| match field.state {
             // The files are in the copy.

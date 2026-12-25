@@ -1,0 +1,9 @@
+[
+  { "change": "write", "place": "why", "text": "Vivo cerca." },
+  { "change": "reset", "place": "greeting" },
+  { "change": "take", "id": "p1" },
+  { "change": "keep", "place": "opening" },
+  { "change": "add_fact", "id": "f1" },
+  { "change": "drop_fact", "id": "f1" },
+  { "change": "discard" }
+]

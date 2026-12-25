@@ -11,6 +11,7 @@ mod failure;
 mod file;
 mod folder;
 mod job;
+mod letter;
 mod prepare;
 mod profile;
 mod reader;
@@ -33,10 +34,14 @@ pub use failure::Failure;
 pub use file::FileBytes;
 use jiff::ZonedDateTime;
 pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, NewAnswer, Piece};
+pub use letter::{
+    FormAsks, LetterFact, LetterOffer, LetterView, PartFrom, PartView, ReadyLetter, Trouble,
+};
 pub use lg_core::change::{Change, ChangeError};
 pub use lg_core::design::Design;
 pub use lg_core::dossier::Dossier;
 pub use lg_core::language::Language;
+pub use lg_core::letter::LetterChange;
 pub use lg_core::profile::Id;
 use lg_document::DocumentError;
 use lg_forms::answer::AnswerError;
