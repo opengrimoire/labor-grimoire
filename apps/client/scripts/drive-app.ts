@@ -81,8 +81,10 @@ async function drive(app: string, output: string): Promise<void> {
     await request("POST", `${page}/click`, {});
     await request("POST", `${page}/value`, { text: TYPED });
     expectSame("typed text", text(await request("GET", `${page}/property/value`)), TYPED);
-    await request("POST", `${await find("nav button:last-of-type")}/click`, {});
-    await request("POST", `${await find("main div:last-of-type button:first-of-type")}/click`, {});
+    // Settings, the second choice, which is the language, and its first option.
+    for (const target of ["nav div button", "main div:nth-child(2) > [role=combobox]", "[role=option]"]) {
+      await request("POST", `${await find(target)}/click`, {});
+    }
     const language = await request("GET", `${await find("html")}/attribute/lang`);
     expectSame("language after a click", text(language), "es");
     await request("POST", `${root}/execute/async`, { script: PAINTED, args: [] });

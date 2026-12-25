@@ -4,11 +4,29 @@ import { expect, test } from "@playwright/test";
 test("the choices of the user change the page at once", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Dark" }).click();
+  await page.getByRole("combobox", { name: "Theme" }).click();
+  await page.getByRole("option", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "Español" }).click();
+  await page.getByRole("combobox", { name: "Language" }).click();
+  await page.getByRole("option", { name: "Español" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.getByRole("button", { name: "Perfil" })).toBeVisible();
+});
+
+test("a narrow window has a menu, and a change of width keeps the text", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 560 });
+  await page.goto("/");
+  const field = page.getByRole("textbox");
+  await field.fill("Recepcionista en Hotel Sol");
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(field).toHaveValue("Recepcionista en Hotel Sol");
+  await page.setViewportSize({ width: 800, height: 560 });
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
 for (const theme of ["light", "dark"] as const) {

@@ -2,6 +2,7 @@
 export const en = {
   navigation: {
     label: "Sections",
+    menu: "Menu",
     today: "Today",
     jobs: "Jobs",
     find: "Find",

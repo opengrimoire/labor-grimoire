@@ -4,7 +4,7 @@
   "mainBinaryName": "labor-grimoire",
   "identifier": "org.opengrimoire.labor",
   "build": {
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "pnpm dev:app",
     "devUrl": "http://localhost:1450",
     "beforeBuildCommand": "pnpm build",
     "frontendDist": "../dist"

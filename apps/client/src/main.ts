@@ -9,6 +9,12 @@ if (!target) throw new Error("index.html has no #app element");
 
 const backend = await loadBackend();
 await preferences.load(backend);
-mount(App, { target });
+if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
+  // The shared pieces, for the eyes of a developer. The build tool removes this branch from a release.
+  const { default: Pieces } = await import("./dev/Pieces.svelte");
+  mount(Pieces, { target });
+} else {
+  mount(App, { target });
+}
 flushSync();
 await backend.showWindow();

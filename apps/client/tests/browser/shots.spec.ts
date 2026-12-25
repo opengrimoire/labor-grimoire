@@ -24,5 +24,16 @@ for (const width of WIDTHS) {
         await context.close();
       });
     }
+
+    test(`pieces ${String(width)} ${theme}`, async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme: theme, viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      await page.goto("/#pieces");
+      await page.screenshot({
+        path: path.join(FOLDER, `pieces-${String(width)}-${theme}.png`),
+        fullPage: true,
+      });
+      await context.close();
+    });
   }
 }

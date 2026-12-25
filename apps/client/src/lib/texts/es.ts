@@ -4,6 +4,7 @@ import type { Texts } from "./en";
 export const es: Texts = {
   navigation: {
     label: "Secciones",
+    menu: "Menú",
     today: "Hoy",
     jobs: "Vacantes",
     find: "Buscar",

@@ -1,0 +1,137 @@
+# Interface
+
+**Decided:** everything here, unless a part has another label. When something is missing, choose what fits these ideas and add it to this file.
+
+## Idea
+
+The app is a sheet of paper with a margin. On the page is what belongs to the person: their facts, their CV, the text of the job. In the margin, in pencil, is what the app thinks: which requirement a line answers, what is missing, what it proposes. The app never writes on the page. It writes in the margin, and the person moves it to the page.
+
+One color, the pencil, is only for the notes of the app and for the words that they point to. Everything else is ink on paper. So a person always knows, without reading, what is theirs and what is a suggestion.
+
+People who look for work are often tired and worried. The app is calm and exact. It does not cheer, does not hurry, and never counts what they did not do.
+
+## What a screen never has
+
+- A dashboard of cards with one big number, an icon and a percentage in each.
+- A board with columns of cards as the main view. A table shows more and works with the keyboard.
+- A card around every section, or cards inside cards. Use space and a thin rule.
+- A match score, a ring, a gauge, a bar for the strength of a CV, or stars and levels for skills.
+- Gradients, glows, glass, colored shadows and large rounded corners.
+- An icon beside every heading or menu entry. Icons are for actions without room for a word.
+- Badges and pills for plain text, or capital letters with wide spacing as labels.
+- Centered hero text, welcome messages, slogans, and empty states with an illustration.
+- Sparkle icons for AI, or a special color for it.
+- Text that repeats what is visible, motivation, streaks and congratulations.
+- A short message that floats over the page for something that the screen already shows.
+- Animation when a page or a list appears.
+- A wizard with many steps.
+
+## Color
+
+There is a light and a dark theme, and the app can follow the system. The values are in `apps/client/src/lib/styles/tokens.css`. Components use the names and never a value of their own.
+
+| Token | Use |
+| --- | --- |
+| `frame` | Navigation, the area around the page, the margin |
+| `surface` | The page |
+| `raised` | Menus, notes that float, dialogs, text fields |
+| `hover` | The row under the pointer or the keyboard, never the selected one |
+| `scrim` | Over the page, behind a dialog |
+| `rule` | Thin lines |
+| `rule-strong` | Borders of fields |
+| `text` | Main text, main button, selected line, focus outline |
+| `on-text` | Text on the main button |
+| `text-2` | Labels and headers |
+| `text-3` | Notes and dates |
+| `pencil` | Notes of the app, and the underline of the words that they point to |
+| `pencil-soft` | Background of the words that belong to the selected note |
+| `caution` | The icon of a warning, never its text or background |
+
+Each text color has a contrast of at least 4.5 on every background that it stands on, and `rule-strong` has at least 3. `pencil-soft` has a low contrast with the page, so marked words also have an underline of 2 px in `pencil`.
+
+There is no green for good and no red for bad. A state has a shape and a word: a filled dot for shown, a half dot for unclear, an empty dot for missing. The person makes the final judgment.
+
+## Type
+
+The app uses one family, Public Sans, which comes with it.
+
+| Role | Size and line in px | Weight |
+| --- | --- | --- |
+| Name of a job | 22 / 28 | 600 |
+| Title of a page | 18 / 24 | 600 |
+| Section | 15 / 20 | 600 |
+| Body, table, field, button | 14 / 21 | 400 |
+| Note, date | 12.5 / 17 | 400 |
+
+Prose is at most 68 characters wide. Sizes are in `rem`, so that the text size of the system works. The designs of a CV have their own fonts.
+
+## Space and shape
+
+- Distances are steps of 4 px: 4, 8, 12, 16, 24, 32 and 48.
+- A row of a table and a control are 32 px high. For a finger they are 44 px.
+- Corners are 3 px on controls and 6 px on floating surfaces. The areas of a page have square corners.
+- A floating surface has one thin border and one very soft shadow. The preview of a document has the same shadow, because it is a real sheet. Nothing else has one.
+- Colors change in 120 ms. Nothing moves when the system asks for less motion.
+
+## Window
+
+The smallest window is 800 by 560. Layouts still work down to a width of 480 px, because the text of the system can be larger. A change of layout keeps the selection, the position and the text that was typed.
+
+The navigation is 160 px wide and has words only: Today, Jobs, Find, Profile, and Settings at the bottom. Below 900 px it becomes a menu button in the header. An entry appears when its page exists.
+
+## Shared pieces
+
+They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its own. `pnpm run dev` shows them all at `/#pieces`.
+
+| Piece | What it does |
+| --- | --- |
+| `Button` | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width. |
+| `TextField`, `TextArea` | One line, and a text that grows with its content. Both have a label that a screen reader can read. |
+| `Select` | One choice of a list, with typing to find it |
+| `Menu` | Actions of one thing |
+| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it |
+| `Note` | A note in the margin, with its actions |
+| `Table` | Rows that the arrows move through |
+| `Dialog` | A question that blocks the page. It is rare. |
+| `Frame` | Navigation and page |
+
+## Behavior
+
+- The selected state is a line or a check mark in `text`, never only a background.
+- A text field has no outline, ring or fill when it has the focus. Everything else has an outline of 2 px, only for the keyboard.
+- Saving is automatic. There is no save button for text, and undo works for each change of a session.
+- While something loads, show nothing for 200 ms, then the shape of the content with thin bars.
+- An error has a quiet icon, one plain sentence and an action. It says what happened and what still works. It has no red box, no code on the first level and no blame.
+- A failure never looks like an empty list, and never like loading.
+- Something that was deleted can come back with undo. Only "Delete everything" asks first.
+- Selects, tooltips and confirmations are our own, never the native ones.
+- A proposal of an AI is a note in the margin like any other.
+
+## Keyboard
+
+| Key | Action |
+| --- | --- |
+| Arrows, Home, End | Move in a table, a menu or between notes |
+| Enter | Open |
+| Space | Select a row |
+| `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, and do it again |
+| Escape | Close the top layer |
+
+A new key goes in this table in the same change that adds it.
+
+## Words
+
+- Sentence case, short verbs, and the same word for the same thing. "Job" is the offer, and "application" is what the person sends.
+- No words of the system, such as "sync", "parse" or "entity", on the first level.
+- A heading has no description below it. When one is needed, it is one sentence.
+- Never say that a CV is good, bad, strong or weak, and never predict a result.
+- Spanish is written as Spanish, for a reader in Mexico, and not translated word by word: "vacante", "postulación", "carta de presentación", "pretensión salarial", "escolaridad", "licenciatura trunca", "pasante".
+- In both languages, avoid words that assume the gender of the person.
+
+## Looking at the result
+
+Nobody can judge a screen from its code. For each change of a screen:
+
+1. Run `pnpm run shots`. It makes screenshots at 1440, 1024 and 640 px, in both themes and languages, with invented people.
+2. Look at each one, and compare it with this file. Look for clipped words, wrong alignment, weak hierarchy and unused space.
+3. Test the hard cases: a person without experience, 20 years in 12 jobs, a very long title, 400 saved jobs, and text at 200%.
