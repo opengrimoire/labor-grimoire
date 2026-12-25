@@ -5,7 +5,9 @@ use std::collections::HashMap;
 
 use lg_core::date::PartialDate;
 use lg_core::language::{Language, Words};
-use lg_core::profile::{Confirmed, End, Entry, EntryKind, Fact, FactKind, Id, Link};
+use lg_core::profile::{
+    Confirmed, End, Entry, EntryKind, Fact, FactKind, Id, Level, Link, page_address,
+};
 
 use crate::model::{Block, Contact, Document, EntryBlock, Line, Paper, Section, clean};
 use crate::names::{self, Part};
@@ -153,7 +155,7 @@ impl Chosen<'_> {
         match &fact.kind {
             FactKind::Statement | FactKind::Skill | FactKind::License => {}
             FactKind::Language { level, .. } => {
-                if let Some(level) = level.and_then(names::level)
+                if let Some(level) = level.and_then(Level::code)
                     && !line.text.contains(level)
                 {
                     line.text = format!("{} ({level})", line.text);
@@ -254,13 +256,7 @@ fn web_address(link: &Link) -> (String, Option<String>) {
         .or_else(|| url.strip_prefix("http://"));
     let text = bare.unwrap_or(&url);
     let text = text.strip_prefix("www.").unwrap_or(text);
-    let text = text.trim_end_matches('/').to_owned();
-    let address = match bare {
-        Some(_) => Some(url),
-        None if url.contains(':') || url.is_empty() => None,
-        None => Some(format!("https://{url}")),
-    };
-    (text, address)
+    (text.trim_end_matches('/').to_owned(), page_address(&url))
 }
 
 #[cfg(test)]

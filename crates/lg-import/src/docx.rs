@@ -1,22 +1,16 @@
 //! Paragraphs of a DOCX, with the style that the file gives them.
 
-use std::borrow::Cow;
 use std::collections::HashMap;
-use std::io::{Cursor, Read};
 
 use lg_core::language::Language;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
-use zip::ZipArchive;
 
 use crate::ImportError;
+use crate::archive::Archive;
 use crate::dates;
 use crate::sheet::{Line, Sheet, Span, has_letters, push, take_bullet, tidy, usual};
 
-/// The most files inside a DOCX.
-const PARTS: usize = 2_000;
-/// The most bytes of all parts with text after they are decompressed. A CV has less than one million.
-const BYTES: u64 = 16 * 1024 * 1024;
 /// How deep a table or a text box can be inside another one.
 const DEPTH: usize = 16;
 /// The most lines of all parts.
@@ -28,25 +22,13 @@ const STYLES: usize = 16;
 
 /// Reads the text of a DOCX.
 pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
-    let mut archive = ZipArchive::new(Cursor::new(bytes)).map_err(|_| ImportError::Damaged)?;
-    if archive.len() > PARTS {
-        return Err(ImportError::TooLarge);
-    }
-    // The parts with text have plain names, so a name that cannot be read is not one of them.
-    let mut names: Vec<String> = archive
-        .file_names()
-        .filter_map(Result::ok)
-        .map(Cow::into_owned)
-        .collect();
-    names.sort();
+    let mut archive = Archive::open(bytes)?;
+    let names = archive.names();
     if !names.iter().any(|name| name == "word/document.xml") {
         return Err(ImportError::Unsupported);
     }
-    let mut left = Left {
-        bytes: BYTES,
-        lines: LINES,
-    };
-    let styles = match left.part(&mut archive, "word/styles.xml")? {
+    let mut lines_left = LINES;
+    let styles = match archive.part("word/styles.xml")? {
         Some(text) => Styles::read(&text)?,
         None => Styles::default(),
     };
@@ -64,10 +46,10 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
     let footers = repeated("footer");
     for (names, is_furniture) in [(headers, false), (body, false), (footers, true)] {
         for name in names {
-            let Some(text) = left.part(&mut archive, &name)? else {
+            let Some(text) = archive.part(&name)? else {
                 continue;
             };
-            let mut found = Parser::new(&text, &styles, &mut left.lines).container("", 0)?;
+            let mut found = Parser::new(&text, &styles, &mut lines_left).container("", 0)?;
             for line in found.iter_mut().flatten() {
                 line.furniture = is_furniture;
             }
@@ -91,36 +73,6 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
         return Err(ImportError::NoText);
     }
     Ok(Sheet { lines })
-}
-
-/// What the file can still use. All parts share it, because a file can have many headers.
-struct Left {
-    bytes: u64,
-    lines: usize,
-}
-
-impl Left {
-    /// Reads one part. The size that the archive declares is not trusted.
-    fn part(
-        &mut self,
-        archive: &mut ZipArchive<Cursor<&[u8]>>,
-        name: &str,
-    ) -> Result<Option<String>, ImportError> {
-        let file = match archive.by_name(name) {
-            Ok(file) => file,
-            Err(zip::result::ZipError::FileNotFound) => return Ok(None),
-            Err(_) => return Err(ImportError::Damaged),
-        };
-        let mut bytes = Vec::new();
-        file.take(self.bytes + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| ImportError::Damaged)?;
-        self.bytes = self
-            .bytes
-            .checked_sub(bytes.len() as u64)
-            .ok_or(ImportError::TooLarge)?;
-        Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
-    }
 }
 
 /// What a style or a paragraph says about itself. What it does not say comes from the style that it builds on.
@@ -561,11 +513,12 @@ fn one_line(row: Vec<Vec<Block>>) -> Block {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Write;
+    use std::io::{Cursor, Write};
 
     use zip::write::SimpleFileOptions;
 
     use super::*;
+    use crate::archive::BYTES;
 
     fn file(parts: &[(&str, &str)]) -> Vec<u8> {
         let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));

@@ -186,7 +186,7 @@ fn entry_of(entry: &DraftEntry, unplaced: &mut Vec<Passage>) -> IncomingEntry {
 }
 
 /// The level that a text names with its code, or as the first language. "Fluent" is not a level that others measure.
-fn level(text: &str) -> Option<Level> {
+pub(crate) fn level(text: &str) -> Option<Level> {
     let mut found: Vec<Level> = words(text)
         .iter()
         .filter_map(|word| match word.plain.trim_end_matches('+') {

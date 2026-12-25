@@ -13,7 +13,7 @@ use crate::language::{Language, Words};
 use crate::profile::{
     End, Entry, EntryKind, Fact, FactKind, Id, Introduction, Origin, Person, Profile, State,
 };
-use crate::text::plain;
+use crate::text::{comparable_address, is_same, plain};
 
 /// A contact detail of a file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -602,18 +602,6 @@ fn is_learning(kind: EntryKind) -> bool {
     matches!(kind, EntryKind::Study | EntryKind::Course)
 }
 
-/// Whether two texts say the same, without their case, accents, spaces and last sign.
-fn is_same(one: &str, other: &str) -> bool {
-    let key = |text: &str| {
-        let words: Vec<String> = text.split_whitespace().map(plain).collect();
-        words
-            .join(" ")
-            .trim_end_matches(['.', ',', ';', ':'])
-            .to_owned()
-    };
-    key(one) == key(other)
-}
-
 /// Whether one of the wordings is the text, or the thing came from it.
 fn says(words: &Words, origin: &Origin, text: &str) -> bool {
     words.iter().any(|(_, known)| is_same(known, text))
@@ -631,12 +619,6 @@ fn is_same_fact(known: &Fact, fact: &IncomingFact, text: &str) -> bool {
 
 fn has_detail(person: &Person, detail: Detail, text: &str) -> bool {
     let digits = |text: &str| -> String { text.chars().filter(char::is_ascii_digit).collect() };
-    let page = |url: &str| {
-        let url = url.to_lowercase();
-        let url = url.split_once("://").map_or(url.as_str(), |(_, rest)| rest);
-        let url = url.strip_prefix("www.").unwrap_or(url);
-        url.trim_end_matches('/').to_owned()
-    };
     match detail {
         Detail::Name => is_same(&person.name, text),
         Detail::Email => is_same(&person.email, text),
@@ -646,7 +628,7 @@ fn has_detail(person: &Person, detail: Detail, text: &str) -> bool {
         Detail::Link => person
             .links
             .iter()
-            .any(|link| page(&link.url) == page(text)),
+            .any(|link| comparable_address(&link.url) == comparable_address(text)),
     }
 }
 

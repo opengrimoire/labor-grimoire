@@ -29,6 +29,7 @@ lg-store = { path = "crates/lg-store" }
 
 # The version that Typst uses, because it keeps the memory of the pages.
 comemo = "0.5"
+csv = "1.4.0"
 # The version that Typst uses, so the app has one copy of the reader.
 hayro-interpret = "0.7.0"
 getrandom = { version = "0.4.4", features = ["std"] }

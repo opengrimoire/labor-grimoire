@@ -3,12 +3,16 @@
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::time::Instant;
 
+mod archive;
 pub mod dates;
 mod details;
 mod docx;
 pub mod draft;
+mod gather;
 pub mod incoming;
+pub mod json_resume;
 mod layout;
+mod linkedin;
 mod pdf;
 mod rules;
 pub mod sheet;
@@ -34,10 +38,10 @@ pub enum ImportError {
     /// It has more pages or text than a CV needs.
     #[error("the document is too long")]
     TooLong,
-    /// It is not a PDF, a DOCX or a text.
+    /// It is not a PDF, a DOCX, a text, a JSON Resume or an archive of LinkedIn.
     #[error("the type of file is not supported")]
     Unsupported,
-    /// It says that it is a PDF or a DOCX, and its content is broken.
+    /// It says that it is of a type, and its content is broken.
     #[error("the file is damaged")]
     Damaged,
     /// It needs a password.
@@ -54,6 +58,17 @@ pub enum ImportError {
 ///
 /// Fails as [`read`].
 pub fn bring(bytes: &[u8]) -> Result<Incoming, ImportError> {
+    if bytes.len() > FILE_BYTES {
+        return Err(ImportError::TooLarge);
+    }
+    if let Some(found) = guarded(|| linkedin::read(bytes))? {
+        return Ok(found);
+    }
+    if let Ok(text) = std::str::from_utf8(bytes)
+        && json_resume::is_json(text)
+    {
+        return json_resume::read(text);
+    }
     read(bytes).map(|sheet| incoming::incoming(&sheet))
 }
 
@@ -69,7 +84,7 @@ pub fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
     let start = &bytes[..bytes.len().min(1024)];
     let sheet = if start.windows(5).any(|window| window == b"%PDF-") {
         guarded(|| pdf::read(bytes, Instant::now() + pdf::LONGEST))
-    } else if start.starts_with(b"PK\x03\x04") {
+    } else if start.starts_with(archive::START) {
         guarded(|| docx::read(bytes))
     } else if start.starts_with(b"{\\rtf") || start.contains(&0) {
         Err(ImportError::Unsupported)
@@ -107,7 +122,7 @@ pub fn read_text(text: &str) -> Result<Sheet, ImportError> {
 
 /// A broken file can make a library stop with a panic. For the person it is only a damaged file. A reader that stops a
 /// library on purpose, with [`stop`], says why.
-fn guarded(read: impl FnOnce() -> Result<Sheet, ImportError>) -> Result<Sheet, ImportError> {
+fn guarded<T>(read: impl FnOnce() -> Result<T, ImportError>) -> Result<T, ImportError> {
     catch_unwind(AssertUnwindSafe(read)).unwrap_or_else(|reason| {
         Err(reason
             .downcast_ref::<ImportError>()

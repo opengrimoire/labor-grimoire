@@ -2,7 +2,7 @@
 
 use lg_core::date::PartialDate;
 use lg_core::language::Language;
-use lg_core::profile::{End, EntryKind, Level};
+use lg_core::profile::{End, EntryKind};
 
 /// A part of a CV.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,19 +78,6 @@ pub(crate) fn period(start: Option<PartialDate>, end: End, language: Language) -
         (Some(start), Some(end)) => format!("{start} – {end}"),
         (Some(one), None) | (None, Some(one)) => one,
         (None, None) => String::new(),
-    }
-}
-
-/// The name of a level, except the first language, which the person says in words.
-pub(crate) const fn level(level: Level) -> Option<&'static str> {
-    match level {
-        Level::A1 => Some("A1"),
-        Level::A2 => Some("A2"),
-        Level::B1 => Some("B1"),
-        Level::B2 => Some("B2"),
-        Level::C1 => Some("C1"),
-        Level::C2 => Some("C2"),
-        Level::Native => None,
     }
 }
 

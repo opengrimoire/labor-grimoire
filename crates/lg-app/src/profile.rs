@@ -5,7 +5,9 @@ use std::sync::Arc;
 
 use lg_core::change::Change;
 use lg_core::dossier::Dossier;
+use lg_core::language::Language;
 use lg_core::profile::Id;
+use lg_import::json_resume;
 
 use crate::{App, AppError, ReaderError};
 
@@ -121,6 +123,16 @@ impl App {
             view: session.view(),
             review: is_new.then_some(review),
         })
+    }
+
+    /// What the person confirmed as a JSON Resume, in one language. Drafts are not in it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the profile cannot be written as JSON.
+    pub async fn json_resume(&self, language: Language) -> Result<String, serde_json::Error> {
+        let now = Arc::clone(&self.session.lock().await.now);
+        json_resume::write(&now.profile.confirmed(), language)
     }
 
     /// Goes back one step. Without a step nothing happens.

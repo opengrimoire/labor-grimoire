@@ -20,6 +20,31 @@ pub fn plain(text: &str) -> String {
         .collect()
 }
 
+/// A text without its case, accents, extra spaces and last sign. Two texts with the same one say the same.
+#[must_use]
+pub fn comparable(text: &str) -> String {
+    let words: Vec<String> = text.split_whitespace().map(plain).collect();
+    words
+        .join(" ")
+        .trim_end_matches(['.', ',', ';', ':'])
+        .to_owned()
+}
+
+/// Whether two texts say the same, by [`comparable`].
+#[must_use]
+pub fn is_same(one: &str, other: &str) -> bool {
+    comparable(one) == comparable(other)
+}
+
+/// The address of a page without the parts that people leave out. Two addresses with the same one are the same page.
+#[must_use]
+pub fn comparable_address(url: &str) -> String {
+    let url = url.trim().to_lowercase();
+    let url = url.split_once("://").map_or(url.as_str(), |(_, rest)| rest);
+    let url = url.strip_prefix("www.").unwrap_or(url);
+    url.trim_end_matches('/').to_owned()
+}
+
 /// Whether a sign has no width and is not part of a word. Some of them change the order of the letters on the screen,
 /// and others carry a text that nobody sees.
 #[must_use]

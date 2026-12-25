@@ -2598,6 +2598,7 @@ name = "lg-app"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.4.4",
+ "jiff",
  "lg-core",
  "lg-document",
  "lg-import",
@@ -2654,6 +2655,7 @@ dependencies = [
 name = "lg-import"
 version = "0.1.0"
 dependencies = [
+ "csv",
  "hayro-interpret",
  "kurbo",
  "lg-core",

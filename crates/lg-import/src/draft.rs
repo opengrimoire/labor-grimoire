@@ -105,7 +105,7 @@ pub struct Draft {
 /// Reads a sheet as a CV.
 #[must_use]
 pub fn draft(sheet: &Sheet) -> Draft {
-    let language = language_of(sheet);
+    let language = language_of(sheet.lines.iter().map(Line::text));
     let mut parts = parts(sheet);
     let mut reading = Reading {
         lines: &sheet.lines,
@@ -187,10 +187,11 @@ const ENGLISH: [&str; 12] = [
     "the", "and", "of", "for", "with", "to", "in", "my", "from", "an", "by", "at",
 ];
 
-fn language_of(sheet: &Sheet) -> Language {
+/// The language that has more of its common words in the texts.
+pub(crate) fn language_of(texts: impl IntoIterator<Item = String>) -> Language {
     let (mut spanish, mut english) = (0, 0);
-    for line in &sheet.lines {
-        for word in words(&line.text()) {
+    for text in texts {
+        for word in words(&text) {
             spanish += usize::from(SPANISH.contains(&word.plain.as_str()));
             english += usize::from(ENGLISH.contains(&word.plain.as_str()));
         }

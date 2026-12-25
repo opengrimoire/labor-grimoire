@@ -407,6 +407,28 @@ pub fn find(line: &str, language: Language) -> Option<Period> {
     alone
 }
 
+/// Reads a field that has only one date, as "2021-09", "Sep 2021" or "2021-09-05T00:00:00Z".
+pub(crate) fn alone(text: &str, language: Language) -> Option<PartialDate> {
+    let text = text.trim();
+    let date = text.split_once('T').map_or(text, |(date, _)| date);
+    if let Ok(date) = date.parse() {
+        return Some(date);
+    }
+    let period = find(text, language)?;
+    match (period.start, period.end) {
+        (Some(date), End::Unknown) | (None, End::On(date)) if period.at == (0..text.len()) => {
+            Some(date)
+        }
+        _ => None,
+    }
+}
+
+/// Whether a field says only that something has not ended.
+pub(crate) fn is_current(text: &str) -> bool {
+    let tokens = Tokens::of(text);
+    tokens.current(0) == Some(tokens.all.len())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -38,6 +38,17 @@ pub struct Link {
     pub url: String,
 }
 
+/// The address that opens a page that a person wrote, as "example.com". Only pages have one, and never another kind of
+/// address.
+#[must_use]
+pub fn page_address(url: &str) -> Option<String> {
+    let url = url.trim();
+    if url.starts_with("https://") || url.starts_with("http://") {
+        return Some(url.to_owned());
+    }
+    (!url.is_empty() && !url.contains(':')).then(|| format!("https://{url}"))
+}
+
 /// Whether the person has looked at something that the app read from a file.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -189,6 +200,22 @@ pub enum Level {
     /// First language.
     #[serde(rename = "native")]
     Native,
+}
+
+impl Level {
+    /// The code of the framework. The first language has none, and the person says it in words.
+    #[must_use]
+    pub const fn code(self) -> Option<&'static str> {
+        match self {
+            Self::A1 => Some("A1"),
+            Self::A2 => Some("A2"),
+            Self::B1 => Some("B1"),
+            Self::B2 => Some("B2"),
+            Self::C1 => Some("C1"),
+            Self::C2 => Some("C2"),
+            Self::Native => None,
+        }
+    }
 }
 
 /// What a fact says.

@@ -288,9 +288,9 @@ any = ["(american sign language|asl)"]
 [native]
 any = ["(native|nativ*|lengua materna|idioma materno|mother tongue|first language)"]
 
-# The same words when they say that it is not.
+# The same words when they do not say it for sure. "Native or bilingual" is a level of LinkedIn.
 [almost_native]
-any = ["(near|almost|non|not|casi|no|como) (native|nativ*)", "(native|nativ*) like"]
+any = ["(near|almost|non|not|casi|no|como) (native|nativ*)", "(native|nativ*) like", "(native|nativ*) (or|o) (bilingual|bilingue)", "(bilingual|bilingue) (or|o) (native|nativ*)"]
 
 # A permission of an authority, in a list of certificates.
 [license]
