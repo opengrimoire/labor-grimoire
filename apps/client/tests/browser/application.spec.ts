@@ -169,3 +169,80 @@ test("a CV that cannot be made says so, and the page keeps the last one", async 
   await expect(state(page, "falconry")).toContainText("Missing");
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
+
+const line = (page: Page, words: string): Locator =>
+  page.getByRole("group", { name: "Lines of the CV" }).getByRole("button", { name: words });
+const why = (page: Page): Locator => page.getByRole("region", { name: "Why this line is here" });
+
+test("a requirement and the lines of the CV select each other", async ({ page }) => {
+  await open(page);
+  await state(page, "Python").click();
+  const marked = page.locator('button[data-line][aria-pressed="true"]');
+  await expect(marked.first()).toBeInViewport();
+  const name = (await marked.first().getAttribute("aria-label")) ?? "";
+  await expect(why(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(marked).toHaveCount(0);
+  await line(page, name).first().click();
+  await expect(said(page, "Python")).toHaveClass(/bg-pencil-soft/u);
+  await why(page).getByRole("button", { name: "Python" }).click();
+  await expect(state(page, "Python")).toBeFocused();
+  await expect(state(page, "Python")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the person leaves a line out and puts it back, and the keyboard stays in the CV", async ({ page }) => {
+  await open(page);
+  await line(page, "Docker").first().click();
+  await why(page).getByRole("button", { name: "Leave it out" }).click();
+  await expect(line(page, "Docker")).toHaveCount(0);
+  await expect(page.locator("button[data-line]:focus")).toHaveCount(1);
+  await page.getByRole("button", { name: /Not on this CV/u }).click();
+  const other = page.getByRole("listitem").filter({ hasText: "You left it out" });
+  await expect(other).toContainText("Docker");
+  await other.getByRole("button", { name: "Put it on the CV" }).click();
+  await expect(line(page, "Docker").first()).toHaveAttribute("aria-pressed", "true");
+  await expect(why(page)).toContainText("You decided to keep it.");
+  await why(page).getByRole("button", { name: "Let the app choose" }).click();
+  await expect(why(page)).not.toContainText("You decided to keep it.");
+});
+
+test("the arrows go through the lines, and with Alt they move one", async ({ page }) => {
+  await open(page);
+  const names = (): Promise<(string | null)[]> =>
+    page.locator("button[data-line]").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+  const before = await names();
+  await line(page, "Docker").first().focus();
+  const at = before.indexOf("Docker");
+  await page.keyboard.press("Alt+ArrowUp");
+  await expect.poll(async () => (await names()).indexOf("Docker")).toBe(at - 1);
+  await expect(line(page, "Docker").first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("button[data-line]:focus")).toHaveAttribute("aria-label", before[at - 1] ?? "");
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect.poll(names).toEqual(before);
+});
+
+test("the CV changes its language, length and letters", async ({ page }) => {
+  await open(page);
+  const image = page.locator("[data-page] img").first();
+  const changes = async (list: string, option: string): Promise<void> => {
+    const old = await image.getAttribute("src");
+    await page.getByRole("combobox", { name: list }).click();
+    await page.getByRole("option", { name: option, exact: true }).click();
+    await expect(page.getByRole("combobox", { name: list })).toContainText(option);
+    if (list !== "Length of the CV") await expect.poll(() => image.getAttribute("src")).not.toBe(old);
+  };
+  await changes("Letters", "Book");
+  await changes("Length of the CV", "2 pages");
+  await changes("Language of the CV", "Español");
+  await expect(page.locator("button[data-line]").first()).toHaveAttribute("lang", "es");
+});
+
+test("the sheet has no accessibility problem, also with a line and the list of the rest", async ({
+  page,
+}) => {
+  await open(page);
+  await line(page, "Docker").first().click();
+  await page.getByRole("button", { name: /Not on this CV/u }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

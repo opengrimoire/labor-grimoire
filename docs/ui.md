@@ -126,6 +126,11 @@ The job stands at the left and the CV for it at the right. Below 1200 px both sh
 - "Check first" lists on top what can exclude a person: schedule, place, permit, license, studies, years, age and gender.
 - The title, the company and the other fields are written in place. An empty one offers the first lines of the text.
 - Selected words of the text can become a requirement. A press on a requirement that the app marked by mistake can say that it does not matter.
+- The CV is the page that the other person gets, white in both themes. A press on a line selects it, marks the requirements that it has to do with, and shows its note under the page. A press on a requirement marks its lines. Each side brings the first mark into view.
+- The note of a line says why it is there. The person can always keep it, leave it out, move it inside its job or section, or let the app choose again.
+- "Not on this CV" lists the rest of the profile, so nothing seems lost, and puts something on the page.
+- The language, the length and the letters stand over the page. The language follows the job until the person chooses one. The letters are the same for all documents.
+- When what the person keeps needs more pages than they allow, a line says so. The app never takes it away.
 - When a CV cannot be made, the last one stays, and a line on top says so.
 
 ## Original beside the draft
@@ -164,19 +169,19 @@ A profile has one or two languages. "Languages" in the toolbar adds the second o
 
 ## Keyboard
 
-| Key                           | Action                                                   |
-| ----------------------------- | -------------------------------------------------------- |
-| Arrows, Home, End             | Move in a table, a menu or between notes                 |
-| Enter                         | Open                                                     |
-| Space                         | Select a row                                             |
-| `Ctrl+V` in Jobs              | Save the copied text as a job, outside a field           |
-| `Ctrl+Z`, `Ctrl+Shift+Z`      | Undo, and do it again                                    |
-| `Ctrl+Y`                      | Do it again                                              |
-| `Alt+Up`, `Alt+Down`          | Move a line of the profile, also to the next job         |
-| Enter in a line               | Write a new line below it, or go to the next field       |
-| Backspace in an empty line    | Remove it and go to the line before                      |
-| Up, Down at the end of a text | Go to the field before or after it, in the same language |
-| Escape                        | Close the top layer, then select nothing                 |
+| Key                           | Action                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| Arrows, Home, End             | Move in a table, a menu, between notes or between the lines of a CV                |
+| Enter                         | Open                                                                               |
+| Space                         | Select a row                                                                       |
+| `Ctrl+V` in Jobs              | Save the copied text as a job, outside a field                                     |
+| `Ctrl+Z`, `Ctrl+Shift+Z`      | Undo, and do it again                                                              |
+| `Ctrl+Y`                      | Do it again                                                                        |
+| `Alt+Up`, `Alt+Down`          | Move a line of the profile, also to the next job, or a line of the CV in its place |
+| Enter in a line               | Write a new line below it, or go to the next field                                 |
+| Backspace in an empty line    | Remove it and go to the line before                                                |
+| Up, Down at the end of a text | Go to the field before or after it, in the same language                           |
+| Escape                        | Close the top layer, then select nothing                                           |
 
 A new key goes in this table in the same change that adds it.
 

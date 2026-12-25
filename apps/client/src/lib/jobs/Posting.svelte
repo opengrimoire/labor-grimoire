@@ -38,6 +38,13 @@
     return [...all].find(({ dataset }) => dataset["words"]?.split(" ").includes(id));
   }
 
+  /** Gives the keyboard to the note of a requirement. */
+  export function focus(id: string): void {
+    const notes = [...(text?.querySelectorAll<HTMLElement>("[data-note]") ?? [])];
+    const note = notes.find(({ dataset }) => dataset["note"] === id);
+    note?.querySelector<HTMLElement>("[aria-pressed]")?.focus({ preventScroll: true });
+  }
+
   /** Puts each note at the height of its words. Where the notes stand under their line, their top has no effect. */
   function place(): void {
     if (!text || lines.length === 0) return;

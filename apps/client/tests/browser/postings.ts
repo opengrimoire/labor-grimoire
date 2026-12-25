@@ -18,9 +18,11 @@ export async function paste(page: Page, text: string): Promise<void> {
 
 /** Gives postings to the core of a page, the last one on top of the list. */
 export async function addJobs(page: Page, id: string, texts: readonly string[]): Promise<void> {
+  // This can be the first request to the core, which then starts with the person of the page.
+  const person = new URL(page.url()).searchParams.get("person");
   for (const text of texts) {
     const answer = await page.request.post("/core", {
-      data: { page: { id, person: null, not_kept: null }, command: "add_job", input: { text } },
+      data: { page: { id, person, not_kept: null }, command: "add_job", input: { text } },
     });
     if (!answer.ok()) throw new Error(await answer.text());
   }

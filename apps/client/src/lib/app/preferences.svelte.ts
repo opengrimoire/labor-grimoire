@@ -62,9 +62,10 @@ class Preferences {
     await this.#save({ name: "language", value: language });
   }
 
+  /** The core draws with the design that it has, so the page changes after the core knows it. */
   async chooseDesign(design: Design): Promise<void> {
-    this.design = design;
     await this.#save({ name: "design", value: design });
+    this.design = design;
   }
 
   /** Puts the theme and the language on the page itself, where the styles and screen readers find them. */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { preferences } from "$lib/app/preferences.svelte";
   import StepButtons from "$lib/app/StepButtons.svelte";
+  import { tick } from "svelte";
   import type { JobView } from "$lib/backend";
   import { profile } from "$lib/profile/store.svelte";
   import { words } from "$lib/texts/index.svelte";
@@ -8,7 +9,7 @@
   import Icon from "$lib/ui/Icon.svelte";
   import { cv } from "./cv.svelte";
   import { Links } from "./links.svelte";
-  import Paper from "./Paper.svelte";
+  import Sheet from "./Sheet.svelte";
   import Posting from "./Posting.svelte";
   import { jobs } from "./store.svelte";
 
@@ -18,6 +19,15 @@
 
   /** The side that a narrow window shows. A wide one shows both. */
   let side = $state<"job" | "cv">("job");
+  let posting = $state<Posting>();
+
+  /** Shows a requirement of a line. A narrow window goes to the job for it. */
+  async function onrequirement(id: string): Promise<void> {
+    links.pick("requirement", id);
+    side = "job";
+    await tick();
+    posting?.focus(id);
+  }
 
   $effect(() => {
     const { design } = preferences;
@@ -75,15 +85,20 @@
     class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 min-[75rem]:grid-cols-[minmax(0,1fr)_clamp(26rem,40%,42rem)]"
   >
     <div class={["col-start-1 row-start-1 min-h-0 min-w-0", side === "cv" && "max-[75rem]:invisible"]}>
-      <Posting {job} {links} view={cv.view} />
+      <Posting bind:this={posting} {job} {links} view={cv.view} />
     </div>
     <div
       class={[
-        "col-start-1 row-start-1 min-h-0 min-w-0 overflow-auto bg-frame p-6 min-[75rem]:col-start-2 min-[75rem]:border-l min-[75rem]:border-rule",
+        "col-start-1 row-start-1 min-h-0 min-w-0 min-[75rem]:col-start-2 min-[75rem]:border-l min-[75rem]:border-rule",
         side === "job" && "max-[75rem]:invisible",
       ]}
     >
-      {#if cv.view}<div class="mx-auto max-w-[50rem]"><Paper pages={cv.view.pages} /></div>{/if}
+      {#if cv.view}<Sheet
+          {job}
+          view={cv.view}
+          {links}
+          onrequirement={(id: string) => void onrequirement(id)}
+        />{/if}
     </div>
   </div>
 </div>

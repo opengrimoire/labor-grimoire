@@ -64,6 +64,13 @@
   --default-transition-timing-function: ease-out;
 }
 
+/* A page of a document is white in both themes, so the marks on it always have the light colors. */
+[data-page] {
+  --color-text: #1b1d1f;
+  --color-pencil: #a3174f;
+  --color-pencil-soft: #f8e4ec;
+}
+
 /* The app sets the attribute on the root element, also when the theme follows the system. */
 :root {
   color-scheme: light;

@@ -108,6 +108,20 @@ for (const width of WIDTHS) {
         }));
     }
 
+    test(`sheet ${look}`, ({ browser }) =>
+      shoot(browser, `sheet-${look}`, { width, theme }, async (page) => {
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=ben-carter`);
+        await addJobs(page, id, [posting("ben-carter-1")]);
+        await openList(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.locator("[data-page] img").first().waitFor({ state: "attached" });
+        const side = page.getByRole("button", { name: "CV", exact: true });
+        if (await side.isVisible()) await side.click();
+        await page.locator('button[data-line][aria-label*="Python"]').nth(1).click();
+        await page.getByRole("button", { name: /Not on this CV/u }).click();
+      }));
+
     test(`pair ${look}`, ({ browser }) =>
       shoot(browser, `pair-${look}`, { width, theme, locale: "es-MX", height: 1800 }, async (page) => {
         await page.goto("/?person=daniela-ortiz");

@@ -1,0 +1,137 @@
+<script lang="ts">
+  import { preferences } from "$lib/app/preferences.svelte";
+  import {
+    DESIGNS,
+    LANGUAGES,
+    LENGTHS,
+    type CvView,
+    type Design,
+    type JobChange,
+    type JobView,
+    type Language,
+    type Length,
+  } from "$lib/backend";
+  import { words } from "$lib/texts/index.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import Select from "$lib/ui/Select.svelte";
+  import Aside from "./Aside.svelte";
+  import LineNote from "./LineNote.svelte";
+  import type { Links } from "./links.svelte";
+  import Paper from "./Paper.svelte";
+  import { moved } from "./reasons";
+  import { jobs } from "./store.svelte";
+
+  interface Props {
+    job: JobView;
+    view: CvView;
+    links: Links;
+    /** Shows a requirement in the posting. */
+    onrequirement: (id: string) => void;
+  }
+
+  const { job, view, links, onrequirement }: Props = $props();
+  const t = $derived(words.t.jobs.sheet);
+
+  let root = $state<HTMLElement>();
+  let area = $state<HTMLElement>();
+  let paper = $state<Paper>();
+
+  const change = (changes: readonly JobChange[]): void => {
+    void jobs.change(job.id, changes);
+  };
+
+  /** The language of the posting is a choice of its own, because it follows a correction of the job. */
+  type Tongue = Language | "same";
+  const languages = $derived([
+    { value: "same" as const, label: `${words.t.settings.languages[job.about.language]}, ${t.same}` },
+    ...LANGUAGES.map((value) => ({ value, label: words.t.settings.languages[value] })),
+  ]);
+
+  const line = $derived(
+    links.picked?.kind === "line" ? view.lines.find(({ id }) => id === links.picked?.id) : undefined,
+  );
+  const requirements = $derived(job.requirements.filter(({ id }) => links.requirements.has(id)));
+
+  /** Everything that can take a line or its note away. */
+  const content = (): unknown => [view, line];
+  let hadFocus = false;
+
+  $effect.pre(() => {
+    void content();
+    hadFocus = root?.contains(document.activeElement) ?? false;
+  });
+
+  // What the person pressed can go away with its change, and then the keyboard goes on in the page.
+  $effect(() => {
+    void content();
+    if (hadFocus && document.activeElement === document.body) paper?.focus();
+  });
+</script>
+
+<div bind:this={root} class="flex h-full min-h-0 flex-col bg-frame" data-sheet>
+  <div class="flex flex-wrap items-center gap-x-3 border-b border-rule px-5 py-1">
+    <Select
+      label={t.language}
+      labelHidden
+      quiet
+      options={languages}
+      value={view.is_language_chosen ? view.language : "same"}
+      onselect={(chosen: Tongue) => {
+        change([{ change: "choose_cv_language", language: chosen === "same" ? null : chosen }]);
+      }}
+    />
+    <Select
+      label={t.length}
+      labelHidden
+      quiet
+      options={LENGTHS.map((value) => ({ value, label: t.lengths[value] }))}
+      value={view.length}
+      onselect={(length: Length) => {
+        change([{ change: "choose_length", length }]);
+      }}
+    />
+    <Select
+      label={t.design}
+      labelHidden
+      quiet
+      options={DESIGNS.map((value) => ({ value, label: t.designs[value] }))}
+      value={view.design}
+      onselect={(design: Design) => void preferences.chooseDesign(design)}
+    />
+  </div>
+  <div role="status">
+    {#if view.is_longer}
+      <div class="flex items-start gap-2 border-b border-rule px-6 py-2">
+        <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
+        <p class="max-w-prose">{t.longer}</p>
+      </div>
+    {/if}
+  </div>
+  <div bind:this={area} class="min-h-0 flex-1 overflow-auto p-6">
+    <div class="mx-auto max-w-[50rem]">
+      <Paper
+        bind:this={paper}
+        {view}
+        {links}
+        {area}
+        onmove={(id: string, by: -1 | 1) => {
+          const ids = moved(view, id, by);
+          if (ids) change([{ change: "arrange", ids }]);
+        }}
+      />
+      <Aside
+        {view}
+        onkeep={(id: string) => {
+          // The mark shows where it went.
+          links.pick("line", id);
+          change([{ change: "decide", id, decision: "keep" }]);
+        }}
+      />
+    </div>
+  </div>
+  {#if line}
+    <section aria-label={t.why} class="max-h-1/2 overflow-y-auto border-t border-rule bg-surface px-4 py-2">
+      <LineNote {line} {view} {requirements} {change} {onrequirement} />
+    </section>
+  {/if}
+</div>
