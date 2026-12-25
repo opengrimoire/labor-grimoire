@@ -79,6 +79,22 @@ for (const width of WIDTHS) {
           await page.getByRole("article").first().getByRole("textbox").first().focus();
         }));
 
+      test(`answers ${look} ${language}`, ({ browser }) =>
+        shoot(browser, `answers-${look}-${language}`, { width, theme, locale }, async (page) => {
+          await page.goto(`/?person=${language === "es" ? "mariana-lopez" : "ben-carter"}`);
+          const answers = page.getByRole("list", {
+            name: /^(Answers for forms|Respuestas para formularios)$/u,
+          });
+          await answers.getByRole("button", { name: /(start|empezar)/u }).click();
+          await answers.getByRole("combobox").click();
+          await page.getByRole("option").nth(3).click();
+          await answers.getByRole("button", { name: /^(Expected salary|Pretensión salarial)/u }).click();
+          await answers.getByRole("textbox").fill("95000.50");
+          await answers.evaluate((list) => {
+            list.scrollIntoView({ block: "center" });
+          });
+        }));
+
       test(`profile ${look} ${language}`, ({ browser }) =>
         shoot(
           browser,

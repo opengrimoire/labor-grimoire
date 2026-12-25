@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from "svelte";
   import { ENTRY_KINDS, LEVELS, type EntryKind, type Fact, type Language, type Level } from "$lib/backend";
+  import SavedAnswers from "$lib/answers/SavedAnswers.svelte";
   import StepButtons from "$lib/app/StepButtons.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -145,7 +146,7 @@
     if (event.defaultPrevented || !(target instanceof Element)) return;
     if (target.closest("[role=dialog], [role=menu], [role=combobox], dialog")) return;
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    if (!(target instanceof HTMLTextAreaElement)) return;
+    if (!(target instanceof HTMLTextAreaElement) || target.closest("[data-question]")) return;
     const { selectionStart, selectionEnd, value } = target;
     if (selectionStart !== selectionEnd) return;
     const isLeaving =
@@ -439,6 +440,11 @@
               />
             </Row>
           </div>
+
+          {#snippet answers()}
+            <Row {sheet}><SavedAnswers /></Row>
+          {/snippet}
+          {@render section(words.t.answers.saved, answers)}
         {/if}
       </div>
     </div>

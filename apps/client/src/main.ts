@@ -3,6 +3,7 @@ import { closing } from "$lib/app/closing.svelte";
 import { preferences } from "$lib/app/preferences.svelte";
 import { steps } from "$lib/app/steps.svelte";
 import { loadBackend } from "$lib/backend";
+import { library } from "$lib/answers/library.svelte";
 import { cv } from "$lib/jobs/cv.svelte";
 import { files } from "$lib/jobs/files.svelte";
 import { jobs } from "$lib/jobs/store.svelte";
@@ -23,6 +24,7 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   jobs.start(backend);
   cv.start(backend);
   files.start(backend);
+  library.start(backend);
   await profile.load(backend);
   mount(App, { target });
 }

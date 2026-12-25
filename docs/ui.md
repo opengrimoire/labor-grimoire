@@ -89,6 +89,7 @@ They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its ow
 | `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read.                                         |
 | `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                                                                               |
 | `Select`                | One choice of a list, with typing to find it. An option can have a shorter text for the closed field.                                                                    |
+| `Checkbox`, `DayField`  | A choice that is on or off, and a day of a month that the arrows move through                                                                                            |
 | `Menu`                  | Actions of one thing. With an icon it is the small button of a line, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
 | `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                                                                   |
 | `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                                                         |
@@ -113,7 +114,16 @@ The page has one field on top, "Paste the text of a job here", and below it the 
 - A job without a title shows its first words in another style, so nobody takes them for a title.
 - "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
 - A job that opens takes the keyboard to its name, and the way back returns it to the row of the job.
-- The profile and the jobs have one history. Undo opens the page where something changed.
+- The profile, the answers for forms and the jobs have one history. Undo opens the page where something changed, and stays where it is when several applications changed.
+
+## Answers for forms
+
+The last section of the profile has the answers that go to more than one form. Each one is there once, and a correction reaches every application that uses it.
+
+- A question shows its answer as a text. A press opens the field in its place, and the text comes back when the answer is complete.
+- A salary needs its amount, currency, period and whether it is before or after taxes. The app never chooses the last one.
+- An answer about a permission belongs to one country, and the country stands beside the question.
+- Questions that most forms ask are there before a form asks them.
 
 ## One job
 
@@ -185,6 +195,7 @@ A profile has one or two languages. "Languages" in the toolbar adds the second o
 | `Ctrl+Z`, `Ctrl+Shift+Z`      | Undo, and do it again                                                              |
 | `Ctrl+Y`                      | Do it again                                                                        |
 | `Alt+Up`, `Alt+Down`          | Move a line of the profile, also to the next job, or a line of the CV in its place |
+| Page Up, Page Down in a month | Go to the month before or after                                                    |
 | Enter in a line               | Write a new line below it, or go to the next field                                 |
 | Backspace in an empty line    | Remove it and go to the line before                                                |
 | Up, Down at the end of a text | Go to the field before or after it, in the same language                           |

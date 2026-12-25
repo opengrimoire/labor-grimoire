@@ -2,6 +2,8 @@
   import type { Snippet } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import Button from "$lib/ui/Button.svelte";
+  import Checkbox from "$lib/ui/Checkbox.svelte";
+  import DayField from "$lib/ui/DayField.svelte";
   import Dialog from "$lib/ui/Dialog.svelte";
   import Dot from "$lib/ui/Dot.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
@@ -41,6 +43,8 @@
   let text = $state("Registré hasta 80 llegadas al día en temporada alta.");
   let noted = $state(true);
   let dialog = $state(false);
+  let day = $state<string | null>(null);
+  let isChecked = $state(true);
   let position = $state("Recepcionista");
   let order = $state<Order>();
   const selected = new SvelteSet<string>(["2"]);
@@ -98,6 +102,8 @@
     />
     <Menu label="Save as" kind="main" pending items={[{ label: "PDF", onselect: () => (last = "pdf") }]} />
     <Menu label="Options" icon="move" items={[{ label: "Move up", onselect: () => (last = "up") }]} />
+    <DayField label="Day" value={day} onselect={(next: string) => (day = next)} />
+    <Checkbox label="Weekends" checked={isChecked} onselect={(next: boolean) => (isChecked = next)} />
     <Button onclick={() => (dialog = true)}>Delete everything</Button>
     {#if dialog}
       <Dialog title="Delete everything?" onclose={() => (dialog = false)}>

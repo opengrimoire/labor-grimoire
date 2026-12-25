@@ -20,8 +20,10 @@
 
   // Undo goes to the page where something changed, so the person sees what it did.
   onMount(() =>
-    steps.follow(({ job }) => {
-      page = job === null ? "profile" : "jobs";
+    steps.follow(({ job, applications }) => {
+      if (job !== null) page = "jobs";
+      // A step of several applications can be of any page that shows them.
+      else if (applications.length === 0) page = "profile";
     }),
   );
 
