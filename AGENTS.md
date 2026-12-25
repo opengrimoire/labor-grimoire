@@ -31,7 +31,7 @@ Do not add code for a later part "just in case".
 - The app is free, open source and local-first. User data stays on the device.
 - AI is optional and uses the own key of the user. Every main path works without it.
 
-**Proposed:**
+**Decided:**
 
 - No account, ads or telemetry, and no server of the project that the app needs.
 - The interface is complete in English and Spanish. Mexico is the first region, and nothing assumes that it is the only one.
@@ -45,8 +45,8 @@ Do not add code for a later part "just in case".
 ## Architecture
 
 - **Decided:** Tauri 2, Rust and plain Svelte 5 with runes. No SvelteKit.
-- **Proposed:** the logic lives in Rust crates that do not depend on Tauri. Tauri commands only translate, and the interface calls them through typed wrappers.
-- **Proposed:** SQLite for data, Typst for PDF, and an extension for Chromium browsers that saves jobs and fills forms.
+- **Decided:** the logic lives in Rust crates that do not depend on Tauri. Tauri commands only translate, and the interface calls them through typed wrappers.
+- **Decided:** SQLite for data, Typst for PDF, and an extension for Chromium browsers that saves jobs and fills forms.
 
 ## Engineering rules
 
