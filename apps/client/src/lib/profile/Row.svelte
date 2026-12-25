@@ -52,7 +52,14 @@
   }
 
   function actionsOf(note: Found): NoteAction[] {
-    if (note.says === "no_words") return [];
+    if (note.says === "no_words") {
+      const { language, of } = note;
+      const [first] = of;
+      if (first === undefined) return [];
+      return [
+        { label: t.notes.writeWords[language], onselect: () => void sheet.writeMissing(first, language) },
+      ];
+    }
     if (note.says === "looks_like") {
       return [{ label: t.notes.removeOne, onselect: () => void sheet.remove(note.about) }];
     }
@@ -66,8 +73,10 @@
 </script>
 
 <!-- One part of the page, with its notes beside it. In a narrow page they stand below it. -->
-<div class="grid @min-[44rem]:grid-cols-[minmax(0,46rem)_minmax(16rem,1fr)]">
-  <div data-cell class="min-w-0 pr-4 pl-10 @min-[44rem]:pr-8 @min-[44rem]:pl-12">{@render children()}</div>
+<div class="grid @min-[44rem]:grid-cols-[minmax(0,var(--paper))_minmax(16rem,1fr)]">
+  <div data-cell class="@container/cell min-w-0 pr-4 pl-10 @min-[44rem]:pr-8 @min-[44rem]:pl-12">
+    {@render children()}
+  </div>
   {#if drafts || unsure !== undefined || questions.length > 0 || notes.length > 0}
     <div class="grid content-start gap-2 pt-0.5 pr-4 pb-2 pl-10 @min-[44rem]:max-w-72 @min-[44rem]:pl-3">
       {#if drafts}

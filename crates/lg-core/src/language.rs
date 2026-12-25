@@ -1,6 +1,10 @@
 //! Languages of the interface and of the documents.
 
+use std::sync::LazyLock;
+
 use serde::{Deserialize, Serialize};
+
+use crate::text::is_same;
 
 /// A language that the app has complete texts for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -88,6 +92,40 @@ impl Words {
     }
 }
 
+/// A spoken language that has a name in every language of the documents.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Spoken {
+    code: String,
+    es: String,
+    en: String,
+}
+
+/// The interface reads the same file, for the list of languages that a person can add.
+static SPOKEN: LazyLock<Vec<Spoken>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("spoken.json")).expect("a test reads the same table")
+});
+
+/// The name of a spoken language in every language of the documents, when a text is only that name. A text that says more
+/// than the name stays as it is, because nothing here can translate it.
+///
+/// The code is the one of ISO 639.
+#[must_use]
+pub fn spoken_name(code: &str, language: Language, text: &str) -> Words {
+    let mut words = Words::one(language, text);
+    let Some(spoken) = SPOKEN.iter().find(|spoken| spoken.code == code) else {
+        return words;
+    };
+    let name = |language| match language {
+        Language::Es => &spoken.es,
+        Language::En => &spoken.en,
+    };
+    if is_same(name(language), text) {
+        words.set(language.other(), name(language.other()).as_str());
+    }
+    words
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,5 +145,17 @@ mod tests {
         let mut words = Words::one(Language::En, "Receptionist");
         words.set(Language::En, "  ");
         assert!(words.is_empty());
+    }
+
+    #[test]
+    fn the_name_of_a_spoken_language_is_known_in_both_languages() {
+        let spanish = spoken_name("en", Language::Es, "inglés");
+        assert_eq!(spanish.get(Language::Es), Some("inglés"));
+        assert_eq!(spanish.get(Language::En), Some("English"));
+        let more = spoken_name("en", Language::Es, "Inglés técnico");
+        assert_eq!(more, Words::one(Language::Es, "Inglés técnico"));
+        let codes: std::collections::BTreeSet<&str> =
+            SPOKEN.iter().map(|spoken| spoken.code.as_str()).collect();
+        assert_eq!(codes.len(), SPOKEN.len());
     }
 }

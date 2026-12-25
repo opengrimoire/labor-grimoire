@@ -60,6 +60,22 @@ for (const width of WIDTHS) {
         ));
     }
 
+    test(`pair ${look}`, ({ browser }) =>
+      shoot(browser, `pair-${look}`, { width, theme, locale: "es-MX", height: 1800 }, async (page) => {
+        await page.goto("/?person=daniela-ortiz");
+        await page.getByRole("button", { name: "Idiomas", exact: true }).click();
+        await page.getByRole("menuitem", { name: "Los dos lado a lado" }).click();
+      }));
+
+    test(`missing ${look}`, ({ browser }) =>
+      shoot(browser, `missing-${look}`, { width, theme }, async (page) => {
+        await page.goto("/?person=daniela-ortiz");
+        await page.getByRole("button", { name: "Languages", exact: true }).click();
+        await page.getByRole("menuitem", { name: "Both side by side" }).click();
+        await page.getByRole("combobox", { name: "Lines on the page" }).click();
+        await page.getByRole("option", { name: /Without English/u }).click();
+      }));
+
     test(`bring ${look}`, ({ browser }) =>
       shoot(browser, `bring-${look}`, { width, theme }, async (page) => {
         await page.goto("/?person=ben-carter");

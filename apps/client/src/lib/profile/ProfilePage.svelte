@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
-  import { ENTRY_KINDS, LEVELS, type EntryKind, type Fact, type Level } from "$lib/backend";
+  import { ENTRY_KINDS, LEVELS, type EntryKind, type Fact, type Language, type Level } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Dialog from "$lib/ui/Dialog.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Ink from "$lib/ui/Ink.svelte";
-  import Menu from "$lib/ui/Menu.svelte";
+  import Menu, { type MenuItem } from "$lib/ui/Menu.svelte";
   import Select from "$lib/ui/Select.svelte";
   import Contact from "./Contact.svelte";
   import DateButton from "./DateButton.svelte";
@@ -21,6 +21,7 @@
   import LineOf from "./Line.svelte";
   import OriginalPane from "./OriginalPane.svelte";
   import PasteField from "./PasteField.svelte";
+  import PairBar from "./PairBar.svelte";
   import Row from "./Row.svelte";
   import { Sheet, type Place } from "./sheet.svelte";
   import { SPOKEN } from "./spoken";
@@ -40,7 +41,10 @@
   const STATEMENTS = { entry: null, kind: "statement" } as const;
 
   const person = $derived(profile.view?.dossier.profile.person);
-  const introductions = $derived(sheet.introductions());
+  const { pair } = sheet;
+  /** The page has everything, and not only what has no text in a language. */
+  const isWhole = $derived(pair.only === undefined);
+  const introductions = $derived(sheet.introductions().filter(({ id }) => pair.shows(id)));
   const spoken = $derived(
     sheet.facts(SPEAKS).flatMap(({ thing }) => (thing?.kind === "language" ? [thing.language] : [])),
   );
@@ -50,6 +54,45 @@
     { value: "", label: t.levels.unknown },
     ...LEVELS.map((value) => ({ value, label: value === "native" ? t.levels.native : value })),
   ]);
+
+  const languageItems = $derived.by((): MenuItem[] => {
+    const [first, second] = pair.languages;
+    if (first === undefined) return [];
+    if (second === undefined) {
+      return pair.spare === undefined
+        ? []
+        : [{ label: t.pair.also[pair.spare], onselect: () => void writeAlso() }];
+    }
+    return [
+      pair.isOpen
+        ? {
+            label: t.pair.close,
+            onselect: () => {
+              pair.close();
+            },
+          }
+        : {
+            label: t.pair.open,
+            onselect: () => {
+              pair.open();
+            },
+          },
+      { label: t.pair.first[second], onselect: () => void sheet.setLanguages([second, first]) },
+      { label: t.pair.stop[second], onselect: () => void stopWriting(first) },
+    ];
+  });
+
+  async function writeAlso(): Promise<void> {
+    const { languages, spare } = pair;
+    if (spare !== undefined && (await sheet.setLanguages([...languages, spare]))) pair.open();
+  }
+
+  async function stopWriting(left: Language): Promise<void> {
+    if (await sheet.setLanguages([left])) pair.close();
+  }
+
+  /** Whether a list of the person is on the page. The usual ones are there also without a line. */
+  const has = (place: Place): boolean => sheet.facts(place).some(({ id }) => pair.shows(id));
 
   onMount(() => {
     // The first page is gone, and the focus with it.
@@ -100,7 +143,11 @@
   <section aria-label={title} class="pt-8">
     <Row {sheet}><h2 class="pb-1 pl-2.5 text-section font-semibold">{title}</h2></Row>
     {@render children()}
-    {#if action}<Row {sheet}><div class="-ml-0.5 flex flex-wrap gap-x-2">{@render action()}</div></Row>{/if}
+    {#if action && isWhole}
+      <Row {sheet}>
+        <div class="-ml-0.5 flex flex-wrap gap-x-2">{@render action()}</div>
+      </Row>
+    {/if}
   </section>
 {/snippet}
 
@@ -171,11 +218,14 @@
       {@attach drag(drop)}
       {onfocusin}
       tabindex="-1"
-      class="@container relative min-w-0 flex-1 pb-12 outline-none"
+      class={[
+        "@container relative min-w-0 flex-1 pb-12 outline-none",
+        pair.isOpen ? "[--paper:60rem]" : "[--paper:46rem]",
+      ]}
     >
       <!-- The margin has the color of the frame along the whole page. -->
       <div
-        class="absolute inset-y-0 right-0 left-[min(46rem,100%-16rem)] hidden border-l border-rule bg-frame @min-[44rem]:block"
+        class="absolute inset-y-0 right-0 left-[min(var(--paper),100%-16rem)] hidden border-l border-rule bg-frame @min-[44rem]:block"
       ></div>
       <div class="relative">
         <h1 class="sr-only">{words.t.navigation.profile}</h1>
@@ -209,6 +259,9 @@
               >
                 {words.t.start.bring}
               </Button>
+              {#if languageItems.length > 0}
+                <Menu kind="quiet" label={t.pair.label} items={languageItems} />
+              {/if}
               {#if sheet.original.shown}
                 <Button
                   kind="quiet"
@@ -219,10 +272,11 @@
                   {sheet.original.isOpen ? t.file.hide : t.file.show}
                 </Button>
               {/if}
-              {#if drafts.length > 0}
+              {#if drafts.length > 0 && isWhole}
                 <Button kind="main" onclick={() => void sheet.confirmDrafts(drafts)}>{t.confirmAll}</Button>
               {/if}
             </div>
+            {#if pair.isOpen}<PairBar {sheet} />{/if}
             {#if !intake.isOpen && intake.phase.is !== "waiting"}
               <div class="pointer-events-auto flex gap-2 border-b border-rule bg-surface pb-2">
                 <div class="flex-1"><IntakeResults /></div>
@@ -262,7 +316,7 @@
           </Dialog>
         {/if}
 
-        <Contact {sheet} {person} />
+        {#if isWhole}<Contact {sheet} {person} />{/if}
 
         {#snippet introductionLines()}
           {#each introductions as line (line.id)}
@@ -302,11 +356,13 @@
         {#snippet addIntroduction()}
           {@render add(t.add.introduction, () => void sheet.add(INTRODUCTIONS))}
         {/snippet}
-        {@render section(t.sections.introduction, introductionLines, addIntroduction)}
+        {#if isWhole || introductions.length > 0}
+          {@render section(t.sections.introduction, introductionLines, addIntroduction)}
+        {/if}
 
         {#each ENTRY_KINDS as kind (kind)}
-          {const entries = $derived(sheet.entries(kind))}
-          {#if entries.length > 0 || USUAL.includes(kind)}
+          {const entries = $derived(sheet.shownEntries(kind))}
+          {#if entries.length > 0 || (isWhole && USUAL.includes(kind))}
             {#snippet blocks()}
               {#each entries as entry (entry.id)}<EntryBlock {sheet} {entry} />{/each}
             {/snippet}
@@ -323,10 +379,12 @@
         {#snippet addSkill()}
           {@render add(t.add.skill, () => void sheet.add(SKILLS))}
         {/snippet}
-        {@render section(t.sections.skill, skills, addSkill)}
+        {#if isWhole || has(SKILLS)}
+          {@render section(t.sections.skill, skills, addSkill)}
+        {/if}
 
         {#snippet speaks()}
-          <FactList {sheet} place={SPEAKS} more={level} />
+          <FactList {sheet} place={SPEAKS} placeholder={t.line.language} more={level} />
         {/snippet}
         {#snippet addLanguage()}
           <Menu
@@ -337,9 +395,11 @@
               .sort((one, other) => one.label.localeCompare(other.label, words.locale))}
           />
         {/snippet}
-        {@render section(t.sections.language, speaks, addLanguage)}
+        {#if isWhole || has(SPEAKS)}
+          {@render section(t.sections.language, speaks, addLanguage)}
+        {/if}
 
-        {#if sheet.facts(CERTIFICATES).length > 0 || sheet.facts(LICENSES).length > 0}
+        {#if has(CERTIFICATES) || has(LICENSES)}
           {#snippet papers()}
             <FactList
               {sheet}
@@ -357,7 +417,7 @@
           {@render section(t.sections.certificate, papers, addPaper)}
         {/if}
 
-        {#if sheet.facts(STATEMENTS).length > 0}
+        {#if has(STATEMENTS)}
           {#snippet statements()}
             <FactList {sheet} place={STATEMENTS} writes={STATEMENTS} placeholder={t.line.statement} />
           {/snippet}
@@ -367,21 +427,23 @@
           {@render section(t.sections.statement, statements, addStatement)}
         {/if}
 
-        <div class="pt-8">
-          <Row {sheet}>
-            <Menu
-              label={t.add.label}
-              items={[
-                { label: t.add.project, onselect: () => void sheet.addEntry("project") },
-                { label: t.add.course, onselect: () => void sheet.addEntry("course") },
-                { label: t.add.volunteer, onselect: () => void sheet.addEntry("volunteer") },
-                { label: t.add.certificate, onselect: () => void sheet.add(CERTIFICATES) },
-                { label: t.add.license, onselect: () => void sheet.add(LICENSES) },
-                { label: t.add.statement, onselect: () => void sheet.add(STATEMENTS) },
-              ]}
-            />
-          </Row>
-        </div>
+        {#if isWhole}
+          <div class="pt-8">
+            <Row {sheet}>
+              <Menu
+                label={t.add.label}
+                items={[
+                  { label: t.add.project, onselect: () => void sheet.addEntry("project") },
+                  { label: t.add.course, onselect: () => void sheet.addEntry("course") },
+                  { label: t.add.volunteer, onselect: () => void sheet.addEntry("volunteer") },
+                  { label: t.add.certificate, onselect: () => void sheet.add(CERTIFICATES) },
+                  { label: t.add.license, onselect: () => void sheet.add(LICENSES) },
+                  { label: t.add.statement, onselect: () => void sheet.add(STATEMENTS) },
+                ]}
+              />
+            </Row>
+          </div>
+        {/if}
       </div>
     </div>
     {#if sheet.original.isOpen && sheet.original.shown}

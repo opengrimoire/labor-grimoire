@@ -229,7 +229,8 @@
     { "about": "e2", "says": "reversed" },
     { "about": "e3", "says": "no_dates" },
     { "about": "e4", "says": "no_start" },
-    { "about": "e5", "says": "no_end" }
+    { "about": "e5", "says": "no_end" },
+    { "about": "l1", "says": "no_words", "language": "en", "of": ["l1", "l2"] }
   ],
   "can_undo": false,
   "can_redo": false

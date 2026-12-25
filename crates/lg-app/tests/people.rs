@@ -6,8 +6,12 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use common::{details, empty_home, entry, fact, open, people, words};
-use lg_core::language::Language;
-use lg_core::profile::{Confirmed, End, Entry, Profile};
+use lg_core::change::Change;
+use lg_core::dossier::{Difference, Dossier, Matter, OpenMatter};
+use lg_core::language::{Language, Words};
+use lg_core::notes::{Note, Says};
+use lg_core::profile::{Confirmed, End, Entry, Id, Profile};
+use lg_core::text::is_same;
 use lg_document::compose::{Content, compose};
 use lg_document::{docx, pdf};
 
@@ -78,4 +82,129 @@ async fn every_person_comes_back_from_every_format() {
     }
     assert_eq!(count, 36);
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// The two facts, introductions or entries that say the same in the profile that the files were made from.
+fn pairs(dossier: &Dossier, truth: &Profile) -> Vec<(Id, Id)> {
+    let known: Vec<&Words> = truth
+        .all_facts()
+        .map(|(_, fact)| &fact.words)
+        .chain(truth.introductions.iter().map(|text| &text.words))
+        .collect();
+    let profile = &dossier.profile;
+    let found: Vec<(&Id, &Words)> = profile
+        .all_facts()
+        .map(|(_, fact)| (&fact.id, &fact.words))
+        .chain(
+            profile
+                .introductions
+                .iter()
+                .map(|text| (&text.id, &text.words)),
+        )
+        .collect();
+    let only = |wanted: &Words, language: Language| {
+        let wanted = wanted.get(language)?;
+        let is_it = |words: &Words| {
+            words.iter().count() == 1
+                && words
+                    .get(language)
+                    .is_some_and(|text| is_same(text, wanted))
+        };
+        found
+            .iter()
+            .find(|(_, words)| is_it(words))
+            .map(|(id, _)| *id)
+    };
+    known
+        .into_iter()
+        .filter_map(|words| {
+            let one = only(words, Language::Es)?;
+            let other = only(words, Language::En)?;
+            Some((one.clone(), other.clone()))
+        })
+        .collect()
+}
+
+/// How many things have no text in some language, for each note that says it.
+fn without_words(notes: &[Note]) -> Vec<usize> {
+    notes
+        .iter()
+        .filter_map(|note| match &note.says {
+            Says::NoWords { of, .. } => Some(of.len()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn two_files_in_two_languages_become_one_profile() {
+    let mut count = 0;
+    for person in people() {
+        if person.languages.len() < 2 {
+            continue;
+        }
+        let confirmed = person.confirmed();
+        let files = [Language::Es, Language::En].map(|language| {
+            let document = compose(&confirmed, &Content::all(&confirmed), language);
+            docx::write(&document).expect("a DOCX")
+        });
+        let app = empty_home().await;
+        app.receive("es.docx", &files[0]).await.expect("a CV");
+        let dossier = app
+            .receive("en.docx", &files[1])
+            .await
+            .expect("a CV")
+            .view
+            .dossier;
+        assert_eq!(
+            dossier.profile.entries.len(),
+            confirmed.entries.len(),
+            "{}",
+            person.id
+        );
+        // The person takes the names of jobs and languages from the second file, and says which lines are the same.
+        let names = dossier.reviews.iter().flat_map(|review| {
+            let is_wording = |open: &&OpenMatter| {
+                matches!(
+                    open.matter,
+                    Matter::Differs {
+                        difference: Difference::Role { .. } | Difference::Words { .. },
+                        ..
+                    }
+                )
+            };
+            review
+                .open
+                .iter()
+                .filter(is_wording)
+                .map(|open| Change::Accept {
+                    review: review.id.clone(),
+                    matter: open.id.clone(),
+                })
+        });
+        let same = pairs(&dossier, &confirmed)
+            .into_iter()
+            .map(|(id, other)| Change::Join { id, other });
+        let changes: Vec<Change> = names.chain(same).collect();
+        let view = app.change(&changes, None).await.expect("one profile");
+        // Some sentences of these people have no English on purpose, and only they are left.
+        assert_eq!(
+            without_words(&view.notes),
+            without_words(&confirmed.notes()),
+            "{}",
+            person.id
+        );
+        for (name, bytes) in ["es.docx", "en.docx"].iter().zip(&files) {
+            let again = app.receive(name, bytes).await.expect("a CV");
+            let new = again.view.dossier.reviews.last().map(|review| &review.open);
+            assert_eq!(
+                again.view.dossier.profile, view.dossier.profile,
+                "{} {name}",
+                person.id
+            );
+            assert!(again.review.is_none(), "{} {name} {new:?}", person.id);
+        }
+        count += 1;
+    }
+    assert_eq!(count, 4);
 }

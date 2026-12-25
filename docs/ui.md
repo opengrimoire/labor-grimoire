@@ -114,6 +114,16 @@ After a file comes in, its text stands beside the profile. From a window of 992 
 - When nothing proves which name of a job is the position, a note offers to swap the two names, in one place or everywhere.
 - The person can hide the original. It ends only when they press "Done", and undo brings it back.
 
+## Two languages
+
+A profile has one or two languages. "Languages" in the toolbar adds the second one, chooses which one the page shows first, and stops writing in one. A text of a language that the person stops using is not lost.
+
+- The two texts of a line stand side by side, and one below the other when the page is narrow. The second language has the color `text-2`.
+- An empty place says that there is no text. A skill, a spoken language, a certificate or a license says that it is the same as in the other language, because a document uses that text as it is.
+- The page can show only what has no text in a language. A line stays there while the person writes it, and lines cannot move until the page shows everything.
+- When two lines say the same in two languages, the person can make them one: in the empty place of a line, or in the menu of a job. The app never joins them alone.
+- Side by side, an empty text goes away alone. The line goes with its last text.
+
 ## Behavior
 
 - The selected state is a line or a check mark in `text`, never only a background.
@@ -130,18 +140,18 @@ After a file comes in, its text stands beside the profile. From a window of 992 
 
 ## Keyboard
 
-| Key                           | Action                                             |
-| ----------------------------- | -------------------------------------------------- |
-| Arrows, Home, End             | Move in a table, a menu or between notes           |
-| Enter                         | Open                                               |
-| Space                         | Select a row                                       |
-| `Ctrl+Z`, `Ctrl+Shift+Z`      | Undo, and do it again                              |
-| `Ctrl+Y`                      | Do it again                                        |
-| `Alt+Up`, `Alt+Down`          | Move a line of the profile, also to the next job   |
-| Enter in a line               | Write a new line below it, or go to the next field |
-| Backspace in an empty line    | Remove it and go to the line before                |
-| Up, Down at the end of a text | Go to the field before or after it                 |
-| Escape                        | Close the top layer                                |
+| Key                           | Action                                                   |
+| ----------------------------- | -------------------------------------------------------- |
+| Arrows, Home, End             | Move in a table, a menu or between notes                 |
+| Enter                         | Open                                                     |
+| Space                         | Select a row                                             |
+| `Ctrl+Z`, `Ctrl+Shift+Z`      | Undo, and do it again                                    |
+| `Ctrl+Y`                      | Do it again                                              |
+| `Alt+Up`, `Alt+Down`          | Move a line of the profile, also to the next job         |
+| Enter in a line               | Write a new line below it, or go to the next field       |
+| Backspace in an empty line    | Remove it and go to the line before                      |
+| Up, Down at the end of a text | Go to the field before or after it, in the same language |
+| Escape                        | Close the top layer                                      |
 
 A new key goes in this table in the same change that adds it.
 

@@ -28,7 +28,7 @@
     more: after,
   }: Props = $props();
 
-  const lines = $derived(sheet.facts(place));
+  const lines = $derived(sheet.facts(place).filter(({ id }) => sheet.pair.shows(id)));
   const drafts = $derived(
     confirmedAbove ? [] : lines.flatMap(({ thing }) => (thing?.state === "draft" ? [thing] : [])),
   );
@@ -57,7 +57,7 @@
   </LineOf>
 {/snippet}
 
-{#if columns}
+{#if columns && !sheet.pair.isOpen}
   <Row
     {sheet}
     notes={sheet.notes(lines.map(({ id }) => id))}

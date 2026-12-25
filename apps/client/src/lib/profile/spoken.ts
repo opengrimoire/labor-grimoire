@@ -1,53 +1,15 @@
+import TABLE from "../../../../../crates/lg-core/src/spoken.json";
+
+/** A language that a person can speak. */
+export interface Spoken {
+  /** Its code of ISO 639. */
+  readonly code: string;
+  readonly es: string;
+  readonly en: string;
+}
+
 /**
- * Languages that the person can add, by their code of ISO 639, with the names for the documents. The names are here
- * because the browser engines do not know all of them. A file can bring other codes.
+ * Languages that the person can add, with their names for the documents. The browser engines do not know all of them,
+ * so the core has the table. A file can bring other codes.
  */
-export const SPOKEN = [
-  { code: "de", es: "Alemán", en: "German" },
-  { code: "ar", es: "Árabe", en: "Arabic" },
-  { code: "ay", es: "Aimara", en: "Aymara" },
-  { code: "bn", es: "Bengalí", en: "Bengali" },
-  { code: "ca", es: "Catalán", en: "Catalan" },
-  { code: "cs", es: "Checo", en: "Czech" },
-  { code: "zh", es: "Chino", en: "Chinese" },
-  { code: "ko", es: "Coreano", en: "Korean" },
-  { code: "da", es: "Danés", en: "Danish" },
-  { code: "es", es: "Español", en: "Spanish" },
-  { code: "eu", es: "Euskera", en: "Basque" },
-  { code: "fi", es: "Finés", en: "Finnish" },
-  { code: "fr", es: "Francés", en: "French" },
-  { code: "gl", es: "Gallego", en: "Galician" },
-  { code: "el", es: "Griego", en: "Greek" },
-  { code: "gn", es: "Guaraní", en: "Guarani" },
-  { code: "he", es: "Hebreo", en: "Hebrew" },
-  { code: "hi", es: "Hindi", en: "Hindi" },
-  { code: "hu", es: "Húngaro", en: "Hungarian" },
-  { code: "id", es: "Indonesio", en: "Indonesian" },
-  { code: "en", es: "Inglés", en: "English" },
-  { code: "it", es: "Italiano", en: "Italian" },
-  { code: "ja", es: "Japonés", en: "Japanese" },
-  { code: "ase", es: "Lengua de señas americana", en: "American Sign Language" },
-  { code: "mfs", es: "Lengua de señas mexicana", en: "Mexican Sign Language" },
-  { code: "yua", es: "Maya", en: "Maya" },
-  { code: "mix", es: "Mixteco", en: "Mixtec" },
-  { code: "nah", es: "Náhuatl", en: "Nahuatl" },
-  { code: "nl", es: "Neerlandés", en: "Dutch" },
-  { code: "no", es: "Noruego", en: "Norwegian" },
-  { code: "oto", es: "Otomí", en: "Otomi" },
-  { code: "fa", es: "Persa", en: "Persian" },
-  { code: "pl", es: "Polaco", en: "Polish" },
-  { code: "pt", es: "Portugués", en: "Portuguese" },
-  { code: "qu", es: "Quechua", en: "Quechua" },
-  { code: "ro", es: "Rumano", en: "Romanian" },
-  { code: "ru", es: "Ruso", en: "Russian" },
-  { code: "sv", es: "Sueco", en: "Swedish" },
-  { code: "tl", es: "Tagalo", en: "Tagalog" },
-  { code: "th", es: "Tailandés", en: "Thai" },
-  { code: "tr", es: "Turco", en: "Turkish" },
-  { code: "tzo", es: "Tsotsil", en: "Tzotzil" },
-  { code: "tzh", es: "Tseltal", en: "Tzeltal" },
-  { code: "uk", es: "Ucraniano", en: "Ukrainian" },
-  { code: "ur", es: "Urdu", en: "Urdu" },
-  { code: "vi", es: "Vietnamita", en: "Vietnamese" },
-  { code: "zap", es: "Zapoteco", en: "Zapotec" },
-] as const satisfies readonly { readonly code: string; readonly es: string; readonly en: string }[];
+export const SPOKEN: readonly Spoken[] = TABLE;

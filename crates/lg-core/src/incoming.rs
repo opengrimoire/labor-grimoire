@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::change::{ChangeError, LONGEST_TEXT, MOST_THINGS, fitting, short};
 use crate::date::PartialDate;
 use crate::dossier::{Detail, Difference, Dossier, Matter, OpenMatter, Review};
-use crate::language::{Language, Words};
+use crate::language::{Language, Words, spoken_name};
 use crate::profile::{
     End, Entry, EntryKind, Fact, FactKind, Id, Introduction, Origin, Person, Profile, State,
 };
@@ -311,10 +311,16 @@ impl Arrival<'_> {
             return;
         }
         let id = self.draft(&fact.lines);
+        let words = match &kind {
+            FactKind::Language { language, .. } => {
+                spoken_name(language, self.incoming.language, text)
+            }
+            _ => Words::one(self.incoming.language, text),
+        };
         target.push(Fact {
             id,
             kind,
-            words: Words::one(self.incoming.language, text),
+            words,
             starred: false,
             state: State::Draft,
             origin: self.origin(text),

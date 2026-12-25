@@ -183,6 +183,7 @@ export type Change =
       readonly at: number;
     }
   | { readonly change: "fact_kind"; readonly id: string; readonly fact: FactKind }
+  | { readonly change: "join"; readonly id: string; readonly other: string }
   | { readonly change: "star"; readonly id: string; readonly starred: boolean }
   | {
       readonly change: "move_fact";

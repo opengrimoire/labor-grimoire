@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ENTRY_KINDS, type Entry } from "$lib/backend";
+  import { ENTRY_KINDS, type Entry, type Language } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Ink from "$lib/ui/Ink.svelte";
   import Menu, { type MenuItem } from "$lib/ui/Menu.svelte";
@@ -7,11 +7,13 @@
   import FactList from "./FactList.svelte";
   import Row from "./Row.svelte";
   import type { Sheet } from "./sheet.svelte";
+  import Wordings from "./Wordings.svelte";
 
   const { sheet, entry }: { sheet: Sheet; entry: Entry } = $props();
   const t = $derived(words.t.profile);
   const names = $derived(t.entry[entry.kind]);
 
+  const { pair } = $derived(sheet);
   const { id } = $derived(entry);
   const role = $derived(sheet.wording(entry.role));
   const isDraft = $derived(entry.state === "draft");
@@ -27,8 +29,15 @@
       label: t.kinds[kind],
       onselect: () => void changeKind(kind),
     })),
+    ...sheet.twins(entry).map((twin) => ({
+      label: `${t.pair.sameAs} ${nameOf(twin)}`,
+      onselect: () => void sheet.join(id, twin.id, `${id}-role`),
+    })),
     { label: t.remove, onselect: () => void sheet.remove(id) },
   ]);
+
+  const nameOf = ({ role: names, organization }: Entry): string =>
+    [sheet.wording(names).text, organization].filter((name) => name !== "").join(", ");
 
   /** The entry goes to another part of the page, and the person with it. */
   async function changeKind(kind: Entry["kind"]): Promise<void> {
@@ -46,7 +55,7 @@
   <Row
     {sheet}
     notes={sheet.notes([id])}
-    drafts={isDraft ? { ids: [id], origin: entry.origin } : undefined}
+    drafts={isDraft && pair.only === undefined ? { ids: [id], origin: entry.origin } : undefined}
     questions={sheet.original.differences([id])}
     unsure={sheet.unsure.includes(id) ? id : undefined}
   >
@@ -63,16 +72,15 @@
         ]}
       >
         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-          <div class="min-w-0 font-semibold">
-            <Ink
+          <div class={["min-w-0 font-semibold", pair.isOpen && "basis-full pr-6"]}>
+            <Wordings
+              {sheet}
+              {id}
               name="{id}-role"
               label={names.role}
-              placeholder={names.role}
-              text={role.text}
-              turn={sheet.turn}
-              marked={sheet.marks(id)}
-              removes
-              write={(text: string, step: string) => sheet.writeRole(id, role.language, text, step)}
+              texts={entry.role}
+              write={(language: Language, text: string, step: string) =>
+                sheet.writeRole(id, language, text, step)}
               onenter={() => sheet.go(1)}
             />
           </div>
@@ -96,7 +104,7 @@
             turn={sheet.turn}
             write={(text: string, step: string) => write("write_place", text, step)}
             onenter={() => {
-              if (isEmpty) void sheet.add(place);
+              if (isEmpty && pair.only === undefined) void sheet.add(place);
               else sheet.go(1);
             }}
           />
@@ -105,17 +113,19 @@
     </div>
   </Row>
   <FactList {sheet} {place} writes={place} placeholder={names.line} confirmedAbove={isDraft} />
-  <Row {sheet}>
-    <button
-      type="button"
-      class={[
-        "min-h-6 rounded-control px-1 ml-1.5 text-note text-text-3 hover:bg-hover",
-        !isEmpty &&
-          "opacity-0 group-focus-within/entry:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100",
-      ]}
-      onclick={() => void sheet.add(place)}
-    >
-      {t.add.line}
-    </button>
-  </Row>
+  {#if pair.only === undefined}
+    <Row {sheet}>
+      <button
+        type="button"
+        class={[
+          "min-h-6 rounded-control px-1 ml-1.5 text-note text-text-3 hover:bg-hover",
+          !isEmpty &&
+            "opacity-0 group-focus-within/entry:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100",
+        ]}
+        onclick={() => void sheet.add(place)}
+      >
+        {t.add.line}
+      </button>
+    </Row>
+  {/if}
 </article>

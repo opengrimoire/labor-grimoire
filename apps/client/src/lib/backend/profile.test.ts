@@ -37,6 +37,7 @@ const KNOWN: readonly Change[] = [
   },
   { change: "write_words", id: "f1", language: "en", text: "I served" },
   { change: "fact_kind", id: "f1", fact: { kind: "language", language: "en", level: "B2" } },
+  { change: "join", id: "f1", other: "f2" },
   { change: "star", id: "f1", starred: true },
   { change: "move_fact", id: "f1", entry: null, at: 2 },
   { change: "move_entry", id: "e1", at: 1 },

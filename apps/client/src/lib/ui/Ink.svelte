@@ -12,6 +12,8 @@
     write: (text: string, step: string) => Promise<boolean>;
     /** The field waits with an empty text until the person leaves it, because an empty text removes the thing. */
     removes?: boolean;
+    /** Language of the text, for the spelling and for a screen reader. */
+    lang?: string;
     /** What to write here, while the field is empty. */
     placeholder?: string;
     /** A new number shows the stored text again, also while the person writes. */
@@ -32,6 +34,7 @@
     text,
     write,
     removes = false,
+    lang,
     placeholder = "",
     turn = 0,
     name,
@@ -124,6 +127,7 @@
     rows="1"
     cols="1"
     maxlength={LONGEST}
+    {lang}
     aria-label={label}
     data-ink={name ?? ""}
     {placeholder}

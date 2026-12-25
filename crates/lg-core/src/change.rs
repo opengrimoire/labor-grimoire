@@ -139,6 +139,13 @@ pub enum Change {
         /// What it says.
         fact: FactKind,
     },
+    /// Two things say the same in two languages. The first one takes the texts of the second one, which disappears.
+    Join {
+        /// The fact, the introduction or the entry that stays in its place.
+        id: Id,
+        /// The one of the same list that says it in the other language. The facts of an entry come with it.
+        other: Id,
+    },
     /// Marks a fact as important, or removes the mark.
     Star {
         /// The fact.
@@ -272,6 +279,7 @@ impl Dossier {
             | Change::FactKind { .. }
             | Change::Star { .. }
             | Change::MoveFact { .. } => self.profile.apply_to_fact(change),
+            Change::Join { id, other } => self.join(id, other),
             Change::Confirm { ids } => ids.iter().try_for_each(|id| self.confirm(id)),
             Change::Remove { ids } => ids.iter().try_for_each(|id| self.profile.remove(id)),
             Change::SwapNames { entries } => entries.iter().try_for_each(|id| self.swap(id)),
@@ -304,6 +312,27 @@ impl Dossier {
     fn confirm(&mut self, id: &str) -> Changed {
         self.profile.confirm(id)?;
         self.settle_names(id);
+        Ok(())
+    }
+
+    /// Makes one thing of two that say the same in two languages. The files still show where each text comes from.
+    fn join(&mut self, id: &str, other: &str) -> Changed {
+        self.profile.join(id, other)?;
+        for review in &mut self.reviews {
+            if let Some(lines) = review.sources.remove(other) {
+                let kept = review.sources.entry(id.to_owned()).or_default();
+                kept.extend(lines);
+                kept.sort_unstable();
+                kept.dedup();
+            }
+            for open in &mut review.open {
+                if let Matter::Differs { of, .. } = &mut open.matter
+                    && of == other
+                {
+                    id.clone_into(of);
+                }
+            }
+        }
         Ok(())
     }
 
@@ -629,7 +658,7 @@ impl Profile {
         Ok(())
     }
 
-    /// Writes a wording. What the person wrote is true, so a draft is a draft no more.
+    /// Writes a wording. What the person wrote is true, so a draft is a draft no more. An empty text says nothing.
     fn write(&mut self, id: &str, language: Language, text: &str) -> Changed {
         let introduction = self.introductions.iter_mut().find(|found| found.id == id);
         let (words, state) = if let Some(introduction) = introduction {
@@ -639,7 +668,9 @@ impl Profile {
             (&mut fact.words, &mut fact.state)
         };
         words.set(language, text);
-        *state = State::Confirmed;
+        if !text.is_empty() {
+            *state = State::Confirmed;
+        }
         if words.is_empty() {
             self.remove(id)?;
         }
@@ -660,6 +691,57 @@ impl Profile {
         Ok(())
     }
 
+    /// The person read both texts, so what they say is true when it is one fact. An entry is only as sure as the surest
+    /// of the two, because its other facts are still to read.
+    fn join(&mut self, id: &str, other: &str) -> Changed {
+        if let Ok(from) = position(&self.introductions, other, |found| &found.id) {
+            let at = position(&self.introductions, id, |found| &found.id)?;
+            let words = joined(
+                &self.introductions[at].words,
+                &self.introductions[from].words,
+            )?;
+            let direction = self.introductions[from].direction.clone();
+            let kept = &mut self.introductions[at];
+            kept.words = words;
+            kept.state = State::Confirmed;
+            fill(&mut kept.direction, direction);
+            self.introductions.remove(from);
+        } else if let Ok(from) = position(&self.entries, other, |entry| &entry.id) {
+            let at = position(&self.entries, id, |entry| &entry.id)?;
+            if id == other || self.entries[at].kind != self.entries[from].kind {
+                return Err(ChangeError::Unfit);
+            }
+            let role = joined(&self.entries[at].role, &self.entries[from].role)?;
+            let gone = self.entries[from].clone();
+            let kept = &mut self.entries[at];
+            kept.role = role;
+            fill(&mut kept.organization, gone.organization);
+            fill(&mut kept.place, gone.place);
+            kept.start = kept.start.or(gone.start);
+            if kept.end == End::Unknown {
+                kept.end = gone.end;
+            }
+            if gone.state == State::Confirmed {
+                kept.state = State::Confirmed;
+            }
+            kept.facts.extend(gone.facts);
+            self.entries.remove(from);
+        } else {
+            let (facts, at) = self.home_of(id)?;
+            let from = position(facts, other, |fact| &fact.id)?;
+            let words = joined(&facts[at].words, &facts[from].words)?;
+            let kind = same_kind(&facts[at].kind, &facts[from].kind)?;
+            let starred = facts[at].starred || facts[from].starred;
+            let kept = &mut facts[at];
+            kept.words = words;
+            kept.kind = kind;
+            kept.starred = starred;
+            kept.state = State::Confirmed;
+            facts.remove(from);
+        }
+        Ok(())
+    }
+
     /// Removes a fact, an introduction, or an entry with its facts.
     fn remove(&mut self, id: &str) -> Changed {
         if let Ok(at) = position(&self.introductions, id, |found| &found.id) {
@@ -671,6 +753,50 @@ impl Profile {
             facts.remove(at);
         }
         Ok(())
+    }
+}
+
+/// The texts of two things together. A language in both would lose one of its texts.
+fn joined(words: &Words, other: &Words) -> Result<Words, ChangeError> {
+    let mut joined = words.clone();
+    for (language, text) in other.iter() {
+        if words.get(language).is_some() {
+            return Err(ChangeError::Unfit);
+        }
+        joined.set(language, text);
+    }
+    Ok(joined)
+}
+
+/// The kind of two facts that say the same. The first one wins, and the second one completes it.
+fn same_kind(kind: &FactKind, other: &FactKind) -> Result<FactKind, ChangeError> {
+    match (kind, other) {
+        (FactKind::Statement, FactKind::Statement)
+        | (FactKind::Skill, FactKind::Skill)
+        | (FactKind::License, FactKind::License) => Ok(kind.clone()),
+        (
+            FactKind::Certificate { organization, date },
+            FactKind::Certificate {
+                organization: other,
+                date: other_date,
+            },
+        ) => {
+            let mut organization = organization.clone();
+            fill(&mut organization, other.clone());
+            Ok(FactKind::Certificate {
+                organization,
+                date: date.or(*other_date),
+            })
+        }
+        // A person speaks each language once, so two of them are never the same by a choice.
+        _ => Err(ChangeError::Unfit),
+    }
+}
+
+/// Writes a text where there is none.
+fn fill(text: &mut String, other: String) {
+    if text.is_empty() {
+        *text = other;
     }
 }
 

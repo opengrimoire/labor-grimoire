@@ -67,12 +67,12 @@ impl Profile {
             let role = (!entry.role.is_empty()).then_some((&entry.id, &entry.role));
             let things: Vec<_> = role
                 .into_iter()
-                .chain(with_sentences(&entry.facts))
+                .chain(in_each_language(&entry.facts))
                 .collect();
             notes.extend(missing(&things));
             notes.extend(looks_like(&entry.facts));
         }
-        notes.extend(missing(&with_sentences(&self.facts).collect::<Vec<_>>()));
+        notes.extend(missing(&in_each_language(&self.facts).collect::<Vec<_>>()));
         notes.extend(looks_like(&self.facts));
         notes
     }
@@ -106,11 +106,11 @@ impl Profile {
     }
 }
 
-/// The facts that are sentences. The name of a program or a certificate is often the same in every language.
-fn with_sentences(facts: &[Fact]) -> impl Iterator<Item = (&Id, &Words)> {
+/// The facts that need a text in each language. The name of a program or a certificate is often the same in all of them.
+fn in_each_language(facts: &[Fact]) -> impl Iterator<Item = (&Id, &Words)> {
     facts
         .iter()
-        .filter(|fact| fact.kind == FactKind::Statement)
+        .filter(|fact| matches!(fact.kind, FactKind::Statement | FactKind::Language { .. }))
         .map(|fact| (&fact.id, &fact.words))
 }
 

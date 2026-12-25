@@ -217,6 +217,13 @@ fn what_the_person_writes_is_confirmed_and_an_empty_text_disappears() {
     assert_eq!(fact.origin, origin("Atendí a 60 huéspedes al día"));
 
     let emptied = imported().changed(&[write(" ")]).expect("no wording");
+    let other = Change::WriteWords {
+        id: id("f1"),
+        language: Language::En,
+        text: String::new(),
+    };
+    let same = imported().changed(&[other]).expect("nothing to write");
+    assert_eq!(same, imported());
     assert_eq!(emptied.profile.fact("f1"), None);
     assert!(!emptied.reviews[0].sources.contains_key("f1"));
 }
@@ -294,6 +301,81 @@ fn a_review_forgets_what_the_person_removed() {
     assert!(review.sources.is_empty());
     assert!(review.unsure_names.is_empty());
     assert_eq!(review.open.len(), 2);
+}
+
+#[test]
+fn two_things_that_say_the_same_in_two_languages_become_one() {
+    let mut dossier = imported();
+    let mut english = draft_fact("f3", "");
+    english.words = Words::one(Language::En, "Closed the register every night");
+    english.starred = true;
+    dossier.profile.entries[0].facts.push(english);
+    dossier.reviews[0].sources.insert(id("f3"), vec![7]);
+    let join = |id: &str, other: &str| Change::Join {
+        id: id.to_owned(),
+        other: other.to_owned(),
+    };
+
+    let joined = dossier.changed(&[join("f2", "f3")]).expect("one fact");
+    let facts = &joined.profile.entries[0].facts;
+    assert_eq!(facts.len(), 2);
+    let fact = joined.profile.fact("f2").expect("the first one");
+    assert_eq!(fact.words.es.as_deref(), Some("Cerré la caja cada noche"));
+    assert_eq!(
+        fact.words.en.as_deref(),
+        Some("Closed the register every night")
+    );
+    assert_eq!((fact.state, fact.starred), (State::Confirmed, true));
+    assert_eq!(joined.reviews[0].sources["f2"], [2, 7]);
+    assert!(!joined.reviews[0].sources.contains_key("f3"));
+
+    // No text is lost, and only things of one list and one kind can be the same.
+    for (one, other) in [("f1", "f2"), ("f2", "f2"), ("e1", "e1"), ("e1", "f3")] {
+        assert!(
+            dossier.changed(&[join(one, other)]).is_err(),
+            "{one} {other}"
+        );
+    }
+    let skill = Change::FactKind {
+        id: id("f3"),
+        fact: FactKind::Skill,
+    };
+    assert_eq!(
+        dossier.changed(&[skill, join("f2", "f3")]),
+        Err(ChangeError::Unfit)
+    );
+}
+
+#[test]
+fn an_entry_takes_the_facts_and_the_questions_of_the_one_in_the_other_language() {
+    let mut dossier = imported();
+    let mut english = dossier.profile.entries[0].clone();
+    english.id = id("e2");
+    english.role = Words::one(Language::En, "Receptionist");
+    english.place = "Mérida".to_owned();
+    english.facts = vec![draft_fact("f3", "Closed the register")];
+    dossier.profile.entries.insert(0, english);
+    let joined = dossier
+        .changed(&[Change::Join {
+            id: id("e2"),
+            other: id("e1"),
+        }])
+        .expect("one entry");
+    let [entry] = &joined.profile.entries[..] else {
+        panic!("one entry");
+    };
+    assert_eq!(entry.id, "e2");
+    assert_eq!(entry.place, "Mérida");
+    assert_eq!(entry.role.iter().count(), 2);
+    let facts: Vec<&str> = entry.facts.iter().map(|fact| fact.id.as_str()).collect();
+    assert_eq!(facts, ["f3", "f1", "f2"]);
+    assert_eq!(entry.state, State::Draft);
+    assert!(
+        joined.reviews[0]
+            .open
+            .iter()
+            .any(|open| matches!(&open.matter, Matter::Differs { of, .. } if of == "e2"))
+    );
 }
 
 #[test]

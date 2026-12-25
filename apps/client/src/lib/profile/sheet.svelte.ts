@@ -15,8 +15,9 @@ import {
 } from "$lib/backend";
 import { words } from "$lib/texts/index.svelte";
 import { Original } from "./original.svelte";
+import { Pair } from "./pair.svelte";
 import { placeInAll, step as stepFrom, type Group } from "./places";
-import type { SPOKEN } from "./spoken";
+import type { Spoken } from "./spoken";
 import type { ProfileStore, Wish } from "./store.svelte";
 
 /** A list of lines: the facts of an entry, or one kind of facts of the person. */
@@ -67,13 +68,22 @@ export function keyOf(note: Note): string {
   return [note.about, note.says, more].join(" ");
 }
 
-function introductionsOf(profile: Profile, { kind }: Place): readonly Introduction[] {
-  return kind === "introduction" ? profile.introductions : [];
-}
-
 function factsOf(profile: Profile, { entry, kind }: Place): readonly Fact[] {
   if (entry !== null) return profile.entries.find(({ id }) => id === entry)?.facts ?? [];
   return profile.facts.filter((fact) => fact.kind === kind);
+}
+
+/** Whether a field belongs to a thing: it has the name of the thing, or that name and more after a sign. */
+const isFieldOf = (name: string | undefined, id: string, sign: "@" | "-"): boolean =>
+  name === id || name?.startsWith(id + sign) === true;
+
+/** Whether each of two things has a text in one language, and the second one has the language that is missing. */
+function complete(words: Words, others: Words, missing: Language): boolean {
+  return LANGUAGES.every((language) =>
+    language === missing
+      ? words[language] === undefined && others[language] !== undefined
+      : words[language] !== undefined && others[language] === undefined,
+  );
 }
 
 /** What a new line says, before the person writes more about it. */
@@ -91,6 +101,8 @@ export class Sheet {
   dated = $state<string>();
   /** The files that the person reviews. */
   readonly original: Original;
+  /** The two languages of the profile, side by side. */
+  readonly pair: Pair;
   readonly #store: ProfileStore;
   /** The element of the page, to find its fields. */
   root: HTMLElement | undefined;
@@ -98,6 +110,7 @@ export class Sheet {
   constructor(store: ProfileStore) {
     this.#store = store;
     this.original = new Original(store);
+    this.pair = new Pair(store);
   }
 
   get turn(): number {
@@ -118,6 +131,13 @@ export class Sheet {
     return text === "" && spare !== "" ? { language: other, text: spare } : { language, text };
   }
 
+  /** The texts of a line: one for each language when they stand side by side. A new line starts with the first. */
+  columns(from: Words | undefined): Wording[] {
+    if (!from) return [{ language: this.language, text: "" }];
+    if (!this.pair.isOpen) return [this.wording(from)];
+    return this.pair.languages.map((language) => ({ language, text: from[language] ?? "" }));
+  }
+
   /** The entries of a kind, in the order of a document. */
   entries(kind: EntryKind): Entry[] {
     const view = this.#store.view;
@@ -126,6 +146,16 @@ export class Sheet {
     return view.order
       .flatMap((id) => entries.find((entry) => entry.id === id) ?? [])
       .filter((entry) => entry.kind === kind);
+  }
+
+  /** The entries of a kind that are on the page, because they or one of their lines are. */
+  shownEntries(kind: EntryKind): Entry[] {
+    const { pair } = this;
+    return this.entries(kind).filter(({ id, facts }) =>
+      idsOf(facts)
+        .concat(id)
+        .some((one) => pair.shows(one)),
+    );
   }
 
   introductions(): Line<Introduction>[] {
@@ -146,14 +176,17 @@ export class Sheet {
 
   /** The notes about some things, in the order of the core. */
   notes(about: readonly string[]): Note[] {
-    return this.#store.view?.notes.filter((note) => about.includes(note.about)) ?? [];
+    const { isOpen } = this.pair;
+    const found = this.#store.view?.notes.filter((note) => about.includes(note.about)) ?? [];
+    // Side by side, the place of the missing text is on the page itself.
+    return isOpen ? found.filter(({ says }) => says !== "no_words") : found;
   }
 
   /** Whether the selected note points to a thing. */
   marks(id: string): boolean {
     const note = this.#store.view?.notes.find((one) => keyOf(one) === this.selected);
     if (note?.says === "looks_like") return note.about === id || note.other === id;
-    return note?.says === "no_words" && note.of.includes(id);
+    return note?.says === "no_words" && !this.pair.isOpen && note.of.includes(id);
   }
 
   /** Asks for a change. The first text decides the language of the profile. */
@@ -166,21 +199,19 @@ export class Sheet {
     }, writing);
   }
 
-  /** Writes a line. An empty text removes it, and the first text of a new line adds it. */
-  write(
-    place: WrittenPlace,
-    id: string,
-    language: Language,
-    text: string,
-    writing: string,
-  ): Promise<boolean> {
+  /**
+   * Writes a line. The first text of a new line adds it, and an empty one removes the line. Side by side, it removes only
+   * the text of that language.
+   */
+  write(place: Place, id: string, language: Language, text: string, writing: string): Promise<boolean> {
     const blank = this.blanks.find((one) => one.id === id);
     return this.ask((profile) => {
-      const group = place.kind === "introduction" ? introductionsOf(profile, place) : factsOf(profile, place);
+      const group = place.kind === "introduction" ? profile.introductions : factsOf(profile, place);
       const isThere = group.some((thing) => thing.id === id);
-      if (text.trim() === "") return isThere ? [{ change: "remove", ids: [id] }] : [];
+      const isGone = text.trim() === "" && !this.pair.isOpen;
+      if (isThere && isGone) return [{ change: "remove", ids: [id] }];
       if (isThere) return [{ change: "write_words", id, language, text }];
-      if (!blank) return [];
+      if (!blank || text.trim() === "") return [];
       return [this.#addition(profile, blank, language, text)];
     }, writing);
   }
@@ -208,7 +239,12 @@ export class Sheet {
   async add(place: WrittenPlace, after?: string): Promise<void> {
     const lines = place.kind === "introduction" ? this.introductions() : this.facts(place);
     const above = after ?? lines.at(-1)?.id ?? null;
-    if (above !== null && this.#ink(above)?.value.trim() === "") return this.focus(above);
+    const written = this.#inks().filter(
+      ({ dataset }) => above !== null && isFieldOf(dataset["ink"], above, "@"),
+    );
+    if (above !== null && written.length > 0 && written.every(({ value }) => value.trim() === "")) {
+      return this.focus(above);
+    }
     const id = crypto.randomUUID();
     // It does not wait for the core, because the next letters are already on their way.
     this.blanks = [...this.blanks, { id, place, after: above }];
@@ -234,11 +270,15 @@ export class Sheet {
     if (isDone) await this.focus(`${id}-role`);
   }
 
-  /** Writes the role of an entry. An empty text removes it in every language, so the other one does not appear. */
+  /**
+   * Writes the role of an entry. An empty text removes it in every language, so the other one does not appear. Side by
+   * side, it removes only the text of that language.
+   */
   writeRole(id: string, language: Language, text: string, writing: string): Promise<boolean> {
     return this.ask(({ entries }) => {
       const role = entries.find((entry) => entry.id === id)?.role;
-      const of = text.trim() === "" ? LANGUAGES.filter((one) => role?.[one] !== undefined) : [language];
+      const isGone = text.trim() === "" && !this.pair.isOpen;
+      const of = isGone ? LANGUAGES.filter((one) => role?.[one] !== undefined) : [language];
       return of.map((one) => ({ change: "write_role", id, language: one, text }));
     }, writing);
   }
@@ -252,7 +292,7 @@ export class Sheet {
   }
 
   /** Adds a language that the person speaks, with its name in both languages of the documents. */
-  addSpoken({ code, ...names }: (typeof SPOKEN)[number]): Promise<boolean> {
+  addSpoken({ code, ...names }: Spoken): Promise<boolean> {
     const id = crypto.randomUUID();
     const { language } = this;
     return this.ask(({ facts }) => [
@@ -273,7 +313,7 @@ export class Sheet {
 
   async remove(id: string): Promise<void> {
     const at = this.#inks().findIndex(
-      ({ dataset }) => dataset["ink"] === id || dataset["ink"]?.startsWith(`${id}-`),
+      ({ dataset }) => isFieldOf(dataset["ink"], id, "@") || isFieldOf(dataset["ink"], id, "-"),
     );
     if (!(await this.ask(() => [{ change: "remove", ids: [id] }]))) return;
     await tick();
@@ -316,7 +356,8 @@ export class Sheet {
   /** Moves a line one step, also from one job to the next. The line keeps the focus. */
   async move(place: Place, id: string, by: -1 | 1): Promise<void> {
     if (place.kind === "introduction") return;
-    const field = this.#ink(id);
+    const mine = this.#inks().filter(({ dataset }) => isFieldOf(dataset["ink"], id, "@"));
+    const field = mine.find((ink) => ink === document.activeElement) ?? mine[0];
     const caret = field?.selectionStart ?? 0;
     const hadFocus = field === document.activeElement;
     const isDone = await this.ask((profile) => {
@@ -325,7 +366,8 @@ export class Sheet {
       const next: Place = target.entry === null ? place : { entry: target.entry, kind: "statement" };
       return [this.#movement(profile, id, next, target.to)];
     });
-    if (isDone && (hadFocus || document.activeElement === document.body)) await this.focus(id, caret);
+    if (!isDone || (!hadFocus && document.activeElement !== document.body)) return;
+    await this.focus(field?.dataset["ink"] ?? id, caret);
   }
 
   #movement(profile: Profile, id: string, place: Place, to: number): Change {
@@ -371,6 +413,41 @@ export class Sheet {
     field?.setSelectionRange(at, at);
   }
 
+  /** Sets the languages that the person writes the profile in. The page has the first one. */
+  setLanguages(languages: readonly Language[]): Promise<boolean> {
+    return this.ask(() => [{ change: "languages", languages }]);
+  }
+
+  /** Goes to the place of a text that is missing in a language, with the two languages side by side. */
+  async writeMissing(id: string, language: Language): Promise<void> {
+    this.pair.open();
+    await tick();
+    const isRole = this.#ink(`${id}-role`) !== undefined;
+    await this.focus(this.pair.field(isRole ? `${id}-role` : id, language));
+  }
+
+  /** The things of the same list that say in one language what a line does not say yet, and only in that one. */
+  matches(place: Place, id: string, language: Language): (Fact | Introduction)[] {
+    const profile = this.#store.view?.dossier.profile;
+    if (!profile || place.kind === "language") return [];
+    const group = place.kind === "introduction" ? profile.introductions : factsOf(profile, place);
+    const words = group.find((thing) => thing.id === id)?.words;
+    if (!words) return [];
+    return group.filter((thing) => thing.id !== id && complete(words, thing.words, language));
+  }
+
+  /** The entries that can be the same one, written in the other language. */
+  twins({ id, kind, role }: Entry): Entry[] {
+    const [missing] = LANGUAGES.filter((language) => role[language] === undefined);
+    if (missing === undefined) return [];
+    return this.entries(kind).filter((entry) => entry.id !== id && complete(role, entry.role, missing));
+  }
+
+  /** Makes one thing of two that say the same in two languages. The first one keeps its place. */
+  async join(id: string, other: string, field: string): Promise<void> {
+    if (await this.ask(() => [{ change: "join", id, other }])) await this.focus(field);
+  }
+
   /** Goes to the first of some things on the page. */
   async focusFirst(ids: readonly string[]): Promise<void> {
     const isOne = (name: string): boolean => ids.some((id) => name === id || name === `${id}-role`);
@@ -389,9 +466,12 @@ export class Sheet {
     note?.querySelector("button")?.focus();
   }
 
-  /** Goes from the field with the focus to the one before or after it. */
+  /** Goes from the field with the focus to the one before or after it. From the second language it stays in it. */
   go(by: -1 | 1): boolean {
-    const inks = this.#inks();
+    const isSecond = (ink: Element | null): boolean =>
+      ink instanceof HTMLElement && ink.dataset["ink"]?.includes("@") === true;
+    const column = isSecond(document.activeElement);
+    const inks = this.#inks().filter((ink) => isSecond(ink) === column);
     const next = inks[inks.findIndex((ink) => ink === document.activeElement) + by];
     if (!next) return false;
     next.focus();
