@@ -36,3 +36,7 @@ proptest.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name = "scenario"
+harness = false

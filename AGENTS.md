@@ -84,4 +84,5 @@ All through `pnpm run`, from the root. Run `pnpm install` and then `setup` once 
 - `validate`: everything that a pull request needs.
 - `build`: the interface and all crates.
 - `shots`: screenshots of each page in both languages and themes, outside the repository.
+- `scenario`: one invented person from an empty home to sent applications, with one line for each check.
 - `drive:app`: operates a built app on a virtual display, with one click and one typed text.

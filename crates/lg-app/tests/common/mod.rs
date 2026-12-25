@@ -1,4 +1,5 @@
 //! What a profile says in lines that a test can compare.
+#![allow(dead_code, reason = "each test uses a part of the shared code")]
 
 mod people;
 
@@ -7,10 +8,10 @@ use std::path::PathBuf;
 
 use lg_app::{App, Reader};
 use lg_core::change::Change;
-use lg_core::dossier::{Detail, Dossier, Matter};
+use lg_core::dossier::{Detail, Difference, Dossier, Matter, OpenMatter};
 use lg_core::language::{Language, Words};
-use lg_core::profile::{Entry, Fact, FactKind, Profile};
-use lg_core::text::plain;
+use lg_core::profile::{Entry, Fact, FactKind, Id, Profile};
+use lg_core::text::{is_same, plain};
 pub use people::people;
 
 /// The program that reads files.
@@ -128,4 +129,72 @@ pub fn open(dossier: &Dossier) -> BTreeSet<String> {
             Matter::Differs { of, difference } => format!("differs: {of} {difference:?}"),
         })
         .collect()
+}
+
+/// The two facts, introductions or entries that say the same in the profile that the files were made from.
+fn pairs(dossier: &Dossier, truth: &Profile) -> Vec<(Id, Id)> {
+    let known: Vec<&Words> = truth
+        .all_facts()
+        .map(|(_, fact)| &fact.words)
+        .chain(truth.introductions.iter().map(|text| &text.words))
+        .collect();
+    let profile = &dossier.profile;
+    let found: Vec<(&Id, &Words)> = profile
+        .all_facts()
+        .map(|(_, fact)| (&fact.id, &fact.words))
+        .chain(
+            profile
+                .introductions
+                .iter()
+                .map(|text| (&text.id, &text.words)),
+        )
+        .collect();
+    let only = |wanted: &Words, language: Language| {
+        let wanted = wanted.get(language)?;
+        let is_it = |words: &Words| {
+            words.iter().count() == 1
+                && words
+                    .get(language)
+                    .is_some_and(|text| is_same(text, wanted))
+        };
+        found
+            .iter()
+            .find(|(_, words)| is_it(words))
+            .map(|(id, _)| *id)
+    };
+    known
+        .into_iter()
+        .filter_map(|words| {
+            let one = only(words, Language::Es)?;
+            let other = only(words, Language::En)?;
+            Some((one.clone(), other.clone()))
+        })
+        .collect()
+}
+
+/// Takes the names of jobs and languages from the second file, and says which lines are the same.
+pub fn one_profile(dossier: &Dossier, truth: &Profile) -> Vec<Change> {
+    let names = dossier.reviews.iter().flat_map(|review| {
+        let is_wording = |open: &&OpenMatter| {
+            matches!(
+                open.matter,
+                Matter::Differs {
+                    difference: Difference::Role { .. } | Difference::Words { .. },
+                    ..
+                }
+            )
+        };
+        review
+            .open
+            .iter()
+            .filter(is_wording)
+            .map(|open| Change::Accept {
+                review: review.id.clone(),
+                matter: open.id.clone(),
+            })
+    });
+    let same = pairs(dossier, truth)
+        .into_iter()
+        .map(|(id, other)| Change::Join { id, other });
+    names.chain(same).collect()
 }

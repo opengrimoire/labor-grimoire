@@ -1,0 +1,433 @@
+//! One person looks for work, from an empty home to applications that were sent. `pnpm run scenario` prints one line for
+//! each check. The person, the jobs and the forms are invented, and nothing here uses a network or an AI.
+
+mod common;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Display;
+use std::path::Path;
+use std::process::ExitCode;
+
+use common::{confirm_everything, details, empty_home, one_profile, people, reader};
+use jiff::civil::date;
+use jiff::tz::TimeZone;
+use lg_app::{App, FormData, Happened, Moved, Reply, Waiting};
+use lg_core::dossier::Dossier;
+use lg_core::language::Language;
+use lg_core::life::{Outcome, Shown};
+use lg_core::profile::{Confirmed, Id, Profile};
+use lg_core::text::comparable;
+use lg_document::compose::{Content, compose};
+use lg_document::{docx, pdf};
+use lg_forms::answer::{Basis, Period, Value};
+use lg_forms::form::Source;
+use lg_forms::kind::{Asks, Input, Kind, Question};
+use lg_forms::plan::State;
+
+const PERSON: &str = "daniela-ortiz";
+
+/// Jobs that this person would look at. Three are in English and three in Spanish.
+const JOBS: [&str; 6] = [
+    include_str!("../../../fixtures/jobs/daniela-ortiz-2.txt"),
+    include_str!("../../../fixtures/jobs/daniela-ortiz-1.txt"),
+    "Accounts Payable Lead\nCopperline Foods Mexico\nQuerétaro, Mexico\n\nRequirements:\n\
+     - 3 years in accounts payable, with supplier invoices in SAP\n- Weekly payment runs in several currencies\n\
+     - Travel expenses and payment controls (SOX)\n- Written English\n\nMonthly salary: 32,000 MXN gross\n",
+    "Analista de Tesorería\nGrupo Almena\nToluca, Estado de México, México\n\nRequisitos:\n\
+     - Flujo de efectivo y pronósticos de 13 semanas\n- Conciliación de cuentas bancarias\n\
+     - Corridas de pago a proveedores en pesos y dólares\n- Excel avanzado\n\nSueldo: $28,000 mensuales brutos\n",
+    "Internal Auditor\nHarrow Medical Devices\nMexico City, Mexico\n\nRequirements:\n\
+     - Experience in audits: cash counts, balance confirmations and inventory tests\n\
+     - Anti-money laundering rules\n- Basic knowledge of IFRS\n- Public accountant with a degree\n",
+    "Contadora o contador para despacho\nDespacho Olmos y Rivera\nCiudad de México, México\n\nRequisitos:\n\
+     - Contabilidad de clientes personas físicas\n- Declaraciones anuales y régimen RESICO\n- CONTPAQi y Aspel COI\n\
+     - Nómina y cuotas del seguro social\n",
+];
+
+/// The public data of one job, as Greenhouse gives it before the person opens the page.
+const GREENHOUSE: &str = r#"{
+    "questions": [
+        {"label": "First Name", "required": true, "fields": [{"name": "first_name", "type": "input_text", "values": []}]},
+        {"label": "Last Name", "required": true, "fields": [{"name": "last_name", "type": "input_text", "values": []}]},
+        {"label": "Email", "required": true, "fields": [{"name": "email", "type": "input_text", "values": []}]},
+        {"label": "Resume/CV", "required": true, "fields": [{"name": "resume", "type": "input_file", "values": []}]},
+        {"label": "Are you legally authorized to work in Mexico?", "required": true,
+         "fields": [{"name": "question_1", "type": "multi_value_single_select",
+            "values": [{"label": "Yes", "value": 1}, {"label": "No", "value": 0}]}]},
+        {"label": "What are your salary expectations?", "required": true,
+         "fields": [{"name": "question_2", "type": "input_text", "values": []}]},
+        {"label": "What does a good budget smell like?", "required": false,
+         "fields": [{"name": "question_3", "type": "input_text", "values": []}]}],
+    "demographic_questions": {"header": "About you", "questions": [
+        {"id": 7, "label": "What is your gender?", "required": false, "type": "multi_value_single_select",
+         "answer_options": [{"id": 1, "label": "Woman"}, {"id": 2, "label": "Man"}]}]}
+}"#;
+
+/// Prints each check, and counts the ones that fail.
+#[derive(Default)]
+struct Checks {
+    done: usize,
+    failed: usize,
+}
+
+impl Checks {
+    fn check(&mut self, what: impl Display, problems: &[String]) {
+        self.done += 1;
+        if problems.is_empty() {
+            println!("pass  {what}");
+        } else {
+            self.failed += 1;
+            println!("FAIL  {what}");
+            for problem in problems {
+                println!("      {problem}");
+            }
+        }
+    }
+
+    /// Checks that something is as it has to be.
+    fn same<T: PartialEq + std::fmt::Debug>(&mut self, what: impl Display, found: &T, wanted: &T) {
+        let problem = (found != wanted).then(|| format!("found {found:?}, wanted {wanted:?}"));
+        self.check(what, problem.as_slice());
+    }
+}
+
+/// Opens the home, always on the same day.
+async fn open(home: &Path) -> App {
+    let moment = date(2026, 3, 2)
+        .at(9, 0, 0, 0)
+        .to_zoned_datetime(TimeZone::UTC)
+        .expect("a moment");
+    App::open(home)
+        .await
+        .expect("a home")
+        .reading_with(reader())
+        .at(moment)
+}
+
+/// The person as the invented files tell it.
+fn person() -> Profile {
+    people()
+        .into_iter()
+        .find(|person| person.id == PERSON)
+        .expect("the person")
+}
+
+/// Brings in a PDF in Spanish and a DOCX in English, says which lines are the same, and confirms everything.
+async fn import(app: &App, truth: &Confirmed) {
+    let document = |language| compose(truth, &Content::all(truth), language);
+    let spanish = pdf::write(&document(Language::Es)).expect("a PDF").bytes;
+    let english = docx::write(&document(Language::En)).expect("a DOCX");
+    app.receive("cv.pdf", &spanish).await.expect("a CV");
+    let received = app.receive("resume.docx", &english).await.expect("a CV");
+    let dossier = received.view.dossier;
+    let changes = one_profile(&dossier, truth);
+    app.change(&changes, None).await.expect("one profile");
+    confirm_everything(app).await;
+}
+
+/// The words of every fact in one language, in a form that ignores spaces and signs.
+fn facts(profile: &Profile, language: Language) -> BTreeSet<String> {
+    profile
+        .all_facts()
+        .filter_map(|(_, fact)| fact.words.best(language).map(|(_, text)| text))
+        .map(comparable)
+        .collect()
+}
+
+/// What this person answers to a question.
+fn answer(question: &Waiting) -> Value {
+    let asked = &question.field.asked;
+    match asked.asks {
+        Asks::Known(Kind::ExpectedSalary) => Value::Salary {
+            cents: 1_450_000,
+            currency: "MXN".to_owned(),
+            period: Period::Month,
+            basis: Basis::Net,
+        },
+        Asks::Known(Kind::StartDate) => Value::Notice { days: 14 },
+        _ if asked.question.input == Input::Choice => Value::Options {
+            options: vec![asked.question.options[0].clone()],
+        },
+        _ => panic!("no answer for {:?}", asked.question.label),
+    }
+}
+
+/// The state of each application, in the order of `ids`.
+async fn states(app: &App, ids: &[Id]) -> Vec<Shown> {
+    let rows = app.jobs().await.expect("the jobs").jobs;
+    let state = |id: &Id| rows.iter().find(|row| row.id == *id).map(|row| row.state);
+    ids.iter().filter_map(state).collect()
+}
+
+/// Answers the first question that waits until none is left. Gives the number of answers.
+async fn answer_all(app: &App) -> usize {
+    let mut count = 0;
+    while let Some(question) = app
+        .waiting()
+        .await
+        .expect("the questions")
+        .questions
+        .first()
+    {
+        let reply = Reply::Write {
+            value: answer(question),
+            here: false,
+        };
+        app.reply(&question.targets, &reply, None)
+            .await
+            .expect("an answer");
+        count += 1;
+    }
+    count
+}
+
+/// Reads the files of one application from the disk with the program that reads any CV.
+async fn read_back(
+    folder: &Path,
+    truth: &Profile,
+    language: Language,
+) -> (BTreeSet<String>, Vec<String>) {
+    let mut problems = Vec::new();
+    let mut read = BTreeMap::new();
+    for file in std::fs::read_dir(folder).expect("the files") {
+        let path = file.expect("a file").path();
+        let name = path
+            .file_name()
+            .expect("a name")
+            .to_string_lossy()
+            .into_owned();
+        let bytes = std::fs::read(&path).expect("the content");
+        let empty = empty_home().await;
+        let received = empty.receive(&name, &bytes).await.expect("a CV");
+        let found = facts(&received.view.dossier.profile, language);
+        let known = facts(truth, language);
+        for strange in found.difference(&known) {
+            problems.push(format!("{name} says {strange:?}, which nobody confirmed"));
+        }
+        let waits = common::open(&received.view.dossier);
+        for detail in details(truth).difference(&waits) {
+            problems.push(format!("{name} lost {detail}"));
+        }
+        let extension = path
+            .extension()
+            .expect("a format")
+            .to_string_lossy()
+            .into_owned();
+        read.insert(extension, found);
+    }
+    let formats: Vec<&str> = read.keys().map(String::as_str).collect();
+    if formats != ["docx", "pdf"] {
+        problems.push(format!("the formats are {formats:?}"));
+    }
+    let mut contents = read.into_values();
+    let content = contents.next().unwrap_or_default();
+    if content.is_empty() {
+        problems.push("the files have no facts".to_owned());
+    }
+    if contents.any(|other| other != content) {
+        problems.push("the two files say different things".to_owned());
+    }
+    (content, problems)
+}
+
+async fn run(checks: &mut Checks, home: &Path) {
+    let app = open(home).await;
+    let view = app.profile().await;
+    let is_empty = *view.dossier == Dossier::default();
+    let jobs = app.jobs().await.expect("the jobs").jobs.len();
+    checks.same("the home starts empty", &(is_empty, jobs), &(true, 0));
+
+    let truth = person().confirmed();
+    import(&app, &truth).await;
+    let profile = app.profile().await.dossier.profile.confirmed();
+    for (language, name) in [(Language::Es, "Spanish"), (Language::En, "English")] {
+        let found = facts(&profile, language);
+        let what = format!(
+            "the profile has the {} facts of the CV in {name}",
+            found.len()
+        );
+        checks.same(what, &found, &facts(&truth, language));
+    }
+    checks.same(
+        "the person confirmed the contact details",
+        &details(&profile),
+        &details(&truth),
+    );
+
+    let mut ids: Vec<Id> = Vec::new();
+    let mut languages = Vec::new();
+    for posting in JOBS {
+        let row = app.add_job(posting).await.expect("a job").view.row;
+        languages.push(app.sheet(&row.id).await.expect("a sheet").language);
+        ids.push(row.id);
+    }
+    let count = |wanted| {
+        languages
+            .iter()
+            .filter(|&&language| language == wanted)
+            .count()
+    };
+    checks.same(
+        "6 pasted jobs are saved, 3 in each language",
+        &(count(Language::En), count(Language::Es)),
+        &(3, 3),
+    );
+
+    let greenhouse = FormData::Greenhouse {
+        json: GREENHOUSE.to_owned(),
+    };
+    let sheet = app.receive_form(&ids[0], greenhouse).await.expect("a form");
+    let private = sheet
+        .fields
+        .iter()
+        .filter(|field| matches!(field.state, State::Yours { .. }));
+    let unknown = sheet
+        .fields
+        .iter()
+        .filter(|field| matches!(field.state, State::Unknown));
+    checks.same(
+        "a form of Greenhouse is known in advance, with 1 private and 1 unknown question",
+        &(sheet.source, private.count(), unknown.count()),
+        &(Source::Greenhouse, 1, 1),
+    );
+    let page = FormData::Page {
+        questions: [
+            "Nombre completo",
+            "Correo electrónico",
+            "Pretensión salarial mensual",
+        ]
+        .map(|label| Question {
+            label: label.to_owned(),
+            ..Question::default()
+        })
+        .to_vec(),
+    };
+    let sheet = app.receive_form(&ids[4], page).await.expect("a form");
+    checks.same(
+        "the questions of a page are read",
+        &(sheet.source, sheet.fields.len()),
+        &(Source::Page, 3),
+    );
+
+    app.happen(&ids, Happened::Prepare).await.expect("a start");
+    checks.same(
+        "6 applications wait for their files",
+        &states(&app, &ids).await,
+        &vec![Shown::Preparing; 6],
+    );
+    let worker = app.clone();
+    let work = tokio::spawn(async move { worker.work(|error| panic!("{error}")).await });
+    app.progress(ids.len() - 1).await.expect("the files");
+    checks.same(
+        "the files are ready and the questions wait",
+        &states(&app, &ids).await,
+        &vec![Shown::NeedsYou; 6],
+    );
+
+    let questions = app.waiting().await.expect("the questions").questions;
+    let places: usize = questions
+        .iter()
+        .map(|question| question.targets.len())
+        .sum();
+    let answers = answer_all(&app).await;
+    let what = format!("{answers} answers are enough for {places} open questions");
+    checks.check(what, &[]);
+    checks.same(
+        "6 applications are ready",
+        &states(&app, &ids).await,
+        &vec![Shown::Ready; 6],
+    );
+
+    let mut contents = BTreeSet::new();
+    let mut problems = Vec::new();
+    for (id, language) in ids.iter().zip(&languages) {
+        let folder = home.join("documents").join(id);
+        let (content, found) = read_back(&folder, &truth, *language).await;
+        problems.extend(found);
+        contents.insert(content);
+    }
+    checks.check(
+        "6 PDF and 6 DOCX files say only confirmed facts when they are read back",
+        &problems,
+    );
+    checks.same(
+        "the 6 applications have different facts",
+        &contents.len(),
+        &6,
+    );
+
+    states_of_applications(checks, app, work, home, &ids).await;
+}
+
+/// Sends some applications, closes the app, and opens it again.
+async fn states_of_applications(
+    checks: &mut Checks,
+    app: App,
+    work: tokio::task::JoinHandle<()>,
+    home: &Path,
+    ids: &[Id],
+) {
+    let on = Some(date(2026, 3, 2));
+    app.happen(&ids[..4], Happened::Send { on })
+        .await
+        .expect("a day");
+    app.happen(&ids[..2], Happened::Talk).await.expect("a talk");
+    let end = Happened::Close {
+        outcome: Outcome::Rejected,
+        on: None,
+    };
+    app.happen(&ids[..1], end).await.expect("an end");
+    let wanted = vec![
+        Shown::Closed,
+        Shown::Talking,
+        Shown::Sent,
+        Shown::Sent,
+        Shown::Ready,
+        Shown::Ready,
+    ];
+    checks.same(
+        "each application has its state",
+        &states(&app, ids).await,
+        &wanted,
+    );
+    let Moved { applications, .. } = app.undo().await.expect("an undo");
+    let undone = states(&app, ids).await[0];
+    app.redo().await.expect("a redo");
+    checks.same(
+        "an end can be taken back",
+        &(applications.len(), undone),
+        &(1, Shown::Talking),
+    );
+
+    let before = (
+        app.profile().await.dossier,
+        app.jobs().await.expect("the jobs").jobs,
+    );
+    work.abort();
+    // The home stays open as long as the work has it.
+    assert!(work.await.is_err());
+    drop(app);
+    let app = open(home).await;
+    let after = (
+        app.profile().await.dossier,
+        app.jobs().await.expect("the jobs").jobs,
+    );
+    checks.same("everything is the same after a restart", &after, &before);
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> ExitCode {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut checks = Checks::default();
+    run(&mut checks, &folder.path().join("home")).await;
+    println!(
+        "{} of {} checks passed",
+        checks.done - checks.failed,
+        checks.done
+    );
+    if checks.failed == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
