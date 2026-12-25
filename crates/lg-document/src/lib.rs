@@ -8,11 +8,27 @@ mod names;
 pub mod pdf;
 pub mod read_back;
 
-/// Why a document could not be written. Each one is an error of the app and not of the person.
+use lg_core::profile::Id;
+
+/// A sign that the font of the page does not have, such as an emoji or a Chinese character.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MissingSign {
+    /// The sign.
+    pub sign: char,
+    /// The fact, entry or introduction that has it. Nothing means the name or the contact details.
+    pub source: Option<Id>,
+}
+
+/// Why a document could not be written. Only the first one is something that the person can change.
+///
+/// The messages never have words of the person, because they can end in a log.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum DocumentError {
-    /// Typst refused the page or its accessibility rules.
-    #[error("the page could not be laid out: {0}")]
+    /// The page would have an empty box in the place of these signs.
+    #[error("the font does not have {} signs of the text", .0.len())]
+    Signs(Vec<MissingSign>),
+    /// Typst refused the page or its accessibility rules. The reason can quote the text.
+    #[error("the page could not be laid out")]
     Layout(String),
     /// A part of the file could not be written.
     #[error("the file could not be written: {0}")]

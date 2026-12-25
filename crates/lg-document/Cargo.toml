@@ -19,6 +19,7 @@ thiserror.workspace = true
 typst.workspace = true
 typst-layout.workspace = true
 typst-pdf.workspace = true
+unicode-normalization.workspace = true
 zip.workspace = true
 
 [lints]

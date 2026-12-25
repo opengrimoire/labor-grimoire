@@ -2,7 +2,9 @@
 
 use lg_core::language::Language;
 use lg_core::profile::Id;
+use lg_core::text::is_invisible;
 use serde::Serialize;
+use unicode_normalization::UnicodeNormalization;
 
 /// Size of the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
@@ -153,6 +155,31 @@ impl Document {
         all
     }
 
+    /// Every text that comes from the profile, with the fact, entry or introduction that it belongs to.
+    pub(crate) fn each_text(&self, mut see: impl FnMut(Option<&Id>, &str)) {
+        see(None, &self.name);
+        for contact in &self.contacts {
+            see(None, &contact.text);
+        }
+        for block in self.sections.iter().flat_map(|section| &section.blocks) {
+            match block {
+                Block::Paragraph(line) => see(Some(&line.source), &line.text),
+                Block::Entry(entry) => {
+                    see(Some(&entry.source), &entry.title);
+                    see(Some(&entry.source), &entry.under);
+                    for line in &entry.points {
+                        see(Some(&line.source), &line.text);
+                    }
+                }
+                Block::Run { lines, .. } | Block::List { lines } => {
+                    for line in lines {
+                        see(Some(&line.source), &line.text);
+                    }
+                }
+            }
+        }
+    }
+
     /// The plain text, for a field that asks for the text of a CV.
     #[must_use]
     pub fn plain_text(&self) -> String {
@@ -160,12 +187,17 @@ impl Document {
     }
 }
 
-/// Writes a text on one line, with single spaces and without signs that a file cannot have.
+/// Writes a text on one line, with single spaces and without signs that a file cannot have. A letter and its accent
+/// become one sign, because some files have them apart.
 pub(crate) fn clean(text: &str) -> String {
     let visible: String = text
-        .chars()
+        .nfc()
         .map(|sign| if sign.is_whitespace() { ' ' } else { sign })
-        .filter(|sign| !sign.is_control() && !matches!(sign, '\u{fffe}' | '\u{ffff}' | '\u{ad}'))
+        .filter(|sign| {
+            !sign.is_control()
+                && !is_invisible(*sign)
+                && !matches!(sign, '\u{fffe}' | '\u{ffff}' | '\u{ad}')
+        })
         .collect();
     visible.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -181,6 +213,8 @@ mod tests {
             "Atención a clientes"
         );
         assert_eq!(clean("#set page() & <b>"), "#set page() & <b>");
+        assert_eq!(clean("Jose\u{301}"), "José");
+        assert_eq!(clean("a\u{200b}b \u{202e}c\u{202c}\u{e0041}"), "ab c");
     }
 
     #[test]

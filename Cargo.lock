@@ -2629,6 +2629,7 @@ dependencies = [
  "typst",
  "typst-layout",
  "typst-pdf",
+ "unicode-normalization",
  "zip",
 ]
 

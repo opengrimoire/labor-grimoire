@@ -12,8 +12,8 @@ use typst::{Library, LibraryExt, World};
 use typst_layout::PagedDocument;
 use typst_pdf::{PdfOptions, PdfStandard, PdfStandards};
 
-use crate::DocumentError;
 use crate::model::{BETWEEN_CONTACTS, Document};
+use crate::{DocumentError, MissingSign};
 
 /// The page. It is part of the program, and the text of the person reaches it only as data.
 const PAGE: &str = include_str!("cv.typ");
@@ -35,8 +35,13 @@ pub struct Pdf {
 ///
 /// # Errors
 ///
-/// Fails if Typst refuses the page or the file breaks a rule of the standard.
+/// Fails if the font does not have a sign of the text, if Typst refuses the page or if the file breaks a rule of the
+/// standard.
 pub fn write(document: &Document) -> Result<Pdf, DocumentError> {
+    let missing = missing_signs(document);
+    if !missing.is_empty() {
+        return Err(DocumentError::Signs(missing));
+    }
     let laid_out = lay_out(document)?;
     let options = PdfOptions {
         creator: Smart::Custom(Some(CREATOR.to_owned())),
@@ -49,6 +54,28 @@ pub fn write(document: &Document) -> Result<Pdf, DocumentError> {
         bytes,
         pages: laid_out.pages().len(),
     })
+}
+
+/// The signs that the page cannot show, each one once for each fact that has it.
+#[must_use]
+pub fn missing_signs(document: &Document) -> Vec<MissingSign> {
+    let mut missing = Vec::new();
+    document.each_text(|source, text| {
+        for sign in text.chars() {
+            let is_known = SHARED
+                .fonts
+                .iter()
+                .any(|font| font.info().coverage.contains(u32::from(sign)));
+            let one = MissingSign {
+                sign,
+                source: source.cloned(),
+            };
+            if !is_known && !missing.contains(&one) {
+                missing.push(one);
+            }
+        }
+    });
+    missing
 }
 
 /// Forgets the pages that Typst remembers to be fast. Without this, the memory grows with every new document.

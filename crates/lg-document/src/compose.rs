@@ -1,8 +1,9 @@
 //! Chosen facts of a profile to the model of a document. Only what the person confirmed can pass.
 
-use std::cmp::Ordering;
+use std::cmp::Reverse;
 use std::collections::HashMap;
 
+use lg_core::date::PartialDate;
 use lg_core::language::{Language, Words};
 use lg_core::profile::{End, Entry, EntryKind, Fact, FactKind, Id, Link, Profile, State};
 
@@ -78,7 +79,7 @@ pub fn compose(profile: &Profile, content: &Content, language: Language) -> Docu
             .iter()
             .filter(|entry| entry.kind == kind && entry.state == State::Confirmed)
             .collect();
-        entries.sort_by(|one, other| newest_first(one, other));
+        entries.sort_by_key(newest_first);
         add(
             Part::Entries(kind),
             entries
@@ -94,21 +95,11 @@ pub fn compose(profile: &Profile, content: &Content, language: Language) -> Docu
     });
     add(Part::Languages, run(spoken));
     let certificates = chosen.lines(&profile.facts, |fact| {
-        matches!(
-            fact.kind,
-            FactKind::Certificate { .. } | FactKind::License | FactKind::Statement
-        )
+        matches!(fact.kind, FactKind::Certificate { .. } | FactKind::License)
     });
-    add(
-        Part::Certificates,
-        if certificates.is_empty() {
-            Vec::new()
-        } else {
-            vec![Block::List {
-                lines: certificates,
-            }]
-        },
-    );
+    add(Part::Certificates, list(certificates));
+    let others = chosen.lines(&profile.facts, |fact| fact.kind == FactKind::Statement);
+    add(Part::Others, list(others));
 
     let name = clean(&profile.person.name);
     Document {
@@ -122,24 +113,19 @@ pub fn compose(profile: &Profile, content: &Content, language: Language) -> Docu
     }
 }
 
-/// The entry that has not ended comes first, and then the one that ended last.
-fn newest_first(one: &Entry, other: &Entry) -> Ordering {
-    let end = |entry: &Entry| match entry.end {
+/// The entry that has not ended comes first, and then the one that ended last. Entries without a date go to the end.
+///
+/// A month that nobody knows counts as the start of its year. Sorting needs a rule that is the same for every pair,
+/// and [`PartialDate::order`] has none for it.
+fn newest_first(entry: &&Entry) -> impl Ord + use<> {
+    let parts = |date: PartialDate| (date.year(), date.month(), date.day());
+    let end = match entry.end {
         End::Current => None,
         End::On(date) => Some(date),
         End::Unknown => entry.start,
     };
-    let is_open = |entry: &Entry| entry.end == End::Current;
-    let later = |one: Option<_>, other: Option<_>| match (one, other) {
-        (Some(one), Some(other)) => lg_core::date::PartialDate::order(other, one),
-        (Some(_), None) => Ordering::Less,
-        (None, Some(_)) => Ordering::Greater,
-        (None, None) => Ordering::Equal,
-    };
-    is_open(other)
-        .cmp(&is_open(one))
-        .then_with(|| later(end(one), end(other)))
-        .then_with(|| later(one.start, other.start))
+    let is_open = entry.end == End::Current;
+    Reverse((is_open, end.map(parts), entry.start.map(parts)))
 }
 
 struct Chosen<'a> {
@@ -217,6 +203,14 @@ fn joined(texts: &[&str]) -> String {
         .filter(|text| !text.is_empty())
         .collect();
     texts.join(", ")
+}
+
+fn list(lines: Vec<Line>) -> Vec<Block> {
+    if lines.is_empty() {
+        Vec::new()
+    } else {
+        vec![Block::List { lines }]
+    }
 }
 
 /// Short things in one paragraph. A comma separates them, unless one of them has a comma inside.
@@ -342,6 +336,70 @@ mod tests {
             .find(|line| line.text == "Atendí a clientes")
             .expect("the line");
         assert_eq!(other.language, Language::Es);
+    }
+
+    #[test]
+    fn entries_with_partial_dates_have_one_order() {
+        let mut profile = profile();
+        let model = profile.entries[0].clone();
+        let dates = [
+            "2019",
+            "2024-05",
+            "2024",
+            "2024-02",
+            "2021-11",
+            "2021",
+            "2024-05-20",
+        ];
+        profile.entries = (0..60)
+            .map(|index| {
+                let mut entry = model.clone();
+                entry.id = Id::from(format!("job-{index}"));
+                entry.start = None;
+                entry.end = match dates.get(index % (dates.len() + 1)) {
+                    Some(date) => End::On(date.parse().expect("a date")),
+                    None => End::Current,
+                };
+                entry
+            })
+            .collect();
+        let document = compose(&profile, &Content::all(&profile), Language::En);
+        let mut found: Vec<&str> = document
+            .sections
+            .iter()
+            .flat_map(|section| &section.blocks)
+            .filter_map(|block| match block {
+                Block::Entry(entry) => Some(entry.dates.as_str()),
+                _ => None,
+            })
+            .collect();
+        found.dedup();
+        assert_eq!(
+            found,
+            [
+                "present", "May 2024", "Feb 2024", "2024", "Nov 2021", "2021", "2019"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_fact_of_the_person_is_not_a_certificate() {
+        let mut profile = profile();
+        profile.entries.clear();
+        profile.facts.truncate(1);
+        profile.facts[0].kind = FactKind::Statement;
+        profile.facts[0].words = Words::one(Language::Es, "Vivo en dos ciudades");
+        let content = Content {
+            introduction: None,
+            facts: vec![profile.facts[0].id.clone()],
+        };
+        let document = compose(&profile, &content, Language::Es);
+        let headings: Vec<&str> = document
+            .sections
+            .iter()
+            .map(|section| section.heading.as_str())
+            .collect();
+        assert_eq!(headings, ["Más información"]);
     }
 
     #[test]

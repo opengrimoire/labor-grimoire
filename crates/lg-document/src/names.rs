@@ -12,6 +12,8 @@ pub(crate) enum Part {
     Skills,
     Languages,
     Certificates,
+    /// What the person says of themself outside of any job or study.
+    Others,
 }
 
 /// The title of a part. Readers of CV files know these words.
@@ -26,6 +28,7 @@ pub(crate) const fn heading(part: Part, language: Language) -> &'static str {
         Part::Skills => ("Habilidades", "Skills"),
         Part::Languages => ("Idiomas", "Languages"),
         Part::Certificates => ("Certificaciones y licencias", "Certifications and licenses"),
+        Part::Others => ("Más información", "Additional information"),
     };
     match language {
         Language::Es => es,
