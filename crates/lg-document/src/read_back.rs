@@ -34,7 +34,7 @@ pub fn compare(
         .map(lg_import::sheet::Line::text)
         .collect();
     let text = lines.join("\n");
-    let difference = difference(&document.plain_text(), &text);
+    let difference = difference(&document.paragraphs().join("\n"), &text);
     Ok((text, difference))
 }
 

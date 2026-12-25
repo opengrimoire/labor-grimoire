@@ -117,6 +117,8 @@ pub struct Document {
 
 /// What is between two contact details.
 pub(crate) const BETWEEN_CONTACTS: &str = " | ";
+/// What begins an item of a list in the plain text.
+const ITEM_SIGN: &str = "- ";
 
 impl Document {
     /// Every paragraph in order, as a person reads it. The files must have exactly these words.
@@ -180,10 +182,53 @@ impl Document {
         }
     }
 
-    /// The plain text, for a field that asks for the text of a CV.
+    /// The plain text, for a field that asks for the text of a CV. Without sizes or bold letters, blank lines and the
+    /// signs of the lists show where each job begins.
     #[must_use]
     pub fn plain_text(&self) -> String {
-        self.paragraphs().join("\n")
+        let contacts: Vec<&str> = self
+            .contacts
+            .iter()
+            .map(|contact| contact.text.as_str())
+            .collect();
+        let mut groups = vec![vec![self.name.clone(), contacts.join(BETWEEN_CONTACTS)]];
+        let item = |line: &Line| format!("{ITEM_SIGN}{}", line.text);
+        for section in &self.sections {
+            // The title goes with the first block.
+            let mut group = vec![section.heading.clone()];
+            for (index, block) in section.blocks.iter().enumerate() {
+                if index > 0 {
+                    groups.push(std::mem::take(&mut group));
+                }
+                match block {
+                    Block::Paragraph(line) => group.push(line.text.clone()),
+                    Block::Entry(entry) => {
+                        let names = [entry.title.as_str(), entry.dates.as_str()];
+                        let names: Vec<&str> =
+                            names.into_iter().filter(|text| !text.is_empty()).collect();
+                        group.push(names.join(BETWEEN_CONTACTS));
+                        group.push(entry.under.clone());
+                        group.extend(entry.points.iter().map(item));
+                    }
+                    Block::Run { lines, separator } => {
+                        let texts: Vec<&str> =
+                            lines.iter().map(|line| line.text.as_str()).collect();
+                        group.push(texts.join(separator));
+                    }
+                    Block::List { lines } => group.extend(lines.iter().map(item)),
+                }
+            }
+            groups.push(group);
+        }
+        let groups: Vec<String> = groups
+            .into_iter()
+            .map(|mut group| {
+                group.retain(|line| !line.trim().is_empty());
+                group.join("\n")
+            })
+            .filter(|group| !group.is_empty())
+            .collect();
+        groups.join("\n\n")
     }
 }
 

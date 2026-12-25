@@ -321,6 +321,29 @@ mod tests {
     }
 
     #[test]
+    fn the_plain_text_shows_where_each_job_begins() {
+        let profile = profile().confirmed();
+        let document = compose(&profile, &Content::all(&profile), Language::Es);
+        let text = document.plain_text();
+        let blocks: Vec<&str> = text.split("\n\n").collect();
+        let entries = document
+            .sections
+            .iter()
+            .flat_map(|section| &section.blocks)
+            .filter_map(|block| match block {
+                Block::Entry(entry) => Some(entry),
+                _ => None,
+            });
+        for entry in entries {
+            let title = format!("{} | {}\n{}", entry.title, entry.dates, entry.under);
+            let block = blocks.iter().find(|block| block.contains(&title));
+            let block = block.unwrap_or_else(|| panic!("{title} is not in {text}"));
+            let items = block.lines().filter(|line| line.starts_with("- ")).count();
+            assert_eq!(items, entry.points.len(), "{block}");
+        }
+    }
+
+    #[test]
     fn a_line_without_a_wording_says_its_language() {
         let mut profile = profile();
         profile.entries[0].facts[0].words = Words::one(Language::Es, "Atendí a clientes");
