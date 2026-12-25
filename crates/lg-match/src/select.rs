@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use lg_core::date::PartialDate;
-use lg_core::profile::{End, Entry, Id, Profile};
+use lg_core::profile::{Confirmed, End, Entry, Id};
 use lg_jobs::requirement::{Requirement, Weight};
 use serde::{Deserialize, Serialize};
 
@@ -86,7 +86,7 @@ pub struct Choice {
 /// The same input always gives the same result. `today` says which jobs are recent.
 #[must_use]
 pub fn select(
-    profile: &Profile,
+    profile: &Confirmed,
     posting: &str,
     requirements: &[Requirement],
     wishes: &Wishes,
@@ -253,6 +253,7 @@ fn years_ago(entry: &Entry, today: PartialDate) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use lg_core::profile::Profile;
     use lg_jobs::requirement::requirements;
 
     use super::*;
@@ -282,7 +283,7 @@ mod tests {
         };
         let today = PartialDate::Year(2026);
         select(
-            &profile(),
+            &profile().confirmed(),
             POSTING,
             &requirements(POSTING),
             wishes,

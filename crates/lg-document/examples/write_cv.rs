@@ -18,6 +18,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .ok_or("usage: write_cv <folder> <profile.json>...")?;
     for path in arguments {
         let profile: Profile = serde_json::from_slice(&std::fs::read(&path)?)?;
+        let profile = profile.confirmed();
         for language in &profile.languages {
             let document = compose(&profile, &Content::all(&profile), *language);
             let start = Instant::now();

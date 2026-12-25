@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use lg_core::date::PartialDate;
 use lg_core::language::{Language, Words};
-use lg_core::profile::{End, Entry, EntryKind, Fact, FactKind, Id, Link, Profile, State};
+use lg_core::profile::{Confirmed, End, Entry, EntryKind, Fact, FactKind, Id, Link};
 
 use crate::model::{Block, Contact, Document, EntryBlock, Line, Paper, Section, clean};
 use crate::names::{self, Part};
@@ -22,7 +22,7 @@ pub struct Content {
 impl Content {
     /// Everything in the profile.
     #[must_use]
-    pub fn all(profile: &Profile) -> Self {
+    pub fn all(profile: &Confirmed) -> Self {
         Self {
             introduction: profile.introductions.first().map(|one| one.id.clone()),
             facts: profile
@@ -44,7 +44,7 @@ const ENTRIES: [EntryKind; 5] = [
 
 /// Builds a document. Each line is a wording of the profile, and it keeps the name of its fact.
 #[must_use]
-pub fn compose(profile: &Profile, content: &Content, language: Language) -> Document {
+pub fn compose(profile: &Confirmed, content: &Content, language: Language) -> Document {
     let places: HashMap<&str, usize> = content
         .facts
         .iter()
@@ -66,7 +66,7 @@ pub fn compose(profile: &Profile, content: &Content, language: Language) -> Docu
         profile
             .introductions
             .iter()
-            .find(|one| one.id == *id && one.state == State::Confirmed)
+            .find(|one| one.id == *id)
             .and_then(|one| line(&one.id, &one.words, language))
     });
     add(
@@ -77,7 +77,7 @@ pub fn compose(profile: &Profile, content: &Content, language: Language) -> Docu
         let mut entries: Vec<&Entry> = profile
             .entries
             .iter()
-            .filter(|entry| entry.kind == kind && entry.state == State::Confirmed)
+            .filter(|entry| entry.kind == kind)
             .collect();
         entries.sort_by_key(newest_first);
         add(
@@ -138,7 +138,7 @@ impl Chosen<'_> {
     fn lines(&self, facts: &[Fact], is_wanted: impl Fn(&Fact) -> bool) -> Vec<Line> {
         let mut found: Vec<(usize, Line)> = facts
             .iter()
-            .filter(|fact| fact.state == State::Confirmed && is_wanted(fact))
+            .filter(|fact| is_wanted(fact))
             .filter_map(|fact| {
                 let place = *self.places.get(fact.id.as_str())?;
                 Some((place, self.line(fact)?))
@@ -226,7 +226,7 @@ fn run(lines: Vec<Line>) -> Vec<Block> {
     vec![Block::Run { lines, separator }]
 }
 
-fn contacts(profile: &Profile) -> Vec<Contact> {
+fn contacts(profile: &Confirmed) -> Vec<Contact> {
     let person = &profile.person;
     let mut contacts = Vec::new();
     let mut add = |text: String, address: Option<String>| {
@@ -265,6 +265,8 @@ fn web_address(link: &Link) -> (String, Option<String>) {
 
 #[cfg(test)]
 mod tests {
+    use lg_core::profile::{Profile, State};
+
     use super::*;
 
     fn profile() -> Profile {
@@ -275,12 +277,12 @@ mod tests {
     #[test]
     fn a_draft_never_reaches_a_document() {
         let mut profile = profile();
-        let content = Content::all(&profile);
+        let content = Content::all(&profile.confirmed());
         let removed = profile.entries[0].facts[0].id.clone();
         profile.entries[0].facts[0].state = State::Draft;
         let entry = profile.entries[1].id.clone();
         profile.entries[1].state = State::Draft;
-        let document = compose(&profile, &content, Language::Es);
+        let document = compose(&profile.confirmed(), &content, Language::Es);
         for section in &document.sections {
             for block in &section.blocks {
                 if let Block::Entry(block) = block {
@@ -304,7 +306,7 @@ mod tests {
             introduction: None,
             facts: facts.clone(),
         };
-        let document = compose(&profile, &content, Language::Es);
+        let document = compose(&profile.confirmed(), &content, Language::Es);
         let found = document
             .sections
             .iter()
@@ -322,8 +324,8 @@ mod tests {
     fn a_line_without_a_wording_says_its_language() {
         let mut profile = profile();
         profile.entries[0].facts[0].words = Words::one(Language::Es, "Atendí a clientes");
-        let content = Content::all(&profile);
-        let document = compose(&profile, &content, Language::En);
+        let content = Content::all(&profile.confirmed());
+        let document = compose(&profile.confirmed(), &content, Language::En);
         let other = document
             .sections
             .iter()
@@ -363,7 +365,11 @@ mod tests {
                 entry
             })
             .collect();
-        let document = compose(&profile, &Content::all(&profile), Language::En);
+        let document = compose(
+            &profile.confirmed(),
+            &Content::all(&profile.confirmed()),
+            Language::En,
+        );
         let mut found: Vec<&str> = document
             .sections
             .iter()
@@ -393,7 +399,7 @@ mod tests {
             introduction: None,
             facts: vec![profile.facts[0].id.clone()],
         };
-        let document = compose(&profile, &content, Language::Es);
+        let document = compose(&profile.confirmed(), &content, Language::Es);
         let headings: Vec<&str> = document
             .sections
             .iter()

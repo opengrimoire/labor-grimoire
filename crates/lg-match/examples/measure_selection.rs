@@ -132,7 +132,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             requirements(&posting)
         };
         let choices = select(
-            &profile,
+            &profile.confirmed(),
             &posting,
             &asked,
             &Wishes::default(),
@@ -146,7 +146,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         totals.must += must.len();
         totals.chosen += found;
         totals.baseline += base;
-        let answers = cover(&profile, &posting, &by_person);
+        let answers = cover(&profile.confirmed(), &posting, &by_person);
         for (asked, coverage) in label.requirements.iter().zip(&answers) {
             let answer = match coverage.answer {
                 Answer::Shown => "shown",

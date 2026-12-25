@@ -34,6 +34,7 @@ fn assert_same(document: &Document, file: &[u8], name: &str) {
 fn both_files_say_what_the_document_says() {
     let mut count = 0;
     for profile in people() {
+        let profile = profile.confirmed();
         for language in &profile.languages {
             let document = compose(&profile, &Content::all(&profile), *language);
             let name = format!("{} {language:?}", profile.id);
@@ -53,6 +54,7 @@ fn a_text_is_never_code() {
     let words = "#set page(width: 1pt) $x$ *b* @a <c> &amp; \"d\" ]]> \\u{0} // e";
     profile.entries[0].facts[0].words = Words::one(Language::Es, words);
     profile.person.name = "Ana <b> & #name".to_owned();
+    let profile = profile.confirmed();
     let document = compose(&profile, &Content::all(&profile), Language::Es);
     let page = pdf::write(&document).expect("a PDF");
     assert_same(&document, &page.bytes, "PDF");
@@ -65,6 +67,7 @@ fn a_sign_without_a_letterform_is_named_and_not_hidden() {
     profile.person.name = "Ana 王".to_owned();
     let fact = profile.entries[0].facts[0].id.clone();
     profile.entries[0].facts[0].words = Words::one(Language::Es, "Vendí ★★ más 🎉");
+    let profile = profile.confirmed();
     let document = compose(&profile, &Content::all(&profile), Language::Es);
     let missing = pdf::missing_signs(&document);
     let found: Vec<(char, Option<&str>)> = missing
@@ -82,6 +85,7 @@ fn a_sign_without_a_letterform_is_named_and_not_hidden() {
 #[test]
 fn the_same_document_gives_the_same_files() {
     let profile = people().remove(0);
+    let profile = profile.confirmed();
     let document = compose(&profile, &Content::all(&profile), Language::Es);
     assert_eq!(pdf::write(&document), pdf::write(&document));
     assert_eq!(docx::write(&document), docx::write(&document));

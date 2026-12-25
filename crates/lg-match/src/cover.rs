@@ -1,6 +1,6 @@
 //! Which facts answer each requirement.
 
-use lg_core::profile::{Entry, EntryKind, Fact, FactKind, Id, Level, Profile, State};
+use lg_core::profile::{Confirmed, Entry, EntryKind, Fact, FactKind, Id, Level};
 use lg_jobs::requirement::{Condition, Requirement};
 use serde::{Deserialize, Serialize};
 
@@ -50,13 +50,9 @@ pub(crate) struct Comparison<'a> {
 }
 
 impl<'a> Comparison<'a> {
-    pub(crate) fn of(profile: &'a Profile) -> Self {
+    pub(crate) fn of(profile: &'a Confirmed) -> Self {
         let known: Vec<Known<'_>> = profile
             .all_facts()
-            .filter(|(entry, fact)| {
-                fact.state == State::Confirmed
-                    && entry.is_none_or(|entry| entry.state == State::Confirmed)
-            })
             .map(|(entry, fact)| {
                 let mut own = Terms::default();
                 for (_, text) in fact.words.iter() {
@@ -140,7 +136,7 @@ impl Asked {
 
 /// Returns the answer of the profile to each requirement, in the same order.
 #[must_use]
-pub fn cover(profile: &Profile, posting: &str, requirements: &[Requirement]) -> Vec<Coverage> {
+pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Requirement]) -> Vec<Coverage> {
     let comparison = Comparison::of(profile);
     requirements
         .iter()
@@ -171,6 +167,7 @@ pub fn cover(profile: &Profile, posting: &str, requirements: &[Requirement]) -> 
 
 #[cfg(test)]
 mod tests {
+    use lg_core::profile::Profile;
     use lg_jobs::requirement::requirements;
 
     use super::*;
@@ -193,7 +190,7 @@ mod tests {
     }
 
     fn answers(posting: &str) -> Vec<(Answer, Vec<Id>)> {
-        cover(&profile(), posting, &requirements(posting))
+        cover(&profile().confirmed(), posting, &requirements(posting))
             .into_iter()
             .map(|coverage| (coverage.answer, coverage.facts))
             .collect()

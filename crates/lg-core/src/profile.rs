@@ -1,5 +1,7 @@
 //! The profile: true facts of one person, each with its wordings and its origin.
 
+use std::ops::Deref;
+
 use serde::{Deserialize, Serialize};
 
 use crate::date::PartialDate;
@@ -316,11 +318,77 @@ impl Profile {
             .map(|(_, fact)| fact)
             .find(|fact| fact.id == id)
     }
+
+    /// The part that the person confirmed. A draft entry disappears with all its facts.
+    #[must_use]
+    pub fn confirmed(&self) -> Confirmed {
+        let is_confirmed = |fact: &&Fact| fact.state == State::Confirmed;
+        let kept = |facts: &[Fact]| facts.iter().filter(is_confirmed).cloned().collect();
+        Confirmed(Self {
+            id: self.id.clone(),
+            person: self.person.clone(),
+            languages: self.languages.clone(),
+            introductions: self
+                .introductions
+                .iter()
+                .filter(|introduction| introduction.state == State::Confirmed)
+                .cloned()
+                .collect(),
+            entries: self
+                .entries
+                .iter()
+                .filter(|entry| entry.state == State::Confirmed)
+                .map(|entry| Entry {
+                    facts: kept(&entry.facts),
+                    ..entry.clone()
+                })
+                .collect(),
+            facts: kept(&self.facts),
+        })
+    }
+}
+
+/// A profile without drafts. Documents, answers and comparisons take this type, so a draft cannot reach them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Confirmed(Profile);
+
+impl Deref for Confirmed {
+    type Target = Profile;
+
+    fn deref(&self) -> &Profile {
+        &self.0
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_draft_is_not_confirmed_and_hides_its_facts() {
+        let profile: Profile = serde_json::from_str(
+            r#"{
+              "introductions": [{ "id": "i1", "direction": "", "words": { "es": "Hola" }, "state": "draft" }],
+              "entries": [
+                { "id": "e1", "kind": "job", "organization": "Hotel Sol", "role": {}, "state": "draft",
+                  "facts": [{ "id": "f1", "words": { "es": "Atendí" } }] },
+                { "id": "e2", "kind": "job", "organization": "Hotel Luna", "role": {},
+                  "facts": [{ "id": "f2", "words": { "es": "Cobré" } },
+                            { "id": "f3", "words": { "es": "Vendí" }, "state": "draft" }] }
+              ],
+              "facts": [{ "id": "s1", "kind": "skill", "words": { "es": "Excel" }, "state": "draft" }]
+            }"#,
+        )
+        .expect("a profile");
+        let confirmed = profile.confirmed();
+        let facts: Vec<&str> = confirmed
+            .all_facts()
+            .map(|(_, fact)| fact.id.as_str())
+            .collect();
+        assert_eq!(facts, ["f2"]);
+        assert_eq!(confirmed.entries.len(), 1);
+        assert!(confirmed.introductions.is_empty());
+    }
 
     #[test]
     fn the_end_of_an_entry_tells_unknown_from_current() {
