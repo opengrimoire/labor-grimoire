@@ -20,13 +20,16 @@ unwrap_used = "warn"
 [workspace.dependencies]
 lg-app = { path = "crates/lg-app" }
 lg-core = { path = "crates/lg-core" }
+lg-document = { path = "crates/lg-document" }
 lg-forms = { path = "crates/lg-forms" }
 lg-import = { path = "crates/lg-import" }
 lg-jobs = { path = "crates/lg-jobs" }
 lg-match = { path = "crates/lg-match" }
 lg-store = { path = "crates/lg-store" }
 
-# The version that Typst uses, so the app has one copy.
+# The version that Typst uses, because it keeps the memory of the pages.
+comemo = "0.5"
+# The version that Typst uses, so the app has one copy of the reader.
 hayro-interpret = "0.7.0"
 jiff = { version = "1.1.1", default-features = false, features = ["alloc", "serde"] }
 kurbo = "0.13.0"
@@ -40,6 +43,9 @@ tempfile = "3.27"
 thiserror = "2.0"
 tokio = { version = "1.55", default-features = false, features = ["macros", "rt", "sync", "time"] }
 toml = "1.2"
+typst = "0.15.1"
+typst-layout = "0.15.1"
+typst-pdf = "0.15.1"
 unicode-normalization = "0.1.26"
 zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
