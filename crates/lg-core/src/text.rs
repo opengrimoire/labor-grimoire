@@ -20,6 +20,20 @@ pub fn plain(text: &str) -> String {
         .collect()
 }
 
+/// Whether a sign has no width and is not part of a word. Some of them change the order of the letters on the screen,
+/// and others carry a text that nobody sees.
+#[must_use]
+pub const fn is_invisible(sign: char) -> bool {
+    matches!(
+        sign,
+        '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2060}'..='\u{2069}'
+            | '\u{feff}'
+            | '\u{e0000}'..='\u{e007f}'
+    )
+}
+
 /// A word of a text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Word {
@@ -171,10 +185,19 @@ impl Phrase {
     /// Returns the first place of the phrase at or after a word.
     #[must_use]
     pub fn find_from(&self, words: &[Word], from: usize) -> Option<Range<usize>> {
-        (from..words.len()).find_map(|start| {
-            let end = match_parts(&self.0, words, start, start)?;
-            (end > start).then_some(start..end)
-        })
+        (from..words.len()).find_map(|start| self.at(words, start))
+    }
+
+    /// Returns the place of the phrase that begins at a word, if there is one.
+    #[must_use]
+    pub fn at(&self, words: &[Word], start: usize) -> Option<Range<usize>> {
+        let end = match_parts(&self.0, None, words, start, start)?;
+        (end > start).then_some(start..end)
+    }
+
+    /// Returns every place of the phrase, at most one for each first word. Two places can share words.
+    pub fn find_all(&self, words: &[Word]) -> impl Iterator<Item = Range<usize>> {
+        (0..words.len()).filter_map(|start| self.at(words, start))
     }
 }
 
@@ -255,22 +278,39 @@ fn read_word(letters: &mut Letters<'_>) -> Result<Part, &'static str> {
     })
 }
 
-/// Returns the end of the shortest match of all parts from a word on.
-fn match_parts(parts: &[Part], words: &[Word], start: usize, at: usize) -> Option<usize> {
+/// The parts that come after a group, while the matcher is inside of the group.
+#[derive(Clone, Copy)]
+struct After<'a> {
+    parts: &'a [Part],
+    then: Option<&'a After<'a>>,
+}
+
+/// Returns the end of the shortest match of all parts from a word on, and of what comes after them.
+fn match_parts(
+    parts: &[Part],
+    after: Option<&After<'_>>,
+    words: &[Word],
+    start: usize,
+    at: usize,
+) -> Option<usize> {
     let Some((part, rest)) = parts.split_first() else {
-        return Some(at);
+        return match after {
+            Some(after) => match_parts(after.parts, after.then, words, start, at),
+            None => Some(at),
+        };
     };
+    let go_on = |at: usize| match_parts(rest, after, words, start, at);
     let next = |is_match: &dyn Fn(&Word) -> bool| {
         let word = words.get(at)?;
         let continues = at == start || !word.starts_sentence;
-        (continues && is_match(word)).then(|| match_parts(rest, words, start, at + 1))?
+        (continues && is_match(word)).then(|| go_on(at + 1))?
     };
     match part {
         Part::Word(expected) => next(&|word| word.plain == *expected),
         Part::Prefix(expected) => next(&|word| word.plain.starts_with(expected.as_str())),
         Part::Number => next(&|word| word.plain.starts_with(|first: char| first.is_ascii_digit())),
-        Part::Start => (at == 0).then(|| match_parts(rest, words, start, at))?,
-        Part::End => (at == words.len()).then(|| match_parts(rest, words, start, at))?,
+        Part::Start => (at == 0).then(|| go_on(at))?,
+        Part::End => (at == words.len()).then(|| go_on(at))?,
         Part::Gap => (0..=LONGEST_GAP)
             .take_while(|skipped| {
                 *skipped == 0
@@ -278,14 +318,17 @@ fn match_parts(parts: &[Part], words: &[Word], start: usize, at: usize) -> Optio
                         .get(at + skipped - 1)
                         .is_some_and(|word| !word.starts_sentence || at == start)
             })
-            .find_map(|skipped| match_parts(rest, words, start, at + skipped)),
-        Part::OneOf { choices, optional } => choices
-            .iter()
-            .find_map(|choice| {
-                let joined: Vec<Part> = choice.iter().chain(rest).cloned().collect();
-                match_parts(&joined, words, start, at)
-            })
-            .or_else(|| optional.then(|| match_parts(rest, words, start, at))?),
+            .find_map(|skipped| go_on(at + skipped)),
+        Part::OneOf { choices, optional } => {
+            let then = After {
+                parts: rest,
+                then: after,
+            };
+            choices
+                .iter()
+                .find_map(|choice| match_parts(choice, Some(&then), words, start, at))
+                .or_else(|| optional.then(|| go_on(at))?)
+        }
     }
 }
 

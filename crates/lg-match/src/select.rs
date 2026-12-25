@@ -106,7 +106,7 @@ pub fn select(
         .collect();
     let mut whole = Terms::default();
     for requirement in requirements {
-        whole.add(Terms::of(&posting[requirement.place.clone()]));
+        whole.add(Terms::of(requirement.words(posting)));
     }
     if whole.is_empty() {
         whole = Terms::of(posting);

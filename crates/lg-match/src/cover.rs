@@ -115,7 +115,7 @@ pub(crate) struct Asked {
 
 impl Asked {
     pub(crate) fn of(posting: &str, requirement: &Requirement) -> Self {
-        let text = &posting[requirement.place.clone()];
+        let text = requirement.words(posting);
         let (languages, level) = languages(text);
         Self {
             terms: Terms::of(text),

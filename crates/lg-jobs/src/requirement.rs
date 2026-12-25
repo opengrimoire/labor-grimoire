@@ -9,6 +9,10 @@ use std::sync::LazyLock;
 use lg_core::text::{Phrase, PhraseError, Word, words};
 use serde::{Deserialize, Serialize};
 
+/// The most bytes of a posting that count. Who saves a posting refuses a longer one, so that nothing is lost in silence.
+pub const LONGEST_POSTING: usize = 100_000;
+/// A longer sentence is a text without punctuation, or one that wants to keep the program busy. It is read in parts.
+const LONGEST_SENTENCE: usize = 200;
 /// The most words of a heading.
 const LONGEST_HEADING: usize = 8;
 /// A list of other jobs is only at the end of a page. Before this many words, the same phrase is a menu.
@@ -75,6 +79,14 @@ pub struct Requirement {
     pub weight: Weight,
 }
 
+impl Requirement {
+    /// Its words, or nothing when the place does not belong to this posting.
+    #[must_use]
+    pub fn words<'a>(&self, posting: &'a str) -> &'a str {
+        posting.get(self.place.clone()).unwrap_or_default()
+    }
+}
+
 /// A part of a posting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -103,9 +115,10 @@ enum Shape {
     Prose,
 }
 
-/// Returns what a posting asks, in the order of the text.
+/// Returns what a posting asks, in the order of the text. It reads only the first [`LONGEST_POSTING`] bytes.
 #[must_use]
 pub fn requirements(posting: &str) -> Vec<Requirement> {
+    let posting = &posting[..posting.floor_char_boundary(LONGEST_POSTING)];
     let mut found = Vec::new();
     let mut part = Part::Unknown;
     let mut words_before = 0;
@@ -193,7 +206,9 @@ fn words_at(posting: &str, place: Range<usize>) -> Vec<Word> {
 }
 
 fn sentences(words: &[Word]) -> impl Iterator<Item = &[Word]> {
-    words.chunk_by(|_, next| !next.starts_sentence)
+    words
+        .chunk_by(|_, next| !next.starts_sentence)
+        .flat_map(|sentence| sentence.chunks(LONGEST_SENTENCE))
 }
 
 static RULES: LazyLock<Rules> = LazyLock::new(|| {
@@ -271,7 +286,12 @@ impl Phrases {
 
     /// Whether a match begins at the first word.
     fn starts(&self, words: &[Word]) -> bool {
-        self.first_from(words, 0) == Some(0) && !is_in(&self.unless, words)
+        self.is_first(words) && !is_in(&self.unless, words)
+    }
+
+    /// The same without the exceptions.
+    fn is_first(&self, words: &[Word]) -> bool {
+        self.any.iter().any(|phrase| phrase.at(words, 0).is_some())
     }
 
     /// Returns the first word of the first match at or after a word.
@@ -505,12 +525,16 @@ impl Rules {
             let before = &sentence[starts.last().copied().unwrap_or(0)..index];
             let rest = &sentence[index..];
             let is_joined = is_and(posting, rest);
+            let is_divided = between.contains([',', '|']) || between.contains(" - ");
+            if !is_joined && !is_divided {
+                continue;
+            }
             let after = &rest[usize::from(is_joined)..];
             let next = &after[..words_to_comma(posting, after)];
             let continues = self.continues.starts(after)
                 && !self.cue.matches(next)
                 && self.condition(next).is_none();
-            let is_split = if between.contains([',', '|']) || between.contains(" - ") {
+            let is_split = if is_divided {
                 has_comma = true;
                 !continues && !leads_to_choice(posting, rest)
             } else {
@@ -522,9 +546,8 @@ impl Rules {
                     before.len() >= FEWEST_WORDS_OF_A_SIDE && next.len() >= FEWEST_WORDS_OF_A_SIDE;
                 let has_new_cue = before.len() >= FEWEST_WORDS_OF_A_TASK
                     && self.condition(before).is_none()
-                    && self.cue.first_from(next, 0) == Some(0);
-                is_joined
-                    && (has_name || (!continues && (has_comma || has_two_sides || has_new_cue)))
+                    && self.cue.is_first(next);
+                has_name || (!continues && (has_comma || has_two_sides || has_new_cue))
             };
             if is_split && !self.is_same_schedule(before, next) {
                 starts.push(index);
@@ -603,6 +626,8 @@ fn leads_to_choice(posting: &str, rest: &[Word]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::time::{Duration, Instant};
+
     use super::*;
 
     fn found(posting: &str) -> Vec<(&str, Option<Condition>, Weight)> {
@@ -652,6 +677,23 @@ mod tests {
     fn a_choice_is_one_requirement() {
         let posting = "Requirements\n- Degree in finance, business or law";
         assert_eq!(found(posting).len(), 1);
+    }
+
+    #[test]
+    fn a_hostile_posting_does_not_keep_the_program_busy() {
+        /// Far more than a slow machine needs, and far less than what a scan of each rest took.
+        const LONGEST_WAIT: Duration = Duration::from_mins(1);
+        let start = Instant::now();
+        for piece in ["experiencia y ", "and experience ", "9, ", "ñ (", "years\n"] {
+            let posting = format!(
+                "Requisitos\n{}",
+                piece.repeat(2 * LONGEST_POSTING / piece.len())
+            );
+            for requirement in requirements(&posting) {
+                assert!(requirement.place.end <= LONGEST_POSTING);
+            }
+        }
+        assert!(start.elapsed() < LONGEST_WAIT, "{:?}", start.elapsed());
     }
 
     #[test]
