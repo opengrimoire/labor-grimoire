@@ -1,5 +1,6 @@
 //! What a question of a form asks. The rules are data, in `kinds.toml`.
 
+use std::ops::Range;
 use std::sync::LazyLock;
 
 use lg_core::text::{Phrase, PhraseError, Word, words};
@@ -234,6 +235,8 @@ pub fn read_form(questions: &[Question]) -> Vec<Asks> {
             let asks = match (RULES.read(question), before) {
                 // "If yes, please explain" after a question about a disability is about the disability.
                 (Asks::FollowUp, Asks::Yours(group)) => Asks::Yours(group),
+                // Nobody knows what it continues, so it can be private too.
+                (Asks::FollowUp, Asks::Unknown) => Asks::Unknown,
                 (asks, _) => asks,
             };
             if asks != Asks::FollowUp {
@@ -252,8 +255,10 @@ static RULES: LazyLock<Rules> = LazyLock::new(|| {
 #[serde(deny_unknown_fields)]
 struct RulesFile {
     work: Vec<String>,
-    yours: Vec<GroupFile>,
     follow_up: Vec<String>,
+    somebody_else: Vec<String>,
+    fillers: Vec<String>,
+    yours: Vec<GroupFile>,
     kind: Vec<KindFile>,
 }
 
@@ -288,24 +293,37 @@ struct KindFile {
     input: Option<Input>,
 }
 
-struct Rule<T> {
-    asks: T,
+/// The rules of a group of questions that only the person answers.
+struct PrivateRule {
+    group: Yours,
     any: Vec<Phrase>,
-    pairs: Vec<(Phrase, Phrase)>,
     options: Vec<Phrase>,
     unless: Vec<Phrase>,
     /// A question about work that the person did does not match.
     unless_work: bool,
-    input: Option<Input>,
     /// With more options than this, the help text does not decide.
     most_options: Option<usize>,
 }
 
+/// The rules of a kind of questions.
+struct KindRule {
+    kind: Kind,
+    any: Vec<Phrase>,
+    pairs: Vec<(Phrase, Phrase)>,
+    options: Vec<Phrase>,
+    unless: Vec<Phrase>,
+    input: Option<Input>,
+}
+
 struct Rules {
     work: Vec<Phrase>,
-    yours: Vec<Rule<Yours>>,
     follow_up: Vec<Phrase>,
-    kinds: Vec<Rule<Kind>>,
+    /// The field is about another person, such as an emergency contact.
+    somebody_else: Vec<Phrase>,
+    /// Words that do not change what a field asks.
+    fillers: Vec<Phrase>,
+    private: Vec<PrivateRule>,
+    kinds: Vec<KindRule>,
 }
 
 fn phrases(texts: &[String]) -> Result<Vec<Phrase>, PhraseError> {
@@ -316,22 +334,46 @@ fn matches(phrases: &[Phrase], words: &[Word]) -> bool {
     phrases.iter().any(|phrase| phrase.find(words).is_some())
 }
 
+fn places<'a>(phrases: &'a [Phrase], words: &'a [Word]) -> impl Iterator<Item = Range<usize>> {
+    phrases.iter().flat_map(|phrase| phrase.find_all(words))
+}
+
+/// The words of a question.
+struct Read {
+    label: Vec<Word>,
+    description: Vec<Word>,
+    options: Vec<Vec<Word>>,
+    input: Input,
+}
+
+impl Read {
+    fn of(question: &Question) -> Self {
+        Self {
+            label: words(&question.label),
+            description: words(&question.description),
+            options: question
+                .options
+                .iter()
+                .map(|option| words(option))
+                .collect(),
+            input: question.input,
+        }
+    }
+}
+
 impl Rules {
     fn read_data(text: &str) -> Result<Self, Box<dyn std::error::Error>> {
         let file: RulesFile = toml::from_str(text)?;
-        let work = phrases(&file.work)?;
-        let yours = file
+        let private = file
             .yours
             .into_iter()
             .map(|group| {
-                Ok(Rule {
-                    asks: group.group,
+                Ok(PrivateRule {
+                    group: group.group,
                     any: phrases(&group.any)?,
-                    pairs: Vec::new(),
                     options: phrases(&group.options)?,
                     unless: phrases(&group.unless)?,
                     unless_work: group.unless_work,
-                    input: None,
                     most_options: group.most_options,
                 })
             })
@@ -340,8 +382,8 @@ impl Rules {
             .kind
             .into_iter()
             .map(|kind| {
-                Ok(Rule {
-                    asks: kind.name,
+                Ok(KindRule {
+                    kind: kind.name,
                     any: phrases(&kind.any)?,
                     pairs: kind
                         .pairs
@@ -350,65 +392,110 @@ impl Rules {
                         .collect::<Result<_, PhraseError>>()?,
                     options: phrases(&kind.options)?,
                     unless: phrases(&kind.unless)?,
-                    unless_work: false,
                     input: kind.input,
-                    most_options: None,
                 })
             })
             .collect::<Result<_, PhraseError>>()?;
         Ok(Self {
-            work,
-            yours,
+            work: phrases(&file.work)?,
             follow_up: phrases(&file.follow_up)?,
+            somebody_else: phrases(&file.somebody_else)?,
+            fillers: phrases(&file.fillers)?,
+            private,
             kinds,
         })
     }
 
     fn read(&self, question: &Question) -> Asks {
-        let label = words(&question.label);
-        let description = words(&question.description);
-        let options: Vec<Vec<Word>> = question
-            .options
-            .iter()
-            .map(|option| words(option))
-            .collect();
-        let is_work = matches(&self.work, &label);
+        let read = Read::of(question);
+        let is_work = matches(&self.work, &read.label);
         let mut is_delicate = false;
-        for rule in &self.yours {
-            let reads_help = rule.most_options.is_none_or(|most| options.len() <= most);
-            if rule.matches(&label, &options, question.input)
-                || (reads_help && rule.matches(&description, &[], question.input))
-            {
-                if !(is_work && rule.unless_work) {
-                    return Asks::Yours(rule.asks);
-                }
-                is_delicate = true;
+        for rule in self.private.iter().filter(|rule| rule.matches(&read)) {
+            if !(is_work && rule.unless_work) {
+                return Asks::Yours(rule.group);
             }
+            is_delicate = true;
         }
         // It names a delicate topic and past work, and the rules cannot tell which one it asks.
         if is_delicate {
             return Asks::Unknown;
         }
-        if matches(&self.follow_up, &label) {
+        if matches(&self.follow_up, &read.label) {
             return Asks::FollowUp;
         }
         self.kinds
             .iter()
-            .find(|rule| rule.matches(&label, &options, question.input))
-            .map_or(Asks::Unknown, |rule| Asks::Known(rule.asks))
+            .filter(|rule| rule.matches(&read))
+            .map(|rule| rule.kind)
+            .next()
+            .filter(|kind| kind.reuse() != Reuse::Fills || self.is_only(*kind, &read))
+            .map_or(Asks::Unknown, Asks::Known)
+    }
+
+    /// Whether the question asks for this fact of the person and nothing else. An answer that goes in the field alone
+    /// needs it: "Phone of your last manager" also has the word "phone".
+    fn is_only(&self, kind: Kind, read: &Read) -> bool {
+        if matches(&self.somebody_else, &read.label)
+            || matches(&self.somebody_else, &read.description)
+        {
+            return false;
+        }
+        // The name of a field for a file often lists formats and sizes.
+        if read.input == Input::File {
+            return true;
+        }
+        let mut is_read = vec![false; read.label.len()];
+        let own = self
+            .kinds
+            .iter()
+            .filter(|rule| rule.kind == kind)
+            .flat_map(|rule| places(&rule.any, &read.label));
+        for place in own.chain(places(&self.fillers, &read.label)) {
+            is_read[place].fill(true);
+        }
+        is_read.into_iter().all(|is_read| is_read)
     }
 }
 
-impl<T> Rule<T> {
-    fn matches(&self, text: &[Word], options: &[Vec<Word>], input: Input) -> bool {
-        let is_named = matches(&self.any, text)
-            || self
-                .pairs
+impl PrivateRule {
+    fn matches(&self, read: &Read) -> bool {
+        let reads_help = self
+            .most_options
+            .is_none_or(|most| read.options.len() <= most);
+        self.is_named(&read.label)
+            || (reads_help && self.is_named(&read.description))
+            || (!matches(&self.unless, &read.label)
+                && read
+                    .options
+                    .iter()
+                    .any(|option| matches(&self.options, option)))
+    }
+
+    /// Whether the text names the topic outside of an exception. An exception excuses only its own words, so "Phone
+    /// number and bank account" is still about the bank.
+    fn is_named(&self, text: &[Word]) -> bool {
+        let exceptions: Vec<Range<usize>> = places(&self.unless, text).collect();
+        places(&self.any, text).any(|place| {
+            exceptions
                 .iter()
-                .any(|(one, other)| one.find(text).is_some() && other.find(text).is_some());
-        self.input.is_none_or(|expected| expected == input)
-            && (is_named || options.iter().any(|option| matches(&self.options, option)))
-            && !matches(&self.unless, text)
+                .all(|exception| place.end <= exception.start || exception.end <= place.start)
+        })
+    }
+}
+
+impl KindRule {
+    fn matches(&self, read: &Read) -> bool {
+        let is_named = matches(&self.any, &read.label)
+            || self.pairs.iter().any(|(one, other)| {
+                one.find(&read.label).is_some() && other.find(&read.label).is_some()
+            });
+        self.input.is_none_or(|expected| expected == read.input)
+            && (is_named
+                || read
+                    .options
+                    .iter()
+                    .any(|option| matches(&self.options, option)))
+            && !matches(&self.unless, &read.label)
     }
 }
 

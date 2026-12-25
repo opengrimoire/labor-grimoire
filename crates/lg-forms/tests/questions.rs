@@ -144,3 +144,72 @@ fn a_private_topic_wins_over_a_known_kind() {
         Asks::Yours(Yours::Age)
     );
 }
+
+#[test]
+fn an_exception_excuses_only_its_own_words() {
+    for (label, group) in [
+        ("Número de teléfono y cuenta bancaria", Yours::Bank),
+        (
+            "Phone number (I consent to receive WhatsApp messages)",
+            Yours::Consent,
+        ),
+        (
+            "How old are you? You must have reached the age of 18.",
+            Yours::Age,
+        ),
+        ("Date of birth. The job is 40 hours per week", Yours::Age),
+    ] {
+        assert_eq!(ask(label, &[]), Asks::Yours(group), "{label}");
+    }
+    assert_eq!(
+        ask("Número de teléfono con WhatsApp", &[]),
+        Asks::Known(Kind::Phone)
+    );
+}
+
+#[test]
+fn a_field_about_somebody_else_is_never_filled() {
+    let fills = |label: &str, description: &str| {
+        let question = Question {
+            label: label.to_owned(),
+            description: description.to_owned(),
+            ..Question::default()
+        };
+        matches!(read_form(&[question])[0], Asks::Known(kind) if kind.reuse() == Reuse::Fills)
+    };
+    for (label, description) in [
+        ("Previous employer phone number", ""),
+        ("Teléfono de tu jefe anterior", ""),
+        ("Email of your supervisor", ""),
+        ("First name (emergency contact)", ""),
+        ("Phone", "Of your emergency contact"),
+        ("Teléfono", "De un familiar que no viva contigo"),
+        ("Full name", "Person who referred you"),
+        ("Mobile development experience", ""),
+        ("How many LinkedIn followers do you have?", ""),
+    ] {
+        assert!(!fills(label, description), "{label} {description}");
+    }
+    for (label, description) in [
+        ("Phone number (optional)", "We call you if you pass."),
+        ("Correo electrónico", ""),
+        ("LinkedIn profile URL", ""),
+        ("Nombre completo", ""),
+        ("Your current city", ""),
+    ] {
+        assert!(fills(label, description), "{label} {description}");
+    }
+}
+
+#[test]
+fn what_follows_an_unknown_question_is_unknown() {
+    let question = |label: &str| Question {
+        label: label.to_owned(),
+        ..Question::default()
+    };
+    let follow_up = question("If yes, please explain");
+    let asks = read_form(&[question("Zorp blim?"), follow_up.clone()]);
+    assert_eq!(asks, [Asks::Unknown, Asks::Unknown]);
+    let asks = read_form(&[question("Are you willing to travel?"), follow_up]);
+    assert_eq!(asks, [Asks::Known(Kind::Travel), Asks::FollowUp]);
+}

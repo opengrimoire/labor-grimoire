@@ -1,7 +1,10 @@
 # Kinds of questions in application forms. `crates/lg-core/src/text.rs` explains the language of the phrases.
 #
 # - `any` has phrases for the question, and `options` has phrases for one of its options.
-# - `unless` has phrases of the question that say that it is something else.
+# - `unless` has phrases of the question that say that it is something else. In a group of "Yours" an exception excuses
+#   only the words that it shares with a phrase, and the rest of the question still counts.
+# - A kind that fills a field alone needs a question that its phrases and `fillers` explain whole, and nothing of
+#   `somebody_else` in the question or its help text.
 # - `pairs` has two phrases that can be in different sentences of the question.
 # - `input` limits a kind to one type of field.
 # - A group with `most_options` does not read the help text of a question that has more options than that.
@@ -20,6 +23,22 @@ work = [
 # A question that only continues the one before it.
 follow_up = [
   "^ (if|in case) (yes|so|applicable) ~ (please|explain|describe|list|provide|specify|what|which|who|when|where|how)", "^ if (your|the) (answer|response)", "^ if you (select|are related|previously worked|were previously employed|answered|selected|checked|spoke|have tried)", "^ (en caso (afirmativo|positivo|contrario|de)|si (respondiste|contestaste|tu respuesta|su respuesta|la respuesta)|de ser (asi|afirmativo))", "^ (please)? (explain|specify)", "^ (especifica|especifique|cual) $",
+]
+
+# The field is about another person or a company.
+somebody_else = [
+  "(your|tu|tus|su|sus|the|el|la|del|an|un|una) ~ (supervisor*|manager*|boss|jefe|jefa|jefes|coworker*|colleague*|companero*|employer*|empleador*|referee*|reference*|referencia*|recruiter*|guardian*|tutor*|parent|parents|relative*|familiar*|pariente*|friend*|amigo*|amiga*|witness*|testigo*)",
+  "(emergency|emergencia|emergencias)", "next of kin", "(of|for|de|para) (a|an|un|una)? (reference*|referee*|referencia*|relative*|familiar*|friend*|amigo*|witness*|testigo*)",
+  "(person|someone|somebody|persona|alguien) (we|who|whom|that|que|a quien|a la que|quien)", "(who|that|que|quien) (referred|recommended|te (recomendo|refirio|invito))",
+]
+
+# Words that do not change what a field asks.
+fillers = [
+  "(please|enter|type|write|provide|select|choose|add|include|insert|your|my|the|a|an|of|and|with|in|is|are|do|you|what|which|where|here|below|optional|required|mandatory|only|full|complete|current|currently|reside)",
+  "(por favor|ingresa|ingrese|escribe|escriba|selecciona|seleccione|indica|indique|proporciona|agrega|tu|tus|su|sus|mi|el|la|los|las|de|del|un|una|y|con|en|es|cual|que|aqui|opcional|obligatorio|requerido|solo|completo|completa|actual|actualmente|domicilio|contacto)",
+  "city state (country)?", "ciudad (y)? estado", "(city|country) (town|region)",
+  "(as (it appears|shown|listed|written)? (on|in)? ~ (id|passport|identification)) $", "(como|tal como) aparece ~ (identificacion|ine|pasaporte|acta) $",
+  "(area|country) code", "lada", "# (digits|digitos)", "(cell|mobile|celular|movil|whatsapp)", "(profile|perfil|url|link|liga|enlace|page|pagina|address|direccion)",
 ]
 
 # Yours: the app never fills these.
@@ -60,7 +79,7 @@ any = [
   "podemos (contactar*|guardar|conservar|enviar*|llamar*|compartir|usar|escribir*)", "(may|can) we (contact|keep|store|send|share|text|call|use)", "(quieres|deseas|gustaria) recibir", "boletin",
   "(verificar|verifiquemos|comprobar|consultar) ~ (referencias|datos|informacion|historial)",
 ]
-unless = ["^ (numero|telefono|tel|celular|phone|mobile|number) ~ whatsapp", "^ whatsapp ~ (numero|number) $", "^ whatsapp $"]
+unless = ["^ (numero|telefono|tel|celular|phone|mobile|number) (number)? (de (telefono|celular|contacto))? (con|de|y|o|and|or|with|for|para|en)? whatsapp", "^ whatsapp ~ (numero|number) $", "^ whatsapp $"]
 
 [[yours]]
 group = "declaration"
@@ -203,7 +222,7 @@ any = [
   "how old", "date of birth", "birth (date|day|year)", "(birthday|birthdate|dob)", "(year|when) ~ born", "(fecha|lugar|ano) de nacimiento", "(naciste|nacio|nacimiento)", "(cumpleanos|fecha de nac)", "ano ~ naciste", "cuantos anos (tienes|tiene) $", "(your|current|^) age (range|group|bracket)? $", "age (range|group|bracket)", "what is your age", "rango de edad", "(tu|su|^) edad", "que edad", "cuantos anos cumpl*", "(minimum|maximum) age", "(at least|over|minimum of) (19|20|21|22|23|24|25) (years)? (old|of age|or older)", "(19|20|21|22|23|24|25|30|35|40) (years old|years of age|years or older|or older|or over)", "(your|the|exact) age", "^ age", "^ edad", "edad ~ (tienes|cumplid*|requerid*|minim*)", "(mas|menos) de (19|20|21|25|30|35|40|45|50) anos (de edad|cumplidos)",
 ]
 options = ["^ (under|menos de) (18|20|21|25|30) $", "^ (18|25|26|35|36|45|46|55) (24|25|34|35|44|45|54|55|64) $", "^ (65|60|55|50) (or older|and over|o mas) $"]
-unless = ["age of 18", "edad (de|para) (los|las|trabajar)", "ages have you", "hours"]
+unless = ["age of 18", "edad (de|para) (los|las|trabajar)", "ages have you", "(between|under|over) # (and #)? (working)? (hours|hrs)"]
 
 # Normal kinds.
 
@@ -491,12 +510,12 @@ any = ["^ (state|province|state province|state region|state or province) $", "(w
 
 [[kind]]
 name = "city"
-any = ["^ (current)? (city|town) (of residence)? $", "(what|which|the) city ~ (reside|live|living|located|based)", "^ (ciudad|municipio|alcaldia|localidad) (de residencia|o municipio|o alcaldia|donde (vives|resides|radicas))? $", "en que ciudad ~ (vives|resides|radicas)"]
+any = ["^ (your)? (current)? (city|town) (of residence)? $", "(what|which|the) city ~ (reside|live|living|located|based)", "^ (ciudad|municipio|alcaldia|localidad) (de residencia|o municipio|o alcaldia|donde (vives|resides|radicas))? $", "en que ciudad ~ (vives|resides|radicas)"]
 unless = ["state"]
 
 [[kind]]
 name = "country"
-any = ["^ (current)? country (of residence|region|or region)? $", "(what|which|the) country ~ (reside|live|living|located|based|applying)", "(your|current) country of residence", "what is your country", "^ pais (de residencia)? $", "en que pais ~ (vives|resides|radicas)"]
+any = ["^ (your)? (current)? country (of residence|region|or region)? $", "(what|which|the) country ~ (reside|live|living|located|based|applying)", "(your|current) country of residence", "what is your country", "^ pais (de residencia)? $", "en que pais ~ (vives|resides|radicas)"]
 
 [[kind]]
 name = "location"
