@@ -16,11 +16,11 @@ Update the label when a decision changes. Keep this file short: it holds durable
 
 ## Scope
 
-**Decided order:**
+**Decided:** people who look for work come first. The other parts are intended, and their order is **Proposed**.
 
 1. **People who look for work.** One profile of true facts, a CV and letter adapted to each job, help with application forms, and tracking.
-2. **Later, organizations:** patterns of excessive overtime, when hiring one more person pays off, and quality of hiring from turnover by type of employee, contract and leave, with the economic context.
-3. **Later, governments and public services**, and resources by region, such as labor rights and wages.
+2. **Organizations:** patterns of excessive overtime, when hiring one more person pays off, and quality of hiring from turnover by type of employee, contract and leave, with the economic context.
+3. **Governments and public services**, and resources by region, such as labor rights and wages.
 
 Do not add code for a later part "just in case".
 
@@ -28,14 +28,15 @@ Do not add code for a later part "just in case".
 
 **Decided:**
 
-- No account, ads, subscription or payment. No telemetry, and no server of the project that the app needs.
-- User data stays on the device. AI is optional, off at the start, and uses the key or the chat of the user. Every main path works without it.
-- The interface is complete in English and Spanish. Mexico is the first region, and nothing assumes that it is the only one.
+- The app is free, open source and local-first. User data stays on the device.
+- AI is optional and uses the own key of the user. Every main path works without it.
 
 **Proposed:**
 
+- No account, ads or telemetry, and no server of the project that the app needs.
+- The interface is complete in English and Spanish. Mexico is the first region, and nothing assumes that it is the only one.
 - **Nothing is invented.** Each line of a document comes from a fact that the person confirmed, and shows which one. AI can propose words, never facts.
-- **The person sends.** The app never submits a form, accepts a declaration, signs in or creates an account. It never answers alone about gender, race, disability, health, religion, criminal record or consent.
+- **The person sends.** The app never submits a form, accepts a declaration, signs in or creates an account. It never answers questions about age, gender, race, marital status, children, disability, health, religion, criminal record, ID numbers or consent.
 - **Unknown stays visible.** Never guess an answer or hide a gap.
 - **Quality over volume.** Help to send several good applications, not hundreds of generic ones.
 - **No invented scores.** No "ATS score" or percentage of match. Show which requirements are covered and by what.
