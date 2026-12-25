@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use lg_core::design::Design;
 use lg_core::language::{Language, Words};
 use lg_core::profile::{
     Confirmed, Entry, EntryKind, Fact, FactKind, Id, Level, Link, page_address,
@@ -105,6 +106,7 @@ pub fn compose(profile: &Confirmed, content: &Content, language: Language) -> Do
     Document {
         language,
         country: profile.person.country.clone(),
+        design: Design::default(),
         paper: Paper::of(&profile.person.country),
         title: format!("CV {name}").trim_end().to_owned(),
         name,

@@ -1,5 +1,6 @@
 //! Choices of the user about the app itself.
 
+use lg_core::design::Design;
 use lg_core::language::Language;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -38,6 +39,8 @@ pub enum Setting {
     Theme(Theme),
     /// Language of the interface.
     Language(Language),
+    /// The letters of the documents.
+    Design(Design),
     /// Size of the main window.
     Window(WindowSize),
 }
@@ -49,6 +52,8 @@ pub struct Settings {
     pub theme: Theme,
     /// Language of the interface. Without one, the app follows the system.
     pub language: Option<Language>,
+    /// The letters of the documents.
+    pub design: Design,
     /// Size of the main window.
     pub window: Option<WindowSize>,
 }
@@ -58,6 +63,7 @@ impl Settings {
         match setting {
             Setting::Theme(theme) => self.theme = theme,
             Setting::Language(language) => self.language = Some(language),
+            Setting::Design(design) => self.design = design,
             Setting::Window(size) => self.window = Some(size),
         }
     }
@@ -93,6 +99,7 @@ impl Store {
         let (name, value) = match setting {
             Setting::Theme(theme) => ("theme", json!(theme)),
             Setting::Language(language) => ("language", json!(language)),
+            Setting::Design(design) => ("design", json!(design)),
             Setting::Window(size) => ("window", json!(size)),
         };
         sqlx::query(
@@ -120,6 +127,10 @@ mod tests {
             store.settings().await.expect("settings"),
             Settings::default()
         );
+        store
+            .save_setting(Setting::Design(Design::Mixed))
+            .await
+            .expect("a stored design");
         for theme in [Theme::Light, Theme::Dark] {
             store
                 .save_setting(Setting::Theme(theme))
@@ -140,6 +151,7 @@ mod tests {
             .expect("settings");
         assert_eq!(settings.theme, Theme::Dark);
         assert_eq!(settings.language, Some(Language::Es));
+        assert_eq!(settings.design, Design::Mixed);
     }
 
     #[tokio::test]

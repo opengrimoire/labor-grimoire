@@ -676,11 +676,26 @@ fn continues(last: &Row, row: &Row, text_x: f32, above: f32, edge: f32, is_prose
     if !is_prose && !last.bullet && edge - last.x < row.size * NARROW && begins_item(last, row) {
         return false;
     }
-    let first_word = first.chars().count();
-    // The first word would not have fitted in the row above. A letter is half as wide as high.
-    #[expect(clippy::cast_precision_loss, reason = "a word has few letters")]
-    let needed = (first_word as f32 + 1.0) * row.size * 0.5;
+    // The first word would not have fitted in the row above.
+    let needed = (width(first) + SMALL_LETTER) * row.size;
     aligned && last.right + needed > edge
+}
+
+/// How wide a small letter and a capital are, as a part of their size.
+const SMALL_LETTER: f32 = 0.5;
+const CAPITAL: f32 = 0.65;
+
+/// About how wide a word is, as a part of the size of its letters.
+fn width(word: &str) -> f32 {
+    word.chars()
+        .map(|letter| {
+            if letter.is_uppercase() {
+                CAPITAL
+            } else {
+                SMALL_LETTER
+            }
+        })
+        .sum()
 }
 
 /// Adds a row to a paragraph, without the hyphen that only the end of the line needed.

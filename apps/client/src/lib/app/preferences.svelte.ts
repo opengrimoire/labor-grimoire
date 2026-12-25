@@ -1,6 +1,7 @@
 import {
   CoreError,
   type Backend,
+  type Design,
   type Language,
   type NotKept,
   type Preferences as Stored,
@@ -12,6 +13,8 @@ import { systemLanguage, words } from "$lib/texts/index.svelte";
 /** The choices of the user. They have an effect at once, and the core keeps them. */
 class Preferences {
   theme = $state<Theme>("system");
+  /** How the documents look. */
+  design = $state<Design>("sans");
   /** Why the profile is not stored. */
   #profileLost = $state<NotKept | null>(null);
   /** Why a choice is not stored. */
@@ -39,6 +42,7 @@ class Preferences {
     }
     this.#sinceStart = stored ? stored.not_kept : "folder";
     this.theme = stored?.theme ?? "system";
+    this.design = stored?.design ?? "sans";
     words.language = stored?.language ?? systemLanguage();
     this.#show();
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -56,6 +60,11 @@ class Preferences {
     words.language = language;
     this.#show();
     await this.#save({ name: "language", value: language });
+  }
+
+  async chooseDesign(design: Design): Promise<void> {
+    this.design = design;
+    await this.#save({ name: "design", value: design });
   }
 
   /** Puts the theme and the language on the page itself, where the styles and screen readers find them. */

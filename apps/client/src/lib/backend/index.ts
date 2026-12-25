@@ -8,7 +8,7 @@ export type * from "./profile";
 export type * from "./types";
 export { DETAILS, ENTRY_KINDS, LANGUAGES, LEVELS } from "./profile";
 export { CONDITIONS, JOB_FIELDS, WEIGHTS } from "./job";
-export { THEMES } from "./types";
+export { DESIGNS, THEMES } from "./types";
 
 /** Loads the core of this build. The build tool removes the branch that it does not need. */
 export async function loadBackend(): Promise<Backend> {

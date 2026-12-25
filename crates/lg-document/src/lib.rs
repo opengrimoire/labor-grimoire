@@ -3,8 +3,10 @@
 
 pub mod compose;
 pub mod docx;
+pub mod image;
 pub mod model;
 mod names;
+pub mod page;
 pub mod pdf;
 pub mod read_back;
 

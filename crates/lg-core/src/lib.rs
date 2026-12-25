@@ -2,6 +2,7 @@
 
 pub mod change;
 pub mod date;
+pub mod design;
 pub mod dossier;
 pub mod incoming;
 pub mod language;

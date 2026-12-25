@@ -2,10 +2,11 @@
 //! the person, so it is never older than they are.
 
 use lg_core::date::PartialDate;
+use lg_core::design::Design;
 use lg_core::profile::Confirmed;
 use lg_document::compose::{Content, compose};
 use lg_document::model::Document;
-use lg_document::{DocumentError, pdf};
+use lg_document::{DocumentError, page};
 use lg_jobs::job::Job;
 use lg_jobs::plan::Plan;
 use lg_match::cover::{Coverage, cover};
@@ -39,6 +40,7 @@ pub(crate) fn cv(
     profile: &Confirmed,
     posting: &str,
     job: &Job,
+    design: Design,
     today: PartialDate,
 ) -> Result<Cv, DocumentError> {
     let allowed = job.plan.length.pages();
@@ -52,14 +54,17 @@ pub(crate) fn cv(
         limits,
         today,
     );
-    let document = |selection: &Selection| compose(profile, &content(selection), language);
-    let fits = |selection: &Selection| Ok(pdf::pages(&document(selection))? <= allowed);
+    let document = |selection: &Selection| Document {
+        design,
+        ..compose(profile, &content(selection), language)
+    };
+    let fits = |selection: &Selection| Ok(page::count(&document(selection))? <= allowed);
 
     let space = most(ranking.most(), |count| fits(&ranking.undecided(count)))?;
     let lines = most(space, |count| fits(&ranking.best(count)))?;
     let selection = ranking.best(lines);
     let document = document(&selection);
-    let pages = pdf::pages(&document)?;
+    let pages = page::count(&document)?;
     let Selection {
         introduction,
         entries,
@@ -124,11 +129,13 @@ impl App {
         let dossier = session.profile.clone();
         drop(session);
         let today = PartialDate::Day(self.now().date());
+        let design = self.settings().await?.design;
         let made = tokio::task::spawn_blocking(move || {
             cv(
                 &dossier.profile.confirmed(),
                 &saved.posting,
                 &saved.job,
+                design,
                 today,
             )
         });
@@ -288,7 +295,14 @@ mod tests {
     }
 
     fn made(profile: &Profile, plan: Plan) -> Cv {
-        cv(&profile.confirmed(), POSTING, &job(plan), TODAY).expect("a CV")
+        cv(
+            &profile.confirmed(),
+            POSTING,
+            &job(plan),
+            Design::Sans,
+            TODAY,
+        )
+        .expect("a CV")
     }
 
     /// Each line of a document with the name of what it comes from. The text of an entry is its title.
@@ -363,7 +377,6 @@ mod tests {
 
             // It says when it does not fit.
             prop_assert_eq!(cv.is_longer, cv.pages > length.pages());
-            pdf::forget();
         }
 
         #[test]
@@ -394,7 +407,6 @@ mod tests {
             for id in whole.difference(&without) {
                 prop_assert!(*id == one || mine(id), "{} went away with {}", id, one);
             }
-            pdf::forget();
         }
     }
 

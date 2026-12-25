@@ -23,6 +23,7 @@ pub use file::FileBytes;
 use jiff::ZonedDateTime;
 pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, Piece};
 pub use lg_core::change::{Change, ChangeError};
+pub use lg_core::design::Design;
 pub use lg_core::dossier::Dossier;
 pub use lg_core::language::Language;
 use lg_core::profile::Id;
@@ -119,6 +120,7 @@ fn new_id(letter: char) -> Result<Id, AppError> {
 pub struct Preferences {
     theme: Theme,
     language: Option<Language>,
+    design: Design,
     not_kept: Option<NotKept>,
 }
 
@@ -234,6 +236,7 @@ impl App {
         Ok(Preferences {
             theme: settings.theme,
             language: settings.language,
+            design: settings.design,
             not_kept: self.not_kept,
         })
     }

@@ -1,5 +1,6 @@
 //! What a document says, before anything decides how it looks.
 
+use lg_core::design::Design;
 use lg_core::language::Language;
 use lg_core::profile::Id;
 use lg_core::text::is_invisible;
@@ -103,6 +104,8 @@ pub struct Document {
     pub language: Language,
     /// The country of the person, as two letters of ISO 3166, or nothing. It chooses the spelling rules.
     pub country: String,
+    /// The letters.
+    pub design: Design,
     /// The size of the page.
     pub paper: Paper,
     /// The title of the file, which is not on the page.
