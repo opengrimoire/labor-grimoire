@@ -40,6 +40,33 @@
   box-shadow: var(--shadow-float);
 }
 
+/* Lines that the pointer moves, in `lib/profile/drag.ts`. A bar shows where the line would go. */
+@layer components {
+  [data-handle] {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  [data-dragging],
+  [data-dragging] * {
+    cursor: grabbing !important;
+    user-select: none;
+  }
+
+  [data-dragged] {
+    opacity: 0.4;
+  }
+
+  [data-drop="before"] [data-cell] {
+    box-shadow: 0 -2px 0 var(--color-text);
+  }
+
+  [data-drop="after"] [data-cell],
+  [data-drop="inside"] {
+    box-shadow: 0 2px 0 var(--color-text);
+  }
+}
+
 @layer base {
   /* The dialog itself darkens the page, because the backdrop of an old engine cannot read the tokens. */
   dialog::backdrop {

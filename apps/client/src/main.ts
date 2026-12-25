@@ -1,6 +1,7 @@
 import { flushSync, mount } from "svelte";
 import { preferences } from "$lib/app/preferences.svelte";
 import { loadBackend } from "$lib/backend";
+import { profile } from "$lib/profile/store.svelte";
 import App from "./App.svelte";
 import "./app.css";
 
@@ -14,6 +15,7 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   const { default: Pieces } = await import("./dev/Pieces.svelte");
   mount(Pieces, { target });
 } else {
+  await profile.load(backend);
   mount(App, { target });
 }
 flushSync();

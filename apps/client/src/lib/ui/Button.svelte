@@ -18,7 +18,7 @@
   const KINDS = {
     main: "bg-text font-semibold text-on-text",
     plain: "border border-rule-strong enabled:hover:bg-hover",
-    quiet: "enabled:hover:bg-hover",
+    quiet: "text-text-2 enabled:hover:bg-hover",
   };
 </script>
 

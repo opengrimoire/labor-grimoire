@@ -4,6 +4,7 @@
   import Button from "$lib/ui/Button.svelte";
   import Dialog from "$lib/ui/Dialog.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import Ink from "$lib/ui/Ink.svelte";
   import Menu from "$lib/ui/Menu.svelte";
   import Note from "$lib/ui/Note.svelte";
   import Select from "$lib/ui/Select.svelte";
@@ -39,6 +40,7 @@
   let text = $state("Registré hasta 80 llegadas al día en temporada alta.");
   let noted = $state(true);
   let dialog = $state(false);
+  let position = $state("Recepcionista");
   let order = $state<Order>();
   const selected = new SvelteSet<string>(["2"]);
 </script>
@@ -70,6 +72,17 @@
     <TextField label="Phone" value="33 1234" error="The number has 10 digits." />
     <TextField label="Disabled" value="Guadalajara" disabled />
     <div class="w-full max-w-prose"><TextArea label="What you did" bind:value={text} /></div>
+    <div class="w-full max-w-prose">
+      <Ink
+        label="Position"
+        placeholder="Your position"
+        text={position}
+        write={(next: string) => {
+          position = next;
+          return Promise.resolve(true);
+        }}
+      />
+    </div>
   {/snippet}
   {@render piece("Text field", fields)}
 
@@ -82,6 +95,7 @@
         { label: "Delete", onselect: () => (last = "delete") },
       ]}
     />
+    <Menu label="Options" icon="move" items={[{ label: "Move up", onselect: () => (last = "up") }]} />
     <Button onclick={() => (dialog = true)}>Delete everything</Button>
     {#if dialog}
       <Dialog title="Delete everything?" onclose={() => (dialog = false)}>

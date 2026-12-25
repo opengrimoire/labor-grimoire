@@ -1,39 +1,62 @@
 import { homedir } from "node:os";
 import path from "node:path";
-import { test } from "@playwright/test";
+import { test, type Browser, type Page } from "@playwright/test";
+import { openDrafts } from "./drafts";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
 const FOLDER = process.env["LG_SHOTS"] ?? path.join(homedir(), ".cache/labor-grimoire/shots");
 const WIDTHS = [1440, 1024, 640];
+const THEMES = ["light", "dark"] as const;
+const LANGUAGES = [
+  ["en", "en-US"],
+  ["es", "es-MX"],
+] as const;
+
+interface Look {
+  readonly width: number;
+  readonly theme: (typeof THEMES)[number];
+  readonly locale?: string;
+  /** A tall window shows more of a page that scrolls inside it. */
+  readonly height?: number;
+}
+
+/** Takes one screenshot of a page that `prepare` opened. */
+async function shoot(
+  browser: Browser,
+  name: string,
+  { width, theme, locale = "en-US", height = 900 }: Look,
+  prepare: (page: Page) => Promise<unknown>,
+): Promise<void> {
+  const context = await browser.newContext({ colorScheme: theme, locale, viewport: { width, height } });
+  const page = await context.newPage();
+  await prepare(page);
+  await page.screenshot({ path: path.join(FOLDER, `${name}.png`), fullPage: true });
+  await context.close();
+}
 
 for (const width of WIDTHS) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const [language, locale] of [
-      ["en", "en-US"],
-      ["es", "es-MX"],
-    ] as const) {
-      test(`start ${String(width)} ${theme} ${language}`, async ({ browser }) => {
-        const context = await browser.newContext({
-          colorScheme: theme,
-          locale,
-          viewport: { width, height: 900 },
-        });
-        const page = await context.newPage();
-        await page.goto("/");
-        await page.screenshot({ path: path.join(FOLDER, `start-${String(width)}-${theme}-${language}.png`) });
-        await context.close();
-      });
+  for (const theme of THEMES) {
+    const look = `${String(width)}-${theme}`;
+    for (const [language, locale] of LANGUAGES) {
+      test(`start ${look} ${language}`, ({ browser }) =>
+        shoot(browser, `start-${look}-${language}`, { width, theme, locale }, (page) => page.goto("/")));
+
+      test(`profile ${look} ${language}`, ({ browser }) =>
+        shoot(
+          browser,
+          `profile-${look}-${language}`,
+          { width, theme, locale, height: 1800 },
+          async (page) => {
+            const person = language === "es" ? "mariana-lopez" : "ben-carter";
+            await page.goto(`/?person=${person}`);
+            await page.getByRole("textbox").first().waitFor();
+          },
+        ));
     }
 
-    test(`pieces ${String(width)} ${theme}`, async ({ browser }) => {
-      const context = await browser.newContext({ colorScheme: theme, viewport: { width, height: 900 } });
-      const page = await context.newPage();
-      await page.goto("/#pieces");
-      await page.screenshot({
-        path: path.join(FOLDER, `pieces-${String(width)}-${theme}.png`),
-        fullPage: true,
-      });
-      await context.close();
-    });
+    test(`drafts ${look}`, ({ browser }) => shoot(browser, `drafts-${look}`, { width, theme }, openDrafts));
+
+    test(`pieces ${look}`, ({ browser }) =>
+      shoot(browser, `pieces-${look}`, { width, theme }, (page) => page.goto("/#pieces")));
   }
 }

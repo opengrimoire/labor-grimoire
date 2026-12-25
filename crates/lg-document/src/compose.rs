@@ -1,12 +1,10 @@
 //! Chosen facts of a profile to the model of a document. Only what the person confirmed can pass.
 
-use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use lg_core::date::PartialDate;
 use lg_core::language::{Language, Words};
 use lg_core::profile::{
-    Confirmed, End, Entry, EntryKind, Fact, FactKind, Id, Level, Link, page_address,
+    Confirmed, Entry, EntryKind, Fact, FactKind, Id, Level, Link, page_address,
 };
 
 use crate::model::{Block, Contact, Document, EntryBlock, Line, Paper, Section, clean};
@@ -75,20 +73,11 @@ pub fn compose(profile: &Confirmed, content: &Content, language: Language) -> Do
         Part::Introduction,
         introduction.into_iter().map(Block::Paragraph).collect(),
     );
+    let newest_first = profile.newest_first();
     for kind in ENTRIES {
-        let mut entries: Vec<&Entry> = profile
-            .entries
-            .iter()
-            .filter(|entry| entry.kind == kind)
-            .collect();
-        entries.sort_by_key(newest_first);
-        add(
-            Part::Entries(kind),
-            entries
-                .into_iter()
-                .map(|entry| Block::Entry(chosen.entry(entry)))
-                .collect(),
-        );
+        let entries = newest_first.iter().filter(|entry| entry.kind == kind);
+        let blocks = entries.filter_map(|entry| chosen.entry(entry));
+        add(Part::Entries(kind), blocks.map(Block::Entry).collect());
     }
     let skills = chosen.lines(&profile.facts, |fact| fact.kind == FactKind::Skill);
     add(Part::Skills, run(skills));
@@ -113,21 +102,6 @@ pub fn compose(profile: &Confirmed, content: &Content, language: Language) -> Do
         contacts: contacts(profile),
         sections,
     }
-}
-
-/// The entry that has not ended comes first, and then the one that ended last. Entries without a date go to the end.
-///
-/// A month that nobody knows counts as the start of its year. Sorting needs a rule that is the same for every pair,
-/// and [`PartialDate::order`] has none for it.
-fn newest_first(entry: &&Entry) -> impl Ord + use<> {
-    let parts = |date: PartialDate| (date.year(), date.month(), date.day());
-    let end = match entry.end {
-        End::Current => None,
-        End::On(date) => Some(date),
-        End::Unknown => entry.start,
-    };
-    let is_open = entry.end == End::Current;
-    Reverse((is_open, end.map(parts), entry.start.map(parts)))
 }
 
 struct Chosen<'a> {
@@ -169,7 +143,8 @@ impl Chosen<'_> {
         Some(line)
     }
 
-    fn entry(&self, entry: &Entry) -> EntryBlock {
+    /// The entry, or nothing when the person has not written in it yet.
+    fn entry(&self, entry: &Entry) -> Option<EntryBlock> {
         let organization = clean(&entry.organization);
         let place = clean(&entry.place);
         let role = line(&entry.id, &entry.role, self.language);
@@ -177,14 +152,16 @@ impl Chosen<'_> {
             Some(role) => (role.text, role.language, joined(&[&organization, &place])),
             None => (organization, self.language, place),
         };
-        EntryBlock {
+        let points = self.lines(&entry.facts, |_| true);
+        let has_text = !(title.is_empty() && under.is_empty() && points.is_empty());
+        has_text.then(|| EntryBlock {
             source: entry.id.clone(),
             title,
             language,
             dates: names::period(entry.start, entry.end, self.language),
             under,
-            points: self.lines(&entry.facts, |_| true),
-        }
+            points,
+        })
     }
 }
 
@@ -261,7 +238,7 @@ fn web_address(link: &Link) -> (String, Option<String>) {
 
 #[cfg(test)]
 mod tests {
-    use lg_core::profile::{Profile, State};
+    use lg_core::profile::{End, Profile, State};
 
     use super::*;
 
@@ -405,6 +382,24 @@ mod tests {
                 "present", "May 2024", "Feb 2024", "2024", "Nov 2021", "2021", "2019"
             ]
         );
+    }
+
+    #[test]
+    fn an_entry_without_text_is_not_in_the_document() {
+        let mut profile = profile();
+        profile.entries.truncate(1);
+        let entry = &mut profile.entries[0];
+        entry.organization.clear();
+        entry.place.clear();
+        entry.role = Words::default();
+        entry.facts.clear();
+        let document = compose(
+            &profile.confirmed(),
+            &Content::all(&profile.confirmed()),
+            Language::En,
+        );
+        let mut blocks = document.sections.iter().flat_map(|section| &section.blocks);
+        assert!(!blocks.any(|block| matches!(block, Block::Entry(_))));
     }
 
     #[test]

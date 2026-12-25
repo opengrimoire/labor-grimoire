@@ -16,6 +16,8 @@ class Preferences {
   notKept = $state<NotKept | null>(null);
   #backend: Backend | undefined;
   #saved = Promise.resolve();
+  /** The reason that was there when the app opened. Nothing that happens later takes it away. */
+  #sinceStart: NotKept | null = null;
 
   /** Reads the choices and applies them. The first start follows the language and theme of the system. */
   async load(backend: Backend): Promise<void> {
@@ -26,7 +28,8 @@ class Preferences {
     } catch (error) {
       console.error(error);
     }
-    this.notKept = stored ? stored.not_kept : "folder";
+    this.#sinceStart = stored ? stored.not_kept : "folder";
+    this.notKept = this.#sinceStart;
     this.theme = stored?.theme ?? "system";
     words.language = stored?.language ?? systemLanguage();
     this.#show();
@@ -75,6 +78,11 @@ class Preferences {
     console.error(error);
     const isKnown = error instanceof CoreError && error.problem.kind === "not_kept";
     this.notKept ??= isKnown ? error.problem.detail : "folder";
+  }
+
+  /** The core stored something again, for example because the disk has space now. */
+  kept(): void {
+    this.notKept = this.#sinceStart;
   }
 }
 

@@ -121,6 +121,7 @@ const note = variant("says", {
 /** Reads the profile as `ProfileView` in `crates/lg-app/src/profile.rs` writes it. */
 export const profileView = object({
   dossier: object({ profile, reviews: array(review) }),
+  order: array(string),
   notes: array(note),
   can_undo: boolean,
   can_redo: boolean,

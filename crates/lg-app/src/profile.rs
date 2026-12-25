@@ -36,6 +36,13 @@ impl Session {
 
     fn view(&self) -> ProfileView {
         ProfileView {
+            order: self
+                .now
+                .profile
+                .newest_first()
+                .into_iter()
+                .map(|entry| entry.id.clone())
+                .collect(),
             notes: self.now.profile.notes(),
             dossier: Arc::clone(&self.now),
             can_undo: !self.before.is_empty(),
@@ -62,6 +69,8 @@ impl Session {
 pub struct ProfileView {
     /// The profile and its open reviews.
     pub dossier: Arc<Dossier>,
+    /// The entries in the order that a document has them.
+    pub order: Vec<Id>,
     /// What the margin of the profile says.
     pub notes: Vec<Note>,
     /// A step can be undone.

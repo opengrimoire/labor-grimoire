@@ -6,7 +6,8 @@ import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
 /**
- * Operates the real app on a virtual display: one click, one typed text, a second start and a screenshot.
+ * Operates the real app on a virtual display: one typed text that is still there after the window closes at once, a
+ * second start while it is open, a change of the language and a screenshot.
  *
  * Usage: `node drive-app.ts <app> [output.png]`. It needs `xvfb-run`, and the WebKit driver of the installed
  * WebKitGTK in `WEBKIT_DRIVER`. The app starts from an empty home.
@@ -67,35 +68,52 @@ function expectSame(what: string, found: string, expected: string): void {
   console.log(`${what}: ${found}`);
 }
 
-async function drive(home: string, app: string, output: string): Promise<void> {
-  await patiently(() => request("GET", "/status"));
+/** What a visit can do with the open app. */
+interface Visit {
+  find: (selector: string) => Promise<string>;
+  ask: (method: string, address: string, body?: unknown) => Promise<unknown>;
+}
+
+/** Opens the app, uses it and closes it, also when something fails. */
+async function visit(app: string, use: (visit: Visit) => Promise<void>): Promise<void> {
   const session = await request("POST", "/session", {
     capabilities: { alwaysMatch: { "webkitgtk:browserOptions": { binary: app, args: [] } } },
   });
   const root = `/session/${text(field(session, "sessionId"))}`;
-  const find = async (selector: string): Promise<string> => {
-    const found = await request("POST", `${root}/element`, { using: "css selector", value: selector });
-    return `${root}/element/${text(field(found, ELEMENT))}`;
+  const ask: Visit["ask"] = (method, address, body) => request(method, root + address, body);
+  const find: Visit["find"] = async (selector) => {
+    const found = await ask("POST", "/element", { using: "css selector", value: selector });
+    return `/element/${text(field(found, ELEMENT))}`;
   };
   try {
-    const page = await patiently(() => find("textarea"));
-    await request("POST", `${page}/click`, {});
-    await request("POST", `${page}/value`, { text: TYPED });
-    await startAgain(home, app);
-    expectSame("typed text", text(await request("GET", `${page}/property/value`)), TYPED);
-    // Settings, the second choice, which is the language, and its first option.
-    for (const target of ["nav div button", "main div:nth-child(2) > [role=combobox]", "[role=option]"]) {
-      await request("POST", `${await find(target)}/click`, {});
-    }
-    const language = await request("GET", `${await find("html")}/attribute/lang`);
-    expectSame("language after a click", text(language), "es");
-    await request("POST", `${root}/execute/async`, { script: PAINTED, args: [] });
-    await mkdir(path.dirname(output), { recursive: true });
-    await writeFile(output, Buffer.from(text(await request("GET", `${root}/screenshot`)), "base64"));
-    console.log(output);
+    await use({ find, ask });
   } finally {
     await request("DELETE", root);
   }
+}
+
+async function drive(home: string, app: string, output: string): Promise<void> {
+  await patiently(() => request("GET", "/status"));
+  await visit(app, async ({ find, ask }) => {
+    const name = await patiently(() => find("textarea"));
+    await ask("POST", `${name}/click`, {});
+    await ask("POST", `${name}/value`, { text: TYPED });
+  });
+  await visit(app, async ({ find, ask }) => {
+    const name = await patiently(() => find("textarea"));
+    expectSame("typed text after a restart", text(await ask("GET", `${name}/property/value`)), TYPED);
+    await startAgain(home, app);
+    // Settings, the second choice, which is the language, and its first option.
+    for (const target of ["nav div button", "main .grid > :nth-child(2) [role=combobox]", "[role=option]"]) {
+      await ask("POST", `${await find(target)}/click`, {});
+    }
+    const language = await ask("GET", `${await find("html")}/attribute/lang`);
+    expectSame("language after a click", text(language), "es");
+    await ask("POST", "/execute/async", { script: PAINTED, args: [] });
+    await mkdir(path.dirname(output), { recursive: true });
+    await writeFile(output, Buffer.from(text(await ask("GET", "/screenshot")), "base64"));
+    console.log(output);
+  });
 }
 
 /** Runs a program on its own virtual display, in the home of this test. */

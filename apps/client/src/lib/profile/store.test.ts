@@ -1,0 +1,103 @@
+import { expect, test, vi } from "vitest";
+import VIEW from "../../../../../fixtures/boundary/profile-view.json";
+import { CoreError, type Backend, type Change, type ProfileView } from "$lib/backend";
+import { preferences } from "$lib/app/preferences.svelte";
+import { profileView } from "$lib/backend/profile";
+import { ProfileStore, type Wish } from "./store.svelte";
+
+const view = profileView(VIEW, "profile");
+
+function named(name: string): ProfileView {
+  const { profile } = view.dossier;
+  return {
+    ...view,
+    dossier: { ...view.dossier, profile: { ...profile, person: { ...profile.person, name } } },
+  };
+}
+
+const name =
+  (text: string): Wish =>
+  () => [{ change: "write_detail", detail: "name", text }];
+
+/** A core that answers only when the test says so, and remembers what it was asked. */
+class SlowCore {
+  readonly asked: string[] = [];
+  readonly #answers: ((answer: () => ProfileView) => void)[] = [];
+
+  readonly backend = {
+    profile: () => Promise.resolve(view),
+    change: (changes: readonly Change[]) => this.#ask(JSON.stringify(changes)),
+    undo: () => this.#ask("undo"),
+    redo: () => this.#ask("redo"),
+  } as unknown as Backend;
+
+  async answer(answer: () => ProfileView): Promise<void> {
+    await vi.waitFor(() => {
+      expect(this.#answers).not.toHaveLength(0);
+    });
+    this.#answers.shift()?.(answer);
+  }
+
+  #ask(what: string): Promise<ProfileView> {
+    this.asked.push(what);
+    return new Promise((resolve) => {
+      this.#answers.push((answer) => {
+        resolve(Promise.resolve().then(answer));
+      });
+    });
+  }
+}
+
+async function start(): Promise<{ core: SlowCore; store: ProfileStore }> {
+  const core = new SlowCore();
+  const store = new ProfileStore();
+  await store.load(core.backend);
+  return { core, store };
+}
+
+test("while the core works, only the newest text of a field waits, and undo comes after it", async () => {
+  const { core, store } = await start();
+  const steps = ["L", "Lu", "Luc", "Lucía"].map((text) => store.change(name(text), "name-1"));
+  const undone = store.undo();
+  await core.answer(() => named("L"));
+  await core.answer(() => named("Lucía"));
+  await core.answer(() => named(""));
+  expect(await Promise.all([...steps, undone])).toEqual([true, true, true, true, true]);
+  expect(core.asked.map((asked) => /"text":"(.*?)"/u.exec(asked)?.[1] ?? asked)).toEqual([
+    "L",
+    "Lucía",
+    "undo",
+  ]);
+  expect(store.view?.dossier.profile.person.name).toBe("");
+  expect(store.turn).toBe(1);
+});
+
+test("a wish sees the profile that the step before it left", async () => {
+  const { core, store } = await start();
+  const seen: string[] = [];
+  void store.change(name("Ana"));
+  const last = store.change(({ person }) => {
+    seen.push(person.name);
+    return [];
+  });
+  await core.answer(() => named("Ana"));
+  expect(await last).toBe(true);
+  expect(seen).toEqual(["Ana"]);
+  expect(core.asked).toHaveLength(1);
+});
+
+test("a full disk is said until a change is stored again", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { core, store } = await start();
+  const failed = store.change(name("Ana"));
+  await core.answer(() => {
+    throw new CoreError({ kind: "not_kept", detail: "full" });
+  });
+  expect(await failed).toBe(false);
+  expect([preferences.notKept, store.hasFailed]).toEqual(["full", false]);
+  expect(store.view).toBe(view);
+  const stored = store.change(name("Ana"));
+  await core.answer(() => named("Ana"));
+  expect(await stored).toBe(true);
+  expect(preferences.notKept).toBeNull();
+});

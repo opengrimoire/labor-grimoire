@@ -16,7 +16,7 @@ test("the choices of the user change the page at once", async ({ page }) => {
 test("a narrow window has a menu, and a change of width keeps the text", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 560 });
   await page.goto("/");
-  const field = page.getByRole("textbox");
+  const field = page.getByRole("textbox", { name: "Your name" });
   await field.fill("Recepcionista en Hotel Sol");
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await page.setViewportSize({ width: 1200, height: 800 });
@@ -31,7 +31,7 @@ test("a narrow window has a menu, and a change of width keeps the text", async (
 
 test("the first page says why nothing is kept", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("alert")).toHaveText("");
+  await expect(page.getByRole("alert").first()).toHaveText("");
   for (const [reason, text] of [
     ["newer", "Update the app"],
     ["damaged", "cannot read your data"],
@@ -39,7 +39,7 @@ test("the first page says why nothing is kept", async ({ page }) => {
     ["folder", "cannot use its folder"],
   ] as const) {
     await page.goto(`/?not_kept=${reason}`);
-    await expect(page.getByRole("alert")).toContainText(text);
+    await expect(page.getByRole("alert").first()).toContainText(text);
   }
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);

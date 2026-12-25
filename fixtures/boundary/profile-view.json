@@ -222,6 +222,7 @@
       }
     ]
   },
+  "order": ["e1", "e7", "e2", "e4", "e5", "e3", "e6"],
   "notes": [
     { "about": "e1", "says": "no_words", "language": "en", "of": ["f1"] },
     { "about": "f2", "says": "looks_like", "other": "f1" },

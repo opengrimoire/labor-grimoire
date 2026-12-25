@@ -8,7 +8,8 @@
 
 <script lang="ts">
   import Button from "./Button.svelte";
-  import Icon from "./Icon.svelte";
+  import Icon, { type IconName } from "./Icon.svelte";
+  import IconButton from "./IconButton.svelte";
   import { FirstLetters, move } from "./options";
   import Popover from "./Popover.svelte";
 
@@ -17,9 +18,13 @@
     items: readonly MenuItem[];
     kind?: "main" | "plain" | "quiet";
     disabled?: boolean;
+    /** A small button with only this icon opens the menu, for the actions of one line. */
+    icon?: IconName;
+    /** The pointer can also move the line with the button. */
+    handle?: boolean;
   }
 
-  const { label, items, kind = "plain", disabled = false }: Props = $props();
+  const { label, items, kind = "plain", disabled = false, icon, handle = false }: Props = $props();
 
   const letters = new FirstLetters();
   let button = $state<HTMLButtonElement>();
@@ -43,29 +48,35 @@
     entries()[next]?.focus();
   }
 
+  function keep(element: HTMLButtonElement): void {
+    button = element;
+  }
+
+  const toggle = $derived({
+    disabled,
+    "aria-haspopup": "menu",
+    "aria-expanded": open,
+    onclick: () => (open = !open),
+    onkeydown: (event: KeyboardEvent) => {
+      if (event.key !== "ArrowDown" || open) return;
+      event.preventDefault();
+      open = true;
+    },
+  } as const);
+
   function focusFirst(element: HTMLElement): void {
     list = element;
     entries()[0]?.focus({ preventScroll: true });
   }
 </script>
 
-<Button
-  attach={(element) => {
-    button = element;
-  }}
-  {kind}
-  {disabled}
-  aria-haspopup="menu"
-  aria-expanded={open}
-  onclick={() => (open = !open)}
-  onkeydown={(event) => {
-    if (event.key !== "ArrowDown" || open) return;
-    event.preventDefault();
-    open = true;
-  }}
->
-  {label}<Icon name="down" />
-</Button>
+{#if icon}
+  <IconButton {...toggle} {label} {icon} small attach={keep} data-handle={handle ? "" : undefined} />
+{:else}
+  <Button {...toggle} {kind} attach={keep}>
+    {label}<Icon name="down" />
+  </Button>
+{/if}
 
 {#if open && button}
   <Popover anchor={button} {label} takesFocus={false} onclose={() => (open = false)}>

@@ -1,5 +1,6 @@
 //! The profile: true facts of one person, each with its wordings and its origin.
 
+use std::cmp::Reverse;
 use std::ops::Deref;
 
 use serde::{Deserialize, Serialize};
@@ -329,6 +330,26 @@ pub struct Profile {
     pub facts: Vec<Fact>,
 }
 
+impl Entry {
+    /// Orders entries by their last day. What goes on is after everything, and what has no date is before.
+    ///
+    /// A month that nobody knows counts as the start of its year. Sorting needs a rule that is the same for every
+    /// pair, and [`PartialDate::order`] has none for it.
+    fn last_time(&self) -> impl Ord + use<> {
+        let parts = |date: PartialDate| (date.year(), date.month(), date.day());
+        let end = match self.end {
+            End::Current => None,
+            End::On(date) => Some(date),
+            End::Unknown => self.start,
+        };
+        (
+            self.end == End::Current,
+            end.map(parts),
+            self.start.map(parts),
+        )
+    }
+}
+
 impl Profile {
     /// Every fact, with the entry that it belongs to.
     pub fn all_facts(&self) -> impl Iterator<Item = (Option<&Entry>, &Fact)> {
@@ -336,6 +357,15 @@ impl Profile {
             .iter()
             .flat_map(|entry| entry.facts.iter().map(move |fact| (Some(entry), fact)))
             .chain(self.facts.iter().map(|fact| (None, fact)))
+    }
+
+    /// The entries in the order of a CV. The one that has not ended comes first, and then the one that ended last.
+    /// Entries without a date go to the end, and equal ones keep their order.
+    #[must_use]
+    pub fn newest_first(&self) -> Vec<&Entry> {
+        let mut entries: Vec<&Entry> = self.entries.iter().collect();
+        entries.sort_by_key(|entry| Reverse(entry.last_time()));
+        entries
     }
 
     /// Finds a fact by its name.

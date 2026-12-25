@@ -8,10 +8,13 @@
     /** Name of the action. It also appears beside the button. */
     label: string;
     icon: IconName;
-    attach?: Attachment<HTMLButtonElement>;
+    filled?: boolean;
+    /** As high as a line of text, for an action inside a row. */
+    small?: boolean;
+    attach?: Attachment<HTMLButtonElement> | undefined;
   }
 
-  const { label, icon, attach, ...rest }: Props = $props();
+  const { label, icon, filled = false, small = false, attach, ...rest }: Props = $props();
 </script>
 
 <button
@@ -20,7 +23,10 @@
   {@attach tooltip(label)}
   type="button"
   aria-label={label}
-  class="inline-flex size-control shrink-0 items-center justify-center rounded-control text-text-2 enabled:hover:bg-hover enabled:hover:text-text disabled:text-text-3"
+  class={[
+    "inline-flex shrink-0 items-center justify-center rounded-control text-text-2 enabled:hover:bg-hover enabled:hover:text-text disabled:text-text-3",
+    small ? "size-6 pointer-coarse:size-control" : "size-control",
+  ]}
 >
-  <Icon name={icon} />
+  <Icon name={icon} {filled} />
 </button>
