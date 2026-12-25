@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - extensions/*
+
+# Three days, so that a hijacked release is usually found before it is installed here.
+minimumReleaseAge: 4320

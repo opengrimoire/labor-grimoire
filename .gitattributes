@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.pdf binary
+*.docx binary
+# Test data is compared letter by letter, so Git must never change it.
+fixtures/** -text
+**/fixtures/** -text

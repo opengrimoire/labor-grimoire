@@ -74,4 +74,14 @@ Do not add code for a later part "just in case".
 
 ## Commands
 
-There is no code yet. List each command here when it exists. The names follow the other apps of the maintainer: `setup`, `app`, `dev`, `format`, `validate`, `test`, `build`, `shots`, all through `pnpm run`.
+All through `pnpm run`, from the root. Run `pnpm install` and then `setup` once after a clone.
+
+- `setup`: turns on the commit hooks and installs the browser of the tests.
+- `app`: the desktop app, with reload. `dev`: only the interface, in a browser with invented data.
+- `format`: Rust, TypeScript, Svelte, styles and Markdown.
+- `test:rust`, `test:web`, `test:browser`, or `test` for all of them.
+- `check:format`, `check:rules`, `check:lint`, `check:types`, `check:licenses`, `check:audit`.
+- `validate`: everything that a pull request needs.
+- `build`: the interface and all crates.
+- `shots`: screenshots of each page in both languages and themes, outside the repository.
+- `drive:app`: operates a built app on a virtual display, with one click and one typed text.

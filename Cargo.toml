@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["apps/client/src-tauri", "crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "AGPL-3.0-only"
+repository = "https://github.com/opengrimoire/labor-grimoire"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+[workspace.dependencies]
+lg-app = { path = "crates/lg-app" }
+lg-core = { path = "crates/lg-core" }
+lg-forms = { path = "crates/lg-forms" }
+lg-jobs = { path = "crates/lg-jobs" }
+lg-match = { path = "crates/lg-match" }
+lg-store = { path = "crates/lg-store" }
+
+jiff = { version = "1.1.1", default-features = false, features = ["alloc", "serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite-bundled"] }
+tauri = { version = "~2.13.1", features = [] }
+tauri-build = "~2.8.1"
+tempfile = "3.27"
+thiserror = "2.0"
+tokio = { version = "1.55", default-features = false, features = ["macros", "rt", "sync", "time"] }
+toml = "1.2"
+unicode-normalization = "0.1.26"
+
+[profile.dev]
+debug = "line-tables-only"
+
+# The libraries that lay out pages and read files are slow without optimization.
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+
+[profile.release]
+lto = "thin"
+strip = "symbols"

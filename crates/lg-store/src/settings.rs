@@ -1,0 +1,156 @@
+//! Choices of the user about the app itself.
+
+use lg_core::language::Language;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::{Store, StoreError};
+
+/// Colors of the interface.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    /// The theme of the operating system.
+    #[default]
+    System,
+    /// Always light.
+    Light,
+    /// Always dark.
+    Dark,
+}
+
+/// Size of the main window, without the pixel density of the screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WindowSize {
+    /// Width of the content.
+    pub width: u32,
+    /// Height of the content.
+    pub height: u32,
+    /// The window fills the screen. The size is then the one that it goes back to.
+    pub maximized: bool,
+}
+
+/// One choice, as it is stored and as the interface sends it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "name", content = "value", rename_all = "snake_case")]
+pub enum Setting {
+    /// Colors of the interface.
+    Theme(Theme),
+    /// Language of the interface.
+    Language(Language),
+    /// Size of the main window.
+    Window(WindowSize),
+}
+
+/// All choices. A choice that was never made has no value, or its default.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Settings {
+    /// Colors of the interface.
+    pub theme: Theme,
+    /// Language of the interface. Without one, the app follows the system.
+    pub language: Option<Language>,
+    /// Size of the main window.
+    pub window: Option<WindowSize>,
+}
+
+impl Settings {
+    fn apply(&mut self, setting: Setting) {
+        match setting {
+            Setting::Theme(theme) => self.theme = theme,
+            Setting::Language(language) => self.language = Some(language),
+            Setting::Window(size) => self.window = Some(size),
+        }
+    }
+}
+
+impl Store {
+    /// Reads all settings. A setting that this version does not understand is left out.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be read.
+    pub async fn settings(&self) -> Result<Settings, StoreError> {
+        let rows: Vec<(String, String)> = sqlx::query_as("SELECT name, value FROM settings")
+            .fetch_all(&self.pool)
+            .await?;
+        let mut settings = Settings::default();
+        for (name, value) in rows {
+            let stored = serde_json::from_str::<Value>(&value)
+                .and_then(|value| serde_json::from_value(json!({ "name": name, "value": value })));
+            if let Ok(setting) = stored {
+                settings.apply(setting);
+            }
+        }
+        Ok(settings)
+    }
+
+    /// Stores one setting.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be written.
+    pub async fn save_setting(&self, setting: Setting) -> Result<(), StoreError> {
+        let (name, value) = match setting {
+            Setting::Theme(theme) => ("theme", json!(theme)),
+            Setting::Language(language) => ("language", json!(language)),
+            Setting::Window(size) => ("window", json!(size)),
+        };
+        sqlx::query(
+            "INSERT INTO settings (name, value) VALUES (?1, ?2) \
+             ON CONFLICT (name) DO UPDATE SET value = excluded.value",
+        )
+        .bind(name)
+        .bind(value.to_string())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn settings_are_still_there_after_the_app_opens_again() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("labor.sqlite");
+        let store = Store::open(&path).await.expect("a new database");
+        assert_eq!(
+            store.settings().await.expect("settings"),
+            Settings::default()
+        );
+        for theme in [Theme::Light, Theme::Dark] {
+            store
+                .save_setting(Setting::Theme(theme))
+                .await
+                .expect("a stored theme");
+        }
+        store
+            .save_setting(Setting::Language(Language::Es))
+            .await
+            .expect("a stored language");
+        store.close().await;
+
+        let settings = Store::open(&path)
+            .await
+            .expect("the same database")
+            .settings()
+            .await
+            .expect("settings");
+        assert_eq!(settings.theme, Theme::Dark);
+        assert_eq!(settings.language, Some(Language::Es));
+    }
+
+    #[tokio::test]
+    async fn a_setting_of_another_version_does_not_break_the_others() {
+        let store = Store::temporary().await.expect("a database");
+        sqlx::query("INSERT INTO settings (name, value) VALUES ('theme', '\"sepia\"'), ('language', '\"en\"')")
+            .execute(&store.pool)
+            .await
+            .expect("two rows");
+        let settings = store.settings().await.expect("settings");
+        assert_eq!(settings.theme, Theme::System);
+        assert_eq!(settings.language, Some(Language::En));
+    }
+}

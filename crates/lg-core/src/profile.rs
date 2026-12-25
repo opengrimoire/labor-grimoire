@@ -1,0 +1,359 @@
+//! The profile: true facts of one person, each with its wordings and its origin.
+
+use serde::{Deserialize, Serialize};
+
+use crate::date::PartialDate;
+use crate::language::{Language, Words};
+
+/// Name of a fact, an entry or an introduction. It is unique in a profile.
+pub type Id = String;
+
+/// The person and how to reach them. A document shows only what is here.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Person {
+    /// The whole name, as the person writes it.
+    pub name: String,
+    /// Email address.
+    pub email: String,
+    /// Phone number, as the person writes it.
+    pub phone: String,
+    /// City and state.
+    pub place: String,
+    /// Country as two letters of ISO 3166, or empty.
+    pub country: String,
+    /// Pages of the person.
+    pub links: Vec<Link>,
+}
+
+/// A page that shows the work of the person.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Link {
+    /// What the page is, for example "Portfolio".
+    pub label: String,
+    /// Address of the page.
+    pub url: String,
+}
+
+/// Whether the person has looked at something that the app read from a file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum State {
+    /// The app read it, and nobody looked at it yet. No document uses it.
+    Draft,
+    /// The person says that it is true.
+    #[default]
+    Confirmed,
+}
+
+/// Where something in the profile comes from.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "from", rename_all = "snake_case")]
+pub enum Origin {
+    /// The person typed it.
+    #[default]
+    Typed,
+    /// It was read from a file.
+    File {
+        /// Name of the file.
+        name: String,
+        /// The words of the file that it comes from, so that the person can compare them.
+        words: String,
+    },
+    /// The person accepted a proposal.
+    Proposal,
+}
+
+/// A short summary for one direction, such as "administration".
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Introduction {
+    /// Name inside the profile.
+    pub id: Id,
+    /// The kind of work that it is for, in the words of the person.
+    pub direction: String,
+    /// The text.
+    pub words: Words,
+    /// Whether the person confirmed it.
+    #[serde(default)]
+    pub state: State,
+    /// Where it comes from.
+    #[serde(default)]
+    pub origin: Origin,
+}
+
+/// What an entry is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntryKind {
+    /// Paid work, also an internship or social service.
+    Job,
+    /// A study with a school.
+    Study,
+    /// Own or shared work without an employer.
+    Project,
+    /// A short training.
+    Course,
+    /// Work without pay.
+    Volunteer,
+}
+
+/// The end of an entry.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(into = "Option<String>", try_from = "Option<String>")]
+pub enum End {
+    /// The profile does not have it. The app shows this gap and never fills it.
+    #[default]
+    Unknown,
+    /// It has not ended.
+    Current,
+    /// It ended then.
+    On(PartialDate),
+}
+
+/// The word that means that an entry has not ended.
+const CURRENT: &str = "current";
+
+impl From<End> for Option<String> {
+    fn from(end: End) -> Self {
+        match end {
+            End::Unknown => None,
+            End::Current => Some(CURRENT.to_owned()),
+            End::On(date) => Some(date.to_string()),
+        }
+    }
+}
+
+impl TryFrom<Option<String>> for End {
+    type Error = crate::date::DateError;
+
+    fn try_from(text: Option<String>) -> Result<Self, Self::Error> {
+        match text.as_deref() {
+            None => Ok(Self::Unknown),
+            Some(CURRENT) => Ok(Self::Current),
+            Some(date) => Ok(Self::On(date.parse()?)),
+        }
+    }
+}
+
+/// A job, a study or something similar, with what the person did there.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Entry {
+    /// Name inside the profile.
+    pub id: Id,
+    /// What it is.
+    pub kind: EntryKind,
+    /// The employer, the school, or the name of a project.
+    pub organization: String,
+    /// The position, the degree or the title of the course.
+    pub role: Words,
+    /// City and state.
+    #[serde(default)]
+    pub place: String,
+    /// When it began.
+    #[serde(default)]
+    pub start: Option<PartialDate>,
+    /// When it ended.
+    #[serde(default)]
+    pub end: End,
+    /// What the person did, in the order of the person.
+    #[serde(default)]
+    pub facts: Vec<Fact>,
+    /// Whether the person confirmed the organization, the role and the dates.
+    #[serde(default)]
+    pub state: State,
+    /// Where it comes from.
+    #[serde(default)]
+    pub origin: Origin,
+}
+
+/// Level of a language, as the Common European Framework names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Level {
+    /// Beginner.
+    A1,
+    /// Elementary.
+    A2,
+    /// Intermediate.
+    B1,
+    /// Upper intermediate.
+    B2,
+    /// Advanced.
+    C1,
+    /// Proficient.
+    C2,
+    /// First language.
+    #[serde(rename = "native")]
+    Native,
+}
+
+/// What a fact says.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", try_from = "KindFields")]
+pub enum FactKind {
+    /// Something that the person did.
+    #[default]
+    Statement,
+    /// Something that the person can do or use.
+    Skill,
+    /// A language that the person speaks.
+    Language {
+        /// Two letters of ISO 639.
+        language: String,
+        /// The level, if the person knows it.
+        #[serde(default)]
+        level: Option<Level>,
+    },
+    /// A certificate with its date.
+    Certificate {
+        /// Who gave it.
+        #[serde(default)]
+        organization: String,
+        /// When it was given.
+        #[serde(default)]
+        date: Option<PartialDate>,
+    },
+    /// A permission to do something, such as driving.
+    License,
+}
+
+/// The fields of every kind of fact, as a file has them next to the other fields of the fact.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct KindFields {
+    kind: KindName,
+    language: Option<String>,
+    level: Option<Level>,
+    organization: String,
+    date: Option<PartialDate>,
+}
+
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum KindName {
+    #[default]
+    Statement,
+    Skill,
+    Language,
+    Certificate,
+    License,
+}
+
+impl TryFrom<KindFields> for FactKind {
+    type Error = &'static str;
+
+    fn try_from(fields: KindFields) -> Result<Self, Self::Error> {
+        Ok(match fields.kind {
+            KindName::Statement => Self::Statement,
+            KindName::Skill => Self::Skill,
+            KindName::Language => Self::Language {
+                language: fields.language.ok_or("a language needs its two letters")?,
+                level: fields.level,
+            },
+            KindName::Certificate => Self::Certificate {
+                organization: fields.organization,
+                date: fields.date,
+            },
+            KindName::License => Self::License,
+        })
+    }
+}
+
+/// One true statement. It has one or more wordings, and a document uses one of them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Fact {
+    /// Name inside the profile.
+    pub id: Id,
+    /// What it says.
+    #[serde(flatten)]
+    pub kind: FactKind,
+    /// The text.
+    pub words: Words,
+    /// The person marked it as important.
+    #[serde(default)]
+    pub starred: bool,
+    /// Whether the person confirmed it.
+    #[serde(default)]
+    pub state: State,
+    /// Where it comes from.
+    #[serde(default)]
+    pub origin: Origin,
+}
+
+/// Everything that the app knows about one person.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Profile {
+    /// Name of the profile.
+    pub id: Id,
+    /// Contact details.
+    pub person: Person,
+    /// Languages of the documents of this person, the usual one first.
+    pub languages: Vec<Language>,
+    /// Summaries, one for each direction.
+    pub introductions: Vec<Introduction>,
+    /// Jobs, studies and similar, in the order of the person.
+    pub entries: Vec<Entry>,
+    /// Facts that belong to the person and not to an entry.
+    pub facts: Vec<Fact>,
+}
+
+impl Profile {
+    /// Every fact, with the entry that it belongs to.
+    pub fn all_facts(&self) -> impl Iterator<Item = (Option<&Entry>, &Fact)> {
+        self.entries
+            .iter()
+            .flat_map(|entry| entry.facts.iter().map(move |fact| (Some(entry), fact)))
+            .chain(self.facts.iter().map(|fact| (None, fact)))
+    }
+
+    /// Finds a fact by its name.
+    #[must_use]
+    pub fn fact(&self, id: &str) -> Option<&Fact> {
+        self.all_facts()
+            .map(|(_, fact)| fact)
+            .find(|fact| fact.id == id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_end_of_an_entry_tells_unknown_from_current() {
+        let read = |text: &str| serde_json::from_str::<End>(text).expect("a valid end");
+        assert_eq!(read("null"), End::Unknown);
+        assert_eq!(read("\"current\""), End::Current);
+        assert_eq!(read("\"2025\""), End::On(PartialDate::Year(2025)));
+        assert!(serde_json::from_str::<End>("\"now\"").is_err());
+        assert_eq!(
+            serde_json::to_string(&End::Current).expect("a text"),
+            "\"current\""
+        );
+    }
+
+    #[test]
+    fn a_fact_without_a_kind_is_a_confirmed_statement() {
+        let fact: Fact =
+            serde_json::from_str(r#"{"id":"f1","words":{"es":"Capacité a 3 personas"}}"#)
+                .expect("a fact");
+        assert_eq!(fact.kind, FactKind::Statement);
+        assert_eq!(fact.state, State::Confirmed);
+        let language: Fact = serde_json::from_str(
+            r#"{"id":"l1","kind":"language","language":"en","level":"B2","words":{"en":"English"}}"#,
+        )
+        .expect("a language");
+        assert_eq!(
+            language.kind,
+            FactKind::Language {
+                language: "en".to_owned(),
+                level: Some(Level::B2)
+            }
+        );
+        let wrong = r#"{"id":"x1","kind":"skil","words":{"en":"Excel"}}"#;
+        assert!(serde_json::from_str::<Fact>(wrong).is_err());
+    }
+}

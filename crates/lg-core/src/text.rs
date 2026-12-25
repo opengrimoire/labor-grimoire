@@ -1,0 +1,362 @@
+//! Words of a text and phrases that match them. Requirements of a posting, kinds of questions and headings of a CV
+//! all look for phrases, and this is the one place that says when two words are the same.
+
+use std::fmt;
+use std::ops::Range;
+
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
+
+/// The most words that a gap (`~`) can skip.
+const LONGEST_GAP: usize = 6;
+
+/// Returns the text in lower case without accents. The letter ñ also loses its mark, because many people type without
+/// it.
+#[must_use]
+pub fn plain(text: &str) -> String {
+    text.nfkd()
+        .filter(|letter| !is_combining_mark(*letter))
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// A word of a text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Word {
+    /// The word as [`plain`] writes it. An abbreviation has no dots, so "U.S." is `us`.
+    pub plain: String,
+    /// Where the word is in the text, in bytes.
+    pub place: Range<usize>,
+    /// A line or a sentence ends before this word. A phrase never crosses it.
+    pub starts_sentence: bool,
+}
+
+/// Splits a text into words. Numbers keep their separators, and names such as "C++" and "C#" keep their signs.
+#[must_use]
+pub fn words(text: &str) -> Vec<Word> {
+    let letters: Vec<(usize, char)> = text.char_indices().collect();
+    let at = |index: usize| letters.get(index).map(|(_, letter)| *letter);
+    let place = |index: usize| letters.get(index).map_or(text.len(), |(place, _)| *place);
+    let mut found = Vec::new();
+    let mut starts_sentence = true;
+    let mut index = 0;
+    while let Some(letter) = at(index) {
+        if !letter.is_alphanumeric() {
+            let ends_word = at(index + 1).is_none_or(char::is_whitespace);
+            starts_sentence |= matches!(letter, '\n' | '•' | '·' | ';')
+                || (matches!(letter, '.' | '?' | '!' | ':') && ends_word);
+            index += 1;
+            continue;
+        }
+        let start = index;
+        index = end_of_word(&at, index);
+        let word = &text[place(start)..place(index)];
+        let mut plain = plain(word);
+        plain.retain(|letter| {
+            letter.is_alphanumeric() || matches!(letter, '+' | '#') || plain_keeps(word, letter)
+        });
+        found.push(Word {
+            plain,
+            place: place(start)..place(index),
+            starts_sentence: std::mem::take(&mut starts_sentence),
+        });
+    }
+    found
+}
+
+/// A number keeps the marks between its digits.
+fn plain_keeps(word: &str, letter: char) -> bool {
+    matches!(letter, '.' | ',') && word.starts_with(|first: char| first.is_ascii_digit())
+}
+
+fn end_of_word(at: &impl Fn(usize) -> Option<char>, start: usize) -> usize {
+    let is_letter = |index: usize| {
+        at(index).is_some_and(|letter| letter.is_alphanumeric() || is_combining_mark(letter))
+    };
+    let is_digit = |index: usize| at(index).is_some_and(|letter| letter.is_ascii_digit());
+    // "U.S.", "C.V." and "e.g."
+    let mut end = start;
+    while is_letter(end) && !is_digit(end) && at(end + 1) == Some('.') {
+        end += 2;
+    }
+    if end > start + 2 || (end == start + 2 && is_letter(end) && !is_letter(end + 1)) {
+        return if is_letter(end) && !is_letter(end + 1) {
+            end + 1
+        } else {
+            end
+        };
+    }
+    end = start;
+    while is_letter(end)
+        || (is_digit(end.saturating_sub(1))
+            && matches!(at(end), Some('.' | ','))
+            && is_digit(end + 1))
+    {
+        end += 1;
+    }
+    if end == start + 1 && !is_digit(start) {
+        while matches!(at(end), Some('+' | '#')) {
+            end += 1;
+        }
+    }
+    end
+}
+
+/// A phrase to look for, written in a small language:
+///
+/// - `work` is that word, and `work*` is any word that starts so.
+/// - `(a|b c)` is one of several, and `x?` or `(a|b)?` can be absent.
+/// - `~` skips up to six words of the same sentence, and `#` is a number.
+/// - `^` is the start of the text, and `$` its end.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Phrase(Vec<Part>);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Part {
+    Word(String),
+    Prefix(String),
+    Number,
+    Gap,
+    Start,
+    End,
+    OneOf {
+        choices: Vec<Vec<Part>>,
+        optional: bool,
+    },
+}
+
+/// A phrase that cannot be read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PhraseError {
+    /// The phrase.
+    pub phrase: String,
+    /// What is wrong with it.
+    pub reason: &'static str,
+}
+
+impl fmt::Display for PhraseError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "the phrase \"{}\" {}", self.phrase, self.reason)
+    }
+}
+
+impl std::error::Error for PhraseError {}
+
+impl Phrase {
+    /// Reads a phrase.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a group is not closed, or if a part has no word.
+    pub fn parse(phrase: &str) -> Result<Self, PhraseError> {
+        let error = |reason| PhraseError {
+            phrase: phrase.to_owned(),
+            reason,
+        };
+        let mut letters = phrase.chars().peekable();
+        let parts = read_parts(&mut letters, false).map_err(error)?;
+        if parts.is_empty() {
+            Err(error("is empty"))
+        } else {
+            Ok(Self(parts))
+        }
+    }
+
+    /// Returns the first place of the phrase, as a range of words.
+    #[must_use]
+    pub fn find(&self, words: &[Word]) -> Option<Range<usize>> {
+        self.find_from(words, 0)
+    }
+
+    /// Returns the first place of the phrase at or after a word.
+    #[must_use]
+    pub fn find_from(&self, words: &[Word], from: usize) -> Option<Range<usize>> {
+        (from..words.len()).find_map(|start| {
+            let end = match_parts(&self.0, words, start, start)?;
+            (end > start).then_some(start..end)
+        })
+    }
+}
+
+type Letters<'a> = std::iter::Peekable<std::str::Chars<'a>>;
+
+fn read_parts(letters: &mut Letters<'_>, in_group: bool) -> Result<Vec<Part>, &'static str> {
+    let mut parts = Vec::new();
+    while let Some(&letter) = letters.peek() {
+        let part = match letter {
+            ' ' => {
+                letters.next();
+                continue;
+            }
+            '|' | ')' if in_group => break,
+            '(' => {
+                letters.next();
+                read_group(letters)?
+            }
+            '~' | '^' | '$' | '#' => {
+                letters.next();
+                match letter {
+                    '~' => Part::Gap,
+                    '^' => Part::Start,
+                    '$' => Part::End,
+                    _ => Part::Number,
+                }
+            }
+            _ => read_word(letters)?,
+        };
+        let is_optional = letters.next_if_eq(&'?').is_some();
+        parts.push(match part {
+            Part::OneOf { choices, .. } => Part::OneOf {
+                choices,
+                optional: is_optional,
+            },
+            part if is_optional => Part::OneOf {
+                choices: vec![vec![part]],
+                optional: true,
+            },
+            part => part,
+        });
+    }
+    Ok(parts)
+}
+
+fn read_group(letters: &mut Letters<'_>) -> Result<Part, &'static str> {
+    let mut choices = Vec::new();
+    loop {
+        choices.push(read_parts(letters, true)?);
+        match letters.next() {
+            Some('|') => {}
+            Some(')') => {
+                return Ok(Part::OneOf {
+                    choices,
+                    optional: false,
+                });
+            }
+            _ => return Err("has a group without an end"),
+        }
+    }
+}
+
+fn read_word(letters: &mut Letters<'_>) -> Result<Part, &'static str> {
+    let mut word = String::new();
+    while let Some(letter) =
+        letters.next_if(|letter| letter.is_alphanumeric() || matches!(letter, '+' | '.' | ','))
+    {
+        word.push(letter);
+    }
+    if word.is_empty() {
+        return Err("has a sign that is not part of the language");
+    }
+    let word = plain(&word);
+    Ok(if letters.next_if_eq(&'*').is_some() {
+        Part::Prefix(word)
+    } else {
+        Part::Word(word)
+    })
+}
+
+/// Returns the end of the shortest match of all parts from a word on.
+fn match_parts(parts: &[Part], words: &[Word], start: usize, at: usize) -> Option<usize> {
+    let Some((part, rest)) = parts.split_first() else {
+        return Some(at);
+    };
+    let next = |is_match: &dyn Fn(&Word) -> bool| {
+        let word = words.get(at)?;
+        let continues = at == start || !word.starts_sentence;
+        (continues && is_match(word)).then(|| match_parts(rest, words, start, at + 1))?
+    };
+    match part {
+        Part::Word(expected) => next(&|word| word.plain == *expected),
+        Part::Prefix(expected) => next(&|word| word.plain.starts_with(expected.as_str())),
+        Part::Number => next(&|word| word.plain.starts_with(|first: char| first.is_ascii_digit())),
+        Part::Start => (at == 0).then(|| match_parts(rest, words, start, at))?,
+        Part::End => (at == words.len()).then(|| match_parts(rest, words, start, at))?,
+        Part::Gap => (0..=LONGEST_GAP)
+            .take_while(|skipped| {
+                *skipped == 0
+                    || words
+                        .get(at + skipped - 1)
+                        .is_some_and(|word| !word.starts_sentence || at == start)
+            })
+            .find_map(|skipped| match_parts(rest, words, start, at + skipped)),
+        Part::OneOf { choices, optional } => choices
+            .iter()
+            .find_map(|choice| {
+                let joined: Vec<Part> = choice.iter().chain(rest).cloned().collect();
+                match_parts(&joined, words, start, at)
+            })
+            .or_else(|| optional.then(|| match_parts(rest, words, start, at))?),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plain_words(text: &str) -> Vec<String> {
+        words(text).into_iter().map(|word| word.plain).collect()
+    }
+
+    fn finds(phrase: &str, text: &str) -> bool {
+        Phrase::parse(phrase).unwrap().find(&words(text)).is_some()
+    }
+
+    #[test]
+    fn words_lose_accents_and_case_but_keep_their_place() {
+        let text = "¿Cuántos AÑOS, en C++ y C#?";
+        let found = words(text);
+        assert_eq!(
+            plain_words(text),
+            ["cuantos", "anos", "en", "c++", "y", "c#"]
+        );
+        assert_eq!(&text[found[1].place.clone()], "AÑOS");
+    }
+
+    #[test]
+    fn abbreviations_and_numbers_are_one_word() {
+        assert_eq!(plain_words("the U.S. visa"), ["the", "us", "visa"]);
+        assert_eq!(plain_words("In the U.K."), ["in", "the", "uk"]);
+        assert_eq!(
+            plain_words("pay $5,200.50 a day. It"),
+            ["pay", "5,200.50", "a", "day", "it"]
+        );
+        assert_eq!(plain_words("plan B. Then"), ["plan", "b", "then"]);
+        assert_eq!(plain_words("15+ years"), ["15", "years"]);
+    }
+
+    #[test]
+    fn a_phrase_has_prefixes_groups_and_optional_words() {
+        assert!(finds(
+            "(legally)? authori* to work",
+            "Are you authorised to work here?"
+        ));
+        assert!(finds("(right|entitled) to work", "the RIGHT to work"));
+        assert!(!finds("(right|entitled) to work", "the right to leave"));
+        assert!(finds("# years", "at least 5 years"));
+        assert!(finds("^ city $", "City:"));
+        assert!(!finds("^ city $", "Capacity of the city"));
+    }
+
+    #[test]
+    fn a_gap_stays_in_its_sentence() {
+        assert!(finds(
+            "require ~ sponsorship",
+            "require an employer visa sponsorship"
+        ));
+        assert!(!finds(
+            "require ~ sponsorship",
+            "What do you require? No sponsorship"
+        ));
+        assert!(!finds(
+            "require ~ sponsorship",
+            "require one two three four five six seven sponsorship"
+        ));
+    }
+
+    #[test]
+    fn a_bad_phrase_is_an_error() {
+        for phrase in ["", "(a|b", "a & b"] {
+            assert!(Phrase::parse(phrase).is_err(), "{phrase}");
+        }
+    }
+}
