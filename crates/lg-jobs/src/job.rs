@@ -1,0 +1,454 @@
+//! A saved job: what its posting says, as the person corrected it, and the changes that they can ask for.
+//!
+//! The text of the posting never changes after it is saved, because each requirement is a place in it.
+
+use std::ops::Range;
+
+use jiff::civil::Date;
+use lg_core::change::{self, ChangeError};
+use lg_core::language::Language;
+use lg_core::profile::Id;
+use lg_core::text::regular;
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+use crate::header::{Header, header};
+use crate::requirement::{
+    LONGEST_POSTING, Requirement, Weight, condition_of, requirements, words_at,
+};
+
+/// The most requirements of a job. A posting with more is not one posting.
+const MOST_REQUIREMENTS: usize = 500;
+/// The most letters of a field, such as the title.
+const LONGEST_FIELD: usize = 300;
+/// The most letters of a requirement that the person selects.
+const LONGEST_REQUIREMENT: usize = 600;
+
+/// Why a text cannot be a posting.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
+pub enum PostingError {
+    /// It has no words.
+    #[error("the text has no words")]
+    Empty,
+    /// It is longer than [`LONGEST_POSTING`].
+    #[error("the text is longer than a posting")]
+    TooLong,
+}
+
+/// Something that the posting asks, with its name and what the person decided about it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Asked {
+    /// It is unique in the job, and stays when others come or go.
+    pub id: Id,
+    /// What the posting asks.
+    #[serde(flatten)]
+    pub requirement: Requirement,
+    /// Whether it counts. The person can say that it does not.
+    pub relevant: bool,
+}
+
+/// What is known about a job. An empty text is unknown.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Job {
+    /// The name of the job.
+    pub title: String,
+    /// Who offers it.
+    pub company: String,
+    /// Where it is.
+    pub place: String,
+    /// The pay, with the words of the posting or of the person.
+    pub salary: String,
+    /// The kind of contract.
+    pub contract: String,
+    /// The day when it was published.
+    pub posted: Option<Date>,
+    /// The language of the posting, which is the first choice for the documents.
+    pub language: Language,
+    /// What the posting asks, in the order of its text.
+    pub requirements: Vec<Asked>,
+}
+
+/// A field with words.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Field {
+    /// The name of the job.
+    Title,
+    /// Who offers it.
+    Company,
+    /// Where it is.
+    Place,
+    /// The pay.
+    Salary,
+    /// The kind of contract.
+    Contract,
+}
+
+/// One change that the person asks for.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "change", rename_all = "snake_case", deny_unknown_fields)]
+pub enum JobChange {
+    /// Writes a field.
+    Write {
+        /// Which one.
+        field: Field,
+        /// The new text. An empty one is unknown.
+        text: String,
+    },
+    /// Writes the day when it was published.
+    WritePosted {
+        /// The day, or nothing when it is unknown.
+        date: Option<Date>,
+    },
+    /// Chooses the language of the posting.
+    ChooseLanguage {
+        /// The language.
+        language: Language,
+    },
+    /// Adds the words that the person selected as a requirement.
+    AddRequirement {
+        /// Its new name.
+        id: Id,
+        /// Where the selection starts, in units of UTF-16 as an interface counts them.
+        start: usize,
+        /// Where it ends.
+        end: usize,
+    },
+    /// Says how much the employer wants a requirement.
+    Weigh {
+        /// The requirement.
+        id: Id,
+        /// How much.
+        weight: Weight,
+    },
+    /// Says whether a requirement counts.
+    Count {
+        /// The requirement.
+        id: Id,
+        /// Whether it counts.
+        relevant: bool,
+    },
+}
+
+/// Writes a pasted text as it is saved.
+///
+/// # Errors
+///
+/// Fails if the text has no words, or if it is longer than a posting.
+pub fn posting(text: &str) -> Result<String, PostingError> {
+    let posting = regular(text);
+    if posting.len() > LONGEST_POSTING {
+        return Err(PostingError::TooLong);
+    }
+    if !posting.contains(char::is_alphanumeric) {
+        return Err(PostingError::Empty);
+    }
+    Ok(posting)
+}
+
+impl Job {
+    /// Reads a posting that [`posting`] wrote. It happens once, and later the person corrects the result.
+    #[must_use]
+    pub fn read(posting: &str, today: Date) -> Self {
+        let Header {
+            title,
+            company,
+            place,
+            salary,
+            contract,
+            posted,
+            language,
+        } = header(posting, today);
+        let mut requirements = requirements(posting);
+        requirements.truncate(MOST_REQUIREMENTS);
+        Self {
+            title: title.unwrap_or_default(),
+            company: company.unwrap_or_default(),
+            place: place.unwrap_or_default(),
+            salary: salary.unwrap_or_default(),
+            contract: contract.unwrap_or_default(),
+            posted,
+            language,
+            requirements: requirements
+                .into_iter()
+                .enumerate()
+                .map(|(index, requirement)| Asked {
+                    id: format!("q{}", index + 1),
+                    requirement,
+                    relevant: true,
+                })
+                .collect(),
+        }
+    }
+
+    /// The requirements that count.
+    pub fn relevant(&self) -> impl Iterator<Item = &Asked> {
+        self.requirements.iter().filter(|asked| asked.relevant)
+    }
+
+    /// The job after a list of changes. This one stays as it is, so a change that fails has no effect.
+    ///
+    /// # Errors
+    ///
+    /// Fails if one of the changes cannot happen.
+    pub fn changed(&self, posting: &str, changes: &[JobChange]) -> Result<Self, ChangeError> {
+        let mut next = self.clone();
+        for change in changes {
+            next.apply(posting, change)?;
+        }
+        change::check_ids(next.requirements.iter().map(|asked| &asked.id))?;
+        Ok(next)
+    }
+
+    fn apply(&mut self, posting: &str, change: &JobChange) -> Result<(), ChangeError> {
+        match change {
+            JobChange::Write { field, text } => *self.field(*field) = one_line(text)?,
+            JobChange::WritePosted { date } => self.posted = *date,
+            JobChange::ChooseLanguage { language } => self.language = *language,
+            JobChange::AddRequirement { id, start, end } => {
+                self.add(posting, id, *start..*end)?;
+            }
+            JobChange::Weigh { id, weight } => self.asked(id)?.requirement.weight = *weight,
+            JobChange::Count { id, relevant } => self.asked(id)?.relevant = *relevant,
+        }
+        Ok(())
+    }
+
+    fn field(&mut self, field: Field) -> &mut String {
+        match field {
+            Field::Title => &mut self.title,
+            Field::Company => &mut self.company,
+            Field::Place => &mut self.place,
+            Field::Salary => &mut self.salary,
+            Field::Contract => &mut self.contract,
+        }
+    }
+
+    fn asked(&mut self, id: &Id) -> Result<&mut Asked, ChangeError> {
+        self.requirements
+            .iter_mut()
+            .find(|asked| asked.id == *id)
+            .ok_or_else(|| ChangeError::Unknown(id.clone()))
+    }
+
+    /// Adds the whole words of a selection. A place that is already a requirement counts again.
+    fn add(&mut self, posting: &str, id: &Id, selection: Range<usize>) -> Result<(), ChangeError> {
+        let place = whole_words(posting, in_bytes(posting, &selection)?)?;
+        if posting[place.clone()].chars().count() > LONGEST_REQUIREMENT {
+            return Err(ChangeError::TooLong);
+        }
+        let known = self
+            .requirements
+            .iter_mut()
+            .find(|asked| asked.requirement.place == place);
+        if let Some(asked) = known {
+            asked.relevant = true;
+            return Ok(());
+        }
+        if self.requirements.len() >= MOST_REQUIREMENTS {
+            return Err(ChangeError::TooMany);
+        }
+        let at = self
+            .requirements
+            .partition_point(|asked| asked.requirement.place.start <= place.start);
+        self.requirements.insert(
+            at,
+            Asked {
+                id: id.clone(),
+                requirement: Requirement {
+                    condition: condition_of(&posting[place.clone()]),
+                    place,
+                    weight: Weight::Required,
+                },
+                relevant: true,
+            },
+        );
+        Ok(())
+    }
+}
+
+/// A field is one line within the limit.
+fn one_line(text: &str) -> Result<String, ChangeError> {
+    let text = regular(text)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if text.chars().count() > LONGEST_FIELD {
+        return Err(ChangeError::TooLong);
+    }
+    Ok(text)
+}
+
+/// Turns a range of UTF-16 units into one of bytes. It fails outside of the text or in the middle of a sign.
+fn in_bytes(text: &str, range: &Range<usize>) -> Result<Range<usize>, ChangeError> {
+    let mut units = 0;
+    let mut ends = [None, None];
+    for (place, letter) in text
+        .char_indices()
+        .map(|(place, letter)| (place, Some(letter)))
+        .chain([(text.len(), None)])
+    {
+        for (end, wanted) in ends.iter_mut().zip([range.start, range.end]) {
+            if units == wanted {
+                *end = Some(place);
+            }
+        }
+        units += letter.map_or(0, char::len_utf16);
+    }
+    match ends {
+        [Some(start), Some(end)] if start <= end => Ok(start..end),
+        _ => Err(ChangeError::Unfit),
+    }
+}
+
+/// The words that a range touches, complete. People often start or end a selection inside a word.
+fn whole_words(text: &str, range: Range<usize>) -> Result<Range<usize>, ChangeError> {
+    let from = text[..range.start].rfind('\n').map_or(0, |line| line + 1);
+    let to = text[range.end..]
+        .find('\n')
+        .map_or(text.len(), |line| range.end + line);
+    let words: Vec<_> = words_at(text, from..to)
+        .into_iter()
+        .filter(|word| word.place.start < range.end && word.place.end > range.start)
+        .collect();
+    match (words.first(), words.last()) {
+        (Some(first), Some(last)) => Ok(first.place.start..last.place.end),
+        _ => Err(ChangeError::Empty),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use jiff::civil::date;
+
+    use super::*;
+
+    const POSTING: &str = "Cocinero de línea 👩‍🍳\nGrupo Nube\nPuebla\n\nRequisitos:\n- 2 años de experiencia en cocina\n- Manejo de cuchillos\n";
+
+    fn read() -> (String, Job) {
+        let text = posting(POSTING).expect("a posting");
+        let job = Job::read(&text, date(2026, 5, 4));
+        (text, job)
+    }
+
+    fn words(text: &str, job: &Job) -> Vec<(String, String)> {
+        job.requirements
+            .iter()
+            .map(|asked| (asked.id.clone(), asked.requirement.words(text).to_owned()))
+            .collect()
+    }
+
+    /// The selection of some words, as an interface counts it.
+    fn select(text: &str, id: &str, words: &str) -> JobChange {
+        let place = text.find(words).expect("words of the text");
+        let start = text[..place].encode_utf16().count();
+        JobChange::AddRequirement {
+            id: id.to_owned(),
+            start,
+            end: start + words.encode_utf16().count(),
+        }
+    }
+
+    #[test]
+    fn a_posting_becomes_a_job_with_names_for_its_requirements() {
+        let (text, job) = read();
+        assert_eq!(job.title, "Cocinero de línea");
+        assert_eq!(job.company, "Grupo Nube");
+        assert_eq!(job.salary, "");
+        assert_eq!(
+            words(&text, &job),
+            [
+                (
+                    "q1".to_owned(),
+                    "2 años de experiencia en cocina".to_owned()
+                ),
+                ("q2".to_owned(), "Manejo de cuchillos".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_text_that_cannot_be_a_posting_is_refused() {
+        assert_eq!(posting(" \n\u{200b}--"), Err(PostingError::Empty));
+        let long = "a ".repeat(LONGEST_POSTING);
+        assert_eq!(posting(&long), Err(PostingError::TooLong));
+    }
+
+    #[test]
+    fn a_selection_after_an_emoji_takes_the_right_whole_words() {
+        let (text, job) = read();
+        // The ends are inside of two words.
+        let next = job
+            .changed(&text, &[select(&text, "n1", "nea 👩")])
+            .expect("a requirement");
+        assert_eq!(
+            words(&text, &next)[0],
+            ("n1".to_owned(), "línea".to_owned())
+        );
+        let next = next
+            .changed(&text, &[select(&text, "n2", "ejo de cuchi")])
+            .expect("a known requirement");
+        assert_eq!(next.requirements.len(), 3);
+    }
+
+    #[test]
+    fn a_selection_that_makes_no_sense_changes_nothing() {
+        let (text, job) = read();
+        let units = text.encode_utf16().count();
+        let emoji = text[..text.find('👩').expect("the emoji")]
+            .encode_utf16()
+            .count();
+        for (start, end, error) in [
+            (0, units + 1, ChangeError::Unfit),
+            (5, 2, ChangeError::Unfit),
+            // Inside of the emoji.
+            (0, emoji + 1, ChangeError::Unfit),
+            (emoji, emoji + 2, ChangeError::Empty),
+        ] {
+            let change = JobChange::AddRequirement {
+                id: "n1".to_owned(),
+                start,
+                end,
+            };
+            assert_eq!(job.changed(&text, &[change]), Err(error), "{start}..{end}");
+        }
+    }
+
+    #[test]
+    fn a_requirement_that_does_not_count_stays_and_can_come_back() {
+        let (text, job) = read();
+        let count = |relevant| JobChange::Count {
+            id: "q2".to_owned(),
+            relevant,
+        };
+        let without = job.changed(&text, &[count(false)]).expect("a mark");
+        assert_eq!(without.requirements.len(), 2);
+        assert_eq!(without.relevant().count(), 1);
+        assert_eq!(without.changed(&text, &[count(true)]), Ok(job));
+        let again = without
+            .changed(&text, &[select(&text, "n1", "Manejo de cuchillos")])
+            .expect("the same words");
+        assert_eq!(again.relevant().count(), 2);
+    }
+
+    #[test]
+    fn a_field_is_one_line_and_can_be_empty() {
+        let (text, job) = read();
+        let write = |text: &str| JobChange::Write {
+            field: Field::Company,
+            text: text.to_owned(),
+        };
+        let next = job
+            .changed(&text, &[write(" Casa\n  Nube Norte ")])
+            .expect("a name");
+        assert_eq!(next.company, "Casa Nube Norte");
+        assert_eq!(
+            job.changed(&text, &[write("")]).expect("nothing").company,
+            ""
+        );
+        assert_eq!(
+            job.changed(&text, &[write(&"a".repeat(301))]),
+            Err(ChangeError::TooLong)
+        );
+    }
+}

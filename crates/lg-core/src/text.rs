@@ -59,6 +59,25 @@ pub const fn is_invisible(sign: char) -> bool {
     )
 }
 
+/// Writes a pasted text in the regular form in which it is saved: one kind of line end and of space, letters with their
+/// accents in one sign, at most one empty line, and nothing that is there but cannot be seen.
+#[must_use]
+pub fn regular(text: &str) -> String {
+    let ends = text.replace("\r\n", "\n");
+    let visible: String = ends
+        .nfc()
+        .filter_map(|sign| match sign {
+            '\r' | '\u{b}' | '\u{c}' | '\u{85}' | '\u{2028}' | '\u{2029}' => Some('\n'),
+            '\n' | '\t' => Some(sign),
+            _ if sign.is_whitespace() => Some(' '),
+            _ => (!sign.is_control() && !is_invisible(sign)).then_some(sign),
+        })
+        .collect();
+    let mut lines: Vec<&str> = visible.lines().map(str::trim_end).collect();
+    lines.dedup_by(|next, before| next.is_empty() && before.is_empty());
+    lines.join("\n").trim_matches('\n').to_owned()
+}
+
 /// A word of a text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Word {
@@ -363,6 +382,23 @@ mod tests {
 
     fn plain_words(text: &str) -> Vec<String> {
         words(text).into_iter().map(|word| word.plain).collect()
+    }
+
+    #[test]
+    fn a_pasted_text_gets_one_regular_form() {
+        for (text, expected) in [
+            ("Uno\r\nDos\rTres\u{2028}Cuatro", "Uno\nDos\nTres\nCuatro"),
+            (
+                "\n\n Uno \n \n\n\nDos\u{a0}y  tres\n",
+                " Uno\n\nDos y  tres",
+            ),
+            ("Jose\u{301} a\u{200b}b\u{0}\u{e0041}", "José ab"),
+            ("", ""),
+        ] {
+            let once = regular(text);
+            assert_eq!(once, expected, "{text:?}");
+            assert_eq!(regular(&once), once);
+        }
     }
 
     fn finds(phrase: &str, text: &str) -> bool {

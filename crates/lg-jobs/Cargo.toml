@@ -10,7 +10,9 @@ publish.workspace = true
 
 [dependencies]
 lg-core.workspace = true
+jiff.workspace = true
 serde.workspace = true
+thiserror.workspace = true
 toml.workspace = true
 
 [dev-dependencies]

@@ -90,7 +90,7 @@ impl Requirement {
 /// A part of a posting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Part {
+pub(crate) enum Part {
     /// Before the first heading, or in a posting without headings.
     #[serde(skip)]
     Unknown,
@@ -118,25 +118,11 @@ enum Shape {
 /// Returns what a posting asks, in the order of the text. It reads only the first [`LONGEST_POSTING`] bytes.
 #[must_use]
 pub fn requirements(posting: &str) -> Vec<Requirement> {
-    let posting = &posting[..posting.floor_char_boundary(LONGEST_POSTING)];
     let mut found = Vec::new();
     let mut part = Part::Unknown;
-    let mut words_before = 0;
-    for line in lines(posting) {
-        let all = words_at(posting, line.place.clone());
-        if all.is_empty() {
-            continue;
-        }
-        words_before += all.len();
-        let heading = (!line.is_item)
-            .then(|| RULES.heading(posting, &line, &all))
-            .flatten()
-            .filter(|next| *next != Part::Noise || words_before > FEWEST_WORDS_BEFORE_NOISE);
-        if let Some(next) = heading {
+    for line in body(posting) {
+        if let Some(next) = line.heading {
             part = next;
-            if part == Part::Noise {
-                break;
-            }
             continue;
         }
         let mut part_here = part;
@@ -145,7 +131,7 @@ pub fn requirements(posting: &str) -> Vec<Requirement> {
         } else {
             Shape::Prose
         };
-        for sentence in sentences(&all) {
+        for sentence in sentences(&line.words) {
             let after = sentence
                 .last()
                 .map_or("", |word| &posting[word.place.end..line.place.end]);
@@ -160,6 +146,50 @@ pub fn requirements(posting: &str) -> Vec<Requirement> {
             RULES.read_sentence(posting, sentence, part_here, shape, &mut found);
             shape = Shape::Prose;
         }
+    }
+    found
+}
+
+/// Returns what can be checked with yes or no in the words of a requirement.
+pub(crate) fn condition_of(words: &str) -> Option<Condition> {
+    RULES.condition(&words_at(words, 0..words.len()))
+}
+
+/// A line with words.
+pub(crate) struct BodyLine {
+    /// The text after the mark of the item.
+    pub(crate) place: Range<usize>,
+    is_item: bool,
+    pub(crate) words: Vec<Word>,
+    /// The part that the line starts, when the whole line is a heading.
+    pub(crate) heading: Option<Part>,
+}
+
+/// Returns the lines of the posting, without the other jobs and menus after it. It reads only the first
+/// [`LONGEST_POSTING`] bytes.
+pub(crate) fn body(posting: &str) -> Vec<BodyLine> {
+    let posting = &posting[..posting.floor_char_boundary(LONGEST_POSTING)];
+    let mut words_before = 0;
+    let mut found = Vec::new();
+    for line in lines(posting) {
+        let words = words_at(posting, line.place.clone());
+        if words.is_empty() {
+            continue;
+        }
+        words_before += words.len();
+        let heading = (!line.is_item)
+            .then(|| RULES.heading(posting, &line, &words))
+            .flatten()
+            .filter(|next| *next != Part::Noise || words_before > FEWEST_WORDS_BEFORE_NOISE);
+        if heading == Some(Part::Noise) {
+            break;
+        }
+        found.push(BodyLine {
+            place: line.place,
+            is_item: line.is_item,
+            words,
+            heading,
+        });
     }
     found
 }
@@ -193,7 +223,7 @@ fn lines(posting: &str) -> impl Iterator<Item = Line> {
 }
 
 /// Splits a part of the text in words, with their places in the whole text.
-fn words_at(posting: &str, place: Range<usize>) -> Vec<Word> {
+pub(crate) fn words_at(posting: &str, place: Range<usize>) -> Vec<Word> {
     let mut found = words(&posting[place.clone()]);
     for word in &mut found {
         word.place = word.place.start + place.start..word.place.end + place.start;
@@ -205,7 +235,7 @@ fn words_at(posting: &str, place: Range<usize>) -> Vec<Word> {
     found
 }
 
-fn sentences(words: &[Word]) -> impl Iterator<Item = &[Word]> {
+pub(crate) fn sentences(words: &[Word]) -> impl Iterator<Item = &[Word]> {
     words
         .chunk_by(|_, next| !next.starts_sentence)
         .flat_map(|sentence| sentence.chunks(LONGEST_SENTENCE))

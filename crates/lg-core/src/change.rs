@@ -435,7 +435,11 @@ impl Dossier {
 }
 
 /// Checks that names are valid and different, and counts them.
-fn check_ids<'a>(ids: impl Iterator<Item = &'a Id>) -> Result<usize, ChangeError> {
+///
+/// # Errors
+///
+/// Fails with the first name that is not valid or not the only one.
+pub fn check_ids<'a>(ids: impl Iterator<Item = &'a Id>) -> Result<usize, ChangeError> {
     let mut names = HashSet::new();
     for id in ids {
         let is_valid = !id.is_empty()

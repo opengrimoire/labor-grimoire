@@ -1,0 +1,128 @@
+# What the first lines of a posting say, in English and Spanish. `crates/lg-core/src/text.rs` explains the language of
+# the phrases. No list is complete: what nothing here recognizes stays empty, and the person can type it.
+
+# Lines that a page adds before the posting.
+menu = [
+  "(iniciar|inicia) sesion", "(crear|crea) (una)? cuenta", "(sign|log) in", "(saltar|ir) al contenido", "saltar al contenido principal", "volver a (los)? resultados", "back to (search)? results", "skip to", "(palabra clave|keyword)", "^ (postularme|postularse|apply now|guardar vacante|save job)",
+]
+
+# Pieces that a page or a group adds around the posting.
+skip = [
+  "^ (postular*|postulate|aplicar|guardar|compartir|denunciar|reportar|apply|save|share|report|print|imprimir)", "(grupo|group) (publico|privado|public|private)", "^ (inicio|home) $", "^ (empleos|vacantes|jobs) (en|in|de)?",
+  "^ (vacante|vacantes|empleo|oferta de empleo|job opening|now hiring|unete a nuestro equipo|join our team) $", "# (personas|people|applicants|postulaciones|solicitudes|candidatos)", "# (evaluaciones|reviews|opiniones|calificaciones)", "(ref|referencia|reference|job id|id|folio|req) #", "^ (ref|folio|job id|requisition)",
+  "(hola|hello|hey|hi|buen dia|buenos dias|buenas tardes)", "(jobs|gigs|empleos|trabajos|chambas|jales|vacantes) $", "^ (chambas|jales|empleos|trabajos|jobs|gigs)", "bolsa de trabajo", "(notice of vacancy|convocatoria)",
+]
+
+# Words that only call for attention.
+loud = [
+  "(urgente|urgent|urge)", "contratacion inmediata", "(immediate|now) hiring", "(we are|we re) hiring", "^ (estamos contratando|oportunidad (laboral|de empleo)|gran oportunidad)",
+]
+
+# Pieces that say when or how the work is. They are not a title, a company or a place.
+mode = [
+  "(full|part) time", "(tiempo completo|medio tiempo|tiempo parcial|jornada completa)", "(on site|onsite|in office|in person|hybrid|hibrido|hibrida|presencial|en sitio|en oficina)", "(shift|turno|horario|schedule|evenings|weekends|matutino|vespertino|nocturno)", "(senior|mid|entry|junior) level", "^ (finance|finanzas|sales|ventas|marketing|engineering|ingenieria|operations|operaciones|recursos humanos|human resources|it|tecnologia|legal|design|administracion|salud|health) $", "days? (in|a) (office|week)", "(monday|lunes) (to|a) (friday|viernes)",
+]
+
+
+[label]
+title = ["^ (puesto|vacante|cargo|posicion|position|job title|title|role|titulo del puesto|nombre (del puesto|de la vacante)) $"]
+company = ["^ (empresa|compania|company|employer|empleador|organization|organizacion|nombre de la empresa) $"]
+place = ["^ (ubicacion|lugar|lugar de trabajo|zona|zona de trabajo|ciudad|location|work location|job location|place|city|localidad) $", "^ zonas? (disponible*)? $"]
+contract = ["^ (contrato|tipo de (contrato|contratacion|empleo)|contratacion|contract|contract type|employment type|job type) $"]
+
+[title]
+# A piece with one of these words is the name of a job.
+role = [
+  # Spanish. Each one covers the feminine, the plural and the form with a slash or parentheses.
+  "(afanador*|archivista*|bordador*|cargador*|carnicer*|cobrador*|cortador*|delegad*|dependient*|doctor*|edecan*|ejecutiv*|facturista*|fumigador*|garroter*|instalador*|lavador*|matricer*|metrolog*|montador*|moz*|mucama*|odontolog*|parriller*|pasante*|planeador*|planificador*|prensista*|recamarer*|socorrista*|sommelier*|subdirector*|tablajer*|tapicer*|yeser*|ama de llaves)",
+  "(abogad*|administrador*|agente*|albanil*|almacenista*|analista*|animador*|arquitect*|asesor*|asistente*|auditor*|auxiliar*|ayudante*|barista*|becari*|bibliotecari*|biolog*|bombero*|cajer*|camarer*|camarista*|capacitador*|capitan*|capturista*|carpinter*|chef*|chofer*|choferes*|cocinero*|cociner*|comprador*|conductor*|conserje*|consultor*|contador*|contralor*|coordinador*|costurer*|cuidador*|demostrador*|dentista*|desarrollador*|despachador*|director*|disenador*|docente*|editor*|educador*|electricista*|electromecanic*|empacador*|empleada*|encargad*|encuestador*|enfermer*|ensamblador*|entrenador*|especialista*|estilista*|farmaceutic*|fisioterapeuta*|fotograf*|generalista*|gerente*|gestor*|guardia*|guia*|herrer*|hostess*|ingenier*|inspector*|instructor*|instrumentista*|intendente*|intendencia*|interprete*|investigador*|jardiner*|jefe*|jefa*|laboratorista*|lavaloza*|lider*|limpieza*|maestr*|mecanic*|medic*|mensajer*|mercadolog*|mesero*|meser*|montacarguista*|motociclista*|nineras*|ninera*|nutriolog*|obrer*|oficial*|operador*|operari*|optometrista*|panader*|pintor*|plomer*|practicante*|prefect*|preparador*|productor*|profesor*|programador*|promotor*|psicolog*|psicopedagog*|quimic*|recepcionista*|reclutador*|redactor*|repartidor*|reportero*|representante*|responsable*|secretari*|soldador*|subgerente*|supervisor*|surtidor*|taquer*|tecnic*|telefonista*|terapeuta*|topograf*|tornero*|trabajador*|trabajadora*|traductor*|veterinari*|velador*|vendedor*|vigilante*|visitador*)",
+  # English
+  "(actor|adjuster|animator|appraiser|barback|barber|biologist|busser|chauffeur|chemist|collector|courier|crew member|dietitian|dishwasher|economist|esthetician|examiner|fabricator|gardener|geologist|groomer|hygienist|illustrator|landscaper|lecturer|loader|mason|millwright|nutritionist|packer|professor|product owner|promoter|realtor|reporter|roofer|salesperson|scrum master|seamstress|sonographer|stocker|stylist|tailor|team member|treasurer|videographer)",
+  "(accountant|accounting clerk|actuary|administrator|advisor|adviser|advocate|agent|aide|analyst|apprentice|architect|artist|assembler|assistant|associate|attendant|attorney|auditor|baker|bartender|bookkeeper|broker|buyer|caregiver|carpenter|cashier|chef|cleaner|clerk|coach|concierge|consultant|controller|cook|coordinator|copywriter|counselor|custodian|dentist|designer|developer|devops|director|dispatcher|doctor|driver|editor|educator|electrician|engineer|estimator|executive|facilitator|fellow|foreman|generalist|guard|handler|head of|hostess|housekeeper|inspector|installer|instructor|intern|internship|interpreter|investigator|janitor|journalist|laborer|lawyer|lead|librarian|machinist|manager|mechanic|merchandiser|midwife|nanny|nurse|officer|operator|optician|painter|paralegal|paramedic|partner|pharmacist|phlebotomist|photographer|physiotherapist|physician|picker|planner|plumber|practitioner|producer|programmer|psychologist|receptionist|recruiter|rep|representative|researcher|scientist|secretary|server|specialist|statistician|steward|strategist|supervisor|surveyor|teacher|technician|technologist|teller|tester|therapist|trainee|trainer|translator|tutor|underwriter|veterinarian|waiter|waitress|welder|worker|writer)",
+  "(data entry|customer service|atencion a clientes|atencion al cliente|help desk|mesa de ayuda)",
+]
+# In a sentence, the name of the job comes after one of these.
+lead = [
+  "(se)? (solicita|solicito|solicitamos|solicitan|busca|busco|buscamos|buscan|buscando|requiere|requerimos|necesita|necesito|necesitamos|necesitan|ocupa|ocupo|ocupamos|contrata|contrato|contratamos) (un|una|unos|unas|a|al|a un|a una)?", "(looking for|seeking|hiring|need|needs|recruiting) (a|an|our next|our first)?", "(vacante|puesto|plaza) (de|para)", "(join|unete) ~ (as|como) (a|an|un|una)?",
+]
+# And it ends before one of these.
+end = [
+  "(para|p|con|c|en|que|q|a fin|y|ruta|turno|zona|urgente|interesad*|sueldo|horario|nuestro|nuestra|nuestros)", "(for|with|to|in|at|who|that|and|on|our|based|asap|wanted|needed|remote|remoto|remota|hybrid)",
+]
+
+[company]
+# How the legal name of a company ends.
+legal = [
+  "(sa|sapi|sc|srl|s de rl|ac|sab) (de cv)? $", "s a de c v", "(inc|llc|ltd|corp|corporation|gmbh|plc) $",
+]
+# A piece with one of these is the name of a company.
+word = [
+  "(grupo|corporativo|hotel|hoteles|hospital|clinica|colegio|universidad|instituto|escuela|despacho|constructora|inmobiliaria|restaurante|farmacias|transportes|laboratorios|industrias|comercializadora|distribuidora|consultores|consultoria|asociados|servicios|fundacion|banco|envases|empaques|autopartes|textiles|soluciones|agencia|taller|bufete|notaria|cafeteria|panaderia|supermercados)",
+  "(group|company|staffing|recruiting|logistics|hospital|clinic|university|college|school|foundation|bank|technologies|systems|solutions|partners|labs|studio|studios|industries|holdings|enterprises|restaurant|hotels|resort|agency|consulting|manufacturing|components|pharma|foods|beauty|motors|airlines|insurance|associates)",
+]
+# In a sentence, the name comes after one of these and begins with a capital letter.
+lead = ["^ (hola|hello|hi|hey) (somos|we are|we re)", "(i work|i m working) (at|for|with)", "trabajo (en|para)", "^ (en|at|somos|we are|we re|hi we are|hi we re|soy de|trabaja en|join|unete a)", "(soy|i m|i am) ~ (de|from|at|with)"]
+# And one of these comes after it.
+after = [
+  "(is|was|are|es|somos|tenemos|buscamos|estamos|fabricamos|elaboramos|ofrecemos|creamos|disenamos|desarrollamos|trabajamos|contamos|queremos|creemos|nos|we|makes|helps|provides|builds|gives|sells|operates|runs|offers|solicita|busca|requiere|contrata|necesita)", "(a|an|una|un|the|la|el) (small|leading|growing|global|empresa|compania|company|startup|agencia|agency|despacho|cadena|firma|family|privately|public|nonprofit|team)",
+]
+# After the name of the job, the name comes after one of these: "a cook at Casa Nube".
+employer = ["(at|en)"]
+# In a heading, the name comes after one of these.
+heading = ["(about|acerca de|sobre|conoce a|jobs at|careers at|working at|empleos en|vacantes en|trabaja en)"]
+# At the start of a sentence, the name comes before one of these.
+presents = [
+  "(is|es|somos) (a|an|una|un|the|la|el) ~ (company|empresa|brand|marca|firm|firma|startup|agency|agencia|organization|organizacion|organisation|nonprofit|hospital|clinic|clinica|school|escuela|colegio|studio|estudio|restaurant|restaurante|hotel|retailer|manufacturer|fabricante|provider|proveedor|cadena|chain|despacho|group|grupo|consultora|consultancy|platform|plataforma|leader|lider)",
+  "(builds|makes|helps|provides|sells|operates|runs|designs|develops|manufactures|fabrica|elabora|ofrece|desarrolla|vende|opera|disena)",
+]
+# These begin a sentence, and they are not a name.
+# After one of these, a name at the end of the sentence is enough: "We are Nubalia".
+alone = ["^ (hola|hello|hi|hey)? (somos|we are|we re)", "(i work|i m working) (at|for)"]
+never = ["(hiring|looking|expanding|growing|proud|contratando|creciendo|about|the role|the team|the job|the position|this|that|el puesto|el empleo|la vacante|el equipo|you|your|us|nosotros|ti|se|nos|we|i|you|our|nuestra|nuestro|empresa|importante empresa|the company|la empresa|this|who|quien|it|they|usted|cliente|client)"]
+# The name of a company stands before one of these.
+asks = ["(solicita|busca|requiere|contrata|necesita|is hiring|is looking|is seeking|esta buscando|invita)"]
+
+[place]
+# These alone are a place.
+remote = ["(remote|remoto|remota|home office|work from home|trabajo en casa|desde casa|teletrabajo)"]
+# Names that are enough by themselves.
+name = [
+  "(aguascalientes|baja california|baja california sur|campeche|chiapas|chihuahua|coahuila|colima|durango|estado de mexico|edo de mexico|edo mex|edomex|guanajuato|guerrero|hidalgo|jalisco|michoacan|morelos|nayarit|nuevo leon|oaxaca|puebla|queretaro|quintana roo|san luis potosi|sinaloa|sonora|tabasco|tamaulipas|tlaxcala|veracruz|yucatan|zacatecas)",
+  "(cdmx|ciudad de mexico|mexico city|distrito federal|monterrey|mty|guadalajara|gdl|zapopan|tlaquepaque|tijuana|mexicali|ensenada|rosarito|tecate|ciudad juarez|cd juarez|hermosillo|culiacan|mazatlan|los mochis|la paz|los cabos|cabo san lucas|torreon|saltillo|monclova|reynosa|matamoros|nuevo laredo|tampico|apodaca|escobedo|santa catarina|san pedro garza garcia|san nicolas de los garza|leon|irapuato|celaya|silao|salamanca|morelia|uruapan|toluca|metepec|lerma|naucalpan|tlalnepantla|ecatepec|cuautitlan|tepotzotlan|tultitlan|cuernavaca|cuautla|jiutepec|pachuca|cholula|tehuacan|xalapa|boca del rio|coatzacoalcos|villahermosa|tuxtla gutierrez|tapachula|merida|cancun|playa del carmen|tulum|puerto vallarta|manzanillo|acapulco|el marques|san juan del rio)",
+  "(mexico|united states|usa|canada|spain|espana|colombia|argentina|chile|peru|costa rica|guatemala|uruguay|ecuador|panama|brazil|brasil|portugal|france|germany|united kingdom|uk|ireland|netherlands|italy|india|australia|latam|latin america|latinoamerica|europe|europa)",
+  "(new york|los angeles|san diego|san francisco|chicago|houston|dallas|austin|denver|seattle|boston|atlanta|miami|phoenix|san antonio|el paso|portland|philadelphia|toronto|vancouver|montreal|madrid|barcelona|valencia|sevilla|bogota|medellin|cali|lima|buenos aires|santiago|montevideo|quito|london|berlin|paris|amsterdam|lisbon|dublin)",
+  "(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)",
+  "(alberta|british columbia|manitoba|new brunswick|newfoundland|nova scotia|ontario|prince edward island|quebec|saskatchewan|england|scotland|wales|northern ireland|yorkshire|west yorkshire|devon|cornwall|kent|essex|sussex|surrey|hampshire|norfolk|suffolk|lancashire|cumbria|merseyside|greater manchester)",
+  "(antioquia|atlantico|bolivar|boyaca|caldas|cauca|cundinamarca|santander|tolima|valle del cauca|andalucia|aragon|asturias|bizkaia|vizcaya|canarias|cantabria|castilla y leon|cataluna|extremadura|galicia|gipuzkoa|la rioja|murcia|navarra|pais vasco)",
+  "^ (parque industrial|zona|colonia|col)",
+]
+# Short names, only after a comma.
+code = [
+  "ags", "bc", "bcs", "camp", "chis", "chih", "coah", "col", "dgo", "df", "gto", "gro", "hgo", "jal", "mex", "mich", "mor", "nay", "nl", "oax", "pue", "qro", "qroo", "q", "slp", "sin", "son", "tab", "tamps", "tlax", "ver", "yuc", "zac",
+  "al", "ak", "az", "ar", "ca", "co", "ct", "de", "dc", "fl", "ga", "hi", "id", "il", "in", "ia", "ks", "ky", "la", "me", "md", "ma", "mi", "mn", "ms", "mo", "mt", "ne", "nv", "nh", "nj", "nm", "ny", "nc", "nd", "oh", "ok", "or", "pa", "ri", "sc", "sd", "tn", "tx", "ut", "vt", "va", "wa", "wv", "wi", "wy",
+]
+
+[salary]
+# The amount after one of these is the pay.
+cue = ["(sueldo*|salario*|salary|pay|pays|paying|pagamos|pagan|pagando|pago|se paga|compensation|compensacion|remuneracion|ofrecemos de|wage|wages|hourly rate|rate|ingreso*|percepcion*|ganando|gana|earn)"]
+# The amount after one of these is something else.
+other = [
+  "(towards|toward|for|para) ~ (learning|training|books|courses|cursos|capacitacion|equipment|equipo)",
+  "(vale|vales|bono|bonos|bonus|bonuses|budget|presupuesto|apoyo|ayuda|gasolina|fondo|aguinaldo|seguro|insurance|comision|comisiones|commission|allowance|stipend|reembolso|reimbursement|viaticos|premio|incentivo*|incentive*|voucher*|equity|ventas|sales|revenue|facturacion|cost|costo|cuesta|deposito|fianza|cuota|fee|up to|hasta|referral|raised|funding|clientes|customers|transactions|training|learning|books|conferences|capacitacion|cursos|relocation|reubicacion)",
+]
+# The words that can follow an amount and belong to it.
+goes_on = [
+  "(a|al|to|and|y|o|or|the|la|el|un|una|per|por|each|cada|x|de|of|before|after|antes|despues|en|mas|plus)", "(mxn|mxp|mn|usd|us|eur|cad|gbp|cop|ars|clp|pen|pesos|dolares|dollars|euros|mil|k)", "(hour|hora|hr|day|dia|diario*|daily|week|semana|semanal*|weekly|quincena|quincenal*|biweekly|month|mes|mensual*|monthly|year|yr|ano|anual*|annual*|yearly|annum|catorcenal*)", "(bruto*|neto*|gross|net|libre*|tax|taxes|impuesto*|integrad*)", "#",
+]
+# After a small number, one of these makes it an amount.
+thousand = ["(mil|k)"]
+# One of these has to be the last word.
+last = ["(mxn|mxp|mn|usd|eur|cad|gbp|cop|ars|clp|pen|pesos|dolares|dollars|euros|mil|k)", "(hour|hora|hr|day|dia|diario*|daily|week|semana|semanal*|weekly|quincena|quincenal*|biweekly|month|mes|mensual*|monthly|year|yr|ano|anual*|annual*|yearly|annum|catorcenal*)", "(bruto*|neto*|gross|net|libre*|taxes|tax|impuesto*|integrad*)", "#"]
+currency = ["(mxn|mxp|mn|usd|eur|cad|gbp|cop|ars|clp|pen|pesos|dolares|dollars|euros)"]
+period = ["(per|por|a|al|x|each|cada|la|an) (hour|hora|hr|day|dia|week|semana|quincena|month|mes|year|yr|ano|annum)", "(diario*|daily|semanal*|weekly|quincenal*|biweekly|mensual*|monthly|anual*|annual*|annually|yearly|catorcenal*|hr)"]
+gross = ["(bruto*|neto*|gross|net|libres)"]
+
+[posted]
+today = ["(publicad*|posted|published) (hoy|today|just now|hace un momento)"]
+yesterday = ["(publicad*|posted|published) (ayer|yesterday)"]
+days = ["(publicad*|posted|published) (hace)? # (d|dia|dias|day|days) (ago)?"]
