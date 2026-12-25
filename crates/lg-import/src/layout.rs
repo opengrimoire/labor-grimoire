@@ -561,6 +561,20 @@ fn begins_with_period(spans: &[Span]) -> bool {
     first_period(spans).is_some_and(|period| period.end != End::Unknown)
 }
 
+/// Whether a row ends with a period that stands apart at the edge, as the header of a job does. The page has no more of
+/// it, also when the period reaches the edge where the rows of a paragraph end.
+fn ends_with_period(spans: &[Span]) -> bool {
+    let text = text_of(spans);
+    let Some((_, end)) = text.rsplit_once('\t') else {
+        return false;
+    };
+    let end = end.trim();
+    [Language::Es, Language::En]
+        .iter()
+        .filter_map(|language| dates::find(end, *language))
+        .any(|period| period.at == (0..end.len()))
+}
+
 /// Words that never end a sentence or an item of a list.
 const JOINING_WORDS: [&str; 45] = [
     "a", "al", "ante", "bajo", "con", "de", "del", "desde", "e", "el", "en", "entre", "hasta",
@@ -655,6 +669,7 @@ fn continues(last: &Row, row: &Row, text_x: f32, above: f32, edge: f32, is_prose
         || above > SAME_PARAGRAPH
         || style(&last.spans, true) != style(&row.spans, false)
         || row.spans.iter().any(|span| span.text.contains('\t'))
+        || ends_with_period(&last.spans)
         || is_detail(text_of(&last.spans).trim())
         || is_detail(text_of(&row.spans).trim())
     {
@@ -889,6 +904,21 @@ mod tests {
             [
                 "Checked in guests in a hotel of 84 rooms, with sixty arrivals in one day of the fair.",
                 "Closed the desk.",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_row_below_a_period_at_the_edge_is_not_the_rest_of_it() {
+        let mut page = page();
+        write(&mut page, 40.0, 100.0, "Night shift nurse");
+        write(&mut page, 320.0, 100.0, "ene 2025 - actualidad");
+        write(&mut page, 40.0, 112.0, "Hospital Jacaranda, Puebla");
+        assert_eq!(
+            texts(&arrange(&[page])),
+            [
+                "Night shift nurse\tene 2025 - actualidad",
+                "Hospital Jacaranda, Puebla"
             ]
         );
     }
