@@ -1,0 +1,84 @@
+//! Reads CV files into drafts of facts. A file is hostile data: every reader has limits, and nothing here runs a file.
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+pub mod dates;
+mod details;
+mod docx;
+pub mod draft;
+mod layout;
+mod pdf;
+mod rules;
+pub mod sheet;
+mod text;
+
+use sheet::Sheet;
+
+/// The largest file, in bytes.
+pub const FILE_BYTES: usize = 20 * 1024 * 1024;
+
+/// Why a file cannot be read. The interface explains each one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum ImportError {
+    /// It has more bytes than a CV needs.
+    #[error("the file is too large")]
+    TooLarge,
+    /// It has more pages or text than a CV needs.
+    #[error("the document is too long")]
+    TooLong,
+    /// It is not a PDF, a DOCX or a text.
+    #[error("the type of file is not supported")]
+    Unsupported,
+    /// It says that it is a PDF or a DOCX, and its content is broken.
+    #[error("the file is damaged")]
+    Damaged,
+    /// It needs a password.
+    #[error("the file needs a password")]
+    Locked,
+    /// It has only images.
+    #[error("the file has no text")]
+    NoText,
+}
+
+/// Reads the lines of a file. Its first bytes tell the type, and not its name.
+///
+/// # Errors
+///
+/// Fails if the file is of another type, is broken, needs a password, has no text, or passes a limit.
+pub fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
+    if bytes.len() > FILE_BYTES {
+        return Err(ImportError::TooLarge);
+    }
+    let start = &bytes[..bytes.len().min(1024)];
+    if start.windows(5).any(|window| window == b"%PDF-") {
+        guarded(|| pdf::read(bytes))
+    } else if start.starts_with(b"PK\x03\x04") {
+        guarded(|| docx::read(bytes))
+    } else if start.starts_with(b"{\\rtf") || start.contains(&0) {
+        Err(ImportError::Unsupported)
+    } else {
+        let text = std::str::from_utf8(bytes).map_err(|_| ImportError::Unsupported)?;
+        read_text(text)
+    }
+}
+
+/// Reads the lines of a pasted text.
+///
+/// # Errors
+///
+/// Fails if the text is empty or passes the limit.
+pub fn read_text(text: &str) -> Result<Sheet, ImportError> {
+    if text.len() > FILE_BYTES / 20 {
+        return Err(ImportError::TooLong);
+    }
+    let sheet = text::read(text);
+    if sheet.lines.is_empty() {
+        return Err(ImportError::NoText);
+    }
+    Ok(sheet)
+}
+
+/// A broken file can make a library stop with a panic. For the person it is only a damaged file.
+fn guarded(read: impl FnOnce() -> Result<Sheet, ImportError>) -> Result<Sheet, ImportError> {
+    catch_unwind(AssertUnwindSafe(read)).unwrap_or(Err(ImportError::Damaged))
+}

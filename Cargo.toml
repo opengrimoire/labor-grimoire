@@ -21,11 +21,16 @@ unwrap_used = "warn"
 lg-app = { path = "crates/lg-app" }
 lg-core = { path = "crates/lg-core" }
 lg-forms = { path = "crates/lg-forms" }
+lg-import = { path = "crates/lg-import" }
 lg-jobs = { path = "crates/lg-jobs" }
 lg-match = { path = "crates/lg-match" }
 lg-store = { path = "crates/lg-store" }
 
+# The version that Typst uses, so the app has one copy.
+hayro-interpret = "0.7.0"
 jiff = { version = "1.1.1", default-features = false, features = ["alloc", "serde"] }
+kurbo = "0.13.0"
+quick-xml = "0.42.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite-bundled"] }
@@ -36,6 +41,7 @@ thiserror = "2.0"
 tokio = { version = "1.55", default-features = false, features = ["macros", "rt", "sync", "time"] }
 toml = "1.2"
 unicode-normalization = "0.1.26"
+zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [profile.dev]
 debug = "line-tables-only"
