@@ -17,12 +17,10 @@ use kurbo::{Affine, BezPath, Point, Rect};
 
 use crate::layout::{Mark, Page, arrange};
 use crate::sheet::Sheet;
-use crate::{ImportError, stop};
+use crate::{ImportError, LETTERS, stop};
 
 /// The most pages of a CV. An academic one can be long.
 const PAGES: usize = 40;
-/// The most letters that are kept. A page full of text has about 6,000.
-const LETTERS: usize = 400_000;
 /// The width that is assumed for a letter whose font does not tell it, in thousandths of its size.
 const USUAL_WIDTH: f32 = 500.0;
 

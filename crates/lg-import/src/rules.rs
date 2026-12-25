@@ -43,6 +43,10 @@ struct RulesFile {
     course: AnyFile,
     volunteer: AnyFile,
     tongue: AnyFile,
+    spoken: Vec<SpokenFile>,
+    native: AnyFile,
+    almost_native: AnyFile,
+    license: AnyFile,
     remote: AnyFile,
     region: AnyFile,
 }
@@ -57,6 +61,13 @@ struct HeadingFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AnyFile {
+    any: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SpokenFile {
+    code: String,
     any: Vec<String>,
 }
 
@@ -153,6 +164,10 @@ pub(crate) struct Rules {
     pub course: Phrases,
     pub volunteer: Phrases,
     pub tongue: Phrases,
+    pub native: Phrases,
+    pub almost_native: Phrases,
+    pub license: Phrases,
+    spoken: Vec<(String, Phrases)>,
     pub remote: Phrases,
     pub region: Phrases,
 }
@@ -194,6 +209,14 @@ pub(crate) static RULES: LazyLock<Rules> = LazyLock::new(|| {
         course: Phrases::new(&file.course.any),
         volunteer: Phrases::new(&file.volunteer.any),
         tongue: Phrases::new(&file.tongue.any),
+        native: Phrases::new(&file.native.any),
+        almost_native: Phrases::new(&file.almost_native.any),
+        license: Phrases::new(&file.license.any),
+        spoken: file
+            .spoken
+            .iter()
+            .map(|language| (language.code.clone(), Phrases::new(&language.any)))
+            .collect(),
         remote: Phrases::new(&file.remote.any),
         region: Phrases::new(&file.region.any),
     }
@@ -227,6 +250,17 @@ impl Rules {
             .iter()
             .find(|(_, phrases)| phrases.are_in(title))
             .map_or(Part::Unknown, |(part, _)| *part)
+    }
+
+    /// The code of the language that a text names. A text with two languages has none.
+    pub(crate) fn spoken(&self, text: &str) -> Option<&str> {
+        let words = words(text);
+        let mut found = self
+            .spoken
+            .iter()
+            .filter(|(_, phrases)| phrases.match_words(&words));
+        let (code, _) = found.next()?;
+        found.next().is_none().then_some(code)
     }
 
     /// The field that a text such as "Employer: Hotel Mirador" names, and its value.

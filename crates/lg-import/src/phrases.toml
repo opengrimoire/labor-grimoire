@@ -185,6 +185,107 @@ any = [
   "(ingles|espanol|castellano|frances|aleman|italiano|portugues|chino|mandarin|japones|coreano|arabe|ruso|hindi|neerlandes|polaco|catalan|nahuatl|maya|zapoteco|mixteco|otomi|tzotzil|lengua de senas|lsm)",
 ]
 
+# Languages by their code of ISO 639, which has three letters if there is none of two.
+[[spoken]]
+code = "en"
+any = ["(english|ingles)"]
+
+[[spoken]]
+code = "es"
+any = ["(spanish|espanol|castellano)"]
+
+[[spoken]]
+code = "fr"
+any = ["(french|frances)"]
+
+[[spoken]]
+code = "de"
+any = ["(german|aleman)"]
+
+[[spoken]]
+code = "it"
+any = ["(italian|italiano)"]
+
+[[spoken]]
+code = "pt"
+any = ["(portuguese|portugues)"]
+
+[[spoken]]
+code = "zh"
+any = ["(chinese|chino|mandarin)"]
+
+[[spoken]]
+code = "ja"
+any = ["(japanese|japones)"]
+
+[[spoken]]
+code = "ko"
+any = ["(korean|coreano)"]
+
+[[spoken]]
+code = "ar"
+any = ["(arabic|arabe)"]
+
+[[spoken]]
+code = "ru"
+any = ["(russian|ruso)"]
+
+[[spoken]]
+code = "hi"
+any = ["hindi"]
+
+[[spoken]]
+code = "nl"
+any = ["(dutch|neerlandes|holandes)"]
+
+[[spoken]]
+code = "pl"
+any = ["(polish|polaco)"]
+
+[[spoken]]
+code = "ca"
+any = ["catalan"]
+
+[[spoken]]
+code = "nah"
+any = ["nahuatl"]
+
+[[spoken]]
+code = "yua"
+any = ["(maya|mayan)"]
+
+[[spoken]]
+code = "zap"
+any = ["(zapotec|zapoteco)"]
+
+[[spoken]]
+code = "oto"
+any = ["otomi"]
+
+[[spoken]]
+code = "tzo"
+any = ["tzotzil"]
+
+[[spoken]]
+code = "mfs"
+any = ["(lengua de senas mexicana|mexican sign language|lsm)"]
+
+[[spoken]]
+code = "ase"
+any = ["(american sign language|asl)"]
+
+# Words that say that a language is the first one of the person. Any other word, as "fluent", is not a level.
+[native]
+any = ["(native|nativ*|lengua materna|idioma materno|mother tongue|first language)"]
+
+# The same words when they say that it is not.
+[almost_native]
+any = ["(near|almost|non|not|casi|no|como) (native|nativ*)", "(native|nativ*) like"]
+
+# A permission of an authority, in a list of certificates.
+[license]
+any = ["(licencia|license|licence|cedula)"]
+
 # A place without a city.
 [remote]
 any = ["^ (remote|remoto|remota|online|on line|en linea|hybrid|hibrido|a distancia|home office|open source|codigo abierto) $"]

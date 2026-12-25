@@ -5,6 +5,7 @@
 use std::process::ExitCode;
 
 use lg_import::draft::{Item, Place, draft};
+use lg_import::incoming::incoming;
 use lg_import::sheet::Line;
 use serde_json::json;
 
@@ -31,7 +32,7 @@ fn main() -> ExitCode {
     let texts = |items: &[Item]| {
         items
             .iter()
-            .map(|item| item.text.clone())
+            .map(|item| item.text.replace('\t', " "))
             .collect::<Vec<_>>()
     };
     let entries: Vec<_> = draft
@@ -55,6 +56,9 @@ fn main() -> ExitCode {
         .filter(|(_, place)| **place == Place::Nowhere)
         .map(|(line, _)| line.text())
         .collect();
+    let titles: Vec<usize> = (0..draft.places.len())
+        .filter(|line| matches!(draft.places[*line], Place::Title | Place::Furniture))
+        .collect();
     let result = json!({
         "entries": entries,
         "skills": texts(&draft.skills),
@@ -62,6 +66,8 @@ fn main() -> ExitCode {
         "certificates": texts(&draft.certificates),
         "contact": { "name": draft.name, "email": draft.email, "phone": draft.phone, "place": draft.place },
         "unplaced": unplaced,
+        "incoming": incoming(&sheet),
+        "titles": titles,
         "lines": sheet.lines.iter().map(Line::text).collect::<Vec<_>>(),
     });
     println!("{result}");

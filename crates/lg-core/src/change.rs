@@ -714,7 +714,8 @@ pub(crate) fn short(text: &str) -> Result<String, ChangeError> {
 pub(crate) fn fitting(kind: &FactKind) -> Result<FactKind, ChangeError> {
     Ok(match kind {
         FactKind::Language { language, .. }
-            if language.len() != 2 || !language.bytes().all(|byte| byte.is_ascii_lowercase()) =>
+            if !matches!(language.len(), 2 | 3)
+                || !language.bytes().all(|byte| byte.is_ascii_lowercase()) =>
         {
             return Err(ChangeError::Unfit);
         }

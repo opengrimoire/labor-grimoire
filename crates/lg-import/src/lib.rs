@@ -7,6 +7,7 @@ pub mod dates;
 mod details;
 mod docx;
 pub mod draft;
+pub mod incoming;
 mod layout;
 mod pdf;
 mod rules;
@@ -17,6 +18,9 @@ use sheet::Sheet;
 
 /// The largest file, in bytes.
 pub const FILE_BYTES: usize = 20 * 1024 * 1024;
+
+/// The most text of a file, in bytes. A page full of text has about 6,000.
+const LETTERS: usize = 400_000;
 
 /// Why a file cannot be read. The interface explains each one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -51,7 +55,7 @@ pub fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
         return Err(ImportError::TooLarge);
     }
     let start = &bytes[..bytes.len().min(1024)];
-    if start.windows(5).any(|window| window == b"%PDF-") {
+    let sheet = if start.windows(5).any(|window| window == b"%PDF-") {
         guarded(|| pdf::read(bytes, Instant::now() + pdf::LONGEST))
     } else if start.starts_with(b"PK\x03\x04") {
         guarded(|| docx::read(bytes))
@@ -60,7 +64,17 @@ pub fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
     } else {
         let text = std::str::from_utf8(bytes).map_err(|_| ImportError::Unsupported)?;
         read_text(text)
+    }?;
+    let letters: usize = sheet
+        .lines
+        .iter()
+        .flat_map(|line| &line.spans)
+        .map(|span| span.text.len())
+        .sum();
+    if letters > LETTERS {
+        return Err(ImportError::TooLong);
     }
+    Ok(sheet)
 }
 
 /// Reads the lines of a pasted text.
@@ -69,7 +83,7 @@ pub fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
 ///
 /// Fails if the text is empty or passes the limit.
 pub fn read_text(text: &str) -> Result<Sheet, ImportError> {
-    if text.len() > FILE_BYTES / 20 {
+    if text.len() > LETTERS {
         return Err(ImportError::TooLong);
     }
     let sheet = text::read(text);

@@ -706,7 +706,11 @@ impl Reading<'_> {
                 continue;
             }
             self.draft.places[*line] = Place::List;
-            let item = self.item(*line);
+            // The gap between two columns stays, because it separates the school and the date.
+            let item = Item {
+                text: self.text(*line),
+                lines: vec![*line],
+            };
             let is_rest = before.is_some_and(|before| self.is_rest(before, *line));
             if is_rest && let Some(last) = self.draft.certificates.last_mut() {
                 last.text = format!("{} {}", last.text, item.text);
@@ -1357,7 +1361,7 @@ fn split_details(text: &str) -> Vec<String> {
 }
 
 /// Whether a sign stands between two contact details: a bar, a dot, or a picture of a phone or a letter.
-fn is_separator(sign: char) -> bool {
+pub(crate) fn is_separator(sign: char) -> bool {
     matches!(
         sign,
         '|' | '·' | '•' | '\t' | '\u{2190}'..='\u{2bff}' | '\u{e000}'..='\u{f8ff}' | '\u{1f000}'..='\u{1faff}'

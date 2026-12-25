@@ -202,7 +202,7 @@ pub enum FactKind {
     Skill,
     /// A language that the person speaks.
     Language {
-        /// Two letters of ISO 639.
+        /// Code of ISO 639: two letters, or three for a language without two, as `nah`.
         language: String,
         /// The level, if the person knows it.
         #[serde(default)]
@@ -251,7 +251,7 @@ impl TryFrom<KindFields> for FactKind {
             KindName::Statement => Self::Statement,
             KindName::Skill => Self::Skill,
             KindName::Language => Self::Language {
-                language: fields.language.ok_or("a language needs its two letters")?,
+                language: fields.language.ok_or("a language needs its code")?,
                 level: fields.level,
             },
             KindName::Certificate => Self::Certificate {
