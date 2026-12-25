@@ -2,11 +2,16 @@ import { expect, it } from "vitest";
 import CHANGES from "../../../../../fixtures/boundary/job-changes.json";
 import JOB from "../../../../../fixtures/boundary/job-view.json";
 import JOBS from "../../../../../fixtures/boundary/jobs-view.json";
-import { jobsView, jobView, type JobChange } from "./job";
+import SIGNS from "../../../../../fixtures/boundary/signs.json";
+import { jobsView, jobView, LIMIT_SIGNS, REGIONS, SCAM_SIGNS, type JobChange } from "./job";
 
 it("a job of the core has the shape that the interface reads", () => {
   expect(jobView(JOB, "job")).toEqual(JOB);
   expect(jobsView(JOBS, "jobs")).toEqual(JOBS);
+});
+
+it("the interface knows every sign and region of the core", () => {
+  expect({ scams: SCAM_SIGNS, limits: LIMIT_SIGNS, regions: REGIONS }).toEqual(SIGNS);
 });
 
 /** The tests of the core read the same changes. */

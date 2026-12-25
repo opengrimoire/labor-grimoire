@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { linesOf } from "./posting";
+import type { JobView } from "$lib/backend";
+import { linesOf, nameOf } from "./posting";
 
-const PIECES = [
-  { text: "🍳 Cocinera\n\nRequisitos:\n- ", requirements: [] },
-  { text: "2 años en cocina\ny ", requirements: ["q1"] },
-  { text: "repostería", requirements: ["q1", "q2"] },
-  { text: "\n", requirements: [] },
+const PIECES: JobView["pieces"] = [
+  { text: "🍳 Cocinera\n\nRequisitos:\n- ", requirements: [], warnings: [] },
+  { text: "2 años en cocina\ny ", requirements: ["q1"], warnings: [] },
+  { text: "repostería", requirements: ["q1", "q2"], warnings: ["age"] },
+  { text: "\n", requirements: [], warnings: ["age"] },
 ];
 const TEXT = PIECES.map(({ text }) => text).join("");
 
@@ -20,7 +21,14 @@ describe("linesOf", () => {
     }
   });
 
-  it("puts a requirement beside the line where it begins, and only there", () => {
-    expect(linesOf(PIECES).map(({ begins }) => begins)).toEqual([[], [], [], ["q1"], ["q2"], []]);
+  it("puts a mark beside the line where it begins, and only there", () => {
+    expect(linesOf(PIECES).map(({ begins }) => begins.map(nameOf))).toEqual([
+      [],
+      [],
+      [],
+      ["requirement:q1"],
+      ["requirement:q2", "warning:age"],
+      [],
+    ]);
   });
 });

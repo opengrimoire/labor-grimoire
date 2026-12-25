@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { addJobs } from "./postings";
+import { addJobs, RISKY } from "./postings";
 
 const JOB = [
   "Backend developer",
@@ -314,4 +314,47 @@ test("a sign that a PDF cannot show leads to its line", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Try the other type" })).toBeVisible();
   await save(page, "Word");
   await expect(page.getByText("Saved as Ben Carter CV.docx")).toBeVisible();
+});
+
+test("warnings stay on the page without a CV, and when the requirement does not matter", async ({ page }) => {
+  await page.route("**/core", async (route) => {
+    if (route.request().postData()?.includes('"command":"cv"') === true) await route.abort();
+    else await route.continue();
+  });
+  const id = randomUUID();
+  await page.goto(`/?page=${id}&person=ben-carter`);
+  await addJobs(page, id, [RISKY]);
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("grid").getByRole("row").nth(1).click();
+  await expect(page.getByText("The app could not make the CV for this job.", { exact: false })).toBeVisible();
+  const signs = page.getByRole("region", { name: "Signs of a scam" });
+  await expect(signs).toContainText("Asks you for money: Pagar $350");
+  await expect(state(page, "for their age")).toContainText("Federal Labor Law, articles 3 and 133");
+  await page.unroute("**/core");
+
+  await page.getByRole("button", { name: "Try again" }).click();
+  const age = state(page, "Edad de 18 a 28 años");
+  await age.click();
+  await note(page, "Edad de 18 a 28 años")
+    .getByRole("button", { name: "Does not matter", exact: true })
+    .last()
+    .click();
+  await expect(age).toContainText("Does not matter");
+  await expect(state(page, "for their age")).toBeVisible();
+});
+
+test("a sign of a scam leads to its words and says why", async ({ page }) => {
+  await open(page, RISKY);
+  const sign = page.getByRole("region", { name: "Signs of a scam" }).getByRole("button");
+  await sign.click();
+  await expect(said(page, "Pagar $350")).toHaveClass(/bg-pencil-soft/u);
+  await expect(state(page, "An honest employer")).toHaveAttribute("aria-pressed", "true");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(sign).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a job without signs says nothing about them", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText(/scam/iu)).toHaveCount(0);
 });

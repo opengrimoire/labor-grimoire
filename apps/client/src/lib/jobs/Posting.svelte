@@ -1,18 +1,21 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import type { CvView, JobChange, JobView, NewAnswer } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Dot from "$lib/ui/Dot.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import Note from "$lib/ui/Note.svelte";
   import { move } from "$lib/ui/options";
   import JobHeader from "./JobHeader.svelte";
   import type { Links } from "./links.svelte";
   import { settle } from "./margin";
-  import { linesOf, selectedPart, type Part } from "./posting";
+  import { linesOf, nameOf, selectedPart, type Mark, type Part } from "./posting";
   import RequirementNote from "./RequirementNote.svelte";
   import { reveal } from "./reveal";
   import { SHAPES, standingText } from "./standing";
   import { jobs } from "./store.svelte";
+  import { isOfScams, reasonOf } from "./warnings";
 
   interface Props {
     job: JobView;
@@ -32,16 +35,20 @@
   const requirements = $derived(new Map(job.requirements.map((one) => [one.id, one])));
   const conditions = $derived(job.requirements.filter((one) => one.condition !== null && one.relevant));
 
-  /** The first words of a requirement. */
-  function wordsOf(id: string): HTMLElement | undefined {
+  const scams = $derived(
+    job.warnings.flatMap(({ sign, text: said }) => (isOfScams(sign) ? [{ sign, said }] : [])),
+  );
+
+  /** The first words with a mark, by the name of the mark. */
+  function wordsOf(name: string): HTMLElement | undefined {
     const all = text?.querySelectorAll<HTMLElement>("[data-words]") ?? [];
-    return [...all].find(({ dataset }) => dataset["words"]?.split(" ").includes(id));
+    return [...all].find(({ dataset }) => dataset["words"]?.split(" ").includes(name));
   }
 
   /** Gives the keyboard to the note of a requirement. */
   export function focus(id: string): void {
     const notes = [...(text?.querySelectorAll<HTMLElement>("[data-note]") ?? [])];
-    const note = notes.find(({ dataset }) => dataset["note"] === id);
+    const note = notes.find(({ dataset }) => dataset["note"] === nameOf({ kind: "requirement", id }));
     note?.querySelector<HTMLElement>("[aria-pressed]")?.focus({ preventScroll: true });
   }
 
@@ -49,7 +56,10 @@
   function place(): void {
     if (!text || lines.length === 0) return;
     const notes = [...text.querySelectorAll<HTMLElement>("[data-note]")];
-    const level = notes.findIndex(({ dataset }) => links.isPicked("requirement", dataset["note"] ?? ""));
+    const { picked } = links;
+    const chosen =
+      picked && picked.kind !== "line" ? nameOf({ kind: picked.kind, id: picked.id }) : undefined;
+    const level = notes.findIndex(({ dataset }) => dataset["note"] === chosen);
     const tops = settle(
       notes.map((note) => ({
         at: wordsOf(note.dataset["note"] ?? "")?.offsetTop ?? 0,
@@ -82,23 +92,33 @@
     place();
   });
 
-  /** A line of the CV can point to words that are out of view. */
+  /** A line of the CV or the start of the page can point to words that are out of view. */
   $effect(() => {
-    const [first] = links.requirements;
-    const found = first === undefined ? undefined : wordsOf(first);
+    const [requirement] = links.requirements;
+    const first: Mark | undefined =
+      links.picked?.kind === "warning"
+        ? { kind: "warning", id: links.picked.id }
+        : requirement === undefined
+          ? undefined
+          : { kind: "requirement", id: requirement };
+    const found = first && wordsOf(nameOf(first));
     if (found && area) reveal(found, area);
   });
 
-  /** Words can belong to several requirements. Each press goes to the next one. */
-  function open(ids: readonly string[]): void {
+  /** Whether a mark still says something, because the person did not put it aside. */
+  const counts = ({ kind, id }: Mark): boolean =>
+    kind === "warning" || requirements.get(id)?.relevant === true;
+
+  /** Words can have several marks. Each press goes to the next one. */
+  function open(marks: readonly Mark[]): void {
     if (getSelection()?.isCollapsed === false) return;
-    const counted = ids.filter((id) => requirements.get(id)?.relevant);
+    const counted = marks.filter(counts);
     // The one that begins last is the most precise.
-    const order = (counted.length > 0 ? counted : ids).toReversed();
-    const now = order.findIndex((id) => links.isPicked("requirement", id));
+    const order = (counted.length > 0 ? counted : marks).toReversed();
+    const now = order.findIndex(({ kind, id }) => links.isPicked(kind, id));
     const next = order[now + 1];
     if (next === undefined) links.clear();
-    else links.pick("requirement", next);
+    else links.pick(next.kind, next.id);
   }
 
   /** The selected words, with the place of the button that makes them a requirement. */
@@ -147,6 +167,39 @@
   }}
 />
 
+{#snippet row(mark: Mark, lead: Snippet, label: string, said: string)}
+  <li>
+    <button
+      type="button"
+      aria-pressed={links.has(mark)}
+      class={[
+        "-ml-2.5 flex min-h-6 w-[calc(100%+0.625rem)] items-baseline gap-2 border-l-2 py-0.5 pl-2 text-left hover:bg-hover",
+        links.has(mark) ? "border-pencil" : "border-transparent",
+      ]}
+      onclick={() => {
+        links.toggle(mark.kind, mark.id);
+      }}
+    >
+      {@render lead()}
+      <span class="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
+        <span class="text-text-2">{label}:</span>
+        {said}
+      </span>
+    </button>
+  </li>
+{/snippet}
+
+{#snippet beside(mark: Mark, content: Snippet)}
+  <div
+    {@attach measured}
+    data-note={nameOf(mark)}
+    lang={words.language}
+    class="px-8 py-1 select-none @min-[38rem]:absolute @min-[38rem]:right-0 @min-[38rem]:w-(--margin) @min-[38rem]:px-3 @min-[38rem]:py-0"
+  >
+    {@render content()}
+  </div>
+{/snippet}
+
 <div bind:this={area} class="@container h-full overflow-auto" data-posting>
   <div class="relative min-h-full pb-12 [--margin:0rem] @min-[38rem]:[--margin:14rem]">
     <!-- The margin has the color of the frame along the whole page. -->
@@ -155,6 +208,19 @@
     ></div>
     <div class="relative mr-(--margin) max-w-prose px-8 pt-2">
       <JobHeader {job} />
+      {#if scams.length > 0}
+        <section aria-label={t.warnings.title} class="pt-4">
+          <h2 class="font-semibold">{t.warnings.title}</h2>
+          <ul>
+            {#each scams as { sign, said } (sign)}
+              {#snippet lead()}
+                <span class="self-center text-caution"><Icon name="caution" /></span>
+              {/snippet}
+              {@render row({ kind: "warning", id: sign }, lead, t.warnings.signs[sign], said)}
+            {/each}
+          </ul>
+        </section>
+      {/if}
       {#if conditions.length > 0 && view}
         <section aria-label={t.conditions} class="pt-4">
           <h2 class="font-semibold">{t.conditions}</h2>
@@ -162,27 +228,12 @@
             {#each conditions as { id, condition, text: said } (id)}
               {const answers = $derived(links.answersOf(id))}
               {#if answers && condition}
-                <li>
-                  <button
-                    type="button"
-                    aria-pressed={links.requirements.has(id)}
-                    class={[
-                      "-ml-2.5 flex min-h-6 w-[calc(100%+0.625rem)] items-baseline gap-2 border-l-2 py-0.5 pl-2 text-left hover:bg-hover",
-                      links.requirements.has(id) ? "border-pencil" : "border-transparent",
-                    ]}
-                    onclick={() => {
-                      links.toggle("requirement", id);
-                    }}
-                  >
-                    <span class="inline-flex w-28 shrink-0 gap-1.5 text-note text-pencil">
-                      <Dot shape={SHAPES[answers.standing]} />{standingText(t.standing, answers)}
-                    </span>
-                    <span class="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
-                      <span class="text-text-2">{t.kinds[condition]}:</span>
-                      {said}
-                    </span>
-                  </button>
-                </li>
+                {#snippet lead()}
+                  <span class="inline-flex w-28 shrink-0 gap-1.5 text-note text-pencil">
+                    <Dot shape={SHAPES[answers.standing]} />{standingText(t.standing, answers)}
+                  </span>
+                {/snippet}
+                {@render row({ kind: "requirement", id }, lead, t.kinds[condition], said)}
               {/if}
             {/each}
           </ul>
@@ -205,37 +256,48 @@
           data-start={line.start}
           class="mr-(--margin) min-h-5 max-w-prose px-8 wrap-anywhere whitespace-pre-wrap"
         >
-          {#each line.spans as { text: said, requirements: ids }, at (at)}
-            {#if ids.length === 0}{said}{:else}
-              {const isMarked = $derived(ids.some((id) => links.requirements.has(id)))}
-              {const counts = $derived(ids.some((id) => requirements.get(id)?.relevant))}
+          {#each line.spans as { text: said, marks }, at (at)}
+            {#if marks.length === 0}{said}{:else}
+              {const isMarked = $derived(marks.some((mark) => links.has(mark)))}
               <!-- The keyboard reaches the same thing in its note. -->
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
               <span
-                data-words={ids.join(" ")}
+                data-words={marks.map(nameOf).join(" ")}
                 class={[
                   "cursor-pointer underline-offset-3",
                   isMarked
                     ? "bg-pencil-soft underline decoration-pencil decoration-2"
-                    : counts && "underline decoration-rule-strong decoration-1 hover:decoration-pencil",
+                    : marks.some(counts) &&
+                      "underline decoration-rule-strong decoration-1 hover:decoration-pencil",
                 ]}
                 onclick={() => {
-                  open(ids);
+                  open(marks);
                 }}
               >
                 {said}
               </span>{/if}
           {/each}
         </p>
-        {#each line.begins as id (id)}
-          {const requirement = $derived(requirements.get(id))}
-          {#if view && requirement && (!requirement.relevant || links.answersOf(id))}
-            <div
-              {@attach measured}
-              data-note={id}
-              lang={words.language}
-              class="px-8 py-1 select-none @min-[38rem]:absolute @min-[38rem]:right-0 @min-[38rem]:w-(--margin) @min-[38rem]:px-3 @min-[38rem]:py-0"
-            >
+        {#each line.begins as mark (nameOf(mark))}
+          {const requirement = $derived(mark.kind === "requirement" ? requirements.get(mark.id) : undefined)}
+          {const warning = $derived(
+            mark.kind === "warning" ? job.warnings.find(({ sign }) => sign === mark.id) : undefined,
+          )}
+          {#if warning}
+            {#snippet content()}
+              <Note
+                selected={links.has(mark)}
+                onselect={() => {
+                  links.toggle(mark.kind, mark.id);
+                }}
+              >
+                {reasonOf(t.warnings, warning.sign, job.region)}
+                <span class="sr-only">{warning.text}</span>
+              </Note>
+            {/snippet}
+            {@render beside(mark, content)}
+          {:else if view && requirement && (!requirement.relevant || links.answersOf(requirement.id))}
+            {#snippet content()}
               <RequirementNote
                 {requirement}
                 {links}
@@ -243,7 +305,8 @@
                 change={(changes: readonly JobChange[]) => jobs.change(job.id, changes)}
                 answer={(answer: NewAnswer) => jobs.answer(job.id, answer)}
               />
-            </div>
+            {/snippet}
+            {@render beside(mark, content)}
           {/if}
         {/each}
       {/each}

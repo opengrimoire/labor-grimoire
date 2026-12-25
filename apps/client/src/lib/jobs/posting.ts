@@ -1,9 +1,18 @@
 import type { JobView } from "$lib/backend";
 
-/** Words of the posting that belong to the same requirements. */
+/** Something that words of the posting have: a requirement by its name, or a warning by its sign. */
+export interface Mark {
+  readonly kind: "requirement" | "warning";
+  readonly id: string;
+}
+
+/** A mark as one word, for an attribute of the page. */
+export const nameOf = ({ kind, id }: Mark): string => `${kind}:${id}`;
+
+/** Words of the posting that have the same marks. */
 export interface Span {
   readonly text: string;
-  readonly requirements: readonly string[];
+  readonly marks: readonly Mark[];
 }
 
 /** One line of the posting. */
@@ -11,16 +20,20 @@ export interface PostingLine {
   /** Where it starts in the whole text, as JavaScript counts. */
   readonly start: number;
   readonly spans: readonly Span[];
-  /** The requirements that begin here. Their notes stand beside this line. */
-  readonly begins: readonly string[];
+  /** The marks that begin here. Their notes stand beside this line. */
+  readonly begins: readonly Mark[];
 }
 
 /** Divides a posting into its lines. */
 export function linesOf(pieces: JobView["pieces"]): PostingLine[] {
-  const lines: { start: number; spans: Span[]; begins: string[] }[] = [{ start: 0, spans: [], begins: [] }];
+  const lines: { start: number; spans: Span[]; begins: Mark[] }[] = [{ start: 0, spans: [], begins: [] }];
   const known = new Set<string>();
   let at = 0;
-  for (const { text, requirements } of pieces) {
+  for (const { text, requirements, warnings } of pieces) {
+    const marks = [
+      ...requirements.map((id): Mark => ({ kind: "requirement", id })),
+      ...warnings.map((id): Mark => ({ kind: "warning", id })),
+    ];
     for (const [index, part] of text.split("\n").entries()) {
       if (index > 0) {
         at += 1;
@@ -28,11 +41,11 @@ export function linesOf(pieces: JobView["pieces"]): PostingLine[] {
       }
       const line = lines.at(-1);
       if (!line || part === "") continue;
-      line.spans.push({ text: part, requirements });
-      for (const requirement of requirements) {
-        if (known.has(requirement)) continue;
-        known.add(requirement);
-        line.begins.push(requirement);
+      line.spans.push({ text: part, marks });
+      for (const mark of marks) {
+        if (known.has(nameOf(mark))) continue;
+        known.add(nameOf(mark));
+        line.begins.push(mark);
       }
       at += part.length;
     }

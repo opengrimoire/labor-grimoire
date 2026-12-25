@@ -23,22 +23,35 @@
     },
     { "id": "s1", "text": "repostería", "condition": null, "weight": "required", "relevant": true, "is_confirmed": true },
     { "id": "q3", "text": "Inglés básico", "condition": "language", "weight": "required", "relevant": true, "is_confirmed": false },
-    { "id": "q4", "text": "Manejo de cámara fría", "condition": null, "weight": "wanted", "relevant": true, "is_confirmed": false }
+    { "id": "q4", "text": "Manejo de cámara fría", "condition": null, "weight": "wanted", "relevant": true, "is_confirmed": false },
+    { "id": "q5", "text": "Edad de 22 a 45 años", "condition": "age", "weight": "wanted", "relevant": true, "is_confirmed": false }
   ],
   "pieces": [
-    { "text": "🍳 ", "requirements": [] },
-    { "text": "Cocinera de línea", "requirements": ["q1"] },
+    { "text": "🍳 ", "requirements": [], "warnings": [] },
+    { "text": "Cocinera de línea", "requirements": ["q1"], "warnings": [] },
     {
       "text": "\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- ",
-      "requirements": []
+      "requirements": [],
+      "warnings": []
     },
-    { "text": "2 años de experiencia en cocina 🔥 y ", "requirements": ["q2"] },
-    { "text": "repostería", "requirements": ["q2", "s1"] },
-    { "text": "\n- ", "requirements": [] },
-    { "text": "Inglés básico", "requirements": ["q3"] },
-    { "text": "\n\nDeseable:\n- ", "requirements": [] },
-    { "text": "Manejo de cámara fría", "requirements": ["q4"] }
+    { "text": "2 años de experiencia en cocina 🔥 y ", "requirements": ["q2"], "warnings": [] },
+    { "text": "repostería", "requirements": ["q2", "s1"], "warnings": [] },
+    { "text": "\n- ", "requirements": [], "warnings": [] },
+    { "text": "Inglés básico", "requirements": ["q3"], "warnings": [] },
+    { "text": "\n\nDeseable:\n- ", "requirements": [], "warnings": [] },
+    { "text": "Manejo de cámara fría", "requirements": ["q4"], "warnings": [] },
+    { "text": "\n\n", "requirements": [], "warnings": [] },
+    { "text": "Edad de 22 a 45", "requirements": ["q5"], "warnings": ["age"] },
+    { "text": " años", "requirements": ["q5"], "warnings": [] },
+    { "text": ". ", "requirements": [], "warnings": [] },
+    { "text": "Pagar $350 por el examen", "requirements": [], "warnings": ["fee"] },
+    { "text": " médico.", "requirements": [], "warnings": [] }
   ],
+  "warnings": [
+    { "sign": "age", "text": "Edad de 22 a 45" },
+    { "sign": "fee", "text": "Pagar $350 por el examen" }
+  ],
+  "region": "mexico",
   "lines": [
     "🍳 Cocinera de línea",
     "Empresa: Casa Nube",

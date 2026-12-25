@@ -9,6 +9,19 @@ export function posting(name: string): string {
   return readFileSync(path.join(FOLDER, `${name}.txt`), "utf8");
 }
 
+/** An invented job with a sign of a scam and a limit on who can apply. */
+export const RISKY = [
+  "Cajera",
+  "Tienda Sol",
+  "Mérida, Yucatán, México",
+  "",
+  "Requisitos:",
+  "- Edad de 18 a 28 años",
+  "- Manejo de caja",
+  "",
+  "Pagar $350 por tu examen médico antes de empezar.",
+].join("\n");
+
 /** Presses the keys that paste a text, wherever the focus is. */
 export async function paste(page: Page, text: string): Promise<void> {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

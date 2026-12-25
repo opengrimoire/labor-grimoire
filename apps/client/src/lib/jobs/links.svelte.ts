@@ -1,9 +1,10 @@
 import type { CvView } from "$lib/backend";
 import { answeredBy, answersIn, linesFor, onPage, type Answers } from "./answers";
+import type { Mark } from "./posting";
 
-/** What the person selected: a requirement of the posting or a line of the CV. */
+/** What the person selected: a requirement or a warning of the posting, or a line of the CV. */
 export interface Picked {
-  readonly kind: "requirement" | "line";
+  readonly kind: Mark["kind"] | "line";
   readonly id: string;
 }
 
@@ -29,6 +30,7 @@ export class Links {
     const [picked, view] = [this.picked, this.#view()];
     if (!picked) return NONE;
     if (picked.kind === "requirement") return one(picked.id);
+    if (picked.kind === "warning") return NONE;
     return view ? answeredBy(view, picked.id) : NONE;
   });
 
@@ -37,6 +39,7 @@ export class Links {
     const [picked, view] = [this.picked, this.#view()];
     if (!picked) return NONE;
     if (picked.kind === "line") return one(picked.id);
+    if (picked.kind === "warning") return NONE;
     return view ? linesFor(view, this.answersOf(picked.id)) : NONE;
   });
 
@@ -53,6 +56,11 @@ export class Links {
   /** What answers a requirement, or nothing while the CV is not there or the requirement does not count. */
   answersOf(requirement: string): Answers | undefined {
     return this.#answers?.get(requirement);
+  }
+
+  /** Whether words with this mark are marked now. A line of the CV marks the requirements that it answers. */
+  has({ kind, id }: Mark): boolean {
+    return kind === "requirement" ? this.requirements.has(id) : this.isPicked(kind, id);
   }
 
   isPicked(kind: Picked["kind"], id: string): boolean {

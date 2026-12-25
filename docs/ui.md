@@ -124,6 +124,8 @@ The job stands at the left and the CV for it at the right. Below 1200 px both sh
 - "Shown" needs the same thing, and not one like it: Docker is only close to Kubernetes. What only the person can say, such as a schedule, a permit or how well they know something, is also only close.
 - A selected note shows its facts and lets the person correct them, add a new fact, or say that the requirement does not matter. Everything has a way back.
 - "Check first" lists on top what can exclude a person: schedule, place, permit, license, studies, years, age and gender.
+- "Signs of a scam" stands above it when the text asks for money, for private data or to move money of others, or promises easy money. Each line leads to the words. The page never says that a job has no signs, because the app does not find all of them.
+- A limit on who can apply, such as age or gender, has its own note with the reason, or with the law where the app knows it. [Warnings](warnings.md) has the rules and the sources. A warning never blocks anything, and does not depend on the CV or on what the person says about a requirement.
 - The title, the company and the other fields are written in place. An empty one offers the first lines of the text.
 - Selected words of the text can become a requirement. A press on a requirement that the app marked by mistake can say that it does not matter.
 - The CV is the page that the other person gets, white in both themes. A press on a line selects it, marks the requirements that it has to do with, and shows its note under the page. A press on a requirement marks its lines. Each side brings the first mark into view.

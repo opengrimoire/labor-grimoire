@@ -31,6 +31,27 @@ export type Decision = (typeof DECISIONS)[number];
 export const LENGTHS = ["one", "two", "three"] as const;
 export type Length = (typeof LENGTHS)[number];
 
+/** Signs of a scam. They match the ones that `Sign::is_of_scams` names in `crates/lg-jobs/src/warning.rs`. */
+export const SCAM_SIGNS = ["fee", "move_money", "bank_data", "easy_money"] as const;
+export type ScamSign = (typeof SCAM_SIGNS)[number];
+
+/** Limits on who can apply. They match the other values of `Sign` in `crates/lg-jobs/src/warning.rs`. */
+export const LIMIT_SIGNS = [
+  "age",
+  "gender",
+  "marital_status",
+  "pregnancy",
+  "health",
+  "religion",
+  "origin",
+] as const;
+export type LimitSign = (typeof LIMIT_SIGNS)[number];
+
+/** Places with a labor law that the app can cite. They match `Region` in `crates/lg-jobs/src/warning.rs`. */
+export const REGIONS = ["mexico"] as const;
+export type Region = (typeof REGIONS)[number];
+
+const sign = oneOf(...SCAM_SIGNS, ...LIMIT_SIGNS);
 const day = text(/^\d{4}-\d{2}-\d{2}$/u, "a day");
 const steps = { can_undo: boolean, can_redo: boolean };
 
@@ -62,7 +83,9 @@ const requirement = object({
 export const jobView = object({
   ...ofRow,
   requirements: array(requirement),
-  pieces: array(object({ text: string, requirements: array(string) })),
+  pieces: array(object({ text: string, requirements: array(string), warnings: array(sign) })),
+  warnings: array(object({ sign, text: string })),
+  region: nullable(oneOf(...REGIONS)),
   lines: array(string),
   alike: array(string),
   ...steps,
@@ -78,6 +101,7 @@ export type JobsView = Infer<typeof jobsView>;
 export type JobRow = JobsView["jobs"][number];
 export type JobView = Infer<typeof jobView>;
 export type JobRequirement = Infer<typeof requirement>;
+export type JobWarning = JobView["warnings"][number];
 export type AddedJob = Infer<typeof addedJob>;
 export type Moved = Infer<typeof moved>;
 

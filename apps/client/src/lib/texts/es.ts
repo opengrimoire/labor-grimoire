@@ -222,6 +222,39 @@ export const es: Texts = {
       age: "Edad",
       gender: "Género",
     },
+    warnings: {
+      title: "Señales de estafa",
+      signs: {
+        fee: "Te pide dinero",
+        move_money: "Te pide mover dinero o paquetes",
+        bank_data: "Pide datos privados",
+        easy_money: "Promete dinero fácil",
+      },
+      reasons: {
+        fee: "Un empleador honesto no te pide dinero para darte trabajo.",
+        move_money: "Mover dinero o paquetes de otras personas puede hacerte parte de un delito.",
+        bank_data: "No des estos datos antes de tener un contrato.",
+        easy_money: "Las estafas suelen ofrecer mucho dinero por poco trabajo, o por uno que no explican.",
+      },
+      limit: "Esto trata de la persona, no del trabajo.",
+      laws: {
+        mexico: {
+          age: "La ley de México prohíbe rechazar a una persona por su edad, salvo que el trabajo mismo lo exija (Ley Federal del Trabajo, artículos 3 y 133).",
+          gender:
+            "La ley de México prohíbe rechazar a una persona por su género, salvo que el trabajo mismo lo exija (Ley Federal del Trabajo, artículos 3 y 133).",
+          marital_status:
+            "La ley de México prohíbe rechazar a una persona por su estado civil, salvo que el trabajo mismo lo exija (Ley Federal del Trabajo, artículos 3 y 133).",
+          pregnancy:
+            "La ley de México prohíbe pedir un certificado de no embarazo para dar un trabajo (Ley Federal del Trabajo, artículo 133).",
+          health:
+            "La ley de México prohíbe rechazar a una persona por su salud o por una discapacidad, salvo que el trabajo mismo lo exija (Ley Federal del Trabajo, artículos 3 y 133).",
+          religion:
+            "La ley de México prohíbe rechazar a una persona por su religión, salvo que el trabajo mismo lo exija (Ley Federal del Trabajo, artículos 3 y 133).",
+          origin:
+            "La ley de México prohíbe rechazar a una persona por su origen étnico o nacional, salvo que el trabajo mismo lo exija (Ley Federal del Trabajo, artículos 3 y 133).",
+        },
+      },
+    },
     standing: {
       shown: "Está",
       aside: "Solo en tu perfil",

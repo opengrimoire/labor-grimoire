@@ -12,6 +12,7 @@ use lg_core::text::is_same;
 use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
 use lg_jobs::plan::Decision;
 use lg_jobs::requirement::{Condition, Weight};
+use lg_jobs::warning::{Region, Sign, Warning, region, warnings};
 use lg_match::cover::cover;
 use lg_store::{ListedJob, SavedJob};
 use serde::{Deserialize, Serialize};
@@ -42,13 +43,25 @@ pub struct JobsView {
     pub steps: Steps,
 }
 
-/// A part of the posting, with the requirements that it belongs to. All parts together are the whole text.
+/// A part of the posting, with the requirements and the warnings that it belongs to. All parts together are the whole
+/// text.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Piece {
     /// The text.
     pub text: String,
     /// Two requirements can share words.
     pub requirements: Vec<Id>,
+    /// They can share words with a requirement.
+    pub warnings: Vec<Sign>,
+}
+
+/// Words that the person should know before they answer, as the interface shows them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct WarningView {
+    /// What the words ask or offer.
+    pub sign: Sign,
+    /// The words of the posting.
+    pub text: String,
 }
 
 /// Something that the posting asks, as the interface shows it.
@@ -76,6 +89,10 @@ pub struct JobView {
     pub row: JobRow,
     /// What the posting asks, in the order of its text.
     pub requirements: Vec<AskedView>,
+    /// Signs of a scam and limits on who can apply, in the order of the text. A posting without them is not a safe one.
+    pub warnings: Vec<WarningView>,
+    /// Where the job is, when its labor law is known and the posting leaves no doubt.
+    pub region: Option<Region>,
     /// The posting.
     pub pieces: Vec<Piece>,
     /// Its first short lines, as an offer for a field that is empty.
@@ -114,10 +131,13 @@ pub struct AddedJob {
     pub is_new: bool,
 }
 
-/// Divides a posting where a requirement starts or ends.
-fn pieces(posting: &str, requirements: &[Asked]) -> Vec<Piece> {
-    let places = || requirements.iter().map(|asked| &asked.requirement.place);
-    let mut ends: Vec<usize> = places()
+/// Divides a posting where a requirement or a warning starts or ends.
+fn pieces(posting: &str, requirements: &[Asked], warnings: &[Warning]) -> Vec<Piece> {
+    let places = requirements
+        .iter()
+        .map(|asked| &asked.requirement.place)
+        .chain(warnings.iter().map(|warning| &warning.place));
+    let mut ends: Vec<usize> = places
         .flat_map(|place| [place.start, place.end])
         .chain([0, posting.len()])
         .collect();
@@ -133,6 +153,11 @@ fn pieces(posting: &str, requirements: &[Asked]) -> Vec<Piece> {
                         && asked.requirement.place.end >= pair[1]
                 })
                 .map(|asked| asked.id.clone())
+                .collect(),
+            warnings: warnings
+                .iter()
+                .filter(|warning| warning.place.start <= pair[0] && warning.place.end >= pair[1])
+                .map(|warning| warning.sign)
                 .collect(),
         })
         .collect()
@@ -163,6 +188,7 @@ impl App {
 
     async fn job_view(&self, saved: &SavedJob, session: &Session) -> Result<JobView, AppError> {
         let about = &saved.job.about;
+        let warnings = warnings(&saved.posting);
         Ok(JobView {
             alike: self
                 .store
@@ -191,7 +217,15 @@ impl App {
                     is_confirmed: asked.is_confirmed,
                 })
                 .collect(),
-            pieces: pieces(&saved.posting, &saved.job.requirements),
+            pieces: pieces(&saved.posting, &saved.job.requirements, &warnings),
+            warnings: warnings
+                .into_iter()
+                .map(|warning| WarningView {
+                    sign: warning.sign,
+                    text: saved.posting[warning.place].to_owned(),
+                })
+                .collect(),
+            region: region(&saved.job, &saved.posting),
             lines: first_lines(&saved.posting),
             steps: session.steps(),
         })
@@ -416,6 +450,42 @@ mod tests {
             );
         }
         assert_eq!(app.job(&view.row.id).await.expect("the job"), view);
+    }
+
+    #[tokio::test]
+    async fn a_warning_keeps_its_words_whatever_the_person_says_about_the_requirement() {
+        let app = app().await;
+        let text = "Cajera\nTienda Sol\nMérida, Yucatán, México\n\nRequisitos:\n- Edad de 18 a 28 años\n- \
+            Pagar $350 por tu examen médico";
+        let view = app.add_job(text).await.expect("a job").view;
+        let signs = |view: &JobView| -> Vec<Sign> {
+            view.warnings.iter().map(|warning| warning.sign).collect()
+        };
+        assert_eq!(signs(&view), [Sign::Age, Sign::Fee]);
+        assert_eq!(view.region, Some(Region::Mexico));
+        for warning in &view.warnings {
+            let words: String = view
+                .pieces
+                .iter()
+                .filter(|piece| piece.warnings.contains(&warning.sign))
+                .map(|piece| piece.text.as_str())
+                .collect();
+            assert_eq!(words, warning.text);
+        }
+        let ignored: Vec<JobChange> = view
+            .requirements
+            .iter()
+            .map(|asked| JobChange::Count {
+                id: asked.id.clone(),
+                relevant: false,
+            })
+            .collect();
+        assert!(!ignored.is_empty());
+        app.change_job(&view.row.id, &ignored, None)
+            .await
+            .expect("a change");
+        let after = app.job(&view.row.id).await.expect("the job");
+        assert_eq!(after.warnings, view.warnings);
     }
 
     #[tokio::test]

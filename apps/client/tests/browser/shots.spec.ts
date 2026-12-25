@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
-import { addJobs, posting } from "./postings";
+import { addJobs, posting, RISKY } from "./postings";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
 const FOLDER = process.env["LG_SHOTS"] ?? path.join(homedir(), ".cache/labor-grimoire/shots");
@@ -107,6 +107,17 @@ for (const width of WIDTHS) {
           await page.locator("[data-note] button[aria-pressed]").nth(2).click();
         }));
     }
+
+    test(`warnings ${look}`, ({ browser }) =>
+      shoot(browser, `warnings-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=mariana-lopez`);
+        await addJobs(page, id, [RISKY]);
+        await openList(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.locator("[data-page] img").first().waitFor({ state: "attached" });
+        await page.getByRole("region", { name: "Señales de estafa" }).getByRole("button").click();
+      }));
 
     test(`sheet ${look}`, ({ browser }) =>
       shoot(browser, `sheet-${look}`, { width, theme }, async (page) => {

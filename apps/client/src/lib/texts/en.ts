@@ -220,6 +220,39 @@ export const en = {
       age: "Age",
       gender: "Gender",
     },
+    warnings: {
+      title: "Signs of a scam",
+      signs: {
+        fee: "Asks you for money",
+        move_money: "Asks you to move money or packages",
+        bank_data: "Asks for private data",
+        easy_money: "Promises easy money",
+      },
+      reasons: {
+        fee: "An honest employer does not ask you for money to give you a job.",
+        move_money: "To move money or packages of others can make you part of a crime.",
+        bank_data: "Do not give these data before you have a contract.",
+        easy_money: "Scams often offer a lot of money for little work, or for work that they do not explain.",
+      },
+      limit: "This is about the person, not about the work.",
+      laws: {
+        mexico: {
+          age: "The law of Mexico forbids refusing a person for their age, unless the work itself requires it (Federal Labor Law, articles 3 and 133).",
+          gender:
+            "The law of Mexico forbids refusing a person for their gender, unless the work itself requires it (Federal Labor Law, articles 3 and 133).",
+          marital_status:
+            "The law of Mexico forbids refusing a person for their marital status, unless the work itself requires it (Federal Labor Law, articles 3 and 133).",
+          pregnancy:
+            "The law of Mexico forbids asking for a certificate of not being pregnant to give a job (Federal Labor Law, article 133).",
+          health:
+            "The law of Mexico forbids refusing a person for their health or a disability, unless the work itself requires it (Federal Labor Law, articles 3 and 133).",
+          religion:
+            "The law of Mexico forbids refusing a person for their religion, unless the work itself requires it (Federal Labor Law, articles 3 and 133).",
+          origin:
+            "The law of Mexico forbids refusing a person for their ethnic or national origin, unless the work itself requires it (Federal Labor Law, articles 3 and 133).",
+        },
+      },
+    },
     standing: {
       shown: "Shown",
       aside: "Only in your profile",

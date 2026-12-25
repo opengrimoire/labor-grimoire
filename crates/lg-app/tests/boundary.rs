@@ -4,7 +4,8 @@
 use lg_app::{App, Change, CvView, Dossier, JobChange, JobView, JobsView, NewAnswer};
 use lg_document::image::Area;
 use lg_jobs::plan::Decision;
-use serde_json::Value;
+use lg_jobs::warning::{Region, Sign};
+use serde_json::{Value, json};
 
 const VIEW: &str = include_str!("../../../fixtures/boundary/profile-view.json");
 const CHANGES: &str = include_str!("../../../fixtures/boundary/changes.json");
@@ -13,8 +14,9 @@ const JOBS_VIEW: &str = include_str!("../../../fixtures/boundary/jobs-view.json"
 const JOB_CHANGES: &str = include_str!("../../../fixtures/boundary/job-changes.json");
 const CV_VIEW: &str = include_str!("../../../fixtures/boundary/cv-view.json");
 const ANSWERS: &str = include_str!("../../../fixtures/boundary/new-answers.json");
+const SIGNS: &str = include_str!("../../../fixtures/boundary/signs.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
-const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n";
+const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico.\n";
 /// It asks for things that the person has, has in part and does not have.
 const CV_POSTING: &str =
     "Recepcionista\n\nRequisitos:\n- Manejo de Excel\n- Licencia de conducir\n- Soldadura\n";
@@ -40,6 +42,25 @@ fn the_interface_can_ask_for_every_change_of_a_job() {
     let expected: Value = serde_json::from_str(JOB_CHANGES).expect("a list");
     let changes: Vec<JobChange> = serde_json::from_str(JOB_CHANGES).expect("the changes");
     assert_eq!(serde_json::to_value(&changes).expect("a list"), expected);
+}
+
+#[test]
+fn the_interface_knows_every_sign_and_region() {
+    let scams = [Sign::Fee, Sign::MoveMoney, Sign::BankData, Sign::EasyMoney];
+    let limits = [
+        Sign::Age,
+        Sign::Gender,
+        Sign::MaritalStatus,
+        Sign::Pregnancy,
+        Sign::Health,
+        Sign::Religion,
+        Sign::Origin,
+    ];
+    assert!(scams.iter().all(|sign| sign.is_of_scams()));
+    assert!(limits.iter().all(|sign| !sign.is_of_scams()));
+    let expected: Value = serde_json::from_str(SIGNS).expect("a list");
+    let known = json!({ "scams": scams, "limits": limits, "regions": [Region::Mexico] });
+    assert_eq!(known, expected);
 }
 
 /// The job of [`POSTING`] after the person selected words in its text, with the name `j1`.
@@ -78,7 +99,8 @@ async fn the_interface_gets_a_job_in_the_shape_that_it_knows() {
     let added = job.requirements.iter().find(|asked| asked.id == "s1");
     assert_eq!(added.map(|asked| asked.text.as_str()), Some("repostería"));
     let expected: Value = serde_json::from_str(JOB_VIEW).expect("a view");
-    assert_eq!(serde_json::to_value(job).expect("a view"), expected);
+    let view = serde_json::to_value(job).expect("a view");
+    assert_eq!(view, expected, "the view is now {view}");
     let expected: Value = serde_json::from_str(JOBS_VIEW).expect("a view");
     assert_eq!(serde_json::to_value(jobs).expect("a view"), expected);
 }

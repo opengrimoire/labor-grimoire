@@ -9,6 +9,8 @@ use unicode_normalization::char::is_combining_mark;
 
 /// The most words that a gap (`~`) can skip.
 const LONGEST_GAP: usize = 6;
+/// The most times that a group with a star repeats.
+const MOST_REPEATS: usize = 6;
 
 /// Returns the text in lower case without accents. The letter ñ also loses its mark, because many people type without
 /// it.
@@ -164,6 +166,7 @@ fn end_of_word(at: &impl Fn(usize) -> Option<char>, start: usize) -> usize {
 ///
 /// - `work` is that word, and `work*` is any word that starts so.
 /// - `(a|b c)` is one of several, and `x?` or `(a|b)?` can be absent.
+/// - `(a|b)*` is up to six of them, one after another, or none.
 /// - `~` skips up to six words of the same sentence, and `#` is a number.
 /// - `^` is the start of the text, and `$` its end.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -258,7 +261,12 @@ fn read_parts(letters: &mut Letters<'_>, in_group: bool) -> Result<Vec<Part>, &'
             '|' | ')' if in_group => break,
             '(' => {
                 letters.next();
-                read_group(letters)?
+                let group = read_group(letters)?;
+                if letters.next_if_eq(&'*').is_some() {
+                    parts.push(repeated(&group));
+                    continue;
+                }
+                group
             }
             '~' | '^' | '$' | '#' => {
                 letters.next();
@@ -304,6 +312,20 @@ fn read_group(letters: &mut Letters<'_>) -> Result<Part, &'static str> {
     }
 }
 
+/// A group with a star: the group at most once, and after it the rest of its repeats.
+fn repeated(group: &Part) -> Part {
+    (0..MOST_REPEATS).fold(
+        Part::OneOf {
+            choices: Vec::new(),
+            optional: true,
+        },
+        |rest, _| Part::OneOf {
+            choices: vec![vec![group.clone(), rest]],
+            optional: true,
+        },
+    )
+}
+
 fn read_word(letters: &mut Letters<'_>) -> Result<Part, &'static str> {
     let mut word = String::new();
     while let Some(letter) =
@@ -329,7 +351,8 @@ struct After<'a> {
     then: Option<&'a After<'a>>,
 }
 
-/// Returns the end of the shortest match of all parts from a word on, and of what comes after them.
+/// Returns the end of the first match of all parts from a word on, and of what comes after them. What can be absent is
+/// first tried as present, and a gap is as short as it can be.
 fn match_parts(
     parts: &[Part],
     after: Option<&After<'_>>,
@@ -455,6 +478,22 @@ mod tests {
             "require ~ sponsorship",
             "require one two three four five six seven sponsorship"
         ));
+    }
+
+    #[test]
+    fn a_group_with_a_star_repeats() {
+        let phrase = "(the|very same)* city";
+        assert!(finds(phrase, "city"));
+        assert!(finds(phrase, "the very same the city"));
+        let place = Phrase::parse(phrase)
+            .unwrap()
+            .find(&words("in the the the the the the the city"));
+        assert_eq!(place, Some(2..9), "six times at most");
+        assert!(!finds("no (a|b)* c", "no a b d c"));
+        assert!(
+            !finds("no (a|b)* c", "no a. b c"),
+            "it stays in its sentence"
+        );
     }
 
     #[test]

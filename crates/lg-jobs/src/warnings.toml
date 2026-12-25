@@ -1,0 +1,198 @@
+# Signs that a person should know before they answer a posting. The language of the phrases is in `lg_core::text`.
+# A match that shares a word with an `unless` of its sign does not count, and a sentence with a `silent` has no such sign.
+
+# A sentence with one of these warns about scams, so it has no sign of one.
+notice = [
+  "(scam*|fraud*|phishing|impersonat*|laundering)", "(estafa*|fraude*|suplanta*|denuncia*)",
+  "(never|not|don t|won t|doesn t) (ever)? (ask*|request*|require*|collect*) (you|candidate*|applicant*|any|for|a|to)", "(isn t|not) (one of ours|from us)",
+  "(nunca|jamas) (te|se|le|les)? (pedi*|solicit*|pid*|exig*)",
+]
+
+# A sentence with one of these says that everybody can apply.
+open = [
+  "equal (opportunity|employment)", "(regardless|irrespective|without regard)", "(not|never|don t) discriminat*", "discrimination",
+  "(all|every) (background*|gender*|age*|religion*|abilit*|qualified)", "any (gender|age|nationality|background|religion)", "whatever your",
+  "(accommodation*|accommodate)", "(diversity|inclusion)", "(won t|don t|never|not) ask ~ your",
+  "(igualdad|equidad) (de|laboral)", "(diversidad|inclusion)", "(sin|no|ni) (importa*|discrimina*|distincion|hacemos distincion)", "no preguntamos", "lo de menos",
+  "sin limite de edad", "(indistinto|indistintamente)", "(todas|todos) (las|los)? (personas|edades|generos)", "ajustes razonables", "discapacidad ~ (bienvenid*|postul*|pueden|incluid*)", "(bienvenid*|abierta) ~ discapacidad",
+  "no (es|son)? (un)? (motivo|causa|impedimento|factor)", "cualquier (edad|genero|persona|religion|nacionalidad)",
+]
+
+[[sign]]
+is = "fee"
+any = [
+  # Spanish
+  "(cuota|pago|deposito|anticipo|inversion|costo|aportacion|cooperacion|cargo) (unic*|inicial|minim*|previ*|simbolic*|recuperable|reembolsable)* (de #)? (de|por|para) (la|el|tu|su|los)? (gastos de)? (inscripcion|registro|tramite*|capacitacion|curso*|uniforme*|material*|kit|examen*|gafete|papeleria|gestion|recuperacion|expediente|contratacion|estudio*|afiliacion|ingreso|credencial|antecedentes|carta*|garantia|apertura|vacante|lugar|alta)",
+  "inversion (inicial|minima|unica|de #)", "(cuota|pago|deposito|anticipo|transferencia) (de|por) # (de|por|para) ~ (inici*|empezar|ingres*|entrar|comenzar|apartar|asegurar|separar|reservar|lugar|vacante|plaza|apertura|expediente|inscripcion|tramite*)",
+  "(pagar|pagas|pagues|cubrir|cubres|cubras|depositar|deposita|depositas|deposites|comprar|compras|compres|adquirir|adquieres|transferir|transfiere|transfieres|liquidar|abonar) ~ (uniforme*|curso*|capacitacion|kit|inscripcion|tramite*|gafete|papeleria|examen*|estudio|registro|credencial|muestrario|antecedentes)",
+  "(uniforme*|curso*|capacitacion|examen*|estudio|tramite*|gafete|kit|papeleria|credencial) ~ (por|a) ((tu|su) (cuenta|cargo|costo)|(cuenta|cargo|costo) (del|de la|de) (trabajador*|candidat*|aspirante*|emplead*|interesad*|postulante*))",
+  "(uniforme*|curso*|capacitacion|examen*|estudio|tramite*|gafete|kit|credencial|papeleria|inscripcion) (inicial|obligatori*|medico|de ingreso|de induccion)* (tiene|tienen|con|cuesta*|vale)* (un)? (costo|valor|precio)? (de)? #",
+  "(candidat*|aspirante*|trabajador*|emplead*|interesad*|postulante*) (debe*)? (pagar*|paga|cubre|cubrir*|compra|comprar*) ~ (uniforme*|curso*|capacitacion|examen*|estudio|tramite*|kit|credencial|papeleria|inscripcion)",
+  "(separar|apartar|asegurar|separa|aparta|asegura|reserva|reservar) (tu|su|el|la) (lugar|vacante|plaza|puesto) ~ (#|pago|deposito|anticipo|transferencia)",
+  "(deposita|depositar|transfiere|transferir|paga|pagar) # ~ (inici*|empezar|empieza*|ingres*|entrar|comenzar|apartar|asegurar|separar|reservar|lugar|vacante|plaza|registr*|tramite*)",
+  "(uniforme*|curso*|capacitacion|examen*|gafete|kit|credencial|inscripcion) ~ (se|te|lo) (te|lo|le)? (descuent*|descontar*|descontam*)",
+  "se (cobra*|pide|solicita|requiere) (un|una|el|la|#)* (pago|cuota|deposito|anticipo|cooperacion) ~ (uniforme*|curso*|capacitacion|examen*|tramite*|gafete|kit|credencial|papeleria|inscripcion|registro|lugar|vacante)",
+  "(traer|trae|traiga|llevar|lleva|lleve) (los)? # ~ (uniforme*|curso*|capacitacion|examen*|tramite*|gafete|kit|credencial|papeleria|inscripcion|registro)",
+  # English
+  "(send|zelle|cashapp|cash app|venmo|wire|pay) (us|me)? # ~ (start*|kit|spot|fee|check|training|deposit|hold|course|uniform*|registration)", "(cost|price) of (the|your)? (kit|uniform*|course|training|check|background check|certification) ~ (#|your|you)",
+  "(registration|application|training|processing|background check|enrollment|activation|onboarding|starter|equipment|uniform|certification|placement|administrative|admin|sign up|orientation|badge|visa|screening|drug test) (processing|kit|pack|package|check)* (fee|fees|deposit|payment)",
+  "(you|you ll|must|to|please|and|trainees|hires|applicants|candidates|employees|drivers) (will|should|have to|need to|are required to|are responsible for)? (pay|paying|buy|purchase|cover|purchasing|buying) (us|for)* (a|an|the|your|their|our|own)* (starter|company|online|required|mandatory|safety|onboarding)* (kit|training|uniform*|course|background check|registration|badge|certification|materials|screening|drug test|application)",
+  "(upfront|up front) (fee*|payment|cost|costs|investment|deposit|purchase)", "(initial|startup|start up|small|refundable|one time) (investment|deposit|buy in|activation)",
+  "(deposit|fee|payment) of # ~ (before|start*|reserve*|secure*|hold*|required|begin|spot|position)", "# ~ (deposit|fee) ~ (before|start*|reserve*|secure*|hold*|required|begin|spot|position|refund*)",
+  "deposit for (the|your|a) (laptop|equipment|uniform*|kit|badge|tablet|computer|phone)", "(reserve*|secure*|hold*|guarantee*) your (spot|place|position|seat|job|slot) ~ (#|deposit|payment|fee)",
+  "(at|on) your own (expense|cost)", "(background check|uniform*|course|certification|training|kit|drug test|screening) (cost*|is|are)* #", "(check|uniform*|course|certification|training|kit|test|screening|fee|cost) ~ paid (for)? by (the)? (applicant*|candidate*|employee*|you|trainee*|new hire*)",
+  "(kit|training|uniform*|course|certification|materials) ~ (bought|purchased) (from|through|by)", "(candidate*|applicant*|new hires|trainees) (must|will|need to|have to|are required to|should|are responsible for)? (pay*|cover*|purchase|buy) ~ (kit|training|uniform*|course|check|registration|badge|certification|materials|screening|test|fee*)",
+]
+unless = [
+  "(no|sin|cero|ni|ningun*) (hay|se|tiene*|con|requiere*|necesit*|un|una|la|el)* (ningun*)? (cobr*|pag*|cuota*|deposito*|anticipo*|inversion|costo*|cargo*) (inicial|alguno|alguna|por|de)*", "(no|without|zero|never) (any|need to|need for|a|an|upfront|registration|application|training|hidden|out of pocket)* (fee*|deposit*|cost*|investment|payment*|pay|buy|purchase)",
+  "(paid|covered|reimbursed|provided) (in full|fully)? by (us|the company|the employer|our)", "(fee*|deposit*|cost*) (is|are|will be)? (fully)? (waived|covered|reimbursed)",
+]
+silent = [
+  "(la empresa|empresa|nosotros|el patron|la compania) (te|le|les|lo|la|los|las)? (paga*|cubr*|compra*|da|entrega*|regala*|proporciona*|absorbe*)", "(corre*|va|van|pagad*|cubiert*) por (nuestra cuenta|la empresa|cuenta de la empresa|parte de la empresa|cuenta nuestra)",
+  "(we|we ll|company|employer|county|clinic|store) (will|ll|fully|also)* (pay*|cover*|buy*|purchase*|reimburse*|provide*|supply|supplies)", "(on|at) (us|our (expense|cost|dime))",
+]
+
+[[sign]]
+is = "move_money"
+any = [
+  "(recib*|mover|mueve*|transfer*|transfier*|retir*|deposit*|guard*|cobr*|proces*|cai*|lleg*) ~ (en|a|desde|por|con|hacia|usando) (tu|su) (propi*|mism*)? (cuenta|tarjeta)", "(paquete*|mercancia|caja|cajas|envios|paqueteria) ~ (en|a) (tu|su) (propi*)? (casa|domicilio)",
+  "(prest*|rent*|us*|facilit*) (tu|su) (cuenta|tarjeta)", "(quedate|quedas|quedarte|conserva*) (con)? (el|un|tu) (#|comision|porcentaje)", "(recib*|cobr*) ~ (deposito*|transferencia*|pagos) ~ (reenv*|pasas|pasarl*|mandas|mandar*|transfer*|transfier*)",
+  "cheque* ~ deposit* ~ (reenv*|devuelv*|devolver|regres*|transfier*|transferir|manda*|envi*|resto|diferencia|banco)", "(devuelv*|devolver|regres*|transfier*|transferir|manda*|envi*) (el|la) (resto|diferencia|sobrante)", "(reenvi*|reempac*|reempaquet*|reetiquet*) ~ (paquete*|mercancia|cajas)", "cuenta* (bancaria*)? a (tu|su) nombre",
+  "(receive|accept|process|collect|move|transfer|deposit|handle|route|funds|payments|money|transfers|deposits) ~ (in|into|to|through|using|via|at|from|with) your (own|personal|private)* (bank|checking|personal|home|paypal|savings)? (account*|acct|address|paypal|venmo|zelle|cash app|home|house|apartment)",
+  "(through|using|via|from|into) your (own|personal)* (bank|checking|personal|paypal|savings)? (account|acct|paypal|venmo|zelle|cash app)", "account (under|in) your (own)? name", "bank (acct|account) in good standing",
+  "(check|cheque|checks) ~ deposit (it|them|the|and)", "(check*|cheque*) ~ (send|wire|forward|return|transfer) ~ (rest|remain*|difference|balance|vendor|supplier|back)", "(keep*|retain*) (a)? # (percent)? (of|as|for|from|and) ~ (send*|forward*|wire*|transfer*|rest|payment*|deposit*|commission|balance)", "(keep*|pocket*) (a|#) (percent|cut|percentage)",
+  "(receive|get|accept) (package*|parcel*) at home", "recib* (paquete*|paqueteria|mercancia) en casa", "account to (receive|accept|process|hold|move) (payment*|money|fund*|transfer*|deposit*)",
+  "(reship*|re ship*|repackag*)", "(package*|parcel*) ~ (at|to|from|in) your (own)? (home|house|address|apartment|residence)", "(money|payment|payments|funds) (processing agent|transfer agent|mule)", "(convert*|buy|exchange) ~ (bitcoin|crypto*|gift cards) ~ (send|transfer|wallet|forward)",
+]
+unless = [
+  "(sueldo|salario|nomina|quincena|pago semanal|tu pago|aguinaldo) ~ (tu|su) (cuenta|tarjeta)", "(salary|wage*|paycheck*|payroll|direct deposit|pay|paid|earnings|tips) ~ your ~ (account|card)", "(nunca|no) (se)? (recib*|us*|mane*|cobr*) ~ (tu|su) (cuenta|tarjeta)", "(never|not) ~ your ~ (account|address)",
+  "(retirement|savings) account", "(comida|canasta|despensa|cena) ~ (tu|su) (casa|domicilio)",
+]
+
+[[sign]]
+is = "bank_data"
+any = [
+  "(manda*|envi*|compart*|proporcion*|anexa*|sube|subir|pasa*|danos|dame|necesitamos|captura*|incluy*|incluir|adjunt*|confirm*|registr*|ingres*|llen*|indic*|requerimos) ~ (numero de (cuenta|tarjeta)|datos (bancarios|de (tu|su|la) (tarjeta|cuenta))|clabe|nip|cvv|contrasena*|codigo|estado de cuenta|cuenta bancaria)",
+  "(numero|datos|foto*) de (tu|su|la)? tarjeta", "codigo ~ (por mensaje|por sms|pasa*|mandanos*|enviano*|compart*|reenvi*)", "(usuario|contrasena|acceso*) ~ (banca en linea|banca movil|banco)",
+  "(manda*|envi*|compart*|proporcion*|anexa*|sube|subir|pasa*|danos|dame|necesitamos|incluy*|adjunt*|requerimos|con) ~ (foto*|fotografia*|copia|imagen|selfie|escaneo) ~ (ine|ife|credencial|identificacion|pasaporte|tarjeta)", "(ine|ife|credencial de elector|identificacion|pasaporte) (escanead*|por ambos lados|por whatsapp|por inbox|por correo|al whatsapp|al inbox)",
+  "(send|provide|share|give|enter|submit|text|email|include|upload|dm|message|confirm|reply|need) ~ (bank|banking|account|debit card|credit card|routing|online banking) (and)? (account|routing|card|login)? (detail*|info*|number*|login|password|pin|credentials|statement)",
+  "(send|provide|share|give|enter|submit|text|email|include|upload|dm|message|confirm|reply|need) ~ (password*|pin|cvv|ssn|social security|verification code|security code|one time code)", "(send|text) ~ (verification|security|one time|# digit) code",
+  "(send|provide|share|submit|text|email|include|upload|dm|message|reply|need|attach) ~ (photo*|picture*|scan*|pic|pics|selfie|image*|copy|copies|front and back) ~ (id|license|passport|card|ssn|social security)",
+]
+unless = [
+  "codigo (postal|qr|de vestimenta|de etica|de conducta|limpio)", "(zip|postal|dress|source|job|area|referral|clean|sample|qr) code", "(business|gift|loyalty|report|post|thank you|birthday|score) card*",
+]
+silent = [
+  "(una vez|al ser|al momento de|despues de|ya|cuando) (que|seas|te)? (contrat*|firm*|seleccionad*|ingres*)", "(after|once|upon|when) ~ (hired|hiring|sign*|offer|onboard*|start)", "(tu|su) (primer|primera) (dia|semana|quincena)", "(your|the) first (day|week|paycheck)",
+  "(no|nunca|jamas|ni) (es necesario|hace falta)? (nos|me|te|se|les|le|lo|la|los|las)* (mand*|envi*|compart*|proporcion*|incluy*|anex*|adjunt*|des|den)", "(not|never|don t|no need to) (ever)? (send|include|share|provide|give|email|text|enter|submit|upload)",
+]
+
+[[sign]]
+is = "easy_money"
+any = [
+  "dinero (facil|rapido|extra)", "libertad financiera", "(ingresos|ganancias|ingreso) (ilimitad*|garantizad*|pasiv*|residual*)", "(se|sea) (tu|su) propio jefe", "(dando|dar|da) (like*|me gusta)", "sin (hacer nada|esfuerzo|salir de (tu)? casa)",
+  "(gana*|genera*|obten*|sacas|sacar|hazte|ingresos|percib*) ~ (#|diario*|semanal*) ~ ~ (desde|con|en) (tu|el|su)? (celular|cel|telefono|sofa|cama|sala|casa|ksa|hogar)", "(desde|con) (tu|el|su)? (celular|cel|telefono|sofa|cama|sala) ~ (gana*|genera*|sacas) ~ #", "# (mil)? (al|por|a la) (dia|semana) ~ (desde|en) (tu)? (casa|ksa|celular|cel|sala)",
+  "(solo|nada mas|unicamente|apenas|trabajando|con) (dedica*|trabaja*)? (un|una|un par de|unos|unas|#) (minut*|hora*|hrs|min|rat*) (al|por|diaria*|a la|libre*) (dia|semana)?", "# minut* (al dia|diarios|y ya|y listo)",
+  "(easy|fast|quick|effortless|free) (money|cash|income|bucks)", "(unlimited|guaranteed|passive|residual) (income|earning*|money|cash|profit*|payout*)", "financial freedom", "be your own boss", "(like|liking) (videos|posts|pages|photos)",
+  "(earn*|make|making|get|pocket*) ~ # ~ (from|on|with|at) (your|the)? (phone|cell*|couch|bed|home|sofa)", "(from|on|with) (just|only)? (your|my) (phone|couch|bed|sofa|cell*)", "# (a|per)? (day|week) (working)? (from|at) home",
+  "(only|just|about|around|maybe) (a few|a couple of|a couple|#|one|two|an) (hour*|minute*) (a|per|each|every|of) (day|week|work)", "# minutes (a|per) day", "(no|zero|little|minimal) (effort|skills)", "doing (basically|almost|practically)? nothing", "(anyone|anybody) can do (this|it)",
+]
+unless = ["(horas|hrs) extra*", "(no|not|nunca) (prometemos|es|ofrecemos|a|promise*|offer*)* ~ (dinero facil|dinero rapido|easy money|quick money|fast money)", "(on|with) your (cell*|phone) (away|off|plan|bill|skills)"]
+
+[[sign]]
+is = "age"
+any = [
+  "edad* (de|entre|requerida|maxima|maximo|minima|deseada|solicitada|preferente|preferible|ideal|promedio)* # (anos)? (a|y|hasta|o)? #?", "(de|entre|tener|tengas|tienes|desde) (los)? # (a|y|hasta) (los)? # anos", "# (a|y|hasta) # anos (de edad|cumplidos)", "(hasta|maximo|max|menor|menores|no mayor|no mayores|no mas|tope) (de|a)? (los)? # anos",
+  "edad (no|menor|mayor|a|de|sea|hasta|los|debe|ser|que|entre)* #", "menos de # anos", "(mayor|mayores) (de|a) # anos", "(abstenerse|no|sin|evitar|excepto) ~ (mayor*|menor*|mas) (de|a) # (anos)?", "(buscamos|busco|solicito|solicitamos|solo|solamente|unicamente|se busca*|se solicita*|requerimos|contratamos|preferentemente|preferible*) (a|gente|persona*|chic*|senorita*|muchach*|personal|candidat*)* joven*", "(gente|personal|persona*|candidat*) joven*", "joven* de # a #", "nacid* (despues|antes|entre|a partir) ~ #", "nativ* digital*",
+  "(age|ages|aged) (must be|range|limit|between|of|from|is|group|preferred|requirement|max|maximum)* # (to|and|through)? #?", "(between|from) (the ages of|ages)? # (and|to) # (years old|years of age|yrs old|yo)", "# (to|and)? # (years old|years of age|yrs old|yo)",
+  "(must be|be|only|anyone|people|applicants|candidates|if you are|if you re|you are|somebody|someone) (under|younger than|no older than|not older than|not over|below|over) (the age of|age)? #", "(under|younger than|over|above) (the age of|age)? # (years old|years of age|only|please|need apply|need not|preferred)", "(no older than|not older than|no one over|nobody over|no one older than) #", "(maximum|max) age ~ #", "# (years old|years of age|yrs)? (or|and) (younger|under)",
+  "(girls|guys|women|men|ladies|gals|gente|chicas|chicos|muchachas|muchachos|mujeres|hombres) # (to|and|a|y) #", "(young|youthful) (people|women|men|candidate*|ladies|lady|girls|person|applicants|woman|man|individuals)", "(only|prefer|looking for|seeking|want|must be|hiring) (a)? (someone|somebody)? young", "(in|early|mid|late) (their|your|his|her)? (early|mid|late)? (twenties|thirties|#s)", "born (after|before|since|between) #", "digital native*", "(not for|no) (old|older) (people|folks|workers|persons)", "recent (high school|college)? graduates only",
+]
+unless = [
+  "# anos (de|en|con) (experiencia|trayectoria|antiguedad|garantia|credito|historia|el|la|carrera|servicio)", "# (years|yrs) (of)? (experience|in|warranty|history|old company)", "(nin*|alumn*|estudiante*|pacient*|client*|menores|hij*|publico|adult*|senor|senora|senores|senoras|kids|children|student*|client*|patient*|customer*|campers|residents|teens|audience|learners|players) ~ # (a|y|to|and|anos|year*)?",
+  "(work|working|works|trabaj*|clases|taller*|cuid*|care|caring|teach|teaching|mentor*|support*) ~ (young|joven*)", "(under|below|over) # (percent|minutes|hours|days|miles|pounds|lbs|people|employees|k|dollars|seconds|years in)",
+]
+
+[[sign]]
+is = "gender"
+any = [
+  "(sexo|genero) (requerido|preferente|preferentemente|solo|solicitado)* (femenin*|masculin*|mujer*|hombre*|fem|masc)", "(solo|solamente|unicamente|exclusiv*|puros|puras|nada mas) (para|a|personal|se contratan|contratamos|buscamos)* (mujer*|hombre*|dama*|caballero*|chicas|chicos|femenin*|masculin*|muchacha*|muchacho*|senorita*|varon*)",
+  "(solicito|solicitamos|buscamos|busco|se solicita*|se busca*|requiero|requerimos|contratamos|contrato|se requiere*|se ocupa*|ocupo|ocupamos|necesito|necesitamos|urge*) (a|una|un|solo|personal|#)* (mujer|mujeres|hombre|hombres|dama|damas|caballero*|muchacha|muchachas|muchacho|muchachos|senora|senoras|senorita*|chica|chicas|femenin*|masculin*|varon*)",
+  "(mujer|mujeres|hombre|hombres|femenin*|masculin*|dama|damas|senorita*|caballero*|varon*) (de preferencia|preferentemente|preferible*|unicamente|solamente|exclusivamente|solo|nada mas|de # a #|entre # y #|solter*|casad*)",
+  "(preferentemente|de preferencia|preferible*|preferimos|preferencia|se prefiere) (que|sea|ser|a)* (mujer*|hombre*|femenin*|masculin*|dama*|senorita*|varon*)", "(personal|vacante* para|puesto para|empleo para|trabajo para|ser) (femenin*|masculin*|mujer|mujeres|hombre|hombres|damas|caballeros|varon*)",
+  "(female|females|male|males|women|men|woman|man|lady|ladies|gentlemen|girls|guys|gals) (candidate*|applicant*|staff|worker*|driver*|server*|employee*|receptionist*|cleaner*)? (only|preferred|wanted|needed)", "(only|prefer|preferably|looking for|seeking|hiring|want|wanted|need|rather have) (a|an|the|some|young|strong|attractive|friendly|reliable|mature|korean|latina|asian|older)* (female|females|male|males|women|woman|men|man|lady|ladies|guys|guy|girls|girl|gentleman|gal|gals)",
+  "(must|should|needs to|has to) be (a)? (female|male|woman|man|lady)", "(gender|sex) (preferred|required|requirement)? (male|female|woman|man|women|men)", "(female|male) (candidates|applicants)", "(ideal for|perfect for|job for|work for|position for) (a)? (men|women|ladies|a man|a woman|guys)", "(girls|women|ladies|guys|men) (aged|ages|between)? # (to|and) #",
+]
+unless = [
+  "(femenin*|masculin*|hombre*|mujer*|dama*|caballero*|chicas|chicos|muchach*|varon*) (o|y|u|e)? (femenin*|masculin*|hombre*|mujer*|dama*|caballero*|chicas|chicos|muchach*|varon*|ambos|indistint*)", "(men|male|man|males|guys|ladies|gentlemen|boys) (and|or) (women|female|woman|females|girls|gals|gentlemen|ladies)", "(women|female|woman|females|girls|ladies) (and|or) (men|male|man|males|guys|boys|gentlemen)",
+  "(ropa|moda|calzado|zapato*|boutique|perfum*|tienda|departamento|salon|corte*|bolsa*|bano*) (para|de)? (la)? (femenin*|masculin*|mujer*|dama*|hombre*|caballero*)", "(women|men|womens|mens|ladies|girls) (s)? (clothing|shoes|shoe|apparel|fashion|health|shelter|clinic|department|team|soccer|basketball|wear|store|boutique|locker*|footwear)",
+]
+
+[[sign]]
+is = "marital_status"
+any = [
+  "(soltero|solteros|soltera|solteras|casado|casada|casados|casadas)", "sin (hijos|compromisos|hijos pequenos|dependientes|cargas familiares|familia)", "no (tenga*|tener|tengas) (hijos|ninos|compromisos)", "(cuantos|si tiene*|si tienes) hijos", "estado civil",
+  "sin pareja", "not have (any|small|young)* (kids|children)", "si (tienes|tiene) (hij*|nin*|bebe*) ~ (no apli*|abst*|no te|no se|no llam*)", "(single|unmarried|married) (only|women|men|woman|man|candidate*|applicant*|person|people|preferred|individual*|with no|without)", "(must be|be|prefer*|only|status|looking for|you are) (a)? (single|unmarried|married)",
+  "(no|without) (kids|children|small children|young children|family obligations|spouse|dependents|family commitments|family responsibilities)", "(child free|childless|childfree|bachelor|bachelors)", "how many (children|kids)", "(parents of|have|with) (small|young|little) (kids|children) ~ (not|won t|can t|need not)",
+]
+unless = [
+  "con (o|y) sin hijos", "(madre*|padre*|mama*|papa*) solter*", "with (or|and) without (kids|children)", "(married|unmarried) (couple*|clients|to)", "single (point|page|family|parent*|mom*|source|dose)", "bachelor* (s)? (degree*|of|in|or|party|level)", "(si tienes hijos) (en|nos|te|ofrecemos)", "(sin compromiso) ",
+]
+
+[[sign]]
+is = "pregnancy"
+any = [
+  "(no|sin) (estar|este|estes|esten|encontrarse|se|encuentre|encontrarte|aceptamos|contratamos|aceptan|contratan|podemos|contratar|contrata*|personas|mujeres|en)* (embarazad*|embarazo|encinta|estado de gravidez|estado de embarazo)", "(prueba|certificado|examen|constancia|comprobante|test|resultado) (medic*|negativ*|reciente|de laboratorio)* (de)? (no)? (embarazo|ingravidez|gravidez|estar embarazada|gestacion)",
+  "plane* ~ (embaraz*|tener hijos|tener un bebe|bebe)", "no (vaya*|quier*|piens*|pretend*) ~ embaraz*", "embarazad* (no|favor de no|abstenerse)", "(not|isn t|aren t|no|cannot|can t) (be|currently|is|are|hire|accept|hiring|any)* pregnan*", "(negative)? pregnancy (test*|screen*|certificate|check)", "(planning|plan|plans|trying|intend) ~ (pregnan*|baby|start a family|conceive)", "pregnant (women|applicants|candidates|people) (should not|cannot|can t|need not|will not|won t|are not|do not)", "(who is|who are|anyone) expecting",
+]
+unless = [
+]
+silent = ["(forbidden|prohibited|prohibid*|prohibe*|prohibimos)", "(no|nunca|jamas) (te|se|le|les)? (pid*|pedi*|solicit*|exig*|requ*)", "(never|not|don t|no) (ask*|requir*|request*)", "(sell*|vend*|run|perform*) ~ (test*|prueba*)"]
+
+[[sign]]
+is = "health"
+any = [
+  "(no|sin|abstenerse|libre de|ningun*) (se|aceptan|aceptamos|contratamos|contamos|con|personas|contar|tener|padecer|padezca*|tenga*|presentar|gente|alguna|ningun*|antecedentes|de|ser)* (discapacidad*|discapacitad*|enfermedad* (cronica*)?|enfermos|vih|diabet*|hipertens*|epilep*|padecimiento*|cronic*|lesiones)",
+  "sin (problemas|padecimientos) (de salud|de la|de|cronic*|fisic*)", "# (por ciento)? (sano|sana|sanos|sanas)", "(no|evitar) ~ (silla de ruedas|aparato auditivo|protesis)", "(prueba|examen|test) (de|negativ*)* (vih|sida)", "(vih|sida) negativ*", "(diabet*|hipertens*|epilep*|discapacidad|discapacitad*) (no|abstenerse|favor de no)", "(cien|100|completamente|totalmente|perfectamente|persona*|gente|estar) (por ciento)? (sano|sana|sanos|sanas)",
+  "(no|not|cannot|can t|without|free of|free from|don t) (hire|accept|have|any|people|applicants|with|be|candidates|a|suffer|from|history|of|chronic|existing|serious|physical|mental|or|known|anyone|consider|health|medical)* (disabilit*|disabled|hiv|illness*|disease*|diabet*|epilep*|handicap*|asthma*|depression|wheelchair*|medical (issues|conditions|problems|condition)|health (issues|conditions|problems|condition)|chronic (condition|conditions))",
+  "(applicant*|candidate*|people|persons|anyone|those) with (hiv|aids|hepatitis|epilep*|diabet*|chronic|disabilit*|medical|mental) ~ (not|cannot|can t|won t|need not)", "if you have (a|any) (chronic|serious|medical|health|mental) (condition*|illness*|disease*|problem*)", "(list|disclose|declare) (all|any|your)* medical (condition*|history)",
+  "(hiv|aids) (test*|negative|screen*|status|free)", "able bodied", "(diabet*|epilep*|disabled|handicapped) ~ (need not|not|cannot|should not)", "(ongoing|psychiatric|medical) treatment ~ (not|screened out|cannot)",
+]
+unless = ["able bodied (seaman|seamen)", "(prevencion|programa*|atencion|pacient*|prevention|patients|clients) ~ (vih|sida|hiv|diabet*|epilep*|disabilit*|discapacidad*)"]
+silent = ["(forbidden|prohibited|prohibid*|prohibe*|prohibimos)", "(no|nunca|jamas) (te|se|le|les)? (pid*|pedi*|solicit*|exig*|requ*)", "(never|not|don t|no) (ask*|requir*|request*)", "(run|perform*|conduct*|lab|administer*) ~ (hiv|aids) test*", "sin (discriminar|excluir)"]
+
+[[sign]]
+is = "religion"
+any = [
+  "(ser|sea|seas|solo|solamente|unicamente|preferentemente|preferible*|preferencia|preferimos|personas|persona|buscamos|matrimonio|familia|religion) (que|sean|ser|a|de|religion|personas|fe|gente|personal|requerida)* (catolic*|cristian*|evangelic*|creyente*|judi*|mormon*)", "(catolic*|cristian*|evangelic*) (practicante*|unicamente|solo|de preferencia|preferentemente|bautizad*|activ*|comprometid*)",
+  "(no|evitar|ni) (se|aceptan|aceptamos|contratamos|contratan|personas|de|otra*|considerara*|considera*|a)* (testigos de jehova|otra religion|religiones|catolicos|cristianos|ateos|ateo|ateas|judios|musulmanes)", "(profesar|practicar|compartir|compartas|profese*|practique*|comparta*) (la|nuestra|una|misma)* (fe|religion|creencia*)", "carta (de)? (tu|su|del)? (parroco|pastor|sacerdote|iglesia)", "(pertenecer|asistir|asista|asiste|miembro*|congreg*) (activ*)? (a|de) (la|una|nuestra|alguna)? (iglesia|congregacion|parroquia|misa|culto)", "religion (indispensable|requerid*|obligatori*)",
+  "(must be|be|only|prefer*|seeking|looking for|want|hiring) (a|an|to hire|practicing|born again|devout|active|committed|fellow|faithful|baptized)* (christian*|catholic*|muslim*|jewish|believer*|mormon*|lds|protestant*)", "(christian*|catholic*|muslim*|jewish|believer*|mormon*|lds) (only|preferred|candidates|applicants|men|women|believers|members)", "no (muslim*|jews|jewish|christian*|catholic*|atheist*|hindu*|mormon*)",
+  "(share*|profess*|practice*|sign) (our|the|a|same)* (christian|catholic|jewish|muslim)? (faith|religion|religious beliefs|statement of faith)", "(pastor*|church|clergy|priest) (s)? (reference*|letter|membership|recommendation)", "(member*|attend*) (of|in good standing of)? (a|our|the|christian|catholic|local|bible|same)* (church|congregation|parish|mosque|synagogue)", "statement of faith", "(headscar*|hijab*|turban*|religious dress|religious clothing) ~ (not|aren t|can t|cannot|isn t)", "(no|sin) (velo*|hijab|turbante*)",
+]
+unless = [
+  "(catolic*|cristian*|evangelic*|catholic|christian|jewish|muslim) (school*|charit*|hospital*|universit*|college*|nonprofit|bookstore|radio|service*|health|organization|preschool|academy|cemetery|community|colegio*|escuela*)", "(colegio*|escuela*|universidad*|hospital*|instituto*) (catolic*|cristian*|evangelic*)", "(don t|not|no) (have|need|necesitas|tienes|hace falta) (to|que)? (be|ser) ~ ~",
+]
+silent = ["(don t|not|no) (have|need|necesitas|tienes|hace falta) (to|que)? (be|ser)", "(not|no) (required|requisito|necesari*)"]
+
+[[sign]]
+is = "origin"
+any = [
+  "(solo|solamente|unicamente|exclusiv*|prefer*|preferencia|ser) (para|personas|gente|contratamos|a|ser|personal|candidat*|de|que|sean|nacionalidad|paisanos)* (mexican*|extranjer*|nacionales|norten*|europe*|american*|blanc*|argentin*|espanoles)", "(de|con|tener) (nacionalidad|ascendencia|descendencia)", "nacionalidad (requerida)? (mexican*|american*|espanol*|europe*|argentin*|extranjer*)", "por nacimiento", "(mexican*|american*|europe*|argentin*) (unicamente|exclusivamente|de preferencia)",
+  "(no|ni|evitar|sin) (se|aceptan|aceptamos|contratamos|contrata*|admit*|queremos|a|gente|personas|candidat*|personal|de|origen)* (foraneos|extranjer*|centroamerican*|venezolan*|colombian*|cuban*|haitian*|guatemaltec*|hondur*|salvador*|indigena*|migrante*|inmigrante*|otra nacionalidad)", "(tez|piel) (clara|blanca|morena|apinonada)", "(apariencia|rasgos|aspecto) (fisic*)? (europe*|extranjer*|caucasic*|occidental*|nordic*|indigena*)",
+  "(only|must be|prefer*|seeking|looking for|want|hiring|accept*) (a|an|to hire|people|applicants|candidates|of|white)* (native born|us born|american born|americans|american|white|whites|caucasian*|asian*|hispanic*|latino*|latina*|black|indian*|mexican*|european*|filipin*|chinese|korean*|russian*|polish)", "(americans|whites|caucasian*|asian*|hispanic*|latino*|latina*|european*|filipin*|mexicans|native born|us born|american born|korean*|chinese|japanese) (candidates|applicants|people|workers|nationals)? (only|preferred|need apply)",
+  "(no|without) (a|an|any|foreign|strong|thick|heavy)* accent", "sin acento", "no (foreigners|immigrants|indians|mexicans|foreign|africans|asians|arabs|hispanics|latinos|migrants|guatemalans|people from)", "(european|caucasian|western|american|asian|white|filipino|indian) (looking|look|looks|appearance|background|descent|origin|heritage|face)", "white american", "by birth", "(nationals|natives) only", "accent* ~ (not|need not|no)",
+]
+unless = [
+  "(comida|cocina|gastronomia|restaurante|platillos|pesos|empresa*|food|cuisine|restaurant*|dishes|cooking|cook*|chef*|clientes|clients|market*|mercado*|company|companies|express) (mexican*|extranjer*|american*|europe*|asian*|chinese|korean*|polish|indian*)", "(mexican*|american*|europe*|asian*|chinese|korean*|indian*|polish|filipin*|black|white|hispanic*|latin*) (food|cuisine|restaurant*|dishes|cooking|cook|chef|grocery|market*|company|companies|express|shirt*|pants|shoes|collar|literature|studies|sign|red|business*|law|history|gaap|heart|work permit)",
+]
+
+[[region]]
+is = "mexico"
+# "Mexico" alone can be the country of a customer, so it counts only in the place of the job.
+place = ["mexico", "mx", "df"]
+any = [
+  "(imss|infonavit|fonacot|infonacot|curp|mxn|cdmx|edomex|lft|repse|ine|clabe|stps)", "(ciudad|estado) de mexico", "mexico city", "ley federal del trabajo", "pesos mexicanos", "credencial de elector", "constancia de situacion fiscal", "licencia federal", "lengua de senas mexicana", "instituto nacional de migracion",
+  "(jalisco|tamaulipas|sinaloa|coahuila|michoacan|oaxaca|chiapas|yucatan|queretaro|guanajuato|tlaxcala|nayarit|zacatecas|aguascalientes|campeche|veracruz|puebla|bajio)", "nuevo leon", "quintana roo", "baja california", "san luis potosi",
+  "(monterrey|tijuana|polanco|chilpancingo|zapopan|tlaquepaque|cancun|hermosillo|culiacan|toluca|naucalpan|tlalnepantla|ecatepec|saltillo|torreon|mexicali|cuernavaca|pachuca|xalapa|villahermosa|celaya|irapuato|silao|iztapalapa|coyoacan|azcapotzalco|apodaca|morelia)", "(ciudad|cd) (juarez|obregon|victoria)", "tuxtla gutierrez", "playa del carmen", "puerto vallarta", "los cabos", "san pedro garza garcia",
+]
+unless = ["(new|nuevo) mexico", "(gulf|golfo) (of|de) mexico"]
