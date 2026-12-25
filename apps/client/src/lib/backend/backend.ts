@@ -1,4 +1,4 @@
-import type { Change, ProfileView } from "./profile";
+import type { Change, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
 
 /** What the interface can ask of the core. The desktop app and the page in a browser both offer it. */
@@ -20,8 +20,19 @@ export interface Backend {
   undo(): Promise<ProfileView>;
   /** Repeats the last step that was undone. */
   redo(): Promise<ProfileView>;
+  /**
+   * Puts what is new in a file, or in a pasted text, into the profile as drafts. It is one step of undo.
+   *
+   * @param name - Name of the file, or an empty text.
+   * @param data - The bytes as Base64.
+   */
+  receive(name: string, data: string): Promise<Received>;
   /** Shows the window, which starts hidden. */
   showWindow(): Promise<void>;
+  /** Ends when the person closes the window, which then waits for `closeWindow`. */
+  closing(): Promise<void>;
+  /** Closes the window. */
+  closeWindow(): Promise<void>;
 }
 
 /** Sends a command to a core, and gives its answer or throws its error. */

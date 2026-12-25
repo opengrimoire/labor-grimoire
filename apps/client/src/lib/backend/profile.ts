@@ -127,7 +127,11 @@ export const profileView = object({
   can_redo: boolean,
 });
 
+/** Reads `Received` in `crates/lg-app/src/profile.rs`. The review is `null` when the profile already had everything. */
+export const received = object({ view: profileView, review: nullable(string) });
+
 export type ProfileView = Infer<typeof profileView>;
+export type Received = Infer<typeof received>;
 export type Profile = Infer<typeof profile>;
 export type Entry = Infer<typeof entry>;
 export type Fact = Infer<typeof fact>;
@@ -135,6 +139,8 @@ export type Introduction = Infer<typeof introduction>;
 export type Link = Infer<typeof link>;
 export type Words = Infer<typeof words>;
 export type Review = Infer<typeof review>;
+export type Matter = Infer<typeof matter>;
+export type Difference = Infer<typeof difference>;
 export type Note = Infer<typeof note>;
 export type End = Infer<typeof end>;
 

@@ -42,9 +42,12 @@ pub fn run() -> tauri::Result<()> {
             commands::save_setting,
             commands::profile,
             commands::change,
+            commands::receive,
             commands::undo,
             commands::redo,
             commands::show_window,
+            commands::closing,
+            commands::close_window,
         ])
         .run(context)
 }

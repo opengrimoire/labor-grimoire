@@ -15,6 +15,7 @@ const texts = (fields: Locator): Promise<string[]> =>
 async function open(page: Page, query = ""): Promise<string> {
   const id = randomUUID();
   await page.goto(`/?page=${id}${query}`);
+  if (!query.includes("person=")) await page.getByRole("button", { name: "Start without a CV" }).click();
   await expect(field(page, "Your name")).toBeVisible();
   return id;
 }

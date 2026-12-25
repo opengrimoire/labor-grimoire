@@ -83,25 +83,33 @@ The navigation is 160 px wide and has words only: Today, Jobs, Find, Profile, an
 
 They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its own. `pnpm run dev` shows them all at `/#pieces`.
 
-| Piece                   | What it does                                                                                                    |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.      |
-| `TextField`, `TextArea` | One line, and a text that grows with its content. Both have a label that a screen reader can read.              |
-| `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                      |
-| `Select`                | One choice of a list, with typing to find it                                                                    |
-| `Menu`                  | Actions of one thing. With an icon it is the small button of a line, and the pointer can move the line with it. |
-| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                          |
-| `Note`                  | A note in the margin, with its actions                                                                          |
-| `Table`                 | Rows that the arrows move through                                                                               |
-| `Dialog`                | A question that blocks the page. It is rare.                                                                    |
-| `Frame`                 | Navigation and page                                                                                             |
+| Piece                   | What it does                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                       |
+| `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read. |
+| `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                                       |
+| `Select`                | One choice of a list, with typing to find it                                                                                     |
+| `Menu`                  | Actions of one thing. With an icon it is the small button of a line, and the pointer can move the line with it.                  |
+| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                           |
+| `Note`                  | A note in the margin, with its actions                                                                                           |
+| `Table`                 | Rows that the arrows move through                                                                                                |
+| `Dialog`                | A question that blocks the page. It is rare.                                                                                     |
+| `Frame`                 | Navigation and page                                                                                                              |
+
+## First use
+
+The first page has one field, "Drop your CV here, or paste its text", with "Choose a file", "Read the text" and a quiet "Start without a CV". There is no account, no tour and no choice of language: the language follows the system. The page does not come back after the person started, also not after undo.
+
+A file can be dropped on every page of the app, and more than one at a time. While a file is over the window, one short text over the page says that it can be dropped. Then the profile opens. Another CV comes in from the toolbar of the profile, with the same field.
+
+What a file brings is a draft. The app names each file that it could not read, says why, and keeps the pasted text until it read it.
 
 ## Behavior
 
 - The selected state is a line or a check mark in `text`, never only a background.
 - A text field has no outline, ring or fill when it has the focus. Everything else has an outline of 2 px, only for the keyboard.
 - A line shows its controls beside it when it has the pointer or the focus. For a finger they are always there.
-- Saving is automatic. There is no save button for text, and undo works for each change of a session.
+- Saving is automatic. There is no save button for text, and undo works for each change of a session. A window that closes stores the last text first.
 - While something loads, show nothing for 200 ms, then the shape of the content with thin bars.
 - An error has a quiet icon, one plain sentence and an action. It says what happened and what still works. It has no red box, no code on the first level and no blame.
 - A failure never looks like an empty list, and never like loading.

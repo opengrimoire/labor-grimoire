@@ -3,14 +3,19 @@ import type { Backend } from "./backend";
 import { commands } from "./commands";
 import { readError } from "./errors";
 
+/** Asks something of the window, which gives no answer. */
+async function tell(command: string): Promise<void> {
+  try {
+    await invoke(command);
+  } catch (thrown) {
+    throw readError(thrown);
+  }
+}
+
 /** The core inside the desktop app. */
 export const tauriBackend: Backend = {
   ...commands((command, input) => invoke<unknown>(command, { ...input })),
-  showWindow: async () => {
-    try {
-      await invoke("show_window");
-    } catch (thrown) {
-      throw readError(thrown);
-    }
-  },
+  showWindow: () => tell("show_window"),
+  closing: () => tell("closing"),
+  closeWindow: () => tell("close_window"),
 };

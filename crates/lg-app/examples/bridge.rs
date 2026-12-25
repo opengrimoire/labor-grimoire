@@ -6,7 +6,9 @@ use std::io::{BufRead, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use lg_app::{App, AppError, Change, Dossier, Failure, NotKept, READ_FILE, Setting, read_file};
+use lg_app::{
+    App, AppError, Change, Dossier, Failure, FileBytes, NotKept, READ_FILE, Setting, read_file,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -48,7 +50,7 @@ enum Command {
     Redo {},
     Receive {
         name: String,
-        text: String,
+        data: FileBytes,
     },
 }
 
@@ -83,7 +85,7 @@ async fn run(command: Command, app: &App) -> Result<Answer, Box<dyn Error>> {
         }
         Command::Undo {} => Answer::of(app.undo().await),
         Command::Redo {} => Answer::of(app.redo().await),
-        Command::Receive { name, text } => Answer::of(app.receive(&name, text.as_bytes()).await),
+        Command::Receive { name, data } => Answer::of(app.receive(&name, data.as_ref()).await),
     }
 }
 

@@ -16,6 +16,7 @@ test("the choices of the user change the page at once", async ({ page }) => {
 test("a narrow window has a menu, and a change of width keeps the text", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 560 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Start without a CV" }).click();
   const field = page.getByRole("textbox", { name: "Your name" });
   await field.fill("Recepcionista en Hotel Sol");
   await expect(page.getByRole("navigation")).toHaveCount(0);

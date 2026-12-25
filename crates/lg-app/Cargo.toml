@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
 getrandom.workspace = true
 lg-core.workspace = true
 lg-import.workspace = true

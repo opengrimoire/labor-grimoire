@@ -19,6 +19,7 @@ lg-app.workspace = true
 serde.workspace = true
 tauri.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
 
 [lints]
 workspace = true

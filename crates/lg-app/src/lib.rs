@@ -3,6 +3,7 @@
 
 mod door;
 mod failure;
+mod file;
 mod folder;
 mod profile;
 mod reader;
@@ -14,6 +15,7 @@ use std::sync::Arc;
 
 pub use door::{Door, knock};
 pub use failure::Failure;
+pub use file::FileBytes;
 pub use lg_core::change::{Change, ChangeError};
 pub use lg_core::dossier::Dossier;
 pub use lg_core::language::Language;

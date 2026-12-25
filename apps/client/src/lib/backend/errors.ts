@@ -12,6 +12,9 @@ export const FILE_PROBLEMS = [
 ] as const;
 export type FileProblem = (typeof FILE_PROBLEMS)[number];
 
+/** The largest file that the core reads, in bytes. It matches `FILE_BYTES` in `crates/lg-import/src/lib.rs`. */
+export const FILE_BYTES = 20 * 1024 * 1024;
+
 /**
  * Reads what a command threw. The kinds match `Failure` in `crates/lg-app/src/failure.rs` and `CommandError` in
  * `src-tauri/src/commands.rs`.

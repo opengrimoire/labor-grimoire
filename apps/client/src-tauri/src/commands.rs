@@ -1,6 +1,8 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
-use lg_app::{App, AppError, Change, Failure, Preferences, ProfileView, Setting};
+use lg_app::{
+    App, AppError, Change, Failure, FileBytes, Preferences, ProfileView, Received, Setting,
+};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use thiserror::Error;
@@ -67,6 +69,16 @@ pub async fn change(
     Ok(app.change(&changes, writing.as_deref()).await?)
 }
 
+/// Brings the facts of a file or of a pasted text into the profile.
+#[tauri::command]
+pub async fn receive(
+    app: State<'_, App>,
+    name: String,
+    data: FileBytes,
+) -> Result<Received, CommandError> {
+    Ok(app.receive(&name, data.as_ref()).await?)
+}
+
 /// Goes back one step.
 #[tauri::command]
 pub async fn undo(app: State<'_, App>) -> Result<ProfileView, CommandError> {
@@ -83,4 +95,16 @@ pub async fn redo(app: State<'_, App>) -> Result<ProfileView, CommandError> {
 #[tauri::command]
 pub fn show_window(handle: AppHandle) -> Result<(), CommandError> {
     Ok(window::show(&handle)?)
+}
+
+/// Answers when the person closes the window. The interface then stores what waits and calls [`close_window`].
+#[tauri::command]
+pub async fn closing(handle: AppHandle) {
+    window::closing(&handle).await;
+}
+
+/// Closes the window. Everything is stored.
+#[tauri::command]
+pub fn close_window(handle: AppHandle) -> Result<(), CommandError> {
+    Ok(window::close(&handle)?)
 }

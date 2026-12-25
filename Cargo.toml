@@ -27,6 +27,7 @@ lg-jobs = { path = "crates/lg-jobs" }
 lg-match = { path = "crates/lg-match" }
 lg-store = { path = "crates/lg-store" }
 
+base64 = "0.23.1"
 # The version that Typst uses, because it keeps the memory of the pages.
 comemo = "0.5"
 csv = "1.4.0"

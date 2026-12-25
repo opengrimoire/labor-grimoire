@@ -6,8 +6,8 @@ import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
 /**
- * Operates the real app on a virtual display: one typed text that is still there after the window closes at once, a
- * second start while it is open, a change of the language and a screenshot.
+ * Operates the real app on a virtual display: a CV that is dropped on the window, one typed text that is still there
+ * after the app ends at once, a second start while it is open, a change of the language and a screenshot.
  *
  * Usage: `node drive-app.ts <app> [output.png]`. It needs `xvfb-run`, and the WebKit driver of the installed
  * WebKitGTK in `WEBKIT_DRIVER`. The app starts from an empty home.
@@ -17,10 +17,23 @@ const DRIVER = process.env["WEBKIT_DRIVER"] ?? path.join(CACHE, "tools/webdriver
 const PORT = 4488;
 const ADDRESS = `http://127.0.0.1:${String(PORT)}`;
 const LONGEST_START = 20_000;
+/** Time to store the last text. The end of a visit kills the app, and nothing can finish then. */
+const SETTLED = 500;
 const TYPED = "Áé ñandú, 2 años de caja";
+const COMPANY = "Tienda Roble";
+const CV = `EXPERIENCIA\nCajera, ${COMPANY}, 2018 - 2021\n• Cobré a 200 clientes al día\n`;
+/** The field with the name of the person, which is on the page of the profile and not on the first one. */
+const NAME = "[data-ink=contact-name]";
+const ORGANIZATION = "[data-ink$=-organization]";
 
 /** Name of the field with the identifier of an element, as WebDriver defines it. */
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
+
+/** Drops a file with this text on the window, as a file manager does. */
+const DROP = `
+  const files = new DataTransfer();
+  files.items.add(new File([arguments[0]], "cv.txt"));
+  document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: files, bubbles: true, cancelable: true }));`;
 
 /** Ends when the fonts are ready and the page was painted with them. Before that, a screenshot has an old page. */
 const PAINTED = `
@@ -95,13 +108,18 @@ async function visit(app: string, use: (visit: Visit) => Promise<void>): Promise
 async function drive(home: string, app: string, output: string): Promise<void> {
   await patiently(() => request("GET", "/status"));
   await visit(app, async ({ find, ask }) => {
-    const name = await patiently(() => find("textarea"));
+    await patiently(() => find("textarea"));
+    await ask("POST", "/execute/sync", { script: DROP, args: [CV] });
+    const name = await patiently(() => find(NAME));
     await ask("POST", `${name}/click`, {});
     await ask("POST", `${name}/value`, { text: TYPED });
+    await wait(SETTLED);
   });
   await visit(app, async ({ find, ask }) => {
-    const name = await patiently(() => find("textarea"));
+    const name = await patiently(() => find(NAME));
     expectSame("typed text after a restart", text(await ask("GET", `${name}/property/value`)), TYPED);
+    const company = await ask("GET", `${await find(ORGANIZATION)}/property/value`);
+    expectSame("company of a dropped CV after a restart", text(company), COMPANY);
     await startAgain(home, app);
     // Settings, the second choice, which is the language, and its first option.
     for (const target of ["nav div button", "main .grid > :nth-child(2) [role=combobox]", "[role=option]"]) {

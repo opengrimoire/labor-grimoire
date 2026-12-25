@@ -1,7 +1,10 @@
 <script lang="ts">
   import { preferences } from "$lib/app/preferences.svelte";
   import { LANGUAGES, THEMES, type Language, type Theme } from "$lib/backend";
+  import FileDrop from "$lib/profile/FileDrop.svelte";
   import ProfilePage from "$lib/profile/ProfilePage.svelte";
+  import StartPage from "$lib/profile/StartPage.svelte";
+  import { profile } from "$lib/profile/store.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Frame from "$lib/ui/Frame.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -10,6 +13,8 @@
   type Page = "profile" | "settings";
   let page = $state<Page>("profile");
 </script>
+
+<FileDrop ondrop={() => (page = "profile")} />
 
 <Frame
   label={words.t.navigation.label}
@@ -31,7 +36,9 @@
         </p>
       {/if}
     </div>
-    {#if page === "profile"}
+    {#if page === "profile" && profile.view && !profile.hasStarted}
+      <StartPage />
+    {:else if page === "profile"}
       <ProfilePage />
     {:else}
       <div class="p-8">

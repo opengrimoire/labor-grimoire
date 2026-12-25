@@ -60,7 +60,7 @@ function scrollerOf(root: HTMLElement): Element {
  * Lets the pointer move lines. A list has `data-list` with its name and `data-takes` with the kind of its lines, a
  * line has `data-item` with its name, and the part that the pointer holds has `data-handle`.
  *
- * It does not use the drag and drop of the browser, because the window of the app takes those events for files.
+ * It does not use the drag and drop of the browser, which has no keyboard, no touch and its own picture of the line.
  *
  * @param drop - Gets the line, the list and the position in it, which counts without the line.
  */

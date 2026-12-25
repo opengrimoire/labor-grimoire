@@ -40,6 +40,17 @@
   box-shadow: var(--shadow-float);
 }
 
+/* What tells that something takes a while. It appears only when it does. */
+@utility late {
+  animation: late 200ms step-end;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* Lines that the pointer moves, in `lib/profile/drag.ts`. A bar shows where the line would go. */
 @layer components {
   [data-handle] {

@@ -22,7 +22,7 @@ const RESUME = {
 /** Opens the profile of a person who just brought a file. */
 export async function openDrafts(page: Page): Promise<void> {
   const id = randomUUID();
-  const input = { name: "resume.json", text: JSON.stringify(RESUME) };
+  const input = { name: "resume.json", data: Buffer.from(JSON.stringify(RESUME)).toString("base64") };
   const answer = await page.request.post("/core", {
     data: { page: { id, person: null, not_kept: null }, command: "receive", input },
   });

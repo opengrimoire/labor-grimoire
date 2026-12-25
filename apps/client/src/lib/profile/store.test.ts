@@ -101,3 +101,58 @@ test("a full disk is said until a change is stored again", async () => {
   expect(await stored).toBe(true);
   expect(preferences.notKept).toBeNull();
 });
+
+test("a file is read while the person writes, and the page then shows both", async () => {
+  const { core, store } = await start();
+  const latest = named("Ana");
+  let isRead: (answer: { view: ProfileView; review: string }) => void = () => undefined;
+  core.backend.receive = () =>
+    new Promise((resolve) => {
+      isRead = resolve;
+    });
+  core.backend.profile = () => Promise.resolve(latest);
+  const received = store.receive("cv.txt", "");
+  const written = store.change(name("Ana"));
+  // The answer about the file was made before the core stored the name.
+  isRead({ view: named(""), review: "review-1" });
+  await core.answer(() => latest);
+  expect(await Promise.all([written, received])).toEqual([true, true]);
+  expect(store.view).toBe(latest);
+  expect(store.turn).toBe(0);
+});
+
+test("a file without anything new, or that cannot be read, leaves the page as it is", async () => {
+  const { core, store } = await start();
+  core.backend.receive = () => Promise.resolve({ view: named("Ana"), review: null });
+  expect(await store.receive("cv.txt", "")).toBe(false);
+  const damaged = new CoreError({ kind: "file", detail: "damaged" });
+  core.backend.receive = () => Promise.reject(damaged);
+  await expect(store.receive("cv.pdf", "")).rejects.toBe(damaged);
+  expect(store.view).toBe(view);
+  expect(store.hasFailed).toBe(false);
+});
+
+test("only a profile without anything in it has not started, and undo does not take that back", async () => {
+  const { profile } = view.dossier;
+  const person = Object.fromEntries(
+    Object.keys(profile.person).map((key) => [key, key === "links" ? [] : ""]),
+  );
+  const empty = {
+    ...view,
+    dossier: {
+      reviews: [],
+      profile: { ...profile, person, introductions: [], entries: [], facts: [] },
+    },
+  } as unknown as ProfileView;
+  const core = new SlowCore();
+  core.backend.profile = () => Promise.resolve(empty);
+  const store = new ProfileStore();
+  await store.load(core.backend);
+  expect(store.hasStarted).toBe(false);
+  void store.change(name("Ana"));
+  const undone = store.undo();
+  await core.answer(() => named("Ana"));
+  await core.answer(() => empty);
+  await undone;
+  expect(store.hasStarted).toBe(true);
+});

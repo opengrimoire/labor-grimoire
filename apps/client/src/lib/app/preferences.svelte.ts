@@ -73,6 +73,11 @@ class Preferences {
     }
   }
 
+  /** Ends when the last choice is stored. */
+  rest(): Promise<void> {
+    return this.#saved;
+  }
+
   /** The core could not store something, so what the person does now is lost at the end. */
   lost(error: unknown): void {
     console.error(error);

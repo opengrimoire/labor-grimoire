@@ -1,7 +1,7 @@
 import type { Backend } from "./backend";
 
 export type { Backend } from "./backend";
-export { CoreError } from "./errors";
+export { CoreError, FILE_BYTES } from "./errors";
 export type { FileProblem, Problem } from "./errors";
 export type * from "./profile";
 export type * from "./types";

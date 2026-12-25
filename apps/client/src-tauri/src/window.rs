@@ -5,12 +5,21 @@ use std::time::Duration;
 
 use lg_app::{App, Setting, Theme, WindowSize};
 use tauri::{AppHandle, LogicalSize, Manager, Runtime, WebviewWindowBuilder, WindowEvent};
+use tokio::sync::watch;
 
 /// Name of the main window in `tauri.conf.json`.
 const MAIN: &str = "main";
 /// The interface shows the window when its first colors and texts are right. If it never does, the window
 /// appears after this time, so that an error is visible.
 const LONGEST_WAIT: Duration = Duration::from_secs(3);
+
+/// The interface stores the last texts after the person closes the window. If it does not end, the window closes
+/// after this time.
+const LONGEST_END: Duration = Duration::from_secs(5);
+
+/// Whether the person closed the window. The interface waits for it in [`closing`].
+#[derive(Debug)]
+struct Closing(watch::Sender<bool>);
 
 /// The last size that the window had while it did not fill the screen.
 #[derive(Debug, Default)]
@@ -52,6 +61,7 @@ pub fn create(app: &AppHandle, theme: Theme, last: Option<WindowSize>) -> tauri:
         .or(app.available_monitors()?.into_iter().next())
         .map(|monitor| monitor.size().to_logical::<f64>(monitor.scale_factor()));
     app.manage(FreeSize::default());
+    app.manage(Closing(watch::Sender::new(false)));
     if let Some(size) = last {
         let least = (config.min_width, config.min_height);
         let (width, height) = fitting(size, screen.map(|size| (size.width, size.height)), least);
@@ -63,7 +73,12 @@ pub fn create(app: &AppHandle, theme: Theme, last: Option<WindowSize>) -> tauri:
     let handle = app.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Resized(_) => remember(&handle),
-        WindowEvent::CloseRequested { .. } => save(&handle),
+        WindowEvent::CloseRequested { api, .. } => {
+            save(&handle);
+            if begin_end(&handle) {
+                api.prevent_close();
+            }
+        }
         _ => {}
     });
     let handle = app.clone();
@@ -89,6 +104,44 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         window.set_focus()?;
     }
     Ok(())
+}
+
+/// Ends when the person closes the window. The interface then stores what waits and calls [`close`].
+pub async fn closing<R: Runtime>(app: &AppHandle<R>) {
+    let mut closed = app.state::<Closing>().0.subscribe();
+    // It fails only without a sender, and the app keeps the sender until it ends.
+    let _ = closed.wait_for(|is_closed| *is_closed).await;
+}
+
+/// Closes the main window, and the app with it.
+///
+/// # Errors
+///
+/// Fails if the window does not exist any more.
+pub fn close<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    app.get_webview_window(MAIN)
+        .ok_or(tauri::Error::WindowNotFound)?
+        .destroy()
+}
+
+/// Tells the interface that the person closes the window. Gives whether the window has to wait for it.
+fn begin_end(app: &AppHandle) -> bool {
+    let closing = &app.state::<Closing>().0;
+    if *closing.borrow() {
+        return true;
+    }
+    // An interface that never started has nothing to store.
+    if closing.receiver_count() == 0 {
+        return false;
+    }
+    closing.send_replace(true);
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(LONGEST_END);
+        // The interface already closed it, unless something is wrong.
+        let _ = close(&handle);
+    });
+    true
 }
 
 /// Brings the main window to the front. A window that is not ready yet appears soon by itself.

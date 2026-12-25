@@ -1,8 +1,9 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import { ENTRY_KINDS, LEVELS, type EntryKind, type Fact, type Level } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import Dialog from "$lib/ui/Dialog.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Ink from "$lib/ui/Ink.svelte";
@@ -14,7 +15,11 @@
   import { drag } from "./drag";
   import EntryBlock from "./EntryBlock.svelte";
   import FactList from "./FactList.svelte";
+  import { intake } from "./intake.svelte";
+  import IntakeActions from "./IntakeActions.svelte";
+  import IntakeResults from "./IntakeResults.svelte";
   import LineOf from "./Line.svelte";
+  import PasteField from "./PasteField.svelte";
   import Row from "./Row.svelte";
   import { Sheet, type Place } from "./sheet.svelte";
   import { SPOKEN } from "./spoken";
@@ -44,6 +49,13 @@
     { value: "", label: t.levels.unknown },
     ...LEVELS.map((value) => ({ value, label: value === "native" ? t.levels.native : value })),
   ]);
+
+  onMount(() => {
+    // The first page is gone, and the focus with it.
+    if (document.activeElement !== document.body) return;
+    if (person?.name === "") void sheet.focus("contact-name");
+    else sheet.root?.focus({ preventScroll: true });
+  });
 
   function drop(item: string, list: string, to: number): void {
     const [of, ...rest] = list.split(":");
@@ -180,12 +192,56 @@
                 </p>
               {/if}
             </div>
+            <Button
+              kind="quiet"
+              onclick={() => {
+                intake.open();
+              }}
+            >
+              {words.t.start.bring}
+            </Button>
             {#if drafts.length > 0}
               <Button kind="main" onclick={() => void sheet.confirmDrafts(drafts)}>{t.confirmAll}</Button>
             {/if}
           </div>
+          {#if !intake.isOpen && intake.phase.is !== "waiting"}
+            <div class="pointer-events-auto flex gap-2 border-b border-rule bg-surface pb-2">
+              <div class="flex-1"><IntakeResults /></div>
+              {#if intake.phase.is === "ended"}
+                <IconButton
+                  label={words.t.start.close}
+                  icon="close"
+                  onclick={() => {
+                    intake.forget();
+                  }}
+                />
+              {/if}
+            </div>
+          {/if}
         </Row>
       </div>
+
+      {#if intake.isOpen}
+        <Dialog
+          title={words.t.start.bring}
+          onclose={() => {
+            intake.close();
+          }}
+        >
+          <PasteField rows={10} />
+          {#snippet actions()}
+            <Button
+              kind="quiet"
+              onclick={() => {
+                intake.close();
+              }}
+            >
+              {words.t.start.close}
+            </Button>
+            <IntakeActions />
+          {/snippet}
+        </Dialog>
+      {/if}
 
       <Contact {sheet} {person} />
 

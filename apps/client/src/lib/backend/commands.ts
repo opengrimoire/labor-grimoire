@@ -1,11 +1,11 @@
 import type { Backend, Send } from "./backend";
 import { readError } from "./errors";
-import { profileView } from "./profile";
+import { profileView, received } from "./profile";
 import { nothing, type Schema } from "./schema";
 import { preferences } from "./types";
 
 /** The commands that every core has, wherever it runs. Each answer is checked before the interface uses it. */
-export function commands(send: Send): Omit<Backend, "showWindow"> {
+export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "closeWindow"> {
   async function ask<T>(
     command: string,
     schema: Schema<T>,
@@ -26,5 +26,6 @@ export function commands(send: Send): Omit<Backend, "showWindow"> {
     change: (changes, writing) => ask("change", profileView, { changes, writing: writing ?? null }),
     undo: () => ask("undo", profileView),
     redo: () => ask("redo", profileView),
+    receive: (name, data) => ask("receive", received, { name, data }),
   };
 }
