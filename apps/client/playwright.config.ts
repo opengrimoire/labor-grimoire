@@ -11,7 +11,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env["CI"]),
   workers: 2,
   reporter: "line",
-  use: { baseURL: `http://localhost:${String(PORT)}`, browserName: "chromium" },
+  // The full browser, because only it can load the extension.
+  use: { baseURL: `http://localhost:${String(PORT)}`, browserName: "chromium", channel: "chromium" },
   projects: [
     { name: "checks", testIgnore: "shots.spec.ts" },
     { name: "shots", testMatch: "shots.spec.ts" },
