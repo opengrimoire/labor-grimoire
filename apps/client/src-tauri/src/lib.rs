@@ -3,10 +3,11 @@
 mod commands;
 mod window;
 
-use std::path::Path;
+use std::io;
+use std::path::{Path, PathBuf};
 
-use lg_app::{App, AppError, NotKept, Settings};
-use tauri::Manager;
+use lg_app::{App, AppError, Door, NotKept, Settings};
+use tauri::{AppHandle, Manager};
 
 /// A development build adds this to its identifier, so it never touches the data of the installed app.
 const DEVELOPMENT: &str = ".dev";
@@ -24,9 +25,16 @@ pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .setup(|app| {
             let folder = app.path().app_data_dir()?;
-            let (data, settings) = tauri::async_runtime::block_on(open(&folder))?;
+            let Some((data, settings)) = tauri::async_runtime::block_on(open(&folder))? else {
+                app.handle().exit(0);
+                return Ok(());
+            };
+            let is_kept = data.not_kept().is_none();
             app.manage(data);
             window::create(app.handle(), settings.theme, settings.window)?;
+            if is_kept {
+                tauri::async_runtime::spawn(answer(app.handle().clone(), folder));
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -37,15 +45,41 @@ pub fn run() -> tauri::Result<()> {
         .run(context)
 }
 
-/// Opens the data of the user. Without it the app still starts, and the interface says why nothing is kept.
-async fn open(folder: &Path) -> Result<(App, Settings), AppError> {
+/// Opens the data of the user. Without it the app still starts, and the interface says why nothing is kept. If the app
+/// is already open, this start shows the window of the other one and returns nothing.
+async fn open(folder: &Path) -> Result<Option<(App, Settings)>, AppError> {
     match read(folder).await {
-        Ok(found) => Ok(found),
+        Ok(found) => Ok(Some(found)),
+        Err(error @ AppError::AlreadyOpen) => {
+            eprintln!("{error}");
+            if let Err(error) = lg_app::knock(folder).await {
+                eprintln!("The open app does not answer: {error}");
+            }
+            Ok(None)
+        }
         Err(error) => {
             eprintln!("{error}");
             let reason = NotKept::from(&error);
-            Ok((App::temporary(Some(reason)).await?, Settings::default()))
+            let data = App::temporary(Some(reason)).await?;
+            Ok(Some((data, Settings::default())))
         }
+    }
+}
+
+/// Shows the window each time that somebody starts the app again. Without a door, only this does not work.
+async fn answer(app: AppHandle, folder: PathBuf) {
+    let result = async {
+        let mut door = Door::open(&folder)?;
+        loop {
+            door.knocked().await?;
+            if let Err(error) = window::raise(&app) {
+                eprintln!("The window cannot be shown: {error}");
+            }
+        }
+    };
+    let result: io::Result<()> = result.await;
+    if let Err(error) = result {
+        eprintln!("A second start cannot show this window: {error}");
     }
 }
 

@@ -231,7 +231,8 @@ mod tests {
             app.change(step, false).await.expect("a step");
         }
         let last = app.profile().await.dossier;
-        // The first app is still open, as after a crash.
+        // The app ends without a goodbye, as in a crash.
+        drop(app);
         let again = App::open(folder.path()).await.expect("the same folder");
         assert_eq!(again.profile().await.dossier, last);
     }

@@ -91,6 +91,22 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Brings the main window to the front. A window that is not ready yet appears soon by itself.
+///
+/// # Errors
+///
+/// Fails if the window does not exist any more.
+pub fn raise<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    let window = app
+        .get_webview_window(MAIN)
+        .ok_or(tauri::Error::WindowNotFound)?;
+    if window.is_visible()? {
+        window.unminimize()?;
+        window.set_focus()?;
+    }
+    Ok(())
+}
+
 /// Gives the title bar the theme of the interface.
 ///
 /// # Errors

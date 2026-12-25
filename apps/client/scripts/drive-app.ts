@@ -1,11 +1,12 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
 /**
- * Operates the real app on a virtual display: one click, one typed text and a screenshot.
+ * Operates the real app on a virtual display: one click, one typed text, a second start and a screenshot.
  *
  * Usage: `node drive-app.ts <app> [output.png]`. It needs `xvfb-run`, and the WebKit driver of the installed
  * WebKitGTK in `WEBKIT_DRIVER`. The app starts from an empty home.
@@ -66,7 +67,7 @@ function expectSame(what: string, found: string, expected: string): void {
   console.log(`${what}: ${found}`);
 }
 
-async function drive(app: string, output: string): Promise<void> {
+async function drive(home: string, app: string, output: string): Promise<void> {
   await patiently(() => request("GET", "/status"));
   const session = await request("POST", "/session", {
     capabilities: { alwaysMatch: { "webkitgtk:browserOptions": { binary: app, args: [] } } },
@@ -80,6 +81,7 @@ async function drive(app: string, output: string): Promise<void> {
     const page = await patiently(() => find("textarea"));
     await request("POST", `${page}/click`, {});
     await request("POST", `${page}/value`, { text: TYPED });
+    await startAgain(home, app);
     expectSame("typed text", text(await request("GET", `${page}/property/value`)), TYPED);
     // Settings, the second choice, which is the language, and its first option.
     for (const target of ["nav div button", "main div:nth-child(2) > [role=combobox]", "[role=option]"]) {
@@ -96,10 +98,11 @@ async function drive(app: string, output: string): Promise<void> {
   }
 }
 
-function startDriver(home: string): ChildProcess {
-  return spawn("xvfb-run", ["-a", DRIVER, "--host=127.0.0.1", `--port=${String(PORT)}`], {
+/** Runs a program on its own virtual display, in the home of this test. */
+function start(home: string, program: string, input: readonly string[] = []): ChildProcess {
+  return spawn("xvfb-run", ["-a", program, ...input], {
     stdio: "inherit",
-    // The group makes it possible to stop the display and the driver together.
+    // The group makes it possible to stop the display and the program together.
     detached: true,
     env: {
       PATH: process.env["PATH"],
@@ -115,12 +118,25 @@ function startDriver(home: string): ChildProcess {
   });
 }
 
+/** Starts the app while it is open. The second one has to end by itself. */
+async function startAgain(home: string, app: string): Promise<void> {
+  const second = start(home, app);
+  const end = new AbortController();
+  const code = await Promise.race([
+    once(second, "exit").then(([code]: unknown[]) => String(code)),
+    wait(LONGEST_START, "still open", { signal: end.signal }),
+  ]);
+  end.abort();
+  if (second.pid !== undefined && code === "still open") process.kill(-second.pid);
+  expectSame("exit code of a second start", code, "0");
+}
+
 const [app, output = path.join(CACHE, "shots/app.png")] = process.argv.slice(2);
 if (app === undefined) throw new Error("the path of the app is missing");
 const home = await mkdtemp(path.join(tmpdir(), "lg-drive-"));
-const driver = startDriver(home);
+const driver = start(home, DRIVER, ["--host=127.0.0.1", `--port=${String(PORT)}`]);
 try {
-  await drive(path.resolve(app), output);
+  await drive(home, path.resolve(app), output);
 } finally {
   if (driver.pid !== undefined) process.kill(-driver.pid);
   await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

@@ -1,13 +1,16 @@
 //! The only door to the product. The commands of the desktop app, the browser extension and the tests call the
 //! same functions here.
 
+mod door;
 mod folder;
 mod profile;
 
+use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub use door::{Door, knock};
 pub use lg_core::change::{Change, ChangeError};
 pub use lg_core::language::Language;
 use lg_store::Store;
@@ -28,6 +31,9 @@ pub enum AppError {
     /// The folder of the data cannot be created or closed to other users.
     #[error("the folder {0} cannot be used: {1}")]
     Folder(PathBuf, io::Error),
+    /// Another app uses the folder now, and only one may write the profile.
+    #[error("the app is already open")]
+    AlreadyOpen,
     /// The data cannot be read or written.
     #[error(transparent)]
     Store(#[from] StoreError),
@@ -57,6 +63,7 @@ impl From<&AppError> for NotKept {
             AppError::Store(StoreError::Damaged(_)) => Self::Damaged,
             AppError::Store(StoreError::Full) => Self::Full,
             AppError::Store(StoreError::Database(_))
+            | AppError::AlreadyOpen
             | AppError::Folder(..)
             | AppError::Change(_) => Self::Folder,
         }
@@ -69,6 +76,8 @@ pub struct App {
     store: Store,
     session: Arc<Mutex<Session>>,
     not_kept: Option<NotKept>,
+    /// It is free again when the last copy of the app is gone.
+    _lock: Option<Arc<File>>,
 }
 
 impl App {
@@ -76,11 +85,14 @@ impl App {
     ///
     /// # Errors
     ///
-    /// Fails if the folder or the database cannot be used. The data then stays as it was.
+    /// Fails if the folder or the database cannot be used, or if another app uses it now. The data then stays as it was.
     pub async fn open(folder: &Path) -> Result<Self, AppError> {
-        folder::create_private(folder)
-            .map_err(|error| AppError::Folder(folder.to_owned(), error))?;
-        Self::with(Store::open(&folder.join(DATABASE)).await?, None).await
+        let lock = folder::create_private(folder)
+            .and_then(|()| door::lock(folder))
+            .map_err(|error| AppError::Folder(folder.to_owned(), error))?
+            .ok_or(AppError::AlreadyOpen)?;
+        let store = Store::open(&folder.join(DATABASE)).await?;
+        Self::with(store, None, Some(lock)).await
     }
 
     /// Opens an app that forgets everything at its end, and says why.
@@ -89,15 +101,20 @@ impl App {
     ///
     /// Fails only if there is no memory.
     pub async fn temporary(reason: Option<NotKept>) -> Result<Self, AppError> {
-        Self::with(Store::temporary().await?, reason).await
+        Self::with(Store::temporary().await?, reason, None).await
     }
 
-    async fn with(store: Store, not_kept: Option<NotKept>) -> Result<Self, AppError> {
+    async fn with(
+        store: Store,
+        not_kept: Option<NotKept>,
+        lock: Option<File>,
+    ) -> Result<Self, AppError> {
         let session = Session::new(store.dossier().await?);
         Ok(Self {
             store,
             session: Arc::new(Mutex::new(session)),
             not_kept,
+            _lock: lock.map(Arc::new),
         })
     }
 
