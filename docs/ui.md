@@ -112,6 +112,7 @@ The page has one field on top, "Paste the text of a job here", and below it the 
 - A text that cannot be saved stays in the field, with the reason under it. An address alone is not the text of a job.
 - A job without a title shows its first words in another style, so nobody takes them for a title.
 - "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
+- A job that opens takes the keyboard to its name, and the way back returns it to the row of the job.
 - The profile and the jobs have one history. Undo opens the page where something changed.
 
 ## One job

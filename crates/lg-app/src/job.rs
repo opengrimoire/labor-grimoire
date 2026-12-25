@@ -7,7 +7,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use lg_core::change::{Change, ChangeError};
 use lg_core::language::Language;
-use lg_core::profile::{FactKind, Id};
+use lg_core::profile::{FactKind, Id, Profile};
 use lg_core::text::is_same;
 use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
 use lg_jobs::plan::Decision;
@@ -17,7 +17,8 @@ use lg_match::cover::cover;
 use lg_store::{ListedJob, SavedJob};
 use serde::{Deserialize, Serialize};
 
-use crate::session::{Moved, Session, Step, Steps};
+use crate::cv::spawn;
+use crate::session::{Moved, Step, Steps};
 use crate::{App, AppError, ProfileView, new_id};
 
 /// A job in the list.
@@ -171,6 +172,19 @@ fn is_alike(one: &About, other: &About) -> bool {
         && is_same(&one.company, &other.company)
 }
 
+/// What answers a requirement of a job now, as the person sees it: their own answers, or what the app proposes.
+fn answers_now(profile: &Profile, posting: &str) -> impl Fn(&Job, &Id) -> BTreeSet<Id> {
+    let confirmed = profile.confirmed();
+    move |job, id| {
+        let mut asked = job.requirements.clone();
+        asked.retain(|asked| asked.id == *id);
+        cover(&confirmed, posting, &asked)
+            .into_iter()
+            .flat_map(|coverage| coverage.facts)
+            .collect()
+    }
+}
+
 impl App {
     fn day(&self, time: Timestamp) -> Date {
         time.to_zoned_datetime(self.now().time_zone().clone())
@@ -186,17 +200,15 @@ impl App {
         }
     }
 
-    async fn job_view(&self, saved: &SavedJob, session: &Session) -> Result<JobView, AppError> {
+    /// `listed` has all saved jobs. The caller reads them before it stores something, so nothing can fail after that.
+    fn job_view(&self, saved: &SavedJob, listed: &[ListedJob], steps: Steps) -> JobView {
         let about = &saved.job.about;
         let warnings = warnings(&saved.posting);
-        Ok(JobView {
-            alike: self
-                .store
-                .jobs()
-                .await?
-                .into_iter()
+        JobView {
+            alike: listed
+                .iter()
                 .filter(|other| other.id != saved.id && is_alike(about, &other.about))
-                .map(|other| other.id)
+                .map(|other| other.id.clone())
                 .collect(),
             row: self.row(ListedJob {
                 id: saved.id.clone(),
@@ -227,8 +239,8 @@ impl App {
                 .collect(),
             region: region(&saved.job, &saved.posting),
             lines: first_lines(&saved.posting),
-            steps: session.steps(),
-        })
+            steps,
+        }
     }
 
     pub(crate) async fn saved_job(&self, id: &str) -> Result<SavedJob, AppError> {
@@ -259,7 +271,11 @@ impl App {
     /// Fails if the job does not exist or cannot be read.
     pub async fn job(&self, id: &str) -> Result<JobView, AppError> {
         let session = self.session.lock().await;
-        self.job_view(&self.saved_job(id).await?, &session).await
+        let saved = self.saved_job(id).await?;
+        let listed = self.store.jobs().await?;
+        let steps = session.steps();
+        drop(session);
+        Ok(self.job_view(&saved, &listed, steps))
     }
 
     /// Saves the text of a posting and reads what it says. The same text again changes nothing. It is one step of undo.
@@ -269,15 +285,23 @@ impl App {
     /// Fails if the text cannot be a posting or the job cannot be stored.
     pub async fn add_job(&self, text: &str) -> Result<AddedJob, AppError> {
         let posting = posting(text)?;
+        let now = self.now();
+        let today = now.date();
+        // A long text takes a moment, so it happens before the others have to wait.
+        let (posting, job) = spawn(move || {
+            let job = Job::read(&posting, today);
+            Ok((posting, job))
+        })
+        .await?;
         let mut session = self.session.lock().await;
+        let listed = self.store.jobs().await?;
         if let Some(id) = self.store.job_with_posting(&posting).await? {
             let saved = self.saved_job(&id).await?;
             return Ok(AddedJob {
-                view: self.job_view(&saved, &session).await?,
+                view: self.job_view(&saved, &listed, session.steps()),
                 is_new: false,
             });
         }
-        let now = self.now();
         let saved = SavedJob {
             id: new_id('j')?,
             added: now.timestamp(),
@@ -286,13 +310,13 @@ impl App {
                 .next()
                 .unwrap_or_default()
                 .into(),
-            job: Job::read(&posting, now.date()),
+            job,
             posting: posting.into(),
         };
         self.store.save_job(&saved).await?;
         session.remember(Step::Job(saved.id.clone(), None), None);
         Ok(AddedJob {
-            view: self.job_view(&saved, &session).await?,
+            view: self.job_view(&saved, &listed, session.steps()),
             is_new: true,
         })
     }
@@ -311,14 +335,19 @@ impl App {
     ) -> Result<JobView, AppError> {
         let mut session = self.session.lock().await;
         let mut saved = self.saved_job(id).await?;
-        let next = saved.job.changed(&saved.posting, changes)?;
+        let listed = self.store.jobs().await?;
+        let next = saved.job.changed(
+            &saved.posting,
+            changes,
+            answers_now(&session.profile.profile, &saved.posting),
+        )?;
         if next != saved.job {
             let last = saved.clone();
             saved.job = next;
             self.store.save_job(&saved).await?;
             session.remember(Step::Job(id.to_owned(), Some(Arc::new(last))), writing);
         }
-        self.job_view(&saved, &session).await
+        Ok(self.job_view(&saved, &listed, session.steps()))
     }
 
     /// Writes a new fact as the answer to a requirement: it goes in the profile, answers the requirement and stays in the
@@ -331,19 +360,6 @@ impl App {
     pub async fn answer(&self, id: &str, new: NewAnswer) -> Result<Moved, AppError> {
         let mut session = self.session.lock().await;
         let mut saved = self.saved_job(id).await?;
-        let profile = &session.profile.profile;
-        let mut answers: BTreeSet<Id> = cover(
-            &profile.confirmed(),
-            &saved.posting,
-            &saved.job.requirements,
-        )
-        .into_iter()
-        .find(|coverage| coverage.requirement == new.requirement)
-        .ok_or_else(|| ChangeError::Unknown(new.requirement.clone()))?
-        .facts
-        .into_iter()
-        .collect();
-        answers.insert(new.id.clone());
         let add = Change::AddFact {
             id: new.id.clone(),
             entry: new.entry,
@@ -358,9 +374,9 @@ impl App {
             return Err(ChangeError::Unfit.into());
         }
         let changes = [
-            JobChange::Answer {
+            JobChange::AddAnswer {
                 id: new.requirement,
-                answers: Some(answers),
+                answer: new.id.clone(),
             },
             JobChange::Decide {
                 id: new.id,
@@ -368,7 +384,8 @@ impl App {
             },
         ];
         let last = saved.clone();
-        saved.job = saved.job.changed(&saved.posting, &changes)?;
+        let answers = answers_now(&session.profile.profile, &saved.posting);
+        saved.job = saved.job.changed(&saved.posting, &changes, answers)?;
         self.store.save_both(&next, &saved).await?;
         let before = std::mem::replace(&mut session.profile, Arc::new(next));
         session.remember(Step::Both(before, Arc::new(last)), None);
@@ -386,10 +403,14 @@ impl App {
     pub async fn remove_job(&self, id: &str) -> Result<JobsView, AppError> {
         let mut session = self.session.lock().await;
         let saved = self.saved_job(id).await?;
+        let mut listed = self.store.jobs().await?;
         self.store.remove_job(id).await?;
         session.remember(Step::Job(id.to_owned(), Some(Arc::new(saved))), None);
-        drop(session);
-        self.jobs().await
+        listed.retain(|job| job.id != id);
+        Ok(JobsView {
+            jobs: listed.into_iter().map(|job| self.row(job)).collect(),
+            steps: session.steps(),
+        })
     }
 }
 

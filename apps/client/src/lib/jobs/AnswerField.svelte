@@ -62,7 +62,11 @@
     const parts = fold(text).split(/\s+/u).filter(Boolean);
     if (parts.length === 0) return [];
     return things
-      .filter(({ id, text: said }) => !known.includes(id) && parts.every((part) => fold(said).includes(part)))
+      .filter(
+        ({ id, kind, text: said }) =>
+          // An introduction speaks of a whole life, so it answers nothing.
+          kind !== "introduction" && !known.includes(id) && parts.every((part) => fold(said).includes(part)),
+      )
       .slice(0, MOST_FOUND);
   });
 

@@ -38,6 +38,7 @@ test("the text of a job that is there already opens it", async ({ page }) => {
   await field(page).fill(CASHIER);
   await page.getByRole("button", { name: "Add the job" }).click();
   await expect(heading(page, "Cashier")).toBeVisible();
+  await expect(heading(page, "Cashier")).toBeFocused();
   await page.getByRole("button", { name: "All jobs" }).click();
   await expect(rows(page)).toHaveCount(1);
   await expect(field(page)).toHaveValue("");
@@ -66,6 +67,7 @@ test("a job is opened and removed with the keyboard, and undo brings it back", a
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(heading(page, "Cashier")).toBeVisible();
+  await expect(heading(page, "Cashier")).toBeFocused();
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
   await rows(page).first().focus();
   await page.keyboard.press("Tab");
@@ -77,6 +79,29 @@ test("a job is opened and removed with the keyboard, and undo brings it back", a
   await page.keyboard.press("ControlOrMeta+Z");
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText("Baker");
+});
+
+test("the keyboard goes back to the row of the job", async ({ page }) => {
+  await open(page);
+  await paste(page, CASHIER);
+  await expect(rows(page)).toHaveCount(1);
+  await paste(page, BAKER);
+  await expect(rows(page)).toHaveCount(2);
+  await rows(page).last().focus();
+  await page.keyboard.press("Enter");
+  await expect(heading(page, "Cashier")).toBeFocused();
+  await page.getByRole("button", { name: "All jobs" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(rows(page).last()).toBeFocused();
+});
+
+test("a text that is added twice at once is one job, and the list stays", async ({ page }) => {
+  await open(page);
+  await field(page).fill(CASHIER);
+  await page.getByRole("button", { name: "Add the job" }).dblclick();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(field(page)).toHaveValue("");
+  await expect(heading(page, "Cashier")).toHaveCount(0);
 });
 
 test("undo on the page of the jobs goes to the profile when the last step was there", async ({ page }) => {

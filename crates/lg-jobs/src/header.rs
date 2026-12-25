@@ -494,7 +494,12 @@ fn sentences_with_colon<'a>(
 fn amount(posting: &str, sentence: &[Word], is_short: bool) -> Option<Range<usize>> {
     let rules = &RULES.salary;
     let is_number = |word: &Word| word.plain.starts_with(|first: char| first.is_ascii_digit());
-    let mut index = 0;
+    let mut index = sentence.iter().position(is_number)?;
+    // The colon of a label ends a sentence for a phrase, so the cue is looked for in the words alone. It is looked for
+    // once, because a hostile text can have a number in each word.
+    let cue_end = (0..sentence.len())
+        .filter_map(|place| rules.cue.end_from(sentence, place))
+        .min();
     while index < sentence.len() {
         if !is_number(&sentence[index]) {
             index += 1;
@@ -518,8 +523,7 @@ fn amount(posting: &str, sentence: &[Word], is_short: bool) -> Option<Range<usiz
         let start = before.trim_end_matches(['$', '€', '£']).len();
         let has_currency = start < before.len() || rules.currency.is_in(found);
         let near = &sentence[from.saturating_sub(WORDS_BEFORE_AN_AMOUNT)..from];
-        // The colon of a label ends a sentence, so the cue is looked for in the words alone.
-        let has_cue = (0..from).any(|place| rules.cue.is_at(&sentence[..from], place));
+        let has_cue = cue_end.is_some_and(|end| end <= from);
         let is_other = rules.other.is_in(near)
             || sentence.get(end).is_some_and(|word| {
                 !posting[sentence[end - 1].place.end..word.place.start].contains(['+', ',', '('])

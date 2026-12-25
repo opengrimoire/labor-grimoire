@@ -39,6 +39,8 @@ impl FileKind {
 /// A finished file of a CV.
 #[derive(Clone, PartialEq, Eq)]
 pub struct CvFile {
+    /// The document that it was made from, as [`Document::revision`](lg_document::model::Document::revision) names it.
+    pub revision: String,
     /// What it is.
     pub kind: FileKind,
     /// The suggested name: the person and "CV".
@@ -63,6 +65,8 @@ pub struct CvText {
 /// A CV that is on the disk now.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SavedCv {
+    /// The document that it was made from. The CV on the screen has the same one, unless it changed.
+    pub revision: String,
     /// The name of the file, without its folder.
     pub name: String,
     /// The first place where the file does not say what the CV says.
@@ -185,6 +189,7 @@ impl App {
                 DocumentError::Write(format!("it does not open again: {error}"))
             })?;
             Ok(CvFile {
+                revision: document.revision(),
                 kind,
                 name: file_name(&document.name, kind),
                 bytes,
@@ -221,6 +226,7 @@ mod tests {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("Ana CV.pdf");
         let file = |text: &str| CvFile {
+            revision: String::new(),
             kind: FileKind::Pdf,
             name: String::new(),
             bytes: text.as_bytes().to_vec(),
@@ -245,6 +251,7 @@ mod tests {
     fn a_name_without_its_end_gets_it_and_replaces_nothing() {
         let folder = tempfile::tempdir().expect("a folder");
         let file = CvFile {
+            revision: String::new(),
             kind: FileKind::Docx,
             name: String::new(),
             bytes: b"new".to_vec(),
@@ -281,6 +288,7 @@ mod tests {
         let usual = folder.path().join("usual");
         std::fs::write(&usual, b"").expect("a file");
         let file = CvFile {
+            revision: String::new(),
             kind: FileKind::Pdf,
             name: String::new(),
             bytes: Vec::new(),

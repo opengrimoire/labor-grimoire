@@ -3,9 +3,9 @@
   import { words } from "$lib/texts/index.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Menu from "$lib/ui/Menu.svelte";
-  import { cv } from "./cv.svelte";
   import Difference from "./Difference.svelte";
   import { files } from "./files.svelte";
+  import { jobs } from "./store.svelte";
 
   interface Props {
     /** The job of the CV. */
@@ -15,7 +15,7 @@
 
   const { job, view }: Props = $props();
   const t = $derived(words.t.jobs.files);
-  const outcome = $derived(files.of(view));
+  const outcome = $derived(files.of(job, view));
 </script>
 
 <div class="flex items-end gap-4 border-t border-rule bg-frame pr-6 pl-8 py-2">
@@ -41,7 +41,7 @@
     pending={outcome.is === "saving"}
     items={FILE_KINDS.map((kind) => ({
       label: t.kinds[kind],
-      onselect: () => void files.save(job, kind, t.save, (id) => cv.settled(id)),
+      onselect: () => void files.save(job, kind, t.save, () => jobs.steps.rest()),
     }))}
   />
 </div>

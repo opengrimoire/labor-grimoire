@@ -11,6 +11,7 @@ const line = (id: string, ...requirements: string[]): CvView["lines"][number] =>
 });
 
 const VIEW: CvView = {
+  revision: "r1",
   pages: [],
   lines: [line("f1", "q1", "q2"), line("f2", "q1"), line("f3")],
   others: [{ id: "f4", kind: "fact", text: "f4", entry: null, is_left_out: true }],

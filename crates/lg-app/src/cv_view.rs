@@ -65,6 +65,8 @@ pub struct Other {
 /// The CV of a job. Everything confirmed is in `lines` or in `others`, and never in both.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CvView {
+    /// The name of this content. A file that was made from the same one has it too.
+    pub revision: String,
     /// The pages as images, with the place of each line.
     pub pages: Vec<Image>,
     /// What the CV has, in the order of reading.
@@ -168,6 +170,7 @@ fn view(profile: &Confirmed, cv: Cv) -> Result<CvView, DocumentError> {
         })
         .collect();
     Ok(CvView {
+        revision: cv.document.revision(),
         pages: draw(&cv.document)?,
         lines,
         others: known
@@ -206,10 +209,11 @@ mod tests {
     use lg_core::dossier::Dossier;
     use lg_core::profile::FactKind;
     use lg_jobs::job::JobChange;
+    use lg_jobs::plan::Decision;
     use lg_match::cover::Answer;
 
     use super::*;
-    use crate::NewAnswer;
+    use crate::{FileKind, NewAnswer};
 
     const POSTING: &str = "Encargada de restaurante\n\nRequisitos:\n- Experiencia en control de inventarios\n\
         - Manejo de punto de venta\n- Capacitar personal nuevo\n- Certificado en soldadura\n- Inglés intermedio";
@@ -288,6 +292,67 @@ mod tests {
         for line in &view.lines {
             assert!(places.contains(&line.thing.id), "{}", line.thing.text);
         }
+    }
+
+    #[tokio::test]
+    async fn a_correction_adds_to_what_the_app_proposes() {
+        let (app, job) = app().await;
+        let view = app.cv_view(&job).await.expect("a CV");
+        let mut coverage = view.coverage.iter();
+        let shown = coverage.find(|one| one.answer == Answer::Shown);
+        let requirement = shown.expect("an answer").requirement.clone();
+        let facts = |view: &CvView| -> BTreeSet<Id> {
+            of(view, &requirement).facts.iter().cloned().collect()
+        };
+        let proposed = facts(&view);
+        assert!(!proposed.is_empty());
+        let mut known = view.lines.iter().map(|line| &line.thing);
+        let other = known
+            .find(|thing| thing.kind != ThingKind::Introduction && !proposed.contains(&thing.id))
+            .expect("another line")
+            .id
+            .clone();
+        let add = JobChange::AddAnswer {
+            id: requirement.clone(),
+            answer: other.clone(),
+        };
+        app.change_job(&job, &[add], None).await.expect("a change");
+        let mut all = proposed.clone();
+        all.insert(other.clone());
+        assert_eq!(facts(&app.cv_view(&job).await.expect("a CV")), all);
+
+        let first = proposed.first().expect("a proposal").clone();
+        let drop = JobChange::DropAnswer {
+            id: requirement.clone(),
+            answer: first.clone(),
+        };
+        app.change_job(&job, &[drop], None).await.expect("a change");
+        all.remove(&first);
+        assert_eq!(facts(&app.cv_view(&job).await.expect("a CV")), all);
+    }
+
+    #[tokio::test]
+    async fn a_file_names_the_cv_that_it_was_made_from() {
+        let (app, job) = app().await;
+        let view = app.cv_view(&job).await.expect("a CV");
+        for kind in FileKind::ALL {
+            let file = app.cv_file(&job, kind).await.expect("a file");
+            assert_eq!(file.revision, view.revision);
+        }
+        let shown = view
+            .lines
+            .iter()
+            .find(|line| line.thing.kind != ThingKind::Entry);
+        let gone = JobChange::Decide {
+            id: shown.expect("a line").thing.id.clone(),
+            decision: Decision::LeaveOut,
+        };
+        app.change_job(&job, &[gone], None).await.expect("a change");
+        let next = app.cv_view(&job).await.expect("a CV");
+        assert_ne!(next.revision, view.revision);
+        app.undo().await.expect("an undo");
+        let before = app.cv_view(&job).await.expect("a CV");
+        assert_eq!(before.revision, view.revision);
     }
 
     #[tokio::test]

@@ -48,6 +48,16 @@ pub enum Decision {
     Automatic,
 }
 
+/// Where a line of the CV moves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Side {
+    /// Before the line above it.
+    Up,
+    /// After the line below it.
+    Down,
+}
+
 /// The decisions of the person about one CV.
 ///
 /// The names belong to the profile. One that the profile does not have now stays here and does nothing, because an undo
@@ -82,12 +92,38 @@ impl Plan {
         }
     }
 
-    /// Remembers the order of the lines of one job or section. Lines of other places keep theirs.
-    pub(crate) fn arrange(&mut self, ids: &[Id]) -> Result<(), ChangeError> {
-        check_ids(ids.iter())?;
-        let moved: BTreeSet<&Id> = ids.iter().collect();
-        self.order.retain(|id| !moved.contains(id));
-        self.order.extend_from_slice(ids);
+    /// Moves a line by one place among the lines of its job or section. Lines of other places keep their order. At the
+    /// end of the list nothing changes.
+    ///
+    /// `among` is what the person sees, and it can be older than the order here after several fast moves.
+    pub(crate) fn shift(&mut self, id: &Id, by: Side, among: &[Id]) -> Result<(), ChangeError> {
+        check_ids(among.iter())?;
+        let group: BTreeSet<&Id> = among.iter().collect();
+        let arranged: Vec<Id> = self
+            .order
+            .iter()
+            .filter(|id| group.contains(id))
+            .cloned()
+            .collect();
+        let mut lines = if arranged.len() == among.len() {
+            arranged
+        } else {
+            among.to_vec()
+        };
+        let from = lines
+            .iter()
+            .position(|line| line == id)
+            .ok_or_else(|| ChangeError::Unknown(id.clone()))?;
+        let to = match by {
+            Side::Up => from.checked_sub(1),
+            Side::Down => Some(from + 1).filter(|to| *to < lines.len()),
+        };
+        let Some(to) = to else {
+            return Ok(());
+        };
+        lines.swap(from, to);
+        self.order.retain(|id| !group.contains(id));
+        self.order.append(&mut lines);
         Ok(())
     }
 

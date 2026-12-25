@@ -4,12 +4,9 @@ import { CoreError, type Backend, type CvText, type CvView, type FileKind, type 
 export type Outcome =
   | { readonly is: "nothing" }
   | { readonly is: "saving" }
-  | { readonly is: "saved"; readonly view: CvView; readonly file: SavedCv }
+  | { readonly is: "saved"; readonly job: string; readonly file: SavedCv }
   /** `unmade` is a problem with the file, and `unsaved` one with the place that the person chose. */
-  | { readonly is: "unmade" | "unsaved"; readonly view: CvView };
-
-/** How a try ended, when there is something to say. */
-type End = { readonly is: "saved"; readonly file: SavedCv } | { readonly is: "unmade" | "unsaved" };
+  | { readonly is: "unmade" | "unsaved"; readonly job: string };
 
 const NOTHING: Outcome = { is: "nothing" };
 
@@ -22,40 +19,37 @@ export class FileStore {
     this.#backend = backend;
   }
 
-  /** What to say beside this CV. After a change of the CV, the last file is not a file of it any more. */
-  of(view: CvView): Outcome {
+  /**
+   * What to say beside the CV of a job. After a change of the CV, a saved file is not a file of it any more. A failure
+   * stays until the next try.
+   */
+  of(job: string, view: CvView): Outcome {
     const outcome = this.#outcome;
-    return "view" in outcome && outcome.view !== view ? NOTHING : outcome;
+    if ("job" in outcome && outcome.job !== job) return NOTHING;
+    return outcome.is === "saved" && outcome.file.revision !== view.revision ? NOTHING : outcome;
   }
 
   /**
-   * Asks the person for a place, and saves the CV there. To close the dialog is not a failure. What happened belongs to
-   * the CV of that moment, and not to the one on the screen, which can still wait for the last change.
+   * Asks the person for a place, and saves the CV there. To close the dialog is not a failure.
    *
    * @param title - The title of the dialog.
-   * @param settled - Gives the CV with every change, or nothing when another job is open.
+   * @param rest - Ends when every change until now is in the core, so the file has them too.
    */
-  async save(
-    job: string,
-    kind: FileKind,
-    title: string,
-    settled: (job: string) => Promise<CvView | undefined>,
-  ): Promise<void> {
+  async save(job: string, kind: FileKind, title: string, rest: () => Promise<unknown>): Promise<void> {
     if (this.#outcome.is === "saving") return;
     this.#outcome = { is: "saving" };
-    const end = await this.#try(job, kind, title);
-    const view = await settled(job);
-    this.#outcome = view && end ? { ...end, view } : NOTHING;
+    await rest();
+    this.#outcome = await this.#try(job, kind, title);
   }
 
-  async #try(job: string, kind: FileKind, title: string): Promise<End | undefined> {
+  async #try(job: string, kind: FileKind, title: string): Promise<Outcome> {
     try {
       const file = await this.#core().saveCv(job, kind, title);
-      return file ? { is: "saved", file } : undefined;
+      return file ? { is: "saved", job, file } : NOTHING;
     } catch (error) {
       console.error(error);
       const isPlace = error instanceof CoreError && error.problem.kind === "save";
-      return { is: isPlace ? "unsaved" : "unmade" };
+      return { is: isPlace ? "unsaved" : "unmade", job };
     }
   }
 

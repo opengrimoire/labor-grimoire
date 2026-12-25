@@ -44,6 +44,9 @@
   const say = (said: readonly string[] | null): void => {
     void change([{ change: "answer", id, answers: said }]);
   };
+  const add = (thing: string): void => {
+    void change([{ change: "add_answer", id, answer: thing }]);
+  };
 
   const actions = $derived.by((): NoteAction[] => {
     if (!isOpen) return [];
@@ -101,7 +104,7 @@
   <ul aria-label={label} class={action === "take" ? undefined : "max-h-64 overflow-y-auto"}>
     {#each list as thing (thing.id)}
       {const drop = () => {
-        say(facts.filter((one) => one !== thing.id));
+        void change([{ change: "drop_answer", id, answer: thing.id }]);
       }}
       <li class="flex items-start gap-1">
         <span class="min-w-0 flex-1 py-0.5 wrap-anywhere">{thing.text}</span>
@@ -113,7 +116,7 @@
             icon="check"
             label={t.right}
             onclick={() => {
-              say([thing.id]);
+              add(thing.id);
             }}
           />
         {:else}
@@ -143,9 +146,7 @@
         {view}
         known={facts}
         onadd={answer}
-        onchoose={(chosen: string) => {
-          say([...facts, chosen]);
-        }}
+        onchoose={add}
         onclose={() => {
           draft = undefined;
         }}

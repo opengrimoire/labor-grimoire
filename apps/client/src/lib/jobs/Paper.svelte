@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CvView } from "$lib/backend";
+  import type { CvView, Side } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import { move } from "$lib/ui/options";
   import { Drawing } from "./drawing.svelte";
@@ -13,7 +13,7 @@
     /** What scrolls around the pages. */
     area: HTMLElement | undefined;
     /** Moves a line to another place of its job or section. */
-    onmove: (id: string, by: -1 | 1) => void;
+    onmove: (id: string, by: Side) => void;
   }
 
   const { view, links, area, onmove }: Props = $props();
@@ -88,7 +88,7 @@
     if (event.altKey) {
       if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
       event.preventDefault();
-      onmove(id, event.key === "ArrowUp" ? -1 : 1);
+      onmove(id, event.key === "ArrowUp" ? "up" : "down");
       return;
     }
     const next = move(event.key, order.indexOf(id), order.length, false);

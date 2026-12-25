@@ -44,13 +44,14 @@ pub async fn save(
     let Some(path) = ask(app, &file, title).await? else {
         return Ok(None);
     };
-    let name = file.name.clone();
+    let (revision, name) = (file.revision.clone(), file.name.clone());
     let difference = file.difference.clone();
     let saved = tauri::async_runtime::spawn_blocking(move || file.save(&path)).await??;
     if let Some(folder) = saved.parent() {
         app.state::<LastFolder>().set(folder);
     }
     Ok(Some(SavedCv {
+        revision,
         name: saved
             .file_name()
             .map_or(name, |name| name.to_string_lossy().into_owned()),

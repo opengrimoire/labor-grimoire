@@ -105,6 +105,9 @@ export type JobWarning = JobView["warnings"][number];
 export type AddedJob = Infer<typeof addedJob>;
 export type Moved = Infer<typeof moved>;
 
+/** Where a line of the CV moves. */
+export type Side = "up" | "down";
+
 /** One correction of a job. It matches `JobChange` in `crates/lg-jobs/src/job.rs`. */
 export type JobChange =
   | { readonly change: "write"; readonly field: JobField; readonly text: string }
@@ -121,9 +124,11 @@ export type JobChange =
   | { readonly change: "count"; readonly id: string; readonly relevant: boolean }
   /** What the person says that answers it. With `null` the app proposes again. */
   | { readonly change: "answer"; readonly id: string; readonly answers: readonly string[] | null }
+  /** Adds to what answers a requirement now, also when the app proposed it. */
+  | { readonly change: "add_answer" | "drop_answer"; readonly id: string; readonly answer: string }
   | { readonly change: "decide"; readonly id: string; readonly decision: Decision }
-  /** The lines of one job or section, in their new order. */
-  | { readonly change: "arrange"; readonly ids: readonly string[] }
+  /** Moves a line by one place among the lines of its job or section, which are in the order that the person sees. */
+  | { readonly change: "move"; readonly id: string; readonly by: Side; readonly among: readonly string[] }
   /** Without a language, the CV has the one of the posting. */
   | { readonly change: "choose_cv_language"; readonly language: Language | null }
   | { readonly change: "choose_length"; readonly length: Length };

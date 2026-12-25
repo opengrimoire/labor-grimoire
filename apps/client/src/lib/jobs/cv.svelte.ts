@@ -40,12 +40,6 @@ export class CvStore {
     return this.#making;
   }
 
-  /** The CV of a job with every change until now, or nothing when another job is open. */
-  async settled(job: string): Promise<CvView | undefined> {
-    await this.#making;
-    return this.#source?.job.id === job ? this.view : undefined;
-  }
-
   async #make(): Promise<void> {
     while (this.#isOld) {
       this.#isOld = false;

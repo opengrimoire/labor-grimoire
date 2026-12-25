@@ -296,7 +296,7 @@
               </Note>
             {/snippet}
             {@render beside(mark, content)}
-          {:else if view && requirement && (!requirement.relevant || links.answersOf(requirement.id))}
+          {:else if view && requirement}
             {#snippet content()}
               <RequirementNote
                 {requirement}

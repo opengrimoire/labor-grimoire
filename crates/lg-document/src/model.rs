@@ -1,5 +1,7 @@
 //! What a document says, before anything decides how it looks.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use lg_core::design::Design;
 use lg_core::language::Language;
 use lg_core::profile::Id;
@@ -30,7 +32,7 @@ impl Paper {
 }
 
 /// A piece of text, with the fact that it comes from.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Line {
     /// The text on one line, without signs that a file cannot have.
     pub text: String,
@@ -41,7 +43,7 @@ pub struct Line {
 }
 
 /// A way to reach the person.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Contact {
     /// The text on the page.
     pub text: String,
@@ -50,7 +52,7 @@ pub struct Contact {
 }
 
 /// A job, a study or something similar.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct EntryBlock {
     /// The entry of the profile.
     pub source: Id,
@@ -67,7 +69,7 @@ pub struct EntryBlock {
 }
 
 /// A part of a section.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Block {
     /// A paragraph.
@@ -89,7 +91,7 @@ pub enum Block {
 }
 
 /// A titled part of the document.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Section {
     /// The title.
     pub heading: String,
@@ -98,7 +100,7 @@ pub struct Section {
 }
 
 /// A whole document.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Document {
     /// The language of the document.
     pub language: Language,
@@ -183,6 +185,15 @@ impl Document {
                 }
             }
         }
+    }
+
+    /// A short name of this content. Two documents that say the same and look the same have the same one while the app is
+    /// open, so a file can say which document it was made from.
+    #[must_use]
+    pub fn revision(&self) -> String {
+        let mut hasher = DefaultHasher::new();
+        self.hash(&mut hasher);
+        format!("{:016x}", hasher.finish())
     }
 
     /// The plain text, for a field that asks for the text of a CV. Without sizes or bold letters, blank lines and the

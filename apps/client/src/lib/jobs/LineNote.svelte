@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CvLine, CvView, JobChange, JobRequirement } from "$lib/backend";
+  import type { CvLine, CvView, JobChange, JobRequirement, Side } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Note, { type NoteAction } from "$lib/ui/Note.svelte";
   import { isKept, moved, reasonText } from "./reasons";
@@ -22,14 +22,14 @@
     const decide = (decision: "keep" | "leave_out" | "automatic") => (): void => {
       change([{ change: "decide", id, decision }]);
     };
-    const arrange = (label: string, by: -1 | 1): NoteAction[] => {
-      const ids = moved(view, id, by);
-      return ids
+    const move = (label: string, by: Side): NoteAction[] => {
+      const changes = moved(view, id, by);
+      return changes
         ? [
             {
               label,
               onselect: () => {
-                change([{ change: "arrange", ids }]);
+                change(changes);
               },
             },
           ]
@@ -40,8 +40,8 @@
       isKept(line)
         ? { label: t.automatic, onselect: decide("automatic") }
         : { label: t.keep, onselect: decide("keep") },
-      ...arrange(t.up, -1),
-      ...arrange(t.down, 1),
+      ...move(t.up, "up"),
+      ...move(t.down, "down"),
     ];
   });
 </script>

@@ -29,9 +29,10 @@ it("moves a line only inside its job or section", () => {
       ["d", "e"],
     ],
   } as unknown as CvView;
-  expect(moved(view, "b", -1)).toEqual(["b", "a", "c"]);
-  expect(moved(view, "b", 1)).toEqual(["a", "c", "b"]);
-  expect([moved(view, "a", -1), moved(view, "e", 1), moved(view, "z", 1)]).toEqual([
+  const among = ["a", "b", "c"];
+  expect(moved(view, "b", "up")).toEqual([{ change: "move", id: "b", by: "up", among }]);
+  expect(moved(view, "b", "down")).toEqual([{ change: "move", id: "b", by: "down", among }]);
+  expect([moved(view, "a", "up"), moved(view, "e", "down"), moved(view, "z", "down")]).toEqual([
     undefined,
     undefined,
     undefined,

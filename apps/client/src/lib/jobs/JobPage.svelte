@@ -1,7 +1,7 @@
 <script lang="ts">
   import { preferences } from "$lib/app/preferences.svelte";
   import StepButtons from "$lib/app/StepButtons.svelte";
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import type { JobView } from "$lib/backend";
   import { profile } from "$lib/profile/store.svelte";
   import { words } from "$lib/texts/index.svelte";
@@ -21,6 +21,12 @@
   /** The side that a narrow window shows. A wide one shows both. */
   let side = $state<"job" | "cv">("job");
   let posting = $state<Posting>();
+  let root = $state<HTMLElement>();
+
+  onMount(() => {
+    // What the person pressed to come here is gone, so the keyboard goes on from the name of the job.
+    if (document.activeElement === document.body) root?.querySelector("h1")?.focus({ preventScroll: true });
+  });
 
   /** Shows a requirement of a line. A narrow window goes to the job for it. */
   async function onrequirement(id: string): Promise<void> {
@@ -56,7 +62,7 @@
   </button>
 {/snippet}
 
-<div data-fills class="flex min-h-0 flex-1 flex-col">
+<div bind:this={root} data-fills class="flex min-h-0 flex-1 flex-col">
   <div class="flex flex-wrap items-center gap-1 px-5 py-2">
     <Button
       kind="quiet"

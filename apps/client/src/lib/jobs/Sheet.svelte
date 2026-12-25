@@ -10,6 +10,7 @@
     type JobView,
     type Language,
     type Length,
+    type Side,
   } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -164,9 +165,9 @@
           {view}
           {links}
           {area}
-          onmove={(id: string, by: -1 | 1) => {
-            const ids = moved(view, id, by);
-            if (ids) change([{ change: "arrange", ids }]);
+          onmove={(id: string, by: Side) => {
+            const changes = moved(view, id, by);
+            if (changes) change(changes);
           }}
         />
         <Aside

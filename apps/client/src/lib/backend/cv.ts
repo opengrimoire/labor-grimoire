@@ -70,6 +70,7 @@ const coverage = object({
 
 /** Reads a CV as `CvView` in `crates/lg-app/src/cv_view.rs` writes it. */
 export const cvView = object({
+  revision: string,
   pages: array(page),
   lines: array(line),
   others: array(other),
@@ -92,7 +93,7 @@ export const cvText = object({
 });
 
 /** Reads `SavedCv` in `crates/lg-app/src/cv_file.rs`. */
-export const savedCv = object({ name: string, difference });
+export const savedCv = object({ revision: string, name: string, difference });
 
 export type CvView = Infer<typeof cvView>;
 export type CvPage = Infer<typeof page>;

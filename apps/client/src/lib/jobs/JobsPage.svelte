@@ -21,6 +21,17 @@
     if (!jobs.rows) void jobs.load();
   });
 
+  /** The job that was open last. The keyboard goes back to its row. */
+  let last: string | undefined;
+
+  $effect(() => {
+    if (jobs.opened !== undefined) last = jobs.opened;
+    if (jobs.opened !== undefined || last === undefined || !page) return;
+    const row = page.querySelector<HTMLElement>(`[data-row="${CSS.escape(last)}"]`);
+    last = undefined;
+    if (document.activeElement === document.body) (row ?? page.querySelector("textarea"))?.focus();
+  });
+
   /** Deletes a job, and leaves the keyboard on the row that takes its place. */
   async function remove(id: string): Promise<void> {
     const row = page?.querySelector(`[data-row="${CSS.escape(id)}"]`);
@@ -42,7 +53,10 @@
     <Button onclick={() => void jobs.load()}>{words.t.steps.again}</Button>
   </div>
 {:else if jobs.opened !== undefined}
-  {#if jobs.job}<JobPage job={jobs.job} />{/if}
+  <!-- Requirements of two jobs can have the same name, so nothing of one page may stay for the next job. -->
+  {#key jobs.job?.id}
+    {#if jobs.job}<JobPage job={jobs.job} />{/if}
+  {/key}
 {:else if jobs.rows}
   <div bind:this={page} class="grid gap-6 p-8">
     <div class="flex items-center gap-1">

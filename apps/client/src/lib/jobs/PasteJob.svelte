@@ -13,13 +13,19 @@
   /** What a screen reader says after a job came in. The others see the new row. */
   let said = $state("");
 
+  /** The texts that the core reads now. A second press or paste of the same one is no new wish. */
+  const adding: string[] = [];
+
   /** Saves a text as a job. It stays in the field when that is not possible. */
   async function add(pasted: string): Promise<void> {
+    if (adding.includes(pasted)) return;
     text = pasted;
     said = "";
     problem = isOnlyLink(pasted) ? "link" : undefined;
     if (problem) return;
+    adding.push(pasted);
     const added = await jobs.add(pasted);
+    adding.splice(adding.indexOf(pasted), 1);
     if (added === "new" || added === "known") {
       // The person may already write the next one.
       if (text === pasted) text = "";

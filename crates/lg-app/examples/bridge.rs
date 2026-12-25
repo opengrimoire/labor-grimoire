@@ -130,6 +130,7 @@ async fn run(command: Command, app: &App) -> Result<Answer, Box<dyn Error>> {
         // A browser has no dialog, so the file is made and read, and goes nowhere.
         Command::SaveCv { id, kind, .. } => {
             Answer::of(app.cv_file(&id, kind).await.map(|file| SavedCv {
+                revision: file.revision,
                 name: file.name,
                 difference: file.difference,
             }))

@@ -1,4 +1,4 @@
-import type { CvLine, CvView } from "$lib/backend";
+import type { CvLine, CvView, JobChange, Side } from "$lib/backend";
 import type { Texts } from "$lib/texts/en";
 
 /** Says why a line is on the CV. The requirements that it answers have their own words. */
@@ -11,12 +11,10 @@ export function isKept(line: CvLine): boolean {
   return line.reasons.some(({ reason }) => reason === "kept");
 }
 
-/** The lines of one job or section after one of them moves by some places, or nothing when it cannot. */
-export function moved(view: CvView, id: string, by: -1 | 1): string[] | undefined {
-  const group = view.groups.find((ids) => ids.includes(id));
-  if (!group) return undefined;
-  const from = group.indexOf(id);
-  const other = group[from + by];
-  if (other === undefined) return undefined;
-  return group.map((one, at) => (at === from ? other : at === from + by ? id : one));
+/** Moves a line by one place in its job or section, or gives nothing when it is already at the end. */
+export function moved(view: CvView, id: string, by: Side): readonly JobChange[] | undefined {
+  const among = view.groups.find((ids) => ids.includes(id));
+  if (!among) return undefined;
+  const other = among[among.indexOf(id) + (by === "up" ? -1 : 1)];
+  return other === undefined ? undefined : [{ change: "move", id, by, among }];
 }

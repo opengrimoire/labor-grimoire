@@ -186,6 +186,8 @@ async fn write(database: impl SqliteExecutor<'_>, saved: &SavedJob) -> Result<()
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use jiff::civil::date;
     use lg_jobs::job::{Field, JobChange};
 
@@ -249,6 +251,7 @@ mod tests {
                     field: Field::Company,
                     text: "Casa Nube".to_owned(),
                 }],
+                |_, _| BTreeSet::new(),
             )
             .expect("a change");
         store.save_job(&saved).await.expect("a save");

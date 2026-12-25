@@ -37,7 +37,7 @@
 {/snippet}
 
 <header class="grid gap-1">
-  <h1 class="sr-only">{job.about.title || job.opening}</h1>
+  <h1 class="sr-only" tabindex="-1">{job.about.title || job.opening}</h1>
   <div class="text-name font-semibold">{@render field("title", true)}</div>
   <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
     {@render field("company", true)}

@@ -125,6 +125,7 @@ async fn cv() -> CvView {
     ];
     app.change_job(&id, &changes, None).await.expect("a change");
     let mut view = app.cv_view(&id).await.expect("a CV");
+    "r1".clone_into(&mut view.revision);
     for page in &mut view.pages {
         assert!(page.svg.starts_with("<svg"));
         "<svg/>".clone_into(&mut page.svg);

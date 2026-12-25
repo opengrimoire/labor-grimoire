@@ -47,7 +47,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .collect::<Result<_, _>>()?;
     paths.sort();
     let (mut must, mut shown, mut lines, mut longer) = (0, 0, 0, 0);
-    let (mut prepared, mut changed) = (Vec::new(), Vec::new());
+    let (mut prepared, mut opened, mut changed) = (Vec::new(), Vec::new(), Vec::new());
     for path in &paths {
         let label: Label = serde_json::from_slice(&fs::read(path)?)?;
         let person = Path::new(&people).join(format!("{}.json", label.person));
@@ -72,6 +72,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
             }
         }
         prepared.push(start.elapsed());
+
+        let start = Instant::now();
+        app.job(&id).await?;
+        opened.push(start.elapsed());
 
         let chosen: BTreeSet<&String> = cv.choices.iter().map(|choice| &choice.id).collect();
         must += label.facts.must.len();
@@ -102,6 +106,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         "paste, choose, write and read back: {}",
         middle_and_longest(prepared)
     );
+    println!("open the job: {}", middle_and_longest(opened));
     println!("one change and the new CV: {}", middle_and_longest(changed));
     Ok(())
 }

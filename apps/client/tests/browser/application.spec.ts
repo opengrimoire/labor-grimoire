@@ -80,6 +80,19 @@ test("words that the profile has are offered, so that nobody writes them twice",
   await expect(state(page, "Kubernetes")).toContainText("Shown");
 });
 
+test("two answers that go away at once are both gone", async ({ page }) => {
+  await open(page);
+  await state(page, "Python").click();
+  const wrong = note(page, "Python").getByRole("button", { name: "It does not answer this" });
+  const count = await wrong.count();
+  expect(count).toBeGreaterThan(1);
+  // Both clicks happen before the page can show the first one.
+  await wrong.evaluateAll((all) => {
+    for (const one of all.slice(0, 2)) if (one instanceof HTMLElement) one.click();
+  });
+  await expect(wrong).toHaveCount(count - 2);
+});
+
 test("the person says that something is missing, or does not matter, and can go back", async ({ page }) => {
   await open(page);
   await state(page, "falconry").click();
@@ -222,6 +235,18 @@ test("the arrows go through the lines, and with Alt they move one", async ({ pag
   await expect.poll(names).toEqual(before);
 });
 
+test("two fast moves of a line are two places", async ({ page }) => {
+  await open(page);
+  const names = (): Promise<(string | null)[]> =>
+    page.locator("button[data-line]").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+  const before = await names();
+  await line(page, "Docker").first().focus();
+  await page.keyboard.press("Alt+ArrowUp");
+  await page.keyboard.press("Alt+ArrowUp");
+  await expect.poll(async () => (await names()).indexOf("Docker")).toBe(before.indexOf("Docker") - 2);
+  await expect(line(page, "Docker").first()).toBeFocused();
+});
+
 test("the CV changes its language, length and letters", async ({ page }) => {
   await open(page);
   const image = page.locator("[data-page] img").first();
@@ -259,6 +284,18 @@ test("a saved CV says its name until the CV changes", async ({ page }) => {
   await line(page, "Python").first().click();
   await why(page).getByRole("button", { name: "Leave it out" }).click();
   await expect(page.getByText("Saved as")).toHaveCount(0);
+});
+
+test("a change that the CV does not show keeps the name of the saved file", async ({ page }) => {
+  await open(page);
+  await save(page, "PDF");
+  await expect(page.getByText("Saved as Ben Carter CV.pdf")).toBeVisible();
+  await page.getByRole("combobox", { name: "Length of the CV" }).click();
+  await page.getByRole("option", { name: "2 pages" }).click();
+  await expect(page.getByRole("combobox", { name: "Length of the CV" })).toContainText("2 pages");
+  await page.getByRole("combobox", { name: "Length of the CV" }).click();
+  await page.getByRole("option", { name: "1 page" }).click();
+  await expect(page.getByText("Saved as Ben Carter CV.pdf")).toBeVisible();
 });
 
 test("a file that does not say what the CV says is saved, and the page shows where", async ({ page }) => {

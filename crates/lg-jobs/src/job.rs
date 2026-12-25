@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::header::{Header, header};
-use crate::plan::{Decision, Length, Plan};
+use crate::plan::{Decision, Length, Plan, Side};
 use crate::requirement::{
     LONGEST_POSTING, Requirement, Weight, condition_of, requirements, words_at,
 };
@@ -160,6 +160,20 @@ pub enum JobChange {
         /// The facts and entries that answer it. An empty list says that nothing does, and without one the app proposes.
         answers: Option<BTreeSet<Id>>,
     },
+    /// Adds something of the profile to what answers a requirement now, also when the app proposed the rest.
+    AddAnswer {
+        /// The requirement.
+        id: Id,
+        /// The fact or the entry.
+        answer: Id,
+    },
+    /// Takes something away from what answers a requirement now, also when the app proposed it.
+    DropAnswer {
+        /// The requirement.
+        id: Id,
+        /// The fact or the entry.
+        answer: Id,
+    },
     /// Says whether a fact, an entry or an introduction is in the CV.
     Decide {
         /// Its name in the profile.
@@ -167,10 +181,14 @@ pub enum JobChange {
         /// What the person wants.
         decision: Decision,
     },
-    /// Puts the lines of one job or section of the CV in another order.
-    Arrange {
-        /// All its lines, in the new order.
-        ids: Vec<Id>,
+    /// Moves a line of the CV by one place inside its job or section.
+    Move {
+        /// The line.
+        id: Id,
+        /// To which side.
+        by: Side,
+        /// All lines of that job or section, in the order that the person sees.
+        among: Vec<Id>,
     },
     /// Chooses the language of the CV.
     ChooseCvLanguage {
@@ -280,20 +298,33 @@ impl Job {
 
     /// The job after a list of changes. This one stays as it is, so a change that fails has no effect.
     ///
+    /// `answers` gives what answers a requirement of a job, with the proposals of the app. The person adds to that and
+    /// takes from it.
+    ///
     /// # Errors
     ///
     /// Fails if one of the changes cannot happen.
-    pub fn changed(&self, posting: &str, changes: &[JobChange]) -> Result<Self, ChangeError> {
+    pub fn changed(
+        &self,
+        posting: &str,
+        changes: &[JobChange],
+        answers: impl Fn(&Self, &Id) -> BTreeSet<Id>,
+    ) -> Result<Self, ChangeError> {
         let mut next = self.clone();
         for change in changes {
-            next.apply(posting, change)?;
+            next.apply(posting, change, &answers)?;
         }
         check_ids(next.requirements.iter().map(|asked| &asked.id))?;
         next.plan.check()?;
         Ok(next)
     }
 
-    fn apply(&mut self, posting: &str, change: &JobChange) -> Result<(), ChangeError> {
+    fn apply(
+        &mut self,
+        posting: &str,
+        change: &JobChange,
+        answers_now: impl Fn(&Self, &Id) -> BTreeSet<Id>,
+    ) -> Result<(), ChangeError> {
         match change {
             JobChange::Write { field, text } => *self.field(*field) = one_line(text)?,
             JobChange::WritePosted { date } => self.about.posted = *date,
@@ -303,16 +334,19 @@ impl Job {
             }
             JobChange::Weigh { id, weight } => self.decided(id)?.requirement.weight = *weight,
             JobChange::Count { id, relevant } => self.decided(id)?.relevant = *relevant,
-            JobChange::Answer { id, answers } => {
-                let names = answers.iter().flatten();
-                if names.clone().count() > MOST_ANSWERS {
-                    return Err(ChangeError::TooMany);
-                }
-                check_ids(names)?;
-                self.decided(id)?.answers.clone_from(answers);
+            JobChange::Answer { id, answers } => self.answered(id, answers.clone())?,
+            JobChange::AddAnswer { id, answer } => {
+                let mut answers = answers_now(self, id);
+                answers.insert(answer.clone());
+                self.answered(id, Some(answers))?;
+            }
+            JobChange::DropAnswer { id, answer } => {
+                let mut answers = answers_now(self, id);
+                answers.remove(answer);
+                self.answered(id, Some(answers))?;
             }
             JobChange::Decide { id, decision } => self.plan.decide(id, *decision),
-            JobChange::Arrange { ids } => self.plan.arrange(ids)?,
+            JobChange::Move { id, by, among } => self.plan.shift(id, *by, among)?,
             JobChange::ChooseCvLanguage { language } => self.plan.language = *language,
             JobChange::ChooseLength { length } => self.plan.length = *length,
         }
@@ -338,6 +372,16 @@ impl Job {
             .ok_or_else(|| ChangeError::Unknown(id.clone()))?;
         asked.is_confirmed = true;
         Ok(asked)
+    }
+
+    fn answered(&mut self, id: &Id, answers: Option<BTreeSet<Id>>) -> Result<(), ChangeError> {
+        let names = answers.iter().flatten();
+        if names.clone().count() > MOST_ANSWERS {
+            return Err(ChangeError::TooMany);
+        }
+        check_ids(names)?;
+        self.decided(id)?.answers = answers;
+        Ok(())
     }
 
     /// Adds the whole words of a selection. A place that is already a requirement counts again.
@@ -437,6 +481,21 @@ mod tests {
 
     const POSTING: &str = "Cocinero de línea 👩‍🍳\nGrupo Nube\nPuebla\n\nRequisitos:\n- 2 años de experiencia en cocina\n- Manejo de cuchillos\n";
 
+    impl Job {
+        /// The job after changes that need nothing of the profile.
+        fn after(&self, posting: &str, changes: &[JobChange]) -> Result<Self, ChangeError> {
+            self.changed(posting, changes, |_, _| BTreeSet::new())
+        }
+    }
+
+    fn shift(id: &str, by: Side, among: &[&str]) -> JobChange {
+        JobChange::Move {
+            id: id.to_owned(),
+            by,
+            among: among.iter().map(|id| (*id).to_owned()).collect(),
+        }
+    }
+
     fn read() -> (String, Job) {
         let text = posting(POSTING).expect("a posting");
         let job = Job::read(&text, date(2026, 5, 4));
@@ -491,14 +550,14 @@ mod tests {
         let (text, job) = read();
         // The ends are inside of two words.
         let next = job
-            .changed(&text, &[select(&text, "n1", "nea 👩")])
+            .after(&text, &[select(&text, "n1", "nea 👩")])
             .expect("a requirement");
         assert_eq!(
             words(&text, &next)[0],
             ("n1".to_owned(), "línea".to_owned())
         );
         let next = next
-            .changed(&text, &[select(&text, "n2", "ejo de cuchi")])
+            .after(&text, &[select(&text, "n2", "ejo de cuchi")])
             .expect("a known requirement");
         assert_eq!(next.requirements.len(), 3);
     }
@@ -522,7 +581,7 @@ mod tests {
                 start,
                 end,
             };
-            assert_eq!(job.changed(&text, &[change]), Err(error), "{start}..{end}");
+            assert_eq!(job.after(&text, &[change]), Err(error), "{start}..{end}");
         }
     }
 
@@ -533,15 +592,15 @@ mod tests {
             id: "q2".to_owned(),
             relevant,
         };
-        let without = job.changed(&text, &[count(false)]).expect("a mark");
+        let without = job.after(&text, &[count(false)]).expect("a mark");
         assert_eq!(without.requirements.len(), 2);
         assert_eq!(without.relevant().count(), 1);
-        let back = without.changed(&text, &[count(true)]).expect("no mark");
+        let back = without.after(&text, &[count(true)]).expect("no mark");
         assert_eq!(back.relevant().count(), 2);
         // The person looked at it.
         assert!(back.requirements[1].is_confirmed && !job.requirements[1].is_confirmed);
         let again = without
-            .changed(&text, &[select(&text, "n1", "Manejo de cuchillos")])
+            .after(&text, &[select(&text, "n1", "Manejo de cuchillos")])
             .expect("the same words");
         assert_eq!(again.relevant().count(), 2);
     }
@@ -554,18 +613,18 @@ mod tests {
             text: text.to_owned(),
         };
         let next = job
-            .changed(&text, &[write(" Casa\n  Nube Norte ")])
+            .after(&text, &[write(" Casa\n  Nube Norte ")])
             .expect("a name");
         assert_eq!(next.about.company, "Casa Nube Norte");
         assert_eq!(
-            job.changed(&text, &[write("")])
+            job.after(&text, &[write("")])
                 .expect("nothing")
                 .about
                 .company,
             ""
         );
         assert_eq!(
-            job.changed(&text, &[write(&"a".repeat(301))]),
+            job.after(&text, &[write(&"a".repeat(301))]),
             Err(ChangeError::TooLong)
         );
     }
@@ -578,10 +637,10 @@ mod tests {
             decision,
         };
         let kept = job
-            .changed(&text, &[decide(Decision::LeaveOut), decide(Decision::Keep)])
+            .after(&text, &[decide(Decision::LeaveOut), decide(Decision::Keep)])
             .expect("a decision");
         assert!(kept.plan.keep.contains("f1") && kept.plan.leave_out.is_empty());
-        assert_eq!(kept.changed(&text, &[decide(Decision::Automatic)]), Ok(job));
+        assert_eq!(kept.after(&text, &[decide(Decision::Automatic)]), Ok(job));
     }
 
     #[test]
@@ -594,24 +653,100 @@ mod tests {
     #[test]
     fn lines_of_another_section_keep_their_order() {
         let (text, job) = read();
-        let arrange = |ids: &[&str]| JobChange::Arrange {
-            ids: ids.iter().map(|id| (*id).to_owned()).collect(),
-        };
         let next = job
-            .changed(
+            .after(
                 &text,
                 &[
-                    arrange(&["a", "b"]),
-                    arrange(&["d", "c"]),
-                    arrange(&["b", "a"]),
+                    shift("b", Side::Up, &["a", "b"]),
+                    shift("c", Side::Down, &["c", "d"]),
                 ],
             )
             .expect("an order");
-        assert_eq!(next.plan.order, ["d", "c", "b", "a"]);
-        assert!(job.changed(&text, &[arrange(&["a", "a"])]).is_err());
+        assert_eq!(next.plan.order, ["b", "a", "d", "c"]);
+        assert!(
+            job.after(&text, &[shift("a", Side::Down, &["a", "a"])])
+                .is_err()
+        );
         assert_eq!(
-            job.changed(&text, &[arrange(&["not a name"])]),
+            job.after(&text, &[shift("z", Side::Down, &["a", "b"])]),
+            Err(ChangeError::Unknown("z".to_owned()))
+        );
+        assert_eq!(
+            job.after(&text, &[shift("a", Side::Up, &["a", "not a name"])]),
             Err(ChangeError::Name("not a name".to_owned()))
         );
+    }
+
+    #[test]
+    fn two_fast_moves_of_a_line_are_two_places() {
+        let (text, job) = read();
+        // The second one comes before the page shows the first one.
+        let down = shift("a", Side::Down, &["a", "b", "c", "d"]);
+        let next = job
+            .after(&text, &[down.clone(), down.clone()])
+            .expect("an order");
+        assert_eq!(next.plan.order, ["b", "c", "a", "d"]);
+        let end = next
+            .after(&text, &[down.clone(), down.clone(), down])
+            .expect("the same order");
+        assert_eq!(end.plan.order, ["b", "c", "d", "a"]);
+        let same = job.after(&text, &[shift("a", Side::Up, &["a", "b"])]);
+        assert_eq!(same, Ok(job));
+    }
+
+    #[test]
+    fn an_answer_joins_the_ones_that_are_there_now() {
+        let (text, job) = read();
+        let proposed = |job: &Job, id: &Id| {
+            let asked = job.requirements.iter().find(|asked| asked.id == *id);
+            asked
+                .and_then(|asked| asked.answers.clone())
+                .unwrap_or_else(|| ["p1".to_owned(), "p2".to_owned()].into())
+        };
+        let add = |answer: &str| JobChange::AddAnswer {
+            id: "q1".to_owned(),
+            answer: answer.to_owned(),
+        };
+        let drop = |answer: &str| JobChange::DropAnswer {
+            id: "q1".to_owned(),
+            answer: answer.to_owned(),
+        };
+        let answers = |changes: &[JobChange]| {
+            let next = job
+                .changed(&text, changes, proposed)
+                .expect("the answers of the person");
+            next.requirements[0].answers.clone().expect("own answers")
+        };
+        assert_eq!(
+            answers(&[drop("p1"), drop("p2"), add("f1"), add("f2")]),
+            ["f1".to_owned(), "f2".to_owned()].into()
+        );
+        // Without any answer, the person says that nothing answers it.
+        assert!(answers(&[drop("p1"), drop("p2")]).is_empty());
+        assert_eq!(
+            job.changed(
+                &text,
+                &[JobChange::AddAnswer {
+                    id: "q9".to_owned(),
+                    answer: "f1".to_owned(),
+                }],
+                proposed
+            ),
+            Err(ChangeError::Unknown("q9".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_hostile_posting_is_read_in_little_time() {
+        // Each word can start a salary, or each line can be a field.
+        for shape in ["9, ", "a\n"] {
+            let text = shape.repeat(LONGEST_POSTING / shape.len());
+            let start = std::time::Instant::now();
+            let job = Job::read(&text, date(2026, 5, 4));
+            assert!(job.requirements.len() <= MOST_REQUIREMENTS);
+            let time = start.elapsed();
+            // A program without optimization takes a few seconds, and the rest is for a computer that does something else.
+            assert!(time.as_secs() < 20, "{shape:?} took {time:?}");
+        }
     }
 }
