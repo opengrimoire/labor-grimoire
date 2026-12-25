@@ -13,7 +13,6 @@ mod profile;
 mod reader;
 mod session;
 
-use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -21,6 +20,7 @@ use std::sync::Arc;
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
+use door::Lock;
 pub use door::{Door, knock};
 pub use failure::Failure;
 pub use file::FileBytes;
@@ -142,7 +142,7 @@ pub struct App {
     /// A moment that never passes, for tests and invented data. Without it the clock of the system counts.
     moment: Option<ZonedDateTime>,
     /// It is free again when the last copy of the app is gone.
-    _lock: Option<Arc<File>>,
+    _lock: Option<Arc<Lock>>,
 }
 
 impl App {
@@ -184,7 +184,7 @@ impl App {
     async fn with(
         store: Store,
         not_kept: Option<NotKept>,
-        lock: Option<File>,
+        lock: Option<Lock>,
     ) -> Result<Self, AppError> {
         let session = Session::new(store.dossier().await?);
         Ok(Self {

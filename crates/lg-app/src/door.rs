@@ -13,15 +13,28 @@ const LOCK: &str = "labor.lock";
 const LONGEST_KNOCK: Duration = Duration::from_secs(5);
 const NEXT_KNOCK: Duration = Duration::from_millis(100);
 
+/// The lock of a folder.
+#[derive(Debug)]
+pub(crate) struct Lock(File);
+
+impl Drop for Lock {
+    /// A process that starts at this moment has a copy of the file until its own program runs. To close the file here
+    /// would leave the lock to that copy.
+    fn drop(&mut self) {
+        // If this fails, the file closes right after, and that also ends the lock when nobody has a copy.
+        let _ = self.0.unlock();
+    }
+}
+
 /// Takes the lock of a folder, or returns nothing when another app has it.
-pub(crate) fn lock(folder: &Path) -> io::Result<Option<File>> {
+pub(crate) fn lock(folder: &Path) -> io::Result<Option<Lock>> {
     let file = File::options()
         .create(true)
         .truncate(false)
         .write(true)
         .open(folder.join(LOCK))?;
     match file.try_lock() {
-        Ok(()) => Ok(Some(file)),
+        Ok(()) => Ok(Some(Lock(file))),
         Err(TryLockError::WouldBlock) => Ok(None),
         Err(TryLockError::Error(error)) => Err(error),
     }
@@ -145,6 +158,17 @@ mod tests {
     use crate::{App, AppError};
 
     use super::*;
+
+    #[test]
+    fn a_lock_ends_even_when_a_new_process_still_has_a_copy_of_its_file() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let first = lock(folder.path()).expect("a file").expect("the lock");
+        let copy = first.0.try_clone().expect("a copy");
+        assert!(lock(folder.path()).expect("a file").is_none());
+        drop(first);
+        assert!(lock(folder.path()).expect("a file").is_some());
+        drop(copy);
+    }
 
     #[tokio::test]
     async fn a_second_start_knocks_on_the_door_of_the_first() {
