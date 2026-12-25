@@ -30,7 +30,9 @@ const NAME = "[data-ink=contact-name]";
 const ORGANIZATION = "[data-ink$=-organization]";
 /** The first page of the navigation. */
 const JOBS = "nav > button";
-const POSTING = ["Cajera", "Requisitos:", "- Experiencia en caja"];
+/** The field with the title of the job. */
+const TITLE = "[data-ink=job-title]";
+const POSTING = ["Cajera", "Requisitos:", "- Experiencia en caja"] as const;
 /** Keys as WebDriver writes them: control, enter, and the end of all the keys that are down. */
 const [CONTROL, ENTER, FREE] = ["\uE009", "\uE007", "\uE000"];
 /** Tells the size of the page of a CV that the app could draw, or nothing. */
@@ -149,6 +151,8 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     await ask("POST", `${field}/value`, { text: `${POSTING.join(ENTER)}${CONTROL}ax${FREE}` });
     await ask("POST", `${await find("main")}/value`, { text: `${CONTROL}v${FREE}` });
     await ask("POST", `${await patiently(() => find("[role=grid] tbody tr td"))}/click`, {});
+    const title = await ask("GET", `${await patiently(() => find(TITLE))}/property/value`);
+    expectSame("title of a pasted job", text(title), POSTING[0]);
     await patiently(() => find("[data-page] img"));
     expectSame(
       "page of the CV is drawn",
