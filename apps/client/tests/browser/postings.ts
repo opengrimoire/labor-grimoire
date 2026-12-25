@@ -22,6 +22,17 @@ export const RISKY = [
   "Pagar $350 por tu examen médico antes de empezar.",
 ].join("\n");
 
+/** An invented job whose title and company are far longer than usual. */
+export const LONG_JOB = [
+  "Coordinadora o coordinador regional de mantenimiento preventivo, refacciones y seguridad de contratistas",
+  "Empresa: Consolidated Warehousing and Cold Chain Logistics of the North, Sociedad Anónima de Capital Variable",
+  "Lugar: San Francisco de los Romo, Aguascalientes, con visitas a los centros de distribución del norte",
+  "",
+  "Requisitos:",
+  "- Conocimiento de electroencefalografistas.otorrinolaringologicamente.supercalifragilistico@correspondence.example.com",
+  "- Disponibilidad para viajar entre los centros de distribución",
+].join("\n");
+
 /** Presses the keys that paste a text, wherever the focus is. */
 export async function paste(page: Page, text: string): Promise<void> {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

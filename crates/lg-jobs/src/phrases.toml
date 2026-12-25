@@ -117,12 +117,20 @@ any = [
 [trail]
 any = ["(nice to have|a must|a plus|preferred|desirable|deseable|indispensable|un plus) $"]
 
+# A requirement does not end with these.
+[open_end]
+any = [
+  "(a|an|the|of|to|and|or|with|for|in|on|at|by|from|as|our|your|their)", "(el|la|los|las|un|una|unos|unas|lo|de|del|a|al|y|e|o|u|con|por|para|en|sin|segun|conforme|su|sus)",
+]
+
 # A condition can be checked with yes or no: a permission, a place, a schedule, a level, a title, a number of years.
 [[condition]]
 is = "schedule"
 any = [
   "(shift*|weekend*|overtime|holidays|overnight)", "(full time|part time)", "hours are", "# (am|pm)", "(monday|tuesday|wednesday|thursday|friday|saturday|sunday)", "core hours", "(cst|est|pst|mst|central|eastern|pacific) (time|hours)", "schedule", "(turno|turnos|horario|guardia|guardias)", "(lunes|martes|miercoles|jueves|viernes|sabado|sabados|domingo|domingos)", "(fin|fines) de semana", "(medio tiempo|tiempo completo)", "disponibilidad", "(available|availability)", "start (mid|in|on|early|late|immediately)",
 ]
+# The work of giving a shift to the next team says nothing about hours, and neither does being free to travel.
+unless = ["(enlace|entrega|recepcion|relevo|cambio) (y recepcion)? (de|del) turno", "(entregar|recibir) (el)? turno", "(shift|shifts) (handover*|handoff*|hand)", "(disponibilidad|available|availability) (total)? (para|de|to|for)? (viajar|viaje|viajes|travel*|relocat*|cambio de residencia|cambiar de residencia)"]
 
 [[condition]]
 is = "place"

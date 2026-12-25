@@ -49,7 +49,11 @@
   /** The language of the posting is a choice of its own, because it follows a correction of the job. */
   type Tongue = Language | "same";
   const languages = $derived([
-    { value: "same" as const, label: `${words.t.settings.languages[job.about.language]}, ${t.same}` },
+    {
+      value: "same" as const,
+      label: `${words.t.settings.languages[job.about.language]}, ${t.same}`,
+      short: words.t.settings.languages[job.about.language],
+    },
     ...LANGUAGES.map((value) => ({ value, label: words.t.settings.languages[value] })),
   ]);
 
@@ -75,7 +79,7 @@
 </script>
 
 <div bind:this={root} class="flex h-full min-h-0 flex-col bg-frame" data-sheet>
-  <div class="flex flex-wrap items-center gap-x-3 border-b border-rule px-5 py-1">
+  <div class="flex flex-wrap items-center gap-x-2 border-b border-rule px-5 py-1">
     <Select
       label={t.language}
       labelHidden

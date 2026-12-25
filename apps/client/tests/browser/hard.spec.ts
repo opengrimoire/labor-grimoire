@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { enlargeText, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
+import { addJobs, LONG_JOB, posting } from "./postings";
 
 async function openTwoLanguages(page: Page): Promise<void> {
   await page.goto("/?person=daniela-ortiz");
@@ -9,12 +11,32 @@ async function openTwoLanguages(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: "Only one language" })).toBeVisible();
 }
 
+async function openJobs(page: Page): Promise<void> {
+  const id = randomUUID();
+  await page.goto(`/?person=ben-carter&page=${id}`);
+  await addJobs(page, id, [posting("ben-carter-1"), LONG_JOB]);
+  // A large text leaves no space for the navigation, which is then behind a button.
+  const jobs = page.getByRole("button", { name: "Jobs", exact: true });
+  if (!(await jobs.isVisible())) await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await jobs.click();
+  await expect(page.getByRole("row")).toHaveCount(3);
+}
+
+/** The job and its CV, side by side or one of them, as the window allows. */
+async function openLongJob(page: Page): Promise<void> {
+  await openJobs(page);
+  await page.getByRole("row").nth(1).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+}
+
 const CASES: readonly (readonly [string, (page: Page) => Promise<unknown>])[] = [
   ["the first page", (page) => page.goto("/")],
   ["a person without jobs", (page) => openResume(page, WITHOUT_JOBS)],
   ["a person with 12 jobs and long names", (page) => openResume(page, TWELVE_JOBS)],
   ["a CV with open questions", openReview],
   ["a profile with two languages side by side", openTwoLanguages],
+  ["a list with a very long job", openJobs],
+  ["an application to a very long job", openLongJob],
 ];
 
 /** The elements whose text goes out of the window or out of their own box. */

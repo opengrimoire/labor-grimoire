@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
-import { addJobs, posting, RISKY } from "./postings";
+import { addJobs, LONG_JOB, posting, RISKY } from "./postings";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
 const FOLDER = process.env["LG_SHOTS"] ?? path.join(homedir(), ".cache/labor-grimoire/shots");
@@ -175,6 +175,17 @@ for (const width of WIDTHS) {
       shoot(browser, `large-text-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
         await enlargeText(page);
         await openReview(page);
+      }));
+
+    test(`long job ${look}`, ({ browser }) =>
+      shoot(browser, `long-job-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
+        await enlargeText(page);
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=ben-carter`);
+        await addJobs(page, id, [LONG_JOB]);
+        await openList(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.locator("[data-note]").first().waitFor();
       }));
 
     test(`bring ${look}`, ({ browser }) =>

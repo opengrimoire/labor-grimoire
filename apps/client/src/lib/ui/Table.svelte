@@ -144,7 +144,7 @@
           {#each columns as column, position (column.id)}
             <td
               class={[
-                "h-row px-2",
+                "h-row px-2 py-1",
                 column.minor && "hidden @3xl:table-cell",
                 position === 0 && "border-l-2",
                 position === 0 && (isSelected ? "border-l-text" : "border-l-transparent"),

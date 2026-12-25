@@ -21,6 +21,8 @@ const FEWEST_WORDS_BEFORE_NOISE: usize = 40;
 const FEWEST_WORDS_BEFORE_CUT: usize = 3;
 /// The most words of a task of a list. The rest of the line gives details.
 const LONGEST_TASK: usize = 11;
+/// A task that is longer by this many words stays whole.
+const FEW_WORDS_MORE: usize = 3;
 /// Longer words in parentheses, or after "such as", are an explanation.
 const LONGEST_ASIDE: usize = 5;
 /// An "and" without a comma joins two requirements only when both have at least this many words.
@@ -255,6 +257,7 @@ struct RulesFile {
     lead: PhrasesFile,
     wanted: PhrasesFile,
     trail: PhrasesFile,
+    open_end: PhrasesFile,
     terms: PhrasesFile,
     cut: PhrasesFile,
     example: PhrasesFile,
@@ -354,6 +357,7 @@ struct Rules {
     wanted: Phrases,
     /// Words at the end of a requirement that only say its weight.
     trail: Phrases,
+    open_end: Phrases,
     /// When and where the work is. These count in any part.
     terms: Phrases,
     cut: Phrases,
@@ -379,6 +383,7 @@ impl Rules {
             lead: read(&file.lead)?,
             wanted: read(&file.wanted)?,
             trail: read(&file.trail)?,
+            open_end: read(&file.open_end)?,
             terms: read(&file.terms)?,
             cut: read(&file.cut)?,
             example: read(&file.example)?,
@@ -443,13 +448,13 @@ impl Rules {
             && shape == Shape::Item
             && first_cue.is_none_or(|place| place > LAST_PLACE_OF_A_CUE);
         if is_task {
-            let kept = &sentence[..self.end_of_task(posting, sentence)];
+            let end = self.end_of_task(posting, sentence);
             let weight = if self.wanted.matches(sentence) {
                 Weight::Wanted
             } else {
                 Weight::Required
             };
-            self.add(kept, weight, found);
+            self.add(posting, sentence, end, weight, found);
             return;
         }
         let pieces = self.pieces(posting, sentence);
@@ -476,20 +481,36 @@ impl Rules {
                 is_aside = true;
                 continue;
             }
-            let kept = &piece_after[..self.end(posting, piece_after)];
+            let end = self.end(posting, piece_after);
             let weight = if is_all_wanted || self.wanted.matches(piece) {
                 Weight::Wanted
             } else {
                 Weight::Required
             };
-            self.add(kept, weight, found);
+            self.add(posting, piece_after, end, weight, found);
         }
     }
 
-    fn add(&self, kept: &[Word], weight: Weight, found: &mut Vec<Requirement>) {
+    /// Adds the words before `end`.
+    fn add(
+        &self,
+        posting: &str,
+        words: &[Word],
+        end: usize,
+        weight: Weight,
+        found: &mut Vec<Requirement>,
+    ) {
+        let mut kept = &words[..end];
+        // Only a cut leaves a word such as "of" at the end. In "type A", the last word belongs to the name.
+        while end < words.len()
+            && let [before @ .., last] = kept
+            && self.open_end.matches(std::slice::from_ref(last))
+        {
+            kept = before;
+        }
         if let (Some(first), Some(last)) = (kept.first(), kept.last()) {
             found.push(Requirement {
-                place: first.place.start..last.place.end,
+                place: first.place.start..closed(posting, first.place.start, last.place.end),
                 condition: self.condition(kept),
                 weight,
             });
@@ -522,7 +543,12 @@ impl Rules {
 
     /// Returns where the first thing to do of a line ends. A line often adds a second one, or details.
     fn end_of_task(&self, posting: &str, sentence: &[Word]) -> usize {
-        let end = self.end(posting, sentence).min(LONGEST_TASK);
+        let whole = self.end(posting, sentence);
+        let end = if whole <= LONGEST_TASK + FEW_WORDS_MORE {
+            whole
+        } else {
+            LONGEST_TASK
+        };
         let is_next = |index: &usize| {
             let rest = &sentence[*index..];
             let before = &posting[sentence[index - 1].place.end..rest[0].place.start];
@@ -603,6 +629,18 @@ impl Rules {
             .take(FIRST_WORDS)
             .any(|word| word.plain.starts_with(|first: char| first.is_ascii_digit()));
         has_hours && is_schedule(before) && is_schedule(after)
+    }
+}
+
+/// Returns the end with the closing parenthesis, when the words opened one and only signs stand before its end.
+fn closed(posting: &str, start: usize, end: usize) -> usize {
+    let said = &posting[start..end];
+    let is_open = said.rfind('(') > said.rfind(')');
+    let after = &posting[end..];
+    let next = after.find(|letter: char| !matches!(letter, '.' | ' ' | '%' | '+'));
+    match next {
+        Some(at) if is_open && after[at..].starts_with(')') => end + at + 1,
+        _ => end,
     }
 }
 
@@ -707,6 +745,53 @@ mod tests {
     fn a_choice_is_one_requirement() {
         let posting = "Requirements\n- Degree in finance, business or law";
         assert_eq!(found(posting).len(), 1);
+    }
+
+    #[test]
+    fn a_requirement_does_not_end_in_the_middle_of_a_phrase() {
+        let words = |posting| -> Vec<&str> {
+            found(posting)
+                .into_iter()
+                .map(|(words, ..)| words)
+                .collect()
+        };
+        assert_eq!(
+            words(
+                "Requisitos:\n- Título de Enfermería (no pasantes, no nivel técnico).\n- Licencia de conducir tipo A"
+            ),
+            [
+                "Título de Enfermería (no pasantes, no nivel técnico)",
+                "Licencia de conducir tipo A"
+            ]
+        );
+        assert_eq!(
+            words(
+                "Funciones:\n- Realizar el enlace de turno y los registros clínicos conforme a la NOM-004."
+            ),
+            ["Realizar el enlace de turno y los registros clínicos conforme a la NOM-004"]
+        );
+        assert_eq!(
+            words(
+                "Responsibilities:\n- Plan the weekly stock of the store with the managers of the other two buildings and their teams"
+            ),
+            ["Plan the weekly stock of the store with the managers"]
+        );
+    }
+
+    #[test]
+    fn a_shift_given_to_the_next_team_and_a_travel_are_not_a_schedule() {
+        let schedule = |line: &str| found(&format!("Funciones:\n- {line}"))[0].1;
+        assert_eq!(schedule("Realizar el enlace de turno"), None);
+        assert_eq!(schedule("Entrega y recepción de turno por escrito"), None);
+        assert_eq!(schedule("Lead the shift handover"), None);
+        assert_eq!(
+            schedule("Disponibilidad para viajar"),
+            Some(Condition::Place)
+        );
+        assert_eq!(
+            schedule("Cubrir el turno nocturno"),
+            Some(Condition::Schedule)
+        );
     }
 
     #[test]

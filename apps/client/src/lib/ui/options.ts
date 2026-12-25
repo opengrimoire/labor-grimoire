@@ -2,6 +2,8 @@
 export interface Option<T extends string> {
   readonly value: T;
   readonly label: string;
+  /** What the closed field shows, when the label is too long for it. */
+  readonly short?: string;
 }
 
 /** Time in which typed letters belong to one word, in milliseconds. */

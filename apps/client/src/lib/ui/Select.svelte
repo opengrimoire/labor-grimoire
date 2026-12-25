@@ -96,7 +96,7 @@
     }}
     {onkeydown}
   >
-    <span id="{id}-value" class="truncate">{options[chosen]?.label ?? ""}</span>
+    <span id="{id}-value" class="truncate">{options[chosen]?.short ?? options[chosen]?.label ?? ""}</span>
     <span class="text-text-2"><Icon name="down" /></span>
   </button>
 </div>

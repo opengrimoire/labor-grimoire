@@ -287,7 +287,7 @@ export const en = {
       length: "Length of the CV",
       lengths: { one: "1 page", two: "2 pages", three: "3 pages" },
       design: "Letters",
-      designs: { sans: "Plain", serif: "Book", mixed: "Plain with book titles" },
+      designs: { sans: "Plain", serif: "Book", mixed: "Mixed" },
       longer: "What you keep needs more space. Allow more pages, or leave something out.",
       lines: "Lines of the CV",
       why: "Why this line is here",

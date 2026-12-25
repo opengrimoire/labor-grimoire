@@ -88,7 +88,7 @@ They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its ow
 | `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                                                               |
 | `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read.                                         |
 | `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                                                                               |
-| `Select`                | One choice of a list, with typing to find it                                                                                                                             |
+| `Select`                | One choice of a list, with typing to find it. An option can have a shorter text for the closed field.                                                                    |
 | `Menu`                  | Actions of one thing. With an icon it is the small button of a line, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
 | `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                                                                   |
 | `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                                                         |

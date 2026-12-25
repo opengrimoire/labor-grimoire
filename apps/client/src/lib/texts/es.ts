@@ -289,7 +289,7 @@ export const es: Texts = {
       length: "Largo del CV",
       lengths: { one: "1 página", two: "2 páginas", three: "3 páginas" },
       design: "Letra",
-      designs: { sans: "Sencilla", serif: "De libro", mixed: "Sencilla con títulos de libro" },
+      designs: { sans: "Sencilla", serif: "De libro", mixed: "Mixta" },
       longer: "Lo que conservas necesita más espacio. Permite más páginas o deja algo fuera.",
       lines: "Líneas del CV",
       why: "Por qué está esta línea",

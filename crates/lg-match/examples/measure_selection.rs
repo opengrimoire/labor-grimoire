@@ -40,6 +40,8 @@ struct Asked {
 #[derive(Deserialize)]
 struct Facts {
     must: Vec<String>,
+    /// Facts that do not belong in a CV for this job.
+    not: Vec<String>,
 }
 
 #[derive(Default)]
@@ -47,6 +49,10 @@ struct Totals {
     must: usize,
     chosen: usize,
     baseline: usize,
+    /// Facts that do not belong in the CV, those of them that are there, and those that the baseline has.
+    not: usize,
+    not_chosen: usize,
+    not_baseline: usize,
     states: usize,
     right_states: usize,
     /// Requirements that the app calls shown, and those of them that the label calls shown too.
@@ -148,7 +154,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         let chosen: BTreeSet<String> = chosen.into_iter().map(|choice| choice.id).collect();
         let must: BTreeSet<String> = label.facts.must.iter().cloned().collect();
         let found = must.intersection(&chosen).count();
-        let base = must.intersection(&baseline(&profile, limits)).count();
+        let simple = baseline(&profile, limits);
+        let base = must.intersection(&simple).count();
+        let not: BTreeSet<String> = label.facts.not.iter().cloned().collect();
+        let not_found: Vec<&String> = not.intersection(&chosen).collect();
+        totals.not += not.len();
+        totals.not_chosen += not_found.len();
+        totals.not_baseline += not.intersection(&simple).count();
         totals.must += must.len();
         totals.chosen += found;
         totals.baseline += base;
@@ -173,17 +185,20 @@ fn main() -> Result<(), Box<dyn Error>> {
         if !is_quiet {
             let missed: Vec<&String> = must.difference(&chosen).collect();
             println!(
-                "== {}: must {}, chosen {found}, baseline {base}, missed {missed:?}",
+                "== {}: must {}, chosen {found}, baseline {base}, missed {missed:?}, too many {not_found:?}",
                 label.job,
                 must.len()
             );
         }
     }
     println!(
-        "must {}, chosen {:.1}%, baseline {:.1}%, states {} right {:.1}%, shown {} right {:.1}%",
+        "must {}, chosen {:.1}%, baseline {:.1}%, not {}, chosen {:.1}%, baseline {:.1}%, states {} right {:.1}%, shown {} right {:.1}%",
         totals.must,
         percent(totals.chosen, totals.must),
         percent(totals.baseline, totals.must),
+        totals.not,
+        percent(totals.not_chosen, totals.not),
+        percent(totals.not_baseline, totals.not),
         totals.states,
         percent(totals.right_states, totals.states),
         totals.claimed,
