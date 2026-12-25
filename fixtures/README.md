@@ -5,7 +5,9 @@ Everything in this folder is invented: people, companies, contact details and jo
 - `people/<person>.json`: a profile with true facts.
 - `jobs/<person>-<number>.txt`: the text of a job, as a person would paste it.
 - `labels/<person>-<number>.json`: what a careful reader found in that job for that person.
-- `held/`: the same for 10 jobs that no method was built with. Use them only for a final measure. Do not read them to improve a method.
+- `questions/<language>.json`: questions of application forms, each with its kind and scope.
+- `forms/`: application pages made by hand for the tests of the extension. `ashby.html` and `workable.html` follow the structure of those systems, `frame.html` shows a form in a frame of another origin, and `controlled.js` has the fields that a script of the page controls. They count each submit, and no test may cause one.
+- `held/`: jobs, labels and questions that no method was built with. Use them only for a final measure. Do not read them to improve a method.
 
 ## A person
 
