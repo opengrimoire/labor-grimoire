@@ -89,6 +89,9 @@ pub enum Yours {
 }
 
 /// What a question asks when the app can remember its answer.
+///
+/// Questions that rules confuse share one kind. "Are you authorized to work?" and "Do you need sponsorship?" have
+/// opposite answers, so an answer to one is only a proposal for the other. See [`Kind::reuse`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[expect(
@@ -114,45 +117,96 @@ pub enum Kind {
     CvFile,
     LetterFile,
     LegalAge,
-    WorkAuthorization,
-    Sponsorship,
-    WorkAuthorizationNoSponsorship,
-    WorkStatus,
-    Citizenship,
-    LivesIn,
-    Onsite,
-    Relocation,
+    /// Authorization, sponsorship, work status and citizenship.
+    WorkPermission,
+    /// To live near, to relocate, and to work at the place of the employer.
+    Workplace,
     Travel,
     Transport,
     Schedule,
     JobType,
+    /// The first day, and the notice for the current employer.
     StartDate,
-    NoticePeriod,
     ExpectedSalary,
     CurrentSalary,
     SalaryAccepted,
     LanguageLevel,
-    EducationLevel,
-    EducationHas,
-    School,
-    GraduationDate,
-    YearsExperience,
-    HasExperience,
-    DescribeExperience,
+    Education,
+    Experience,
     License,
     SecurityClearance,
     CurrentEmployer,
     CurrentTitle,
-    WorkedHere,
-    AppliedHere,
-    RelativeHere,
+    /// Former work or applications at this employer, and relatives there.
+    TiesHere,
     Referral,
     HeardFrom,
     NonCompete,
     OtherJob,
-    WhyCompany,
-    WhyChange,
+    /// Reasons for this job or a change, and a description of oneself.
     AboutYou,
+}
+
+impl Kind {
+    /// What the app can do with an answer that the person gave to another question of this kind.
+    #[must_use]
+    pub fn reuse(self) -> Reuse {
+        match self {
+            Self::FirstName
+            | Self::LastName
+            | Self::SecondLastName
+            | Self::FullName
+            | Self::PreferredName
+            | Self::Email
+            | Self::Phone
+            | Self::StreetAddress
+            | Self::City
+            | Self::State
+            | Self::PostalCode
+            | Self::Country
+            | Self::Location
+            | Self::Linkedin
+            | Self::CvFile
+            | Self::LetterFile => Reuse::Fills,
+            // The answer depends on what the question names: a skill, a license, a place, a language or a company.
+            Self::Experience
+            | Self::License
+            | Self::Education
+            | Self::LanguageLevel
+            | Self::Workplace
+            | Self::AboutYou => Reuse::Nothing,
+            Self::Website
+            | Self::LegalAge
+            | Self::WorkPermission
+            | Self::Travel
+            | Self::Transport
+            | Self::Schedule
+            | Self::JobType
+            | Self::StartDate
+            | Self::ExpectedSalary
+            | Self::CurrentSalary
+            | Self::SalaryAccepted
+            | Self::SecurityClearance
+            | Self::CurrentEmployer
+            | Self::CurrentTitle
+            | Self::TiesHere
+            | Self::Referral
+            | Self::HeardFrom
+            | Self::NonCompete
+            | Self::OtherJob => Reuse::Proposes,
+        }
+    }
+}
+
+/// How far a saved answer goes for another question of the same kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reuse {
+    /// Every question of the kind asks the same thing, so the answer can go in the field.
+    Fills,
+    /// The app shows the answer, and it goes in the field only when the person accepts it.
+    Proposes,
+    /// The app proposes nothing, and the field stays open.
+    Nothing,
 }
 
 /// What a question asks.
@@ -165,7 +219,8 @@ pub enum Asks {
     Known(Kind),
     /// It continues the question before it.
     FollowUp,
-    /// The app does not know what it asks.
+    /// The app does not know what it asks. It can be a question that only the person answers, so the app treats it
+    /// like one: it proposes nothing, sends it to no AI, and saves an answer only when the person asks for it.
     Unknown,
 }
 
@@ -239,12 +294,15 @@ struct Rule<T> {
     pairs: Vec<(Phrase, Phrase)>,
     options: Vec<Phrase>,
     unless: Vec<Phrase>,
+    /// A question about work that the person did does not match.
+    unless_work: bool,
     input: Option<Input>,
     /// With more options than this, the help text does not decide.
     most_options: Option<usize>,
 }
 
 struct Rules {
+    work: Vec<Phrase>,
     yours: Vec<Rule<Yours>>,
     follow_up: Vec<Phrase>,
     kinds: Vec<Rule<Kind>>,
@@ -266,16 +324,13 @@ impl Rules {
             .yours
             .into_iter()
             .map(|group| {
-                let mut unless = phrases(&group.unless)?;
-                if group.unless_work {
-                    unless.extend(work.iter().cloned());
-                }
                 Ok(Rule {
                     asks: group.group,
                     any: phrases(&group.any)?,
                     pairs: Vec::new(),
                     options: phrases(&group.options)?,
-                    unless,
+                    unless: phrases(&group.unless)?,
+                    unless_work: group.unless_work,
                     input: None,
                     most_options: group.most_options,
                 })
@@ -295,12 +350,14 @@ impl Rules {
                         .collect::<Result<_, PhraseError>>()?,
                     options: phrases(&kind.options)?,
                     unless: phrases(&kind.unless)?,
+                    unless_work: false,
                     input: kind.input,
                     most_options: None,
                 })
             })
             .collect::<Result<_, PhraseError>>()?;
         Ok(Self {
+            work,
             yours,
             follow_up: phrases(&file.follow_up)?,
             kinds,
@@ -315,13 +372,22 @@ impl Rules {
             .iter()
             .map(|option| words(option))
             .collect();
-        let yours = self.yours.iter().find(|rule| {
+        let is_work = matches(&self.work, &label);
+        let mut is_delicate = false;
+        for rule in &self.yours {
             let reads_help = rule.most_options.is_none_or(|most| options.len() <= most);
-            rule.matches(&label, &options, question.input)
+            if rule.matches(&label, &options, question.input)
                 || (reads_help && rule.matches(&description, &[], question.input))
-        });
-        if let Some(rule) = yours {
-            return Asks::Yours(rule.asks);
+            {
+                if !(is_work && rule.unless_work) {
+                    return Asks::Yours(rule.asks);
+                }
+                is_delicate = true;
+            }
+        }
+        // It names a delicate topic and past work, and the rules cannot tell which one it asks.
+        if is_delicate {
+            return Asks::Unknown;
         }
         if matches(&self.follow_up, &label) {
             return Asks::FollowUp;

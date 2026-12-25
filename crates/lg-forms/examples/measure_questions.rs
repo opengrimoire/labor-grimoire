@@ -3,12 +3,12 @@
 //!
 //! The questions are a list with `id`, `form`, `label`, `description`, `type` and `options`. The labels are an object
 //! by `id` with `kind`, or absent when each question has its own `kind`. With `quiet` it prints only totals, for the
-//! questions that nobody may read.
+//! questions that nobody may read. With `names` it adds the totals of each kind.
 
 use std::collections::BTreeMap;
 use std::{env, fs};
 
-use lg_forms::kind::{Asks, Input, Question, read_form};
+use lg_forms::kind::{Asks, Input, Question, Reuse, read_form};
 use serde_json::Value;
 
 fn text(value: &Value) -> String {
@@ -39,6 +39,24 @@ fn name(asks: Asks) -> String {
     }
 }
 
+/// The labels name finer kinds than the rules, because the rules join the ones that they confuse.
+fn joined(label: &str) -> &str {
+    match label {
+        "work_authorization"
+        | "sponsorship"
+        | "work_authorization_no_sponsorship"
+        | "work_status"
+        | "citizenship" => "work_permission",
+        "lives_in" | "onsite" | "relocation" => "workplace",
+        "notice_period" => "start_date",
+        "education_level" | "education_has" | "school" | "graduation_date" => "education",
+        "years_experience" | "has_experience" | "describe_experience" => "experience",
+        "worked_here" | "applied_here" | "relative_here" => "ties_here",
+        "why_company" | "why_change" => "about_you",
+        same => same,
+    }
+}
+
 fn main() {
     let arguments: Vec<String> = env::args().skip(1).collect();
     let read = |path: &str| -> Value {
@@ -49,7 +67,9 @@ fn main() {
         .get(1)
         .filter(|path| *path != "-")
         .map(|path| read(path));
-    let is_quiet = arguments.get(2).is_some_and(|word| word == "quiet");
+    let shows_names = arguments.get(2).is_some_and(|word| word == "names");
+    let is_quiet = shows_names || arguments.get(2).is_some_and(|word| word == "quiet");
+    let mut names: BTreeMap<(String, bool), u32> = BTreeMap::new();
     let mut forms: BTreeMap<String, Vec<&Value>> = BTreeMap::new();
     for question in questions.as_array().expect("a list") {
         forms
@@ -61,6 +81,7 @@ fn main() {
         (0, 0, 0, 0, 0, 0);
     // The worst mistake: the app thinks that it knows the answer of a question that only the person answers.
     let mut yours_as_known = 0;
+    let (mut fills, mut fills_right, mut proposes, mut proposes_right) = (0, 0, 0, 0);
     for form in forms.values() {
         let parsed: Vec<Question> = form
             .iter()
@@ -84,7 +105,12 @@ fn main() {
                     |labels| &labels[text(&question["id"])]["kind"],
                 )
                 .as_str()
+                .map(joined)
                 .expect("a label");
+            let reuse = match asks {
+                Asks::Known(kind) => kind.reuse(),
+                _ => Reuse::Nothing,
+            };
             let found = name(asks);
             let is_yours = expected.starts_with("yours:");
             all += 1;
@@ -95,10 +121,21 @@ fn main() {
                 assigned += 1;
                 right += u32::from(is_right);
             }
+            if reuse == Reuse::Fills {
+                fills += 1;
+                fills_right += u32::from(is_right);
+            }
+            if reuse == Reuse::Proposes {
+                proposes += 1;
+                proposes_right += u32::from(is_right);
+            }
             missed_yours += u32::from(is_yours && !found.starts_with("yours:"));
             yours_as_known +=
                 u32::from(is_yours && !found.starts_with("yours:") && found != "other");
             false_yours += u32::from(!is_yours && found.starts_with("yours:"));
+            if shows_names && found != "other" {
+                *names.entry((found.clone(), is_right)).or_insert(0) += 1;
+            }
             if !is_quiet && !is_right {
                 println!(
                     "{expected} -> {found}: {} {}",
@@ -107,9 +144,15 @@ fn main() {
             }
         }
     }
+    for ((kind, is_right), count) in names {
+        println!(
+            "{kind} {} {count}",
+            if is_right { "right" } else { "wrong" }
+        );
+    }
     println!(
-        "questions {all}, with a kind {assigned} ({:.1}%), right {right} ({:.1}%), yours {yours}, missed yours \
-         {missed_yours} ({yours_as_known} as a known kind), false yours {false_yours}",
+        "questions {all}, with a kind {assigned} ({:.1}%), right {right} ({:.1}%), fills {fills_right} of {fills}, \
+         proposes {proposes_right} of {proposes}, yours {yours}, missed yours {missed_yours} ({yours_as_known} as a known kind), false yours {false_yours}",
         100.0 * f64::from(assigned) / f64::from(all),
         100.0 * f64::from(right) / f64::from(assigned),
     );
