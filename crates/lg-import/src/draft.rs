@@ -122,6 +122,7 @@ pub fn draft(sheet: &Sheet) -> Draft {
                     .iter()
                     .any(|piece| is_organization_with_place(piece))
             }),
+        names_have_cities: false,
         draft: Draft {
             language: Some(language),
             places: sheet.lines.iter().map(first_place).collect(),
@@ -138,7 +139,15 @@ pub fn draft(sheet: &Sheet) -> Draft {
     if let Some(name) = name {
         join_head(&mut parts, name);
     }
-    for part in &parts {
+    // Where the person lives tells what a city after the name of an employer is, and it can be in the last column.
+    let (contacts, others): (Vec<&Section>, Vec<&Section>) = parts
+        .iter()
+        .partition(|part| matches!(part.part, None | Some(Part::Contact)));
+    for part in contacts {
+        reading.part(part);
+    }
+    reading.names_have_cities = reading.count_home_cities(&others) >= 2;
+    for part in others {
         reading.part(part);
     }
     reading.name_fields();
@@ -318,6 +327,16 @@ fn parts(sheet: &Sheet) -> Vec<Section> {
                 lines: Vec::new(),
             });
         } else if let Some(section) = sections.last_mut() {
+            // "Languages: English" can be one of the groups of the skills, and the next group goes on with them.
+            if section.inline.is_some() && RULES.in_group(&text).is_some() {
+                sections.push(Section {
+                    part: Some(Part::Skill),
+                    title: None,
+                    inline: None,
+                    lines: vec![index],
+                });
+                continue;
+            }
             section.lines.push(index);
         }
     }
@@ -387,6 +406,8 @@ struct Reading<'a> {
     body: Option<Look>,
     /// The file writes "Organization, Region" in one piece.
     names_have_places: bool,
+    /// The file writes "Organization, City" without a region.
+    names_have_cities: bool,
     draft: Draft,
     raw: Vec<RawEntry>,
 }
@@ -396,8 +417,59 @@ impl Reading<'_> {
         self.lines[line].text()
     }
 
+    /// How many lines end in the city where the person lives, after something else.
+    fn count_home_cities(&self, sections: &[&Section]) -> usize {
+        sections
+            .iter()
+            .flat_map(|section| &section.lines)
+            .filter(|line| !self.lines[**line].bullet && self.is_header(**line))
+            .filter(|line| {
+                pieces(&self.lines[**line], None).iter().any(|piece| {
+                    piece
+                        .rsplit_once(',')
+                        .is_some_and(|(_, city)| is_city_of(city, &self.draft.place))
+                })
+            })
+            .count()
+    }
+
+    /// Takes a city without its region from the end of a name such as "Hotel Mirador, Guadalajara".
+    fn without_city(&self, name: &str) -> Option<(String, String)> {
+        /// A longer text after the comma is not a city.
+        const LONGEST: usize = 4;
+        let (before, city) = name.rsplit_once(',')?;
+        let (before, city) = (trimmed(before), trimmed(city));
+        let is_name = city.starts_with(char::is_uppercase)
+            && (1..=LONGEST).contains(&word_count(city))
+            && cue(city) == 0;
+        let repeats = plain(before).ends_with(&format!(" {}", plain(city)));
+        let is_city = is_city_of(city, &self.draft.place)
+            || (cue(before) > 0 && (repeats || self.names_have_cities));
+        (is_name && is_city && has_letters(before)).then(|| (before.to_owned(), city.to_owned()))
+    }
+
+    /// Takes the name that a label tells, as in "Name: Rosa Tamez".
+    fn labeled_name(&mut self, parts: &[Section]) -> Option<usize> {
+        let (line, name) = parts
+            .iter()
+            .filter(|part| matches!(part.part, None | Some(Part::Contact)))
+            .flat_map(|part| &part.lines)
+            .find_map(|line| {
+                let text = self.text(*line);
+                let name = RULES.person_name(&text)?;
+                (word_count(name) <= LONGEST_NAME && !name.contains('\t'))
+                    .then(|| (*line, name.to_owned()))
+            })?;
+        self.draft.name = name;
+        self.draft.places[line] = Place::Contact;
+        Some(line)
+    }
+
     /// Takes the largest line of the first page that is not a title, and tells which one it is.
     fn name(&mut self, parts: &[Section]) -> Option<usize> {
+        if let Some(line) = self.labeled_name(parts) {
+            return Some(line);
+        }
         let is_name = |lines: &[Line], line: usize| {
             let text = lines[line].text();
             (1..=LONGEST_NAME).contains(&word_count(&text))
@@ -647,8 +719,15 @@ impl Reading<'_> {
         let mut items = Vec::new();
         let is_long_list = section.lines.len() > 2;
         let is_languages = section.part == Some(Part::Language);
-        let mut add = |text: &str, line: usize| {
-            for item in split_items(text, is_languages, is_long_list) {
+        let mut add = |text: &str, line: usize, has_title: bool| {
+            let group = RULES.in_group(text).filter(|_| !is_languages);
+            // After its name, one comma is enough to see a list.
+            let least_commas = if has_title || group.is_some() {
+                Some(1)
+            } else {
+                (!is_long_list).then_some(2)
+            };
+            for item in split_items(group.unwrap_or(text), is_languages, least_commas) {
                 items.push(Item {
                     text: item,
                     lines: vec![line],
@@ -658,13 +737,13 @@ impl Reading<'_> {
         let mut placed = Vec::new();
         if let Some(inline) = &section.inline {
             for line in &inline.lines {
-                add(&inline.text, *line);
+                add(&inline.text, *line, true);
                 placed.push(*line);
             }
         }
         for line in &section.lines {
             if self.draft.places[*line] == Place::Nowhere && !self.contact(*line, false) {
-                add(&self.text(*line), *line);
+                add(&self.text(*line), *line, false);
                 placed.push(*line);
             }
         }
@@ -712,8 +791,10 @@ impl Reading<'_> {
                 lines: vec![*line],
             };
             let is_rest = before.is_some_and(|before| self.is_rest(before, *line));
+            // The gap keeps the date apart from the school.
+            let gap = if self.is_only_date(*line) { '\t' } else { ' ' };
             if is_rest && let Some(last) = self.draft.certificates.last_mut() {
-                last.text = format!("{} {}", last.text, item.text);
+                last.text = format!("{}{gap}{}", last.text, item.text);
                 last.lines.extend(item.lines);
                 before = None;
             } else {
@@ -731,8 +812,15 @@ impl Reading<'_> {
             && !self.lines[line].bullet
             && !has_date(&course)
             && has_date(&school)
-            && RULES.course.are_in(&course)
-            && !RULES.course.are_in(&school)
+            && (self.is_only_date(line)
+                || (RULES.course.are_in(&course) && !RULES.course.are_in(&school)))
+    }
+
+    fn is_only_date(&self, line: usize) -> bool {
+        let text = self.text(line);
+        dates::find(&text, self.language).is_some_and(|period| {
+            !has_letters(&text[..period.at.start]) && !has_letters(&text[period.at.end..])
+        })
     }
 
     /// The dates of a line, if they are where a header has them and not inside a sentence.
@@ -779,7 +867,7 @@ impl Reading<'_> {
         let text = this.text();
         !this.bullet
             && word_count(&text) <= LONGEST_HEADER
-            && !text.trim_end().ends_with(['.', ';', ':'])
+            && (!text.trim_end().ends_with(['.', ';', ':']) || ends_in_abbreviation(&text))
     }
 
     fn entries(&mut self, part: Part, lines: &[usize]) {
@@ -954,13 +1042,24 @@ impl Reading<'_> {
             }
             let mut unit = Vec::new();
             for name in names {
-                let (name, its_place) = without_place(&name);
+                let (name, its_place) = match without_place(&name) {
+                    (name, None) => self
+                        .without_city(&name)
+                        .map_or((name, None), |(name, city)| (name, Some(city))),
+                    found => found,
+                };
                 if let Some(its_place) = its_place.filter(|_| place.is_empty()) {
                     place = its_place;
                 }
                 unit.push(name);
             }
-            if !unit.is_empty() {
+            if let ([name], Some([_, .., last])) =
+                (unit.as_slice(), units.last_mut().map(Vec::as_mut_slice))
+                && is_cut_name(last)
+                && cue(name) >= 0
+            {
+                *last = format!("{last} {name}");
+            } else if !unit.is_empty() {
                 units.push(unit);
             }
         }
@@ -1131,7 +1230,12 @@ fn pieces(line: &Line, cut: Option<std::ops::Range<usize>>) -> Vec<String> {
         let around = |sign: char| {
             text[..index].ends_with(' ') && text[index + sign.len_utf8()..].starts_with(' ')
         };
-        if matches!(sign, '\t' | '|' | '·' | '•' | '—')
+        // A form has the value in the next column, as in "Employer:    Hotel Mirador".
+        let is_after_label = sign == '\t'
+            && RULES
+                .field(&text[..index])
+                .is_some_and(|(_, value)| value.is_empty());
+        if (matches!(sign, '\t' | '|' | '·' | '•' | '—') && !is_after_label)
             || (matches!(sign, '–' | '-' | '/') && around(sign))
         {
             breaks.push(index);
@@ -1243,8 +1347,38 @@ fn split_at_comma(text: &str) -> Option<Vec<String>> {
     Some(vec![trimmed(&text[..comma]).to_owned(), right.to_owned()])
 }
 
+/// Whether a header ends in a short form with a point, as "Puebla, Pue." or "Lumbre, Inc.", and not in a sentence.
+fn ends_in_abbreviation(text: &str) -> bool {
+    /// The most letters of a short form without other points, as "Corp".
+    const LONGEST: usize = 4;
+    let text = text.trim_end();
+    let Some(before) = text.strip_suffix('.') else {
+        return false;
+    };
+    let at = before.rfind(char::is_whitespace).map_or(0, |at| at + 1);
+    let (rest, word) = before.split_at(at);
+    if !word.starts_with(char::is_uppercase) {
+        return false;
+    }
+    let is_region = rest.trim_end().ends_with(',') && RULES.region.are_in(word);
+    let is_company = word.chars().count() <= LONGEST && RULES.organization.are_in(word);
+    // "S.A." and "C.V." have a point inside.
+    is_region || is_company || word.contains('.')
+}
+
+/// Whether a piece is only the first word of a name, as "Escuela" at the end of a line and "Normal del Valle" below.
+fn is_cut_name(piece: &str) -> bool {
+    word_count(piece) == 1 && RULES.organization.are_in(piece)
+}
+
+/// Whether a city is the one where the person lives, which can have its region.
+fn is_city_of(city: &str, home: &str) -> bool {
+    let home = plain(home.split(',').next().unwrap_or_default().trim());
+    !home.is_empty() && plain(city.trim()) == home
+}
+
 /// Whether a text is only a place. `home` is where the person lives.
-fn is_place(text: &str, home: &str) -> bool {
+pub(crate) fn is_place(text: &str, home: &str) -> bool {
     if RULES.remote.are_in(text) {
         return true;
     }
@@ -1369,8 +1503,8 @@ pub(crate) fn is_separator(sign: char) -> bool {
 }
 
 /// Splits a line of a list. Commas split only a line that holds the whole list, because "Excel: filters, charts" is
-/// one skill.
-fn split_items(text: &str, is_languages: bool, is_long_list: bool) -> Vec<String> {
+/// one skill. `least_commas` tells how many commas make a list, if the line can be one.
+fn split_items(text: &str, is_languages: bool, least_commas: Option<usize>) -> Vec<String> {
     let strong = [';', '|', '·', '•', '\t'];
     let mut items: Vec<&str> = text
         .split(strong)
@@ -1388,8 +1522,7 @@ fn split_items(text: &str, is_languages: bool, is_long_list: bool) -> Vec<String
             }
             parts.iter().all(|part| RULES.tongue.are_in(part))
         } else {
-            commas.len() >= 2
-                && !is_long_list
+            least_commas.is_some_and(|least| commas.len() >= least)
                 && parts.iter().all(|part| word_count(part) <= LONGEST_ITEM)
         };
         if is_list {
@@ -1577,6 +1710,81 @@ mod tests {
     }
 
     #[test]
+    fn a_form_has_its_values_in_the_next_column() {
+        let draft = read(
+            "Nombre:    Rosa Tamez\nCorreo:    rosa@example.com\n\nExperiencia laboral\n\
+             Empresa:    Hotel Mirador\nPuesto:    Recepcionista\nPeriodo:    2020 - 2022\n- Cerré la caja",
+        );
+        assert_eq!(draft.name, "Rosa Tamez");
+        assert_eq!(
+            named(&draft.entries[0]),
+            ("Hotel Mirador", "Recepcionista", "2020".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_city_after_an_employer_is_its_place_when_the_file_writes_so() {
+        let draft = read(
+            "Rosa Tamez\nMonterrey, Nuevo León\n\nExperiencia laboral\n\
+             Recepcionista\nHotel Mirador, Monterrey    2020 - 2022\n- Cerré la caja\n\
+             Cajera\nPapelería El Compás, Monterrey    2018 - 2020\n- Hice cortes de caja\n\
+             Mesera\nHotel Dos Ríos, Allende    2016 - 2018\n- Atendí mesas",
+        );
+        let places: Vec<_> = draft
+            .entries
+            .iter()
+            .map(|entry| (entry.organization.as_str(), entry.place.as_str()))
+            .collect();
+        assert_eq!(
+            places,
+            [
+                ("Hotel Mirador", "Monterrey"),
+                ("Papelería El Compás", "Monterrey"),
+                ("Hotel Dos Ríos", "Allende")
+            ]
+        );
+    }
+
+    #[test]
+    fn a_header_can_end_in_a_short_form_but_not_in_a_sentence() {
+        for (text, expected) in [
+            ("Hotel Mirador\tPuebla, Pue.", true),
+            ("Hotel Mirador, S.A.", true),
+            ("Closed the desk every night.", false),
+            ("Trabajé en Puebla.", false),
+        ] {
+            assert_eq!(ends_in_abbreviation(text), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn groups_of_skills_and_languages_can_share_a_part() {
+        let draft = read(
+            "Rosa Tamez\n\nHabilidades e idiomas\nHerramientas: Excel, SAP\n\
+             Idiomas: Español (nativo), Inglés (básico)\nOtras: trato con el cliente y ventas, archivo",
+        );
+        let texts = |items: &[Item]| -> Vec<String> {
+            items.iter().map(|item| item.text.clone()).collect()
+        };
+        assert_eq!(
+            texts(&draft.skills),
+            ["Excel", "SAP", "trato con el cliente y ventas", "archivo"]
+        );
+        assert_eq!(
+            texts(&draft.languages),
+            ["Español (nativo)", "Inglés (básico)"]
+        );
+    }
+
+    #[test]
+    fn a_date_below_a_certificate_belongs_to_it() {
+        let draft =
+            read("Rosa Tamez\n\nCertificaciones\nPrimeros auxilios, Academia Digital Bahía\n2023");
+        assert_eq!(draft.certificates.len(), 1);
+        assert_eq!(draft.certificates[0].lines.len(), 2);
+    }
+
+    #[test]
     fn an_employer_with_its_region_is_not_a_place() {
         assert!(is_organization_with_place("Hotel Mirador, Jalisco"));
         assert!(!is_organization_with_place("Zapopan, Jalisco"));
@@ -1606,7 +1814,7 @@ mod tests {
             split_items(
                 "Baja tensión, Media tensión, solo como apoyo, Tableros",
                 false,
-                false
+                Some(2)
             ),
             ["Baja tensión", "Media tensión, solo como apoyo", "Tableros"]
         );
@@ -1615,7 +1823,7 @@ mod tests {
     #[test]
     fn languages_in_one_sentence_are_apart() {
         assert_eq!(
-            split_items("Español nativo y inglés básico", true, false),
+            split_items("Español nativo y inglés básico", true, Some(2)),
             ["Español nativo", "inglés básico"]
         );
     }
@@ -1662,7 +1870,7 @@ mod tests {
             split_items(
                 "Opera PMS, Excel: filters, charts and sums, Invoices (CFDI, others)",
                 false,
-                false
+                Some(2)
             ),
             [
                 "Opera PMS",

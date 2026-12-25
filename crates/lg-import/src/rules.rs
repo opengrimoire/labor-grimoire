@@ -41,6 +41,7 @@ struct RulesFile {
     role: AnyFile,
     degree: AnyFile,
     course: AnyFile,
+    group: AnyFile,
     volunteer: AnyFile,
     tongue: AnyFile,
     spoken: Vec<SpokenFile>,
@@ -95,6 +96,7 @@ pub(crate) enum Field {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LabelFile {
+    name: Vec<String>,
     email: Vec<String>,
     phone: Vec<String>,
     place: Vec<String>,
@@ -162,6 +164,8 @@ pub(crate) struct Rules {
     pub role: Phrases,
     pub degree: Phrases,
     pub course: Phrases,
+    pub group: Phrases,
+    person_name: Phrases,
     pub volunteer: Phrases,
     pub tongue: Phrases,
     pub native: Phrases,
@@ -207,6 +211,8 @@ pub(crate) static RULES: LazyLock<Rules> = LazyLock::new(|| {
         role: Phrases::new(&file.role.any),
         degree: Phrases::new(&file.degree.any),
         course: Phrases::new(&file.course.any),
+        group: Phrases::new(&file.group.any),
+        person_name: Phrases::new(&file.label.name),
         volunteer: Phrases::new(&file.volunteer.any),
         tongue: Phrases::new(&file.tongue.any),
         native: Phrases::new(&file.native.any),
@@ -270,6 +276,20 @@ impl Rules {
             .iter()
             .find(|(_, phrases)| phrases.are_in(label))
             .map(|(field, _)| (*field, value.trim()))
+    }
+
+    /// The name of the person in a text such as "Name: Rosa Tamez".
+    pub(crate) fn person_name<'a>(&self, text: &'a str) -> Option<&'a str> {
+        let (label, value) = text.split_once(':')?;
+        let value = value.trim();
+        (!value.is_empty() && self.person_name.are_in(label)).then_some(value)
+    }
+
+    /// The items of a text such as "Tools: Excel, SAP", without the name of the group.
+    pub(crate) fn in_group<'a>(&self, text: &'a str) -> Option<&'a str> {
+        let (group, items) = text.split_once(':')?;
+        let is_group = !words(group).is_empty() && self.group.are_in(group);
+        (is_group && !items.trim().is_empty()).then(|| items.trim())
     }
 
     /// The label at the start of a text, and the text after it.

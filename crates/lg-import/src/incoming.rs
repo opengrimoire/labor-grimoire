@@ -43,13 +43,16 @@ pub fn incoming(sheet: &Sheet) -> Incoming {
         .collect();
     for item in &draft.languages {
         match RULES.spoken(&item.text) {
-            Some(code) => facts.push(fact(
-                item,
-                FactKind::Language {
+            Some(code) => {
+                let level = level(&item.text);
+                let kind = FactKind::Language {
                     language: code.to_owned(),
-                    level: level(&item.text),
-                },
-            )),
+                    level,
+                };
+                let mut fact = fact(item, kind);
+                fact.text = without_level(&fact.text, level).to_owned();
+                facts.push(fact);
+            }
             None => unplaced.push(passage(item)),
         }
     }
@@ -206,6 +209,25 @@ fn level(text: &str) -> Option<Level> {
     }
 }
 
+/// Takes the code of the level in brackets from the end, as in "Inglés (B2)", because the document writes it again.
+fn without_level(text: &str, known: Option<Level>) -> &str {
+    let split = text
+        .strip_suffix(')')
+        .and_then(|text| text.rsplit_once('('));
+    match split {
+        Some((name, inside))
+            if known.is_some()
+                && known != Some(Level::Native)
+                && words(inside).len() == 1
+                && level(inside) == known
+                && name.contains(char::is_alphabetic) =>
+        {
+            name.trim_end()
+        }
+        _ => text,
+    }
+}
+
 /// A certificate or a license. The date and the school leave the text only when a sign separates them from it, because
 /// the document writes them again beside it.
 fn certificate(item: &Item, language: Language) -> IncomingFact {
@@ -216,7 +238,7 @@ fn certificate(item: &Item, language: Language) -> IncomingFact {
     let (name, organization, date) = split_brackets(text, language).unwrap_or_else(|| {
         let (text, date) =
             split_date(text, language).map_or((text, None), |(text, date)| (text, Some(date)));
-        let (name, organization) = split_school(text).unwrap_or((text, ""));
+        let (name, organization) = split_school(text, date.is_some()).unwrap_or((text, ""));
         (name, organization, date)
     });
     IncomingFact {
@@ -237,7 +259,15 @@ fn is_edge(sign: char) -> bool {
 /// Takes the date from the start or the end of a text. At the end it needs a sign before it, because "Excel 2016" is
 /// the name of a course.
 fn split_date(text: &str, language: Language) -> Option<(&str, PartialDate)> {
-    let period = dates::find(text, language)?;
+    let mut period = dates::find(text, language)?;
+    // The name can have a year too, and then the date is what follows the last sign.
+    if let Some(sign) = text.rfind([',', '\t', '|'])
+        && period.at.end <= sign
+        && let Some(last) = dates::find(&text[sign + 1..], language)
+    {
+        let at = last.at.start + sign + 1..last.at.end + sign + 1;
+        period = dates::Period { at, ..last };
+    }
     let date = match (period.start, period.end) {
         (Some(date), End::Unknown) | (None, End::On(date)) => date,
         _ => return None,
@@ -270,8 +300,22 @@ fn split_brackets(text: &str, language: Language) -> Option<(&str, &str, Option<
     is_school.then_some((name, school, Some(date)))
 }
 
-/// Takes the school from the end of a certificate, if its words say that it is one.
-fn split_school(text: &str) -> Option<(&str, &str)> {
+/// Whether a text reads as the name of an organization by its capital letters, as in "Amazon Web Services".
+fn is_proper_name(text: &str) -> bool {
+    /// Two capital letters are also in the name of many courses, as in "Power BI".
+    const CAPITALS: usize = 3;
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let is_list = text.contains('/') || words.iter().any(|word| matches!(*word, "y" | "e" | "and"));
+    let capitals = words
+        .iter()
+        .filter(|word| word.starts_with(char::is_uppercase))
+        .count();
+    !is_list && capitals >= CAPITALS
+}
+
+/// Takes the school from the end of a certificate, if its words say that it is one. Before a date, the capital letters
+/// of a name are enough.
+fn split_school(text: &str, before_date: bool) -> Option<(&str, &str)> {
     let dashes = [" - ", " – ", " — "];
     let after_dash = dashes
         .iter()
@@ -292,10 +336,13 @@ fn split_school(text: &str) -> Option<(&str, &str)> {
         .map(|(at, point)| (at, at + point.len()));
     let (end, start) = after_dash.max(after_sign).max(after_sentence)?;
     let (name, school) = (text[..end].trim_matches(is_edge), text[start..].trim());
+    // "Centro de Capacitación Los Arcos" is a school, and "Curso de Primeros Auxilios" after a name is the course.
+    let first = school.split_whitespace().next().unwrap_or_default();
+    let begins_as_course = RULES.course.are_in(first) && !RULES.course.are_in(name);
     let is_school = school.starts_with(char::is_uppercase)
         && words(school).len() <= LONGEST_SCHOOL
-        && RULES.organization.are_in(school)
-        && !RULES.course.are_in(school);
+        && (RULES.organization.are_in(school) || (before_date && is_proper_name(school)))
+        && !begins_as_course;
     (is_school && !name.is_empty()).then_some((name, school))
 }
 
@@ -404,6 +451,18 @@ mod tests {
     }
 
     #[test]
+    fn a_level_in_brackets_leaves_the_words_of_a_language() {
+        for (text, expected) in [
+            ("Inglés intermedio alto (B2)", "Inglés intermedio alto"),
+            ("English C1", "English C1"),
+            ("Español (nativo)", "Español (nativo)"),
+            ("Inglés (B2 First)", "Inglés (B2 First)"),
+        ] {
+            assert_eq!(without_level(text, level(text)), expected);
+        }
+    }
+
+    #[test]
     fn a_language_without_two_letters_has_its_own_code() {
         assert_eq!(RULES.spoken("Náhuatl, lengua materna"), Some("nah"));
         assert_eq!(RULES.spoken("Lengua de señas mexicana"), Some("mfs"));
@@ -450,6 +509,31 @@ mod tests {
                 expected("Primeros auxilios", "Academia Digital Bahía", "2025-05"),
                 "{text}"
             );
+        }
+        for (text, name, school) in [
+            (
+                "Primeros auxilios y RCP, Centro de Capacitación Los Arcos, 2023",
+                "Primeros auxilios y RCP",
+                "Centro de Capacitación Los Arcos",
+            ),
+            (
+                "Developer, Associate (expired in 2024), Amazon Web Services, 2023",
+                "Developer, Associate (expired in 2024)",
+                "Amazon Web Services",
+            ),
+            (
+                "Taller de soldadura, Capacitación Industrial Regia Norte, 2023",
+                "Taller de soldadura",
+                "Capacitación Industrial Regia Norte",
+            ),
+            (
+                "Cruz Roja Mexicana, Curso de Primeros Auxilios Básicos, 2023",
+                "Cruz Roja Mexicana, Curso de Primeros Auxilios Básicos",
+                "",
+            ),
+            ("Excel, Word y Power BI, 2023", "Excel, Word y Power BI", ""),
+        ] {
+            assert_eq!(read(text), expected(name, school, "2023"), "{text}");
         }
         for whole in [
             "Curso de Excel 2016",

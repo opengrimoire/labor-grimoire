@@ -56,6 +56,7 @@ part = "skill"
 any = [
   "(technical|key|core|professional|soft|hard|computer|relevant|other|main|additional|it)? (and)? (skills|competencies|abilities|strengths|tools|technologies|expertise)", "(areas of expertise|tech stack|toolbox|skill set|technical proficiencies|software|what i use)", "(skills|tools) and? (tools|technologies|abilities|competencies|interests|skills)",
   "(principales|otras|mis)? (habilidades|aptitudes|competencias|conocimientos|capacidades|destrezas|fortalezas|herramientas|software|paqueteria) (tecnic*|profesional*|laboral*|informatic*|digital*|clave|blandas|personales|adicionales|de computo|generales|especificas|computacional*)?",
+  "(habilidades|aptitudes|competencias|conocimientos|herramientas) (y|e) idiomas", "idiomas (y|e) (habilidades|aptitudes|competencias|conocimientos|herramientas)", "skills and? languages", "languages and? skills",
   "(habilidades|aptitudes|competencias|conocimientos|herramientas) (y|e) (habilidades|aptitudes|competencias|conocimientos|herramientas|destrezas|tecnologias|fortalezas)", "manejo de (programas|software|herramientas|paqueteria)",
 ]
 
@@ -132,8 +133,17 @@ dates = ["^ (periodo|fecha|fechas|duracion|antiguedad|period|date|dates|duration
 place = ["^ (lugar|ubicacion|ciudad|location|city|place) $"]
 tasks = ["^ (funciones|actividades|responsabilidades|logros|tareas|duties|responsibilities|achievements|tasks) (principales|realizadas|key|main)? $"]
 
+# Words before a group of skills, as in "Tools: Excel, SAP". They name the group and are not a skill.
+[group]
+any = [
+  "^ (technical|key|core|professional|soft|hard|computer|clinical|programming|other|office)? (skills|languages|frameworks|libraries|tools|technologies|platforms|databases|infrastructure|cloud|devops|software|methods|testing|front end|back end|data) $",
+  "^ (technical|soft|computer|clinical|programming|interpersonal|administrative|office|other|others) $",
+  "^ (habilidades|competencias|conocimientos|herramientas|programas|lenguajes|tecnologias|plataformas|bases de datos|infraestructura|software|metodos|paqueteria)? (de)? (tecnic*|clinic*|blandas|personales|administrativ*|informatic*|digital*|programacion|computo|oficina|otr*)? $",
+]
+
 # Words that a contact line has before the value.
 [label]
+name = ["^ (nombre|nombre completo|nombre y apellidos|name|full name) $"]
 email = ["^ (e mail|email|mail|correo electronico|correo)"]
 phone = ["^ (phone number|phone|tel|telefono celular|telefono movil|telefono|cel|celular|movil|mobile|cell|whatsapp)"]
 place = ["^ (address|location|city|lives in|based in|direccion|domicilio|ubicacion|ciudad|residencia|lugar de residencia|vive en)"]
@@ -172,7 +182,7 @@ any = [
 
 # A role with one of these words is a short training, also below the title of the studies.
 [course]
-any = ["(diplomado|curso|taller|seminario|certificacion|certificado|capacitacion)", "(course|bootcamp|workshop|seminar|certification|certificate)"]
+any = ["(diplomado|curso|taller|seminario|certificacion|certificado|constancia|capacitacion)", "(course|bootcamp|workshop|seminar|certification|certificate)"]
 
 # A role with one of these words is work without pay, below a title that says nothing about it.
 [volunteer]

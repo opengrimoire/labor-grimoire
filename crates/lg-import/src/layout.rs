@@ -2,6 +2,7 @@
 
 use crate::dates::{self, Period};
 use crate::details::is_detail;
+use crate::draft::is_place;
 use crate::sheet::{Line, Sheet, Span, has_letters, push, take_bullet, tidy, usual};
 use lg_core::language::Language;
 use lg_core::profile::End;
@@ -259,7 +260,8 @@ fn rows_of(pieces: &[&Piece]) -> usize {
     rows
 }
 
-/// Whether the pieces read as a text of their own, and are not the dates beside the jobs or the signs of a list.
+/// Whether the pieces read as a text of their own, and are not the dates and places beside the jobs or the signs of a
+/// list.
 fn is_column(pieces: &[&Piece]) -> bool {
     if rows_of(pieces) < LINES_OF_COLUMN {
         return false;
@@ -267,6 +269,7 @@ fn is_column(pieces: &[&Piece]) -> bool {
     let texts: Vec<String> = pieces.iter().map(|piece| piece.text()).collect();
     let is_note = |text: &&String| {
         !text.chars().any(char::is_alphabetic)
+            || is_place(text, "")
             || [Language::Es, Language::En].iter().any(|language| {
                 dates::find(text, *language).is_some_and(|period| period.at.len() * 2 > text.len())
             })

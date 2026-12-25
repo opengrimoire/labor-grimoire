@@ -131,6 +131,19 @@ pub(crate) fn push(spans: &mut Vec<Span>, text: &str, bold: bool, italic: bool) 
     }
 }
 
+/// The letters of a sign that a font draws as one, as in "office".
+fn joined_letters(sign: char) -> Option<&'static str> {
+    Some(match sign {
+        '\u{fb00}' => "ff",
+        '\u{fb01}' => "fi",
+        '\u{fb02}' => "fl",
+        '\u{fb03}' => "ffi",
+        '\u{fb04}' => "ffl",
+        '\u{fb05}' | '\u{fb06}' => "st",
+        _ => return None,
+    })
+}
+
 /// Removes the space at both ends of a line and writes any other space as one, or as a tab if one of them is a tab.
 pub(crate) fn tidy(spans: &mut Vec<Span>) {
     let mut space: Option<char> = None;
@@ -154,7 +167,10 @@ pub(crate) fn tidy(spans: &mut Vec<Span>) {
                 text.push(space);
             }
             begun = true;
-            text.push(letter);
+            match joined_letters(letter) {
+                Some(letters) => text.push_str(letters),
+                None => text.push(letter),
+            }
         }
         if !text.is_empty() {
             push(&mut tidied, &text, span.bold, span.italic);
