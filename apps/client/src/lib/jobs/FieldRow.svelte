@@ -1,0 +1,166 @@
+<script lang="ts">
+  import AnswerLine from "$lib/answers/AnswerLine.svelte";
+  import type { Answer, FormField, Language, Reply } from "$lib/backend";
+  import { words } from "$lib/texts/index.svelte";
+  import IconButton from "$lib/ui/IconButton.svelte";
+  import Menu, { type MenuItem } from "$lib/ui/Menu.svelte";
+  import Note, { type NoteAction } from "$lib/ui/Note.svelte";
+  import { copyOf, countryOf, formerQuestion, formerText, isOnlyHere, kindOf, rowOf } from "./form";
+
+  interface Props {
+    field: FormField;
+    /** Language of the form. */
+    lang: Language;
+    turn: number;
+    /** The answer is on the clipboard. */
+    isCopied: boolean;
+    /** The form says which questions need an answer. */
+    hasOptional: boolean;
+    onreply: (reply: Reply) => void;
+    oncopy: (text: string) => void;
+    /** The person goes to the letter. */
+    onletter: () => void;
+  }
+
+  const { field, lang, turn, isCopied, hasOptional, onreply, oncopy, onletter }: Props = $props();
+  const t = $derived(words.t.jobs.form);
+  const row = $derived(rowOf(field));
+  const question = $derived(field.question);
+  const text = $derived(copyOf(field));
+  const former = $derived(formerQuestion(field));
+  const before = $derived(formerText(field));
+  const isHere = $derived(isOnlyHere(field));
+
+  const uses = $derived.by((): NoteAction[] => {
+    if (before !== undefined)
+      return [
+        {
+          label: t.use,
+          onselect: () => {
+            onreply({ reply: "write", value: { is: "text", text: before }, here: false });
+          },
+        },
+      ];
+    if (field.state.is !== "look") return [];
+    return [
+      {
+        label: t.use,
+        onselect: () => {
+          onreply({ reply: "accept" });
+        },
+      },
+    ];
+  });
+
+  const options = $derived.by((): MenuItem[] => {
+    if (field.state.is !== "ready") return [];
+    const back: MenuItem = {
+      label: t.takeBack,
+      onselect: () => {
+        onreply({ reply: "clear" });
+      },
+    };
+    if (isHere) return [back];
+    const { value, from } = field.state.proposal;
+    if (value === null || from.is !== "library") return [];
+    const here: MenuItem = {
+      label: t.onlyHere,
+      onselect: () => {
+        onreply({ reply: "write", value, here: true });
+      },
+    };
+    // The answer to other words is here only because the person accepted it for this question.
+    return from.question === null ? [here] : [here, back];
+  });
+</script>
+
+{#snippet about()}
+  {#if hasOptional && !question.is_required}<span class="text-text-3">{t.optional}</span>{/if}
+{/snippet}
+
+<!-- What the form says about the question, which can change the answer. -->
+{#snippet help()}
+  {#if question.description !== ""}
+    <p {lang} class="px-2.5 text-note wrap-anywhere whitespace-pre-line text-text-2">
+      {question.description}
+    </p>
+  {/if}
+  {#if question.is_cut}<p class="px-2.5 text-note text-text-2">{t.cut}</p>{/if}
+{/snippet}
+
+{#snippet copying(what: string)}
+  <IconButton
+    label="{t.copy}: {question.label}"
+    icon={isCopied ? "check" : "copy"}
+    onclick={() => {
+      oncopy(what);
+    }}
+  />
+{/snippet}
+
+{#if row.is === "answer"}
+  <AnswerLine
+    {question}
+    kind={kindOf(field)}
+    value={row.value}
+    country={countryOf(field)}
+    {lang}
+    {turn}
+    text={row.text}
+    isSure={row.isSure}
+    onanswer={(value: Answer | null) => {
+      onreply(value === null ? { reply: "clear" } : { reply: "write", value, here: isHere });
+    }}
+    {about}
+  >
+    {#snippet details()}
+      {@render help()}
+      {#if former !== undefined || !row.isSure}
+        <div class="px-2">
+          <Note actions={uses}>
+            {#if former === undefined}
+              {t.check}
+            {:else}
+              {t.former} <q>{former}</q>{#if field.state.is === "open" && field.state.before}:
+                {field.state.before.text}{/if}
+            {/if}
+          </Note>
+        </div>
+      {/if}
+    {/snippet}
+    {#snippet actions()}
+      {#if text !== undefined}{@render copying(text)}{/if}
+      {#if options.length > 0}
+        <Menu label="{words.t.jobs.options}: {question.label}" icon="more" items={options} />
+      {/if}
+    {/snippet}
+  </AnswerLine>
+{:else}
+  <div class="flex items-start gap-2">
+    <div class="min-w-0 flex-1">
+      <div class="grid px-2.5 py-1">
+        <p class="flex flex-wrap gap-x-2 text-note text-text-2">
+          <span {lang} class="wrap-anywhere">{question.label}</span>{@render about()}
+        </p>
+        {#if row.is === "page"}
+          <p class="text-text-2">{t[row.why]}</p>
+        {:else if row.isReady}
+          <p>{t[row.document]}</p>
+        {:else}
+          <p class="text-text-2">
+            {t.noLetter}
+            <button
+              type="button"
+              class="rounded-control px-1 underline decoration-rule-strong underline-offset-2 hover:bg-hover"
+              onclick={onletter}
+            >
+              {t.openLetter}
+            </button>
+          </p>
+        {/if}
+      </div>
+      {@render help()}
+    </div>
+    {#if text !== undefined && row.is === "file"}{@render copying(text)}{/if}
+  </div>
+{/if}

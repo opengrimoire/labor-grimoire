@@ -425,6 +425,17 @@ async fn run(checks: &mut Checks, home: &Path) {
         &vec![Shown::Ready; 6],
     );
 
+    let mut found = Vec::new();
+    for &at in &[late, early] {
+        let view = app.files(&ids[at], |error| panic!("{error}")).await;
+        found.push(view.expect("the files").files.len());
+    }
+    checks.same(
+        "a letter that was finished after the CV has its 2 files too",
+        &found,
+        &vec![4, 4],
+    );
+
     let mut contents = BTreeSet::new();
     let mut problems = Vec::new();
     for (id, language) in ids.iter().zip(&languages) {

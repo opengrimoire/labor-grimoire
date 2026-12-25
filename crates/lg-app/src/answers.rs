@@ -235,10 +235,15 @@ impl Application<'_> {
         self.plan.language.unwrap_or(self.about.language)
     }
 
-    /// The country that the person chose, or the one that the posting leaves no doubt about.
+    /// The country that the person chose, or the only one that the place of the job names, or the one that the posting
+    /// leaves no doubt about.
     fn country(&self) -> Option<&str> {
         let chosen = self.form.answers.country.as_deref();
-        chosen.or_else(|| region(self.about, self.posting).map(Region::country))
+        let named = country::named_in(&self.about.place);
+        let named = named.first().copied().filter(|_| named.len() == 1);
+        chosen
+            .or(named)
+            .or_else(|| region(self.about, self.posting).map(Region::country))
     }
 }
 
@@ -785,6 +790,7 @@ mod tests {
     use lg_core::profile::{Person, Profile};
     use lg_forms::answer::{Basis, Period};
     use lg_forms::kind::{Input, Yours};
+    use lg_jobs::job::{Field as AboutField, JobChange};
 
     use super::*;
     use crate::Happened;
@@ -981,6 +987,29 @@ mod tests {
         assert_eq!(answers[0].saved.country.as_deref(), Some("MX"));
         let refused = app.choose_country(&jobs[1], Some("ZZ".to_owned())).await;
         assert!(matches!(refused, Err(AppError::Change(ChangeError::Unfit))));
+    }
+
+    #[tokio::test]
+    async fn the_place_of_a_job_says_its_country_only_when_it_names_one() {
+        let app = app().await;
+        let id = prepared(&app, NOWHERE).await;
+        for (place, expected) in [
+            ("Austin, Texas, United States", Some("US")),
+            ("Santiago, Chile", Some("CL")),
+            ("Spain or Portugal", None),
+            ("Remote", None),
+        ] {
+            let change = JobChange::Write {
+                field: AboutField::Place,
+                text: place.to_owned(),
+            };
+            app.change_job(&id, &[change], None)
+                .await
+                .expect("a change");
+            let sheet = app.sheet(&id).await.expect("a sheet");
+            assert_eq!(sheet.country.as_deref(), expected, "{place}");
+            assert!(!sheet.is_country_chosen);
+        }
     }
 
     #[tokio::test]

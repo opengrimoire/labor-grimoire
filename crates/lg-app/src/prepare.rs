@@ -9,7 +9,7 @@ use std::time::Duration;
 use lg_core::life::{Event, Failed};
 use lg_core::profile::Id;
 use lg_document::DocumentError;
-use lg_document::model::Document;
+use lg_document::model::{Document, Kind};
 use lg_store::{CopiedFile, Files, LetterFiles};
 use serde::Serialize;
 use tempfile::TempDir;
@@ -18,7 +18,7 @@ use tokio::time::timeout;
 use crate::cv::{Maker, spawn};
 use crate::cv_file::UNFINISHED;
 use crate::folder::create_private;
-use crate::{App, AppError, CvFile, FileKind, JobRow};
+use crate::{App, AppError, CvFile, FileKind, JobRow, open};
 
 /// Name of the folder of the documents in the folder of the app.
 const DOCUMENTS: &str = "documents";
@@ -120,6 +120,49 @@ pub struct Progress {
     pub jobs: Vec<JobRow>,
 }
 
+/// One file that the person can attach to an application.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ReadyFile {
+    /// Its name in the folder.
+    pub name: String,
+    /// What it is.
+    pub document: Kind,
+    /// How it is written.
+    pub kind: FileKind,
+}
+
+/// The files of an application now.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct FilesView {
+    /// The row of the list, which says why there can be none.
+    #[serde(flatten)]
+    pub row: JobRow,
+    /// The files that are in the folder, with the CV first.
+    pub files: Vec<ReadyFile>,
+}
+
+/// The files with what each one is. They have the order in which they were made.
+fn ready_files(files: &Files) -> impl Iterator<Item = ReadyFile> {
+    let of = |document, names: &[String]| {
+        FileKind::ALL
+            .into_iter()
+            .zip(names)
+            .map(|(kind, name)| ReadyFile {
+                name: name.clone(),
+                document,
+                kind,
+            })
+            .collect::<Vec<_>>()
+    };
+    let letter = files
+        .letter
+        .as_ref()
+        .map_or(&[][..], |letter| &letter.names);
+    of(Kind::Cv, &files.names)
+        .into_iter()
+        .chain(of(Kind::Letter, letter))
+}
+
 fn failed_to_write(error: &io::Error) -> Failed {
     if error.kind() == io::ErrorKind::StorageFull {
         Failed::Full
@@ -148,20 +191,31 @@ fn files_of(document: &Document) -> Result<Vec<CvFile>, Failed> {
     Ok(files)
 }
 
-/// Writes the files of a job. All of them are ready before one goes to the disk.
-fn write(maker: &Maker, folder: &Path, last: Option<&Files>) -> Result<Files, Failed> {
+/// Writes the files of a job. All of them are ready before one goes to the disk. Without `anew`, files that say the same as
+/// the documents now stay as they are.
+fn write(maker: &Maker, folder: &Path, last: Option<&Files>, anew: bool) -> Result<Files, Failed> {
     let revision =
         |document: &Document| document.revision().map_err(|error| failed_document(&error));
     let cv = maker.cv().map_err(|error| failed_document(&error))?;
+    let source = revision(&cv.document)?;
+    let letter_source = maker.letter.as_ref().map(revision).transpose()?;
+    if !anew
+        && let Some(last) = last
+        && last.source == source
+        && last.letter.as_ref().map(|letter| &letter.source) == letter_source.as_ref()
+        && last.all_names().all(|name| folder.join(name).is_file())
+    {
+        return Ok(last.clone());
+    }
     let cv_files = files_of(&cv.document)?;
     let letter_files = maker.letter.as_ref().map(files_of).transpose()?;
     let names = |files: &[CvFile]| files.iter().map(|file| file.name.clone()).collect();
     let files = Files {
-        source: revision(&cv.document)?,
+        source,
         names: names(&cv_files),
-        letter: match (&maker.letter, &letter_files) {
-            (Some(letter), Some(files)) => Some(LetterFiles {
-                source: revision(letter)?,
+        letter: match (letter_source, &letter_files) {
+            (Some(source), Some(files)) => Some(LetterFiles {
+                source,
                 names: names(files),
             }),
             _ => None,
@@ -206,6 +260,7 @@ impl App {
 
     /// Deletes copies and folders without a job. An undo can need them, so it happens only before the first step.
     async fn forget_unused(&self) -> Result<(), AppError> {
+        let _folder = self.folder.lock().await;
         let session = self.session.lock().await;
         let steps = session.steps();
         if steps.can_undo || steps.can_redo {
@@ -242,39 +297,105 @@ impl App {
         is_done
     }
 
-    /// Makes the documents of one application. When something that they need changes meanwhile, it makes them again.
+    /// Makes the documents of one application that waits for them.
     async fn prepare(&self, id: &str, report: &impl Fn(&AppError)) -> Result<(), AppError> {
+        let _folder = self.folder.lock().await;
+        if self.make(id, true, report).await? {
+            self.finished.send_modify(|ids| ids.push(id.to_owned()));
+        }
+        Ok(())
+    }
+
+    /// Makes the documents of one application, and stores which ones it has. When something that they need changes
+    /// meanwhile, it makes them again. Gives whether it stored something. The caller has the lock of the folder.
+    ///
+    /// With `anew` it writes files that are already there and up to date too.
+    async fn make(
+        &self,
+        id: &str,
+        anew: bool,
+        report: &impl Fn(&AppError),
+    ) -> Result<bool, AppError> {
         let mut maker = Arc::new(self.cv_maker(id).await?);
-        for number in 1..=MOST_TRIES {
+        let mut number = 1;
+        loop {
             let folder = self.documents.of(id);
             let last = maker.saved.files.clone();
             let work = Arc::clone(&maker);
-            let written = spawn(move || Ok::<_, AppError>(write(&work, &folder, last.as_ref())))
-                .await
-                .unwrap_or_else(|error| {
-                    // The program has an error in this document, and it would have it again.
-                    report(&error);
-                    Err(Failed::Document)
-                });
+            let written =
+                spawn(move || Ok::<_, AppError>(write(&work, &folder, last.as_ref(), anew)))
+                    .await
+                    .unwrap_or_else(|error| {
+                        // The program has an error in this document, and it would have it again.
+                        report(&error);
+                        Err(Failed::Document)
+                    });
             // Nothing can change until the end is stored.
             let session = self.session.lock().await;
             let now = Arc::new(self.maker_now(&session, id).await?);
-            if now == maker || number == MOST_TRIES {
-                let (files, failed) = match written {
-                    Ok(files) => (Some(files), None),
-                    Err(failed) => (None, Some(failed)),
-                };
-                // The person can have stopped it meanwhile.
-                if let Ok(life) = now.saved.life.next(Event::Finish(failed))
-                    && self.store.finish(id, &life, files.as_ref()).await?
-                {
-                    self.finished.send_modify(|ids| ids.push(id.to_owned()));
-                }
-                break;
+            if now != maker && number < MOST_TRIES {
+                maker = now;
+                number += 1;
+                continue;
             }
-            maker = now;
+            let (files, failed) = match written {
+                Ok(files) => (Some(files), None),
+                Err(failed) => (None, Some(failed)),
+            };
+            // The person can have stopped it or sent it meanwhile.
+            let Ok(life) = now.saved.life.next(Event::Finish(failed)) else {
+                return Ok(false);
+            };
+            if life == now.saved.life && (files.is_none() || files == now.saved.files) {
+                return Ok(false);
+            }
+            return Ok(self.store.finish(id, &life, files.as_ref()).await?);
         }
-        Ok(())
+    }
+
+    /// The files of an application, ready to use. When the CV or the letter changed after they were made, or one is
+    /// gone, a prepared application gets new ones. Nothing is made for a job that is only saved, and what was sent stays
+    /// as it was. `report` gets an error of the app in a document.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the job does not exist or the data cannot be read or stored.
+    pub async fn files(&self, id: &str, report: impl Fn(&AppError)) -> Result<FilesView, AppError> {
+        let _folder = self.folder.lock().await;
+        if self.saved_job(id).await?.life.is_prepared() {
+            self.make(id, false, &report).await?;
+        }
+        let session = self.session.lock().await;
+        let saved = self.saved_job(id).await?;
+        let row = self.row_of(&self.answering(&session), &saved);
+        let folder = self.documents.of(id);
+        let files = match saved.files {
+            // The last ones can say something else than the CV on the screen.
+            Some(files) if row.failed.is_none() => ready_files(&files)
+                .filter(|file| folder.join(&file.name).is_file())
+                .collect(),
+            _ => Vec::new(),
+        };
+        Ok(FilesView { row, files })
+    }
+
+    /// Shows the files of an application in their folder, after it made them again if that was necessary. Without files
+    /// it opens nothing.
+    ///
+    /// # Errors
+    ///
+    /// Fails like [`App::files`], or if the system cannot show a folder.
+    pub async fn show_files(
+        &self,
+        id: &str,
+        report: impl Fn(&AppError),
+    ) -> Result<FilesView, AppError> {
+        let view = self.files(id, report).await?;
+        if let Some(first) = view.files.first() {
+            let file = self.documents.of(id).join(&first.name);
+            self.opener.open(&open::Target::File(file)).await?;
+        }
+        Ok(view)
     }
 
     /// Waits until more applications are finished than the caller knows, and gives the new ones. The first question
@@ -309,11 +430,12 @@ mod tests {
 
     use lg_core::change::Change;
     use lg_core::dossier::{Detail, Dossier};
+    use lg_core::letter::{LetterChange, Place};
     use lg_core::life::{Shown, Stage};
     use tokio::task::JoinHandle;
 
     use super::*;
-    use crate::Happened;
+    use crate::{Happened, Opener};
 
     const PERSON: &str = include_str!("../../../fixtures/people/hector-salinas.json");
     /// Tells a copy of the test program in which folder it has to end in the middle of its work.
@@ -482,6 +604,144 @@ mod tests {
         app.undo().await.expect("an undo");
         app.redo().await.expect("a redo");
         assert_eq!(states(&app).await, [Shown::Saved]);
+    }
+
+    /// The names that the person can attach now.
+    async fn ready(app: &App, id: &Id) -> Vec<String> {
+        let view = app.files(id, |error| panic!("{error}")).await;
+        let files = view.expect("the files").files;
+        files.into_iter().map(|file| file.name).collect()
+    }
+
+    #[tokio::test]
+    async fn files_are_made_again_only_when_they_are_old() {
+        let app = sample().await;
+        let id = &start(&app, 1).await[0];
+        assert_eq!(ready(&app, id).await, [""; 0]);
+        finish(&app, 1).await;
+        let first = ready(&app, id).await;
+        assert_eq!(
+            first,
+            names(&app.documents.of(id))
+                .into_iter()
+                .rev()
+                .collect::<Vec<_>>()
+        );
+
+        // Nobody touches a file that is up to date.
+        let pdf = app.documents.of(id).join(&first[0]);
+        fs::write(&pdf, "mine").expect("a file");
+        ready(&app, id).await;
+        assert_eq!(fs::read(&pdf).expect("a file"), b"mine");
+        // One that is gone comes back, and so does everything after a change.
+        fs::remove_file(&pdf).expect("a file");
+        assert_eq!(ready(&app, id).await, first);
+        assert!(fs::read(&pdf).expect("a file").starts_with(b"%PDF"));
+        app.change(&person(), None).await.expect("a name");
+        let second = ["Lucía Ferrer CV.pdf", "Lucía Ferrer CV.docx"];
+        assert_eq!(ready(&app, id).await, second);
+        assert_eq!(names(&app.documents.of(id)).len(), 2);
+        // It is not a step, and nobody waits for it.
+        assert_eq!(app.progress(0).await.expect("the progress").number, 1);
+        app.undo().await.expect("the last name");
+        assert_eq!(ready(&app, id).await, first);
+    }
+
+    #[tokio::test]
+    async fn nothing_is_made_before_or_after_the_work_of_the_person() {
+        let app = sample().await;
+        let ids = start(&app, 1).await;
+        app.undo().await.expect("a job that is only saved");
+        assert_eq!(ready(&app, &ids[0]).await, [""; 0]);
+        assert!(!app.documents.of(&ids[0]).exists());
+
+        app.redo().await.expect("a start");
+        finish(&app, 1).await;
+        let sent = ready(&app, &ids[0]).await;
+        let send = Happened::Send { on: None };
+        app.happen(&ids, send).await.expect("it was sent");
+        app.change(&person(), None).await.expect("a name");
+        assert_eq!(ready(&app, &ids[0]).await, sent);
+    }
+
+    #[tokio::test]
+    async fn a_failure_goes_away_with_its_cause() {
+        let app = sample().await;
+        let id = &start(&app, 1).await[0];
+        let place = app.documents.of(id);
+        fs::write(&place, "").expect("a file in the place of the folder");
+        finish(&app, 1).await;
+        let view = app.files(id, |error| panic!("{error}")).await;
+        let view = view.expect("the reason");
+        assert_eq!((view.row.failed, view.files.len()), (Some(Failed::File), 0));
+
+        fs::remove_file(&place).expect("the way is free");
+        assert_eq!(ready(&app, id).await.len(), 2);
+        assert_eq!(stages(&app).await, [DONE]);
+    }
+
+    #[tokio::test]
+    async fn a_letter_has_files_only_while_it_is_ready() {
+        let app = sample().await;
+        let id = &start(&app, 1).await[0];
+        finish(&app, 1).await;
+        let cv = ready(&app, id).await;
+        let change = LetterChange::Write {
+            place: Place::Why,
+            text: "I live close by.".to_owned(),
+        };
+        app.change_letter(id, change, None).await.expect("a letter");
+        let both = ready(&app, id).await;
+        assert_eq!((both.len(), &both[..2]), (4, &cv[..]));
+        assert_eq!(names(&app.documents.of(id)).len(), 4);
+        app.change_letter(id, LetterChange::Discard, None)
+            .await
+            .expect("no letter");
+        assert_eq!(ready(&app, id).await, cv);
+        assert_eq!(names(&app.documents.of(id)).len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_copy_never_has_files_of_two_moments() {
+        let app = sample().await;
+        let ids = start(&app, 1).await;
+        finish(&app, 1).await;
+        app.change(&person(), None).await.expect("a name");
+        let files = app.files(&ids[0], |error| panic!("{error}"));
+        let sent = app.happen(&ids, Happened::Send { on: None });
+        let (files, sent) = tokio::join!(files, sent);
+        assert_eq!(sent.expect("it was sent").jobs[0].state, Shown::Sent);
+        files.expect("the files");
+        let life = app.saved_job(&ids[0]).await.expect("a job").life;
+        let copy = &life.sending().expect("it was sent").copy;
+        let copy = app.store.copy(copy).await.expect("a store");
+        let names: Vec<String> = copy
+            .expect("the copy")
+            .files
+            .into_iter()
+            .map(|file| file.name)
+            .collect();
+        assert_eq!(names, ["Lucía Ferrer CV.docx", "Lucía Ferrer CV.pdf"]);
+    }
+
+    #[tokio::test]
+    async fn the_app_shows_only_files_that_it_made() {
+        let opened = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let record = Arc::clone(&opened);
+        let app = sample().await.opening_with(Opener::with(move |target| {
+            record.lock().expect("the list").push(target.clone());
+            Ok(None)
+        }));
+        let id = &start(&app, 1).await[0];
+        let show = async || {
+            let view = app.show_files(id, |error| panic!("{error}")).await;
+            view.expect("the files").files
+        };
+        assert!(show().await.is_empty());
+        finish(&app, 1).await;
+        let file = app.documents.of(id).join(&show().await[0].name);
+        let opened = opened.lock().expect("the list");
+        assert_eq!(*opened, [open::Target::File(file)]);
     }
 
     /// Ends the program at once when two applications are finished and the next one is not.

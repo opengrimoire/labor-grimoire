@@ -29,8 +29,9 @@ const REPLIES: &str = include_str!("../../../fixtures/boundary/replies.json");
 const LIBRARY_CHANGES: &str = include_str!("../../../fixtures/boundary/library-changes.json");
 const LETTER_VIEW: &str = include_str!("../../../fixtures/boundary/letter-view.json");
 const LETTER_CHANGES: &str = include_str!("../../../fixtures/boundary/letter-changes.json");
+const FILES_VIEW: &str = include_str!("../../../fixtures/boundary/files-view.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
-const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico.\n";
+const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico. CV a rh@casanube.example.mx.\n";
 /// It asks for things that the person has, has in part and does not have.
 const CV_POSTING: &str =
     "Recepcionista\n\nRequisitos:\n- Manejo de Excel\n- Licencia de conducir\n- Soldadura\n";
@@ -313,11 +314,14 @@ async fn the_interface_gets_the_questions_in_the_shape_that_it_knows() {
     let waiting = view(serde_json::to_value(&begun).expect("a view"));
     let letter = view(serde_json::to_value(&letter).expect("a view"));
     let library = view(serde_json::to_value(&library).expect("a view"));
+    let files = app.files(&id, |error| panic!("{error}")).await;
+    let files = view(serde_json::to_value(files.expect("the files")).expect("a view"));
     for (view, expected) in [
         (sheet, SHEET_VIEW),
         (waiting, WAITING_VIEW),
         (library, LIBRARY_VIEW),
         (letter, LETTER_VIEW),
+        (files, FILES_VIEW),
     ] {
         let expected: Value = serde_json::from_str(expected).expect("a view");
         assert_eq!(view, expected, "the view is now {view}");

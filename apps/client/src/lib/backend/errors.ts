@@ -34,6 +34,7 @@ const problem = variant("kind", {
   document: object({ kind: oneOf("document") }),
   save: object({ kind: oneOf("save") }),
   no_job: object({ kind: oneOf("no_job") }),
+  open: object({ kind: oneOf("open") }),
   window: object({ kind: oneOf("window"), detail: string }),
 });
 export type Problem = Infer<typeof problem>;

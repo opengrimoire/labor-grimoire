@@ -9,6 +9,7 @@
     "salary": "$12,000 a $14,000 mensuales",
     "contract": "Tiempo indeterminado",
     "posted": null,
+    "address": "",
     "language": "es"
   },
   "state": "saved",
@@ -49,7 +50,7 @@
     { "text": " años", "requirements": ["q5"], "warnings": [] },
     { "text": ". ", "requirements": [], "warnings": [] },
     { "text": "Pagar $350 por el examen", "requirements": [], "warnings": ["fee"] },
-    { "text": " médico.", "requirements": [], "warnings": [] }
+    { "text": " médico. CV a rh@casanube.example.mx.", "requirements": [], "warnings": [] }
   ],
   "warnings": [
     { "sign": "age", "text": "Edad de 22 a 45" },
@@ -64,6 +65,7 @@
     "Contrato: Tiempo indeterminado",
     "Requisitos:"
   ],
+  "addresses": ["mailto:rh@casanube.example.mx"],
   "alike": [],
   "can_undo": true,
   "can_redo": false

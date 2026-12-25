@@ -74,10 +74,13 @@ const about = object({
   salary: string,
   contract: string,
   posted: nullable(day),
+  /** Where the person applies: a page, or `mailto:` with an email address. It is empty when nobody said it. */
+  address: string,
   language: oneOf(...LANGUAGES),
 });
 
-const ofRow = {
+/** The parts of `JobRow`, which other views have too. */
+export const ofRow = {
   id: string,
   added: day,
   opening: string,
@@ -111,6 +114,8 @@ export const jobView = object({
   warnings: array(object({ sign, text: string })),
   region: nullable(oneOf(...REGIONS)),
   lines: array(string),
+  /** The addresses in the posting. */
+  addresses: array(string),
   alike: array(string),
   ...steps,
 });
@@ -159,6 +164,8 @@ export type Side = "up" | "down";
 export type JobChange =
   | { readonly change: "write"; readonly field: JobField; readonly text: string }
   | { readonly change: "write_posted"; readonly date: string | null }
+  /** An empty text takes the address away. */
+  | { readonly change: "write_address"; readonly text: string }
   | { readonly change: "choose_language"; readonly language: Language }
   | {
       readonly change: "add_requirement";

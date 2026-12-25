@@ -127,7 +127,7 @@ The last section of the profile has the answers that go to more than one form. E
 
 ## One job
 
-The job stands at the left and the document for it at the right: the CV or the letter, with a switch over it. Below 1200 px all three share one place, with the switch on top, and each one keeps where it was.
+The job stands at the left. At the right stands the CV, the letter or the answers for the form, with a switch over them. Below 1200 px all of them share one place, with the switch on top, and each one keeps where it was.
 
 - The text of the job is as it was pasted. The words of a requirement have a thin underline, and a press on them selects the requirement.
 - The margin has one note for each requirement, at the height of its words. When the page is narrow, the note stands under its line.
@@ -160,6 +160,21 @@ A letter is optional. A line on top says whether the form asks for one, or that 
 - The menu of a part keeps a paragraph for other letters, puts the usual words back or takes the part out. "Start again" leaves the letter as the app proposes it, and undo brings the words of the person back.
 - A part in another language stays visible with a note, and the letter is not ready until it is written in the language of the letter or taken out.
 - The bar at the bottom saves the file or copies the text. When the letter is not ready, it says the one thing that comes next.
+
+### The answers
+
+The answers serve every site and every browser, because the person takes each one to the form by hand. They are also the place to look at what the app would fill in.
+
+- The first line is the address where the person applies: a page or an email. The app offers the addresses in the text of the job and never chooses one. It opens the address only after a press.
+- Below it are the names of the files that are ready. "Show in the folder" opens their folder, and from there the person drags them into the browser. Before that, the app makes a file again when it is old.
+- Before the app knows the form, it shows the questions that most forms ask, and says so. After that, the questions stand under the headings of the form, in its order.
+- A press on the button beside a sure answer copies it in the form that the field takes. The icon and the bar say that it is copied, until the answer changes.
+- What the app only proposes is in the color `pencil` and has no button to copy it. "Use" makes it an answer of the person.
+- An answer to a question with other words stands under the question. The person can use its text again only where any text fits.
+- A question that only the person can answer, and one that the app does not recognize, have no field. A short text says to answer them on the page.
+- An answer goes to all applications. The menu can keep it only for this one. It can also take back an answer that is only for this one, or one to other words that the person accepted here.
+- The country of the job is a choice only when an answer depends on it and the app does not know it, or when the person chose it.
+- The bar at the bottom says how many questions need the person. Its main button is "Prepare" for a saved job, and after that it opens the form or the email.
 
 ## Original beside the draft
 

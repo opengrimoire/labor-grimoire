@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
+import { receiveForm } from "./forms";
 import { addJobs, LONG_JOB, posting, RISKY } from "./postings";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
@@ -175,6 +176,30 @@ for (const width of WIDTHS) {
           .getByRole("textbox", { name: "Por qué esta empresa" })
           .fill("Su cadena de frío es la mejor de la región.");
         await page.getByText("La app todavía no sabe").waitFor();
+      }));
+
+    test(`form ${look}`, ({ browser }) =>
+      shoot(browser, `form-${look}`, { width, theme, height: 1100 }, async (page) => {
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=ben-carter`);
+        await addJobs(page, id, [posting("ben-carter-1")]);
+        await receiveForm(page, id);
+        await openList(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.getByRole("button", { name: "Answers", exact: true }).click();
+        await page.getByRole("button", { name: "Copy: Email" }).click();
+      }));
+
+    test(`form in Spanish ${look}`, ({ browser }) =>
+      shoot(browser, `form-es-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=mariana-lopez`);
+        await addJobs(page, id, [posting("mariana-lopez-2")]);
+        await openList(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.getByRole("button", { name: "Respuestas", exact: true }).click();
+        await page.getByRole("button", { name: "Preparar", exact: true }).click();
+        await page.getByRole("button", { name: "Mostrar en la carpeta" }).waitFor({ timeout: 25_000 });
       }));
 
     test(`files ${look}`, ({ browser }) =>

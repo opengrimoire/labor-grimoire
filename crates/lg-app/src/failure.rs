@@ -41,6 +41,9 @@ pub enum Failure {
     /// A file of the person cannot be written, for example because the disk is full.
     #[error("the file cannot be saved")]
     Save,
+    /// The system cannot show a folder or an address.
+    #[error("the system cannot open it")]
+    Open,
     /// A job does not exist, or not any more.
     #[error("the job does not exist")]
     NoJob,
@@ -74,6 +77,7 @@ impl From<AppError> for Failure {
             AppError::NoJob(_) => Self::NoJob,
             AppError::Document(_) => Self::Document,
             AppError::Save(_) => Self::Save,
+            AppError::Open(_) => Self::Open,
             AppError::Random(_) => Self::Refused(error.to_string()),
         }
     }

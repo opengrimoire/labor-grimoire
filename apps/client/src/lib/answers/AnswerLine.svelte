@@ -17,9 +17,29 @@
     /** What stands after the question, such as its country. */
     about?: Snippet;
     actions?: Snippet;
+    /** What stands under the answer. */
+    details?: Snippet;
+    /** The person said it. Without that the app only proposes it, in pencil. */
+    isSure?: boolean;
+    /** What an empty line says, when it is not an answer. */
+    empty?: string;
   }
 
-  const { question, kind, value, country, lang, turn, text, onanswer, about, actions }: Props = $props();
+  const {
+    question,
+    kind,
+    value,
+    country,
+    lang,
+    turn,
+    text,
+    onanswer,
+    about,
+    actions,
+    details,
+    isSure = true,
+    empty,
+  }: Props = $props();
   const t = $derived(words.t.answers);
 
   let root = $state<HTMLElement>();
@@ -81,15 +101,16 @@
         onclick={() => void open()}
       >
         <span class="flex flex-wrap gap-x-2 text-note text-text-2">
-          <span {lang}>{question.label}</span>{@render about?.()}
+          <span {lang} class="wrap-anywhere">{question.label}</span>{@render about?.()}
         </span>
         {#if text === ""}
-          <span class="text-text-3">{t.write}</span>
+          <span class="text-text-3">{empty ?? t.write}</span>
         {:else}
-          <span class="wrap-anywhere whitespace-pre-line">{text}</span>
+          <span class={["wrap-anywhere whitespace-pre-line", !isSure && "text-pencil"]}>{text}</span>
         {/if}
       </button>
     {/if}
+    {@render details?.()}
   </div>
   {@render actions?.()}
 </div>

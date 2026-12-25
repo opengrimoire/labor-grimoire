@@ -4,6 +4,8 @@
   { "change": "write", "field": "place", "text": "Puebla" },
   { "change": "write", "field": "salary", "text": "$12,000 al mes" },
   { "change": "write", "field": "contract", "text": "" },
+  { "change": "write_address", "text": "casanube.example.mx/empleos" },
+  { "change": "write_address", "text": "" },
   { "change": "write_posted", "date": "2026-03-02" },
   { "change": "write_posted", "date": null },
   { "change": "choose_language", "language": "en" },

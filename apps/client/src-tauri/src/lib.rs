@@ -7,7 +7,7 @@ mod window;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use lg_app::{App, AppError, Door, NotKept, Settings};
+use lg_app::{App, AppError, Door, NotKept, Opener, Settings};
 use tauri::{AppHandle, Manager};
 
 /// A development build adds this to its identifier, so it never touches the data of the installed app.
@@ -32,6 +32,7 @@ pub fn run() -> tauri::Result<()> {
                 return Ok(());
             };
             let is_kept = data.not_kept().is_none();
+            let data = data.opening_with(Opener::of_this_system());
             let worker = data.clone();
             tauri::async_runtime::spawn(async move {
                 worker
@@ -62,6 +63,9 @@ pub fn run() -> tauri::Result<()> {
             commands::save_cv,
             commands::happen,
             commands::progress,
+            commands::files,
+            commands::show_files,
+            commands::open_address,
             commands::sheet,
             commands::reply,
             commands::choose_country,

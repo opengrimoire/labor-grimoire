@@ -2,6 +2,7 @@ import { steps as shared, Steps } from "$lib/app/steps.svelte";
 import {
   CoreError,
   type Backend,
+  type Happened,
   type JobChange,
   type JobRow,
   type JobView,
@@ -13,8 +14,19 @@ import {
 /** What happened to a pasted text. `known` is a job that was there already. */
 export type Added = "new" | "known" | PostingProblem | "not_saved";
 
-function rowOf({ id, added, opening, about, state, failed, sent, closed }: JobView): JobRow {
+/** What happened to a new address. `refused` is a text that is not one. */
+export type AddressResult = "saved" | "refused" | "not_saved";
+
+/** Milliseconds until the next question about the work in the background, after one without an answer. */
+const PAUSE = 5_000;
+
+/** The parts of a row in one order. */
+function rowOf({ id, added, opening, about, state, failed, sent, closed }: JobRow): JobRow {
   return { id, added, opening, about, state, failed, sent, closed };
+}
+
+function isSameRow(one: JobRow, other: JobRow): boolean {
+  return JSON.stringify(rowOf(one)) === JSON.stringify(rowOf(other));
 }
 
 /** The saved jobs on the screen. The core owns them, and this has its last answers. */
@@ -99,9 +111,51 @@ export class JobStore {
     });
   }
 
-  /** Shows in the list what an answer about something else says of a job. */
+  /** Says what happened to the applications of some jobs. */
+  happen(ids: readonly string[], happened: Happened): Promise<boolean> {
+    return this.steps.change(async () => {
+      const rows = await this.#core.happen(ids, happened);
+      for (const row of rows.jobs) this.update(row);
+      return rows;
+    });
+  }
+
+  /** Says where the person applies. An empty text takes the address away. */
+  async writeAddress(id: string, text: string): Promise<AddressResult> {
+    let result: AddressResult = "not_saved";
+    await this.steps.change(async () => {
+      try {
+        const view = this.#show(await this.#core.changeJob(id, [{ change: "write_address", text }]));
+        result = "saved";
+        return view;
+      } catch (error) {
+        if (!(error instanceof CoreError) || error.problem.kind !== "refused") throw error;
+        result = "refused";
+        return undefined;
+      }
+    });
+    return result;
+  }
+
+  /** Shows what an answer about something else says of a job. */
   update(row: JobRow): void {
     this.rows = this.rows?.map((one) => (one.id === row.id ? row : one));
+    // The same row again is no change, so what depends on the job does not start again.
+    if (this.job?.id === row.id && !isSameRow(this.job, row)) this.job = { ...this.job, ...rowOf(row) };
+  }
+
+  /** Shows each application that the app finishes in the background. It ends only with the page. */
+  async watch(pause = PAUSE): Promise<never> {
+    for (let since = 0; ;) {
+      try {
+        const { number, jobs } = await this.#core.progress(since);
+        since = number;
+        for (const row of jobs) this.update(row);
+      } catch (error) {
+        console.error(error);
+        await new Promise((resolve) => setTimeout(resolve, pause));
+      }
+    }
   }
 
   /** Deletes a job. Undo brings it back. */

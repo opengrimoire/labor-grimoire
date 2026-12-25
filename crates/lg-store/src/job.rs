@@ -273,7 +273,7 @@ impl Store {
         .await?)
     }
 
-    /// Stores the end of a preparation, if the application still waits for it. Gives whether it did.
+    /// Stores that the documents were made, if the application still waits for them or has some. Gives whether it did.
     ///
     /// # Errors
     ///
@@ -287,7 +287,8 @@ impl Store {
         let files = files.map(serde_json::to_string).transpose()?;
         let done = sqlx::query(
             "UPDATE applications SET life = ?2, files = coalesce(?3, files) \
-             WHERE job = ?1 AND life ->> '$.stage.stage' = 'preparing'",
+             WHERE job = ?1 AND life ->> '$.stage.stage' IN ('preparing', 'prepared') \
+             AND life ->> '$.closed' IS NULL",
         )
         .bind(id)
         .bind(serde_json::to_string(life)?)
@@ -609,7 +610,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_an_application_that_waits_gets_the_end_of_the_work() {
+    async fn only_an_application_that_is_not_sent_gets_documents() {
         let store = Store::temporary().await.expect("a database");
         let waits = Life::default().next(Event::Prepare).expect("a start");
         let mut saved = saved("j1", 1, "Cocinera\nPuebla");
@@ -623,8 +624,15 @@ mod tests {
         assert!(store.jobs_to_prepare().await.expect("the jobs").is_empty());
         let now = store.job("j1").await.expect("a read").expect("the job");
         assert_eq!((now.life, now.files), (ready.clone(), Some(files.clone())));
+        // The files of an application that is ready can be made again, and not the ones that were sent.
         let again = store.finish("j1", &ready, Some(&files)).await;
-        assert!(!again.expect("no change"));
+        assert!(again.expect("new files"));
+        store
+            .write(&[Write::Life(&saved.id, &sent())])
+            .await
+            .expect("it was sent");
+        let late = store.finish("j1", &ready, Some(&files)).await;
+        assert!(!late.expect("no change"));
         // A failure keeps the files that are still in the folder.
         store
             .write(&[Write::Life(&saved.id, &waits)])

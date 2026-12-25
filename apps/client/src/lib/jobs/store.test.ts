@@ -164,3 +164,43 @@ test("undo of a step of several applications opens no page, and shows the open j
   expect(store.opened).toBe("j2");
   expect(store.job?.state).toBe("ready");
 });
+
+test("the state of an application reaches the open job, and the same state is no change", async () => {
+  const { store } = start(job("j1"));
+  await store.open("j1");
+  const before = store.job;
+  store.update(row(job("j1")));
+  expect(store.job).toBe(before);
+  store.update({ ...row(job("j1")), state: "preparing" });
+  expect(store.job?.state).toBe("preparing");
+  expect(store.job?.requirements).toEqual(sample.requirements);
+});
+
+test("a text that is no address is a problem of the field, and not a lost change", async () => {
+  const { store, core } = start(job("j1"));
+  await store.open("j1");
+  expect(await store.writeAddress("j1", "casanube.example.mx")).toBe("saved");
+  Object.assign(core, { changeJob: fails({ kind: "refused", detail: "unfit" }) });
+  expect(await store.writeAddress("j1", "call us")).toBe("refused");
+  expect(store.steps.hasFailed).toBe(false);
+  Object.assign(core, { changeJob: fails({ kind: "too_many" }) });
+  expect(await store.writeAddress("j1", "casanube.example.mx")).toBe("not_saved");
+  expect(store.steps.hasFailed).toBe(true);
+});
+
+test("the work in the background is asked again after an error, from where it was", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { store, core } = start(job("j1"));
+  await store.load();
+  const progress = vi
+    .fn<Backend["progress"]>()
+    .mockResolvedValueOnce({ number: 1, jobs: [{ ...row(job("j1")), state: "ready" }] })
+    .mockRejectedValueOnce(new Error("lost"))
+    .mockReturnValue(new Promise(() => undefined));
+  Object.assign(core, { progress });
+  void store.watch(0);
+  await vi.waitFor(() => {
+    expect(progress.mock.calls).toEqual([[0], [1], [1]]);
+  });
+  expect(store.rows?.[0]?.state).toBe("ready");
+});

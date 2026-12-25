@@ -8,7 +8,7 @@ import { setTimeout as wait } from "node:timers/promises";
 /**
  * Operates the real app on a virtual display: a CV that is dropped on the window, one typed text that is still there
  * after the app ends at once, a job that is pasted with the keyboard and the page of its CV, a second start while the
- * app is open, a change of the language and a screenshot.
+ * app is open, an answer that the clipboard takes to another field, a change of the language and a screenshot.
  *
  * Usage: `node drive-app.ts <app> [output.png]`. It needs `xvfb-run`, and the WebKit driver of the installed
  * WebKitGTK in `WEBKIT_DRIVER`. The app starts from an empty home.
@@ -39,6 +39,16 @@ const [CONTROL, ENTER, FREE] = ["\uE009", "\uE007", "\uE000"];
 const DRAWN = `
   const image = document.querySelector("[data-page] img");
   return image && image.complete ? String(image.naturalWidth > 0 && image.clientWidth > 0) : "no image";`;
+
+/** Opens the answers of the job, which are the last choice of the switch that the window shows. */
+const ANSWERS = `
+  const choices = [...document.querySelectorAll("[role=group] > button[aria-pressed]")];
+  choices.filter((one) => one.checkVisibility({ visibilityProperty: true })).at(-1).click();`;
+/** The line with the address of the form, which is the first one, and its field. */
+const APPLY = "[data-question]";
+/** An answer that is ready, which is one with a button to copy it. */
+const COPY = "[role=group] li [data-question] > button";
+const COPIED = `return document.querySelector("${COPY}").parentElement.querySelector("button > span:last-child").textContent;`;
 
 /** Name of the field with the identifier of an element, as WebDriver defines it. */
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
@@ -161,6 +171,15 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     );
     await ask("POST", "/execute/async", { script: PAINTED, args: [] });
     await photograph(ask, output.replace(/\.png$/u, "-job.png"));
+    await ask("POST", "/execute/sync", { script: ANSWERS, args: [] });
+    await ask("POST", `${await patiently(() => find(COPY))}/click`, {});
+    const answer = text(await ask("POST", "/execute/sync", { script: COPIED, args: [] }));
+    await patiently(() => find(`${COPY} path[d^="M3"]`));
+    await ask("POST", `${await find(`${APPLY} button`)}/click`, {});
+    const address = await patiently(() => find(`${APPLY} input`));
+    await ask("POST", `${address}/value`, { text: `${CONTROL}v${FREE}` });
+    expectSame("copied answer in another field", text(await ask("GET", `${address}/property/value`)), answer);
+    await photograph(ask, output.replace(/\.png$/u, "-answers.png"));
     // Settings, the second choice, which is the language, and its first option.
     for (const target of ["nav div button", "main .grid > :nth-child(2) [role=combobox]", "[role=option]"]) {
       await ask("POST", `${await find(target)}/click`, {});

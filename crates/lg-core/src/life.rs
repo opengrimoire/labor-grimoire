@@ -158,7 +158,10 @@ impl Life {
                 });
             }
             (Stage::Saved | Stage::Prepared { .. }, None, Event::Prepare) => Stage::Preparing,
-            (Stage::Preparing, None, Event::Finish(failed)) => Stage::Prepared { failed },
+            // The files of a prepared application are made again after a change.
+            (Stage::Preparing | Stage::Prepared { .. }, None, Event::Finish(failed)) => {
+                Stage::Prepared { failed }
+            }
             (Stage::Saved | Stage::Prepared { .. }, None, Event::Send(sending)) => {
                 Stage::Sent(sending)
             }
@@ -256,14 +259,17 @@ mod tests {
                     None,
                 ],
             ),
-            (Event::Finish(None), [None, ready(), None, None, None, None]),
+            (
+                Event::Finish(None),
+                [None, ready(), ready(), ready(), None, None],
+            ),
             (
                 Event::Finish(failed),
                 [
                     None,
                     Some(Stage::Prepared { failed }),
-                    None,
-                    None,
+                    Some(Stage::Prepared { failed }),
+                    Some(Stage::Prepared { failed }),
                     None,
                     None,
                 ],

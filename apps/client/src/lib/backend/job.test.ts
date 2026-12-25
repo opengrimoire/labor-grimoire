@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import CHANGES from "../../../../../fixtures/boundary/job-changes.json";
+import FILES from "../../../../../fixtures/boundary/files-view.json";
 import HAPPENED from "../../../../../fixtures/boundary/happened.json";
 import JOB from "../../../../../fixtures/boundary/job-view.json";
 import JOBS from "../../../../../fixtures/boundary/jobs-view.json";
@@ -17,10 +18,12 @@ import {
   type Happened,
   type JobChange,
 } from "./job";
+import { filesView } from "./files";
 
 it("a job of the core has the shape that the interface reads", () => {
   expect(jobView(JOB, "job")).toEqual(JOB);
   expect(jobsView(JOBS, "jobs")).toEqual(JOBS);
+  expect(filesView(FILES, "files")).toEqual(FILES);
 });
 
 it("the interface knows every sign and region of the core", () => {
@@ -53,6 +56,8 @@ const KNOWN: readonly JobChange[] = [
   { change: "write", field: "place", text: "Puebla" },
   { change: "write", field: "salary", text: "$12,000 al mes" },
   { change: "write", field: "contract", text: "" },
+  { change: "write_address", text: "casanube.example.mx/empleos" },
+  { change: "write_address", text: "" },
   { change: "write_posted", date: "2026-03-02" },
   { change: "write_posted", date: null },
   { change: "choose_language", language: "en" },

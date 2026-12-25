@@ -11,6 +11,7 @@
         "salary": "$12,000 a $14,000 mensuales",
         "contract": "Tiempo indeterminado",
         "posted": null,
+        "address": "",
         "language": "es"
       },
       "state": "sent",

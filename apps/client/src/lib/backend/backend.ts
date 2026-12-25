@@ -1,5 +1,6 @@
 import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
 import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Rows } from "./job";
+import type { FilesView } from "./files";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, WaitingView } from "./forms";
 import type { LetterChange, LetterView } from "./letter";
 import type { Change, Language, ProfileView, Received } from "./profile";
@@ -67,6 +68,12 @@ export interface Backend {
    * @param since - The number in the last answer, or 0.
    */
   progress(since: number): Promise<Progress>;
+  /** Gives the files of an application, and makes them again when they are old. */
+  files(id: string): Promise<FilesView>;
+  /** Shows the files of an application in their folder. */
+  showFiles(id: string): Promise<FilesView>;
+  /** Opens the address where the person applies, with the program of the system. */
+  openAddress(id: string): Promise<void>;
   /** Reads the form of an application. */
   sheet(id: string): Promise<SheetView>;
   /**

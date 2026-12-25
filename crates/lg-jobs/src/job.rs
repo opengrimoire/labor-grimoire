@@ -13,6 +13,7 @@ use lg_core::text::regular;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::address::address;
 use crate::header::{Header, header};
 use crate::plan::{Decision, Length, Plan, Side};
 use crate::requirement::{
@@ -78,6 +79,9 @@ pub struct About {
     pub contract: String,
     /// The day when it was published.
     pub posted: Option<Date>,
+    /// Where the person applies, as [`address`](crate::address::address) writes it.
+    #[serde(default)]
+    pub address: String,
     /// The language of the posting, which is the first choice for the documents.
     pub language: Language,
 }
@@ -118,6 +122,11 @@ pub enum JobChange {
         /// Which one.
         field: Field,
         /// The new text. An empty one is unknown.
+        text: String,
+    },
+    /// Writes where the person applies.
+    WriteAddress {
+        /// A page or an email address. An empty text is unknown.
         text: String,
     },
     /// Writes the day when it was published.
@@ -284,6 +293,7 @@ impl Job {
                 salary: salary.unwrap_or_default(),
                 contract: contract.unwrap_or_default(),
                 posted,
+                address: String::new(),
                 language,
             },
             requirements: named(requirements),
@@ -327,6 +337,12 @@ impl Job {
     ) -> Result<(), ChangeError> {
         match change {
             JobChange::Write { field, text } => *self.field(*field) = one_line(text)?,
+            JobChange::WriteAddress { text } if text.trim().is_empty() => {
+                self.about.address.clear();
+            }
+            JobChange::WriteAddress { text } => {
+                self.about.address = address(text).ok_or(ChangeError::Unfit)?;
+            }
             JobChange::WritePosted { date } => self.about.posted = *date,
             JobChange::ChooseLanguage { language } => self.about.language = *language,
             JobChange::AddRequirement { id, start, end } => {
@@ -507,6 +523,30 @@ mod tests {
             .iter()
             .map(|asked| (asked.id.clone(), asked.requirement.words(text).to_owned()))
             .collect()
+    }
+
+    #[test]
+    fn the_address_is_a_page_or_an_email_address() {
+        let (text, job) = read();
+        let write = |text: &str| JobChange::WriteAddress {
+            text: text.to_owned(),
+        };
+        let known = job
+            .after(&text, &[write(" rh@tienda.example ")])
+            .expect("an address");
+        assert_eq!(known.about.address, "mailto:rh@tienda.example");
+        for refused in ["Puebla", "javascript:alert(1)"] {
+            assert_eq!(
+                known.after(&text, &[write(refused)]),
+                Err(ChangeError::Unfit)
+            );
+        }
+        assert_eq!(known.after(&text, &[write(" ")]).as_ref(), Ok(&job));
+        // Stored data can have no address.
+        let mut stored = serde_json::to_value(&job).expect("JSON");
+        let about = stored["about"].as_object_mut().expect("the fields");
+        assert!(about.remove("address").is_some());
+        assert_eq!(serde_json::from_value::<Job>(stored).expect("a job"), job);
     }
 
     /// The selection of some words, as an interface counts it.

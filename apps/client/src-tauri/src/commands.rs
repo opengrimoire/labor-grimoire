@@ -1,10 +1,10 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
 use lg_app::{
-    AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, Happened, Id,
-    JobChange, JobView, JobsView, Language, LetterChange, LetterView, LibraryChange, LibraryView,
-    Moved, NewAnswer, Preferences, ProfileView, Progress, Received, Reply, Rows, SavedCv, Setting,
-    SheetView, Target, WaitingView,
+    AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, FilesView,
+    Happened, Id, JobChange, JobView, JobsView, Language, LetterChange, LetterView, LibraryChange,
+    LibraryView, Moved, NewAnswer, Preferences, ProfileView, Progress, Received, Reply, Rows,
+    SavedCv, Setting, SheetView, Target, WaitingView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -164,6 +164,29 @@ pub async fn happen(
 #[tauri::command]
 pub async fn progress(app: State<'_, App>, since: usize) -> Result<Progress, CommandError> {
     Ok(app.progress(since).await?)
+}
+
+/// Tells an error of the app in a document.
+fn report(error: &AppError) {
+    eprintln!("The documents: {error}");
+}
+
+/// The files of an application, made again when they are old.
+#[tauri::command]
+pub async fn files(app: State<'_, App>, id: String) -> Result<FilesView, CommandError> {
+    Ok(app.files(&id, report).await?)
+}
+
+/// Shows the files of an application in their folder.
+#[tauri::command]
+pub async fn show_files(app: State<'_, App>, id: String) -> Result<FilesView, CommandError> {
+    Ok(app.show_files(&id, report).await?)
+}
+
+/// Opens the page or the email address where the person applies. The interface never gives an address.
+#[tauri::command]
+pub async fn open_address(app: State<'_, App>, id: String) -> Result<(), CommandError> {
+    Ok(app.open_address(&id).await?)
 }
 
 /// Reads the form of an application.

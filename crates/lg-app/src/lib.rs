@@ -12,6 +12,7 @@ mod file;
 mod folder;
 mod job;
 mod letter;
+mod open;
 mod prepare;
 mod profile;
 mod reader;
@@ -50,7 +51,8 @@ pub use lg_import::ImportError;
 pub use lg_jobs::job::{JobChange, PostingError};
 pub use lg_store::{Setting, Settings, StoreError, Theme, WindowSize};
 use lg_store::{Store, Write};
-pub use prepare::Progress;
+pub use open::Opener;
+pub use prepare::{FilesView, Progress, ReadyFile};
 pub use profile::{ProfileView, Received};
 pub use reader::{READ_FILE, Reader, ReaderError, read_file};
 use serde::{Deserialize, Serialize};
@@ -100,6 +102,9 @@ pub enum AppError {
     /// A file of the person cannot be written.
     #[error("the file cannot be written: {0}")]
     Save(io::Error),
+    /// The system cannot show a folder or an address.
+    #[error("the system cannot open it: {0}")]
+    Open(io::Error),
     /// The system gives no random numbers.
     #[error("there are no random numbers: {0}")]
     Random(io::Error),
@@ -136,6 +141,7 @@ impl From<&AppError> for NotKept {
             | AppError::Form(_)
             | AppError::Document(_)
             | AppError::Save(_)
+            | AppError::Open(_)
             | AppError::Random(_) => Self::Folder,
         }
     }
@@ -164,6 +170,11 @@ pub struct App {
     not_kept: Option<NotKept>,
     reader: Arc<Reader>,
     documents: Arc<Documents>,
+    /// Who writes or reads the files of the documents. A copy of what was sent never has files of two moments. Who needs
+    /// the session too takes this one first.
+    folder: Arc<Mutex<()>>,
+    /// Shows folders and addresses. Only the desktop app has one that does it.
+    opener: Arc<Opener>,
     /// Something can wait for the work in the background.
     wake: Arc<Notify>,
     /// The jobs that this work finished, one after another.
@@ -224,6 +235,8 @@ impl App {
             not_kept,
             reader: Arc::new(Reader::of_this_program()),
             documents: Arc::new(documents),
+            folder: Arc::default(),
+            opener: Arc::new(Opener::none()),
             wake: Arc::default(),
             finished: Arc::new(watch::Sender::new(Vec::new())),
             moment: None,
@@ -236,6 +249,15 @@ impl App {
     pub fn reading_with(self, reader: Reader) -> Self {
         Self {
             reader: Arc::new(reader),
+            ..self
+        }
+    }
+
+    /// Shows folders and addresses in this way. Without it, the app opens nothing.
+    #[must_use]
+    pub fn opening_with(self, opener: Opener) -> Self {
+        Self {
+            opener: Arc::new(opener),
             ..self
         }
     }

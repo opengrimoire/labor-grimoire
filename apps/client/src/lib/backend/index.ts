@@ -4,6 +4,7 @@ export type { Backend } from "./backend";
 export { CoreError, FILE_BYTES } from "./errors";
 export type { FileProblem, PostingProblem, Problem } from "./errors";
 export type * from "./cv";
+export type * from "./files";
 export type * from "./forms";
 export type * from "./job";
 export type * from "./letter";

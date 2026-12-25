@@ -12,6 +12,7 @@ use lg_core::life::{Closed, Failed, Life, Shown, Stage};
 use lg_core::profile::{FactKind, Id, Profile};
 use lg_core::text::is_same;
 use lg_forms::form::Form;
+use lg_jobs::address::{address, addresses};
 use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
 use lg_jobs::plan::Decision;
 use lg_jobs::requirement::{Condition, Weight};
@@ -21,6 +22,7 @@ use lg_store::{ListedJob, SavedJob, Write};
 use serde::{Deserialize, Serialize};
 
 use crate::cv::spawn;
+use crate::open::Target;
 use crate::session::{Moved, Session, Step, Steps};
 use crate::{App, AppError, ProfileView, new_id};
 
@@ -109,6 +111,8 @@ pub struct JobView {
     pub pieces: Vec<Piece>,
     /// Its first short lines, as an offer for a field that is empty.
     pub lines: Vec<String>,
+    /// The addresses in it, as an offer for where to apply.
+    pub addresses: Vec<String>,
     /// Other jobs with the same title and company.
     pub alike: Vec<Id>,
     /// The steps that are possible.
@@ -269,6 +273,7 @@ impl App {
                 .collect(),
             region: region(about, &saved.posting),
             lines: first_lines(&saved.posting),
+            addresses: addresses(&saved.posting),
             steps: session.steps(),
         }
     }
@@ -304,6 +309,18 @@ impl App {
         let saved = self.saved_job(id).await?;
         let listed = self.store.jobs().await?;
         Ok(self.job_view(&session, &saved, &listed))
+    }
+
+    /// Opens the page or the email address where the person applies to a job, with a program of the system.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the job does not exist or has no address, or if the system cannot open it.
+    pub async fn open_address(&self, id: &str) -> Result<(), AppError> {
+        let saved = self.saved_job(id).await?;
+        // Stored data can come from somebody else.
+        let address = address(&saved.job.about.address).ok_or(ChangeError::Unfit)?;
+        self.opener.open(&Target::Address(address)).await
     }
 
     /// Saves the text of a posting and reads what it says. The same text again changes nothing. It is one step of undo.
@@ -461,6 +478,7 @@ mod tests {
     use lg_jobs::job::{Field, PostingError};
 
     use super::*;
+    use crate::Opener;
 
     const COOK: &str = "Cocinera de línea\nEmpresa: Casa Nube 👩‍🍳\n\nRequisitos:\n- 2 años de experiencia en cocina\n- Inglés básico\n";
     const WAITER: &str =
@@ -690,5 +708,28 @@ mod tests {
             (read.row, read.requirements, read.pieces),
             (last.row, last.requirements, last.pieces)
         );
+    }
+
+    #[tokio::test]
+    async fn the_app_opens_only_the_address_of_the_job() {
+        let opened = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let record = Arc::clone(&opened);
+        let app = app().await.opening_with(Opener::with(move |target| {
+            record.lock().expect("the list").push(target.clone());
+            Ok(None)
+        }));
+        let posting = format!("{COOK}\nCV a empleos@casanube.example.mx o en casanube.example.mx");
+        let job = app.add_job(&posting).await.expect("a job").view;
+        assert_eq!(job.addresses[0], "mailto:empleos@casanube.example.mx");
+        let id = &job.row.id;
+        // An address in the text is only an offer.
+        assert!(app.open_address(id).await.is_err());
+        let text = job.addresses[0].clone();
+        app.change_job(id, &[JobChange::WriteAddress { text }], None)
+            .await
+            .expect("an address");
+        app.open_address(id).await.expect("a program");
+        let wanted = Target::Address(job.addresses[0].clone());
+        assert_eq!(*opened.lock().expect("the list"), [wanted]);
     }
 }

@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 use lg_app::{
     App, AppError, Change, CvFile, Dossier, Failure, FileBytes, FileKind, FormData, Happened, Id,
-    JobChange, Language, LetterChange, LibraryChange, NewAnswer, NotKept, READ_FILE, Reply,
+    JobChange, Language, LetterChange, LibraryChange, NewAnswer, NotKept, Opener, READ_FILE, Reply,
     SavedCv, Setting, Target, read_file,
 };
 use serde::{Deserialize, Serialize};
@@ -85,6 +85,15 @@ enum Command {
     Happen {
         ids: Vec<Id>,
         happened: Happened,
+    },
+    Files {
+        id: String,
+    },
+    ShowFiles {
+        id: String,
+    },
+    OpenAddress {
+        id: String,
     },
     Progress {
         since: usize,
@@ -170,6 +179,11 @@ fn saved(file: CvFile) -> SavedCv {
     }
 }
 
+/// Tells an error of the app in a document.
+fn report(error: &AppError) {
+    eprintln!("The documents: {error}");
+}
+
 async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
     match command {
         Command::Preferences {} => Answer::of(app.preferences().await),
@@ -192,6 +206,9 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         // A browser has no dialog, so the file is made and read, and goes nowhere.
         Command::SaveCv { id, kind, .. } => Answer::of(app.cv_file(&id, kind).await.map(saved)),
         Command::Happen { ids, happened } => Answer::of(app.happen(&ids, happened).await),
+        Command::Files { id } => Answer::of(app.files(&id, report).await),
+        Command::ShowFiles { id } => Answer::of(app.show_files(&id, report).await),
+        Command::OpenAddress { id } => Answer::of(app.open_address(&id).await),
         Command::Progress { since } => Answer::of(app.progress(since).await),
         Command::Sheet { id } => Answer::of(app.sheet(&id).await),
         Command::Reply {
@@ -241,7 +258,9 @@ async fn open(page: &Page) -> Result<App, AnyError> {
         let file = std::fs::read(Path::new(PEOPLE).join(format!("{person}.json")))?;
         dossier.profile = serde_json::from_slice(&file)?;
     }
-    Ok(App::sample(&dossier, page.not_kept).await?)
+    // A page of a browser cannot open a program, and an invented address leads nowhere.
+    let app = App::sample(&dossier, page.not_kept).await?;
+    Ok(app.opening_with(Opener::with(|_| Ok(None))))
 }
 
 /// A page that is open. Its work ends with it.
@@ -263,9 +282,7 @@ async fn find<'a>(pages: &'a mut Vec<Open>, page: &Page) -> Result<&'a mut Open,
         let mut work = JoinSet::new();
         let worker = app.clone();
         work.spawn(async move {
-            worker
-                .work(|error| eprintln!("The work in the background: {error}"))
-                .await;
+            worker.work(report).await;
         });
         pages.push(Open {
             id: page.id.clone(),

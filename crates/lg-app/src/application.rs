@@ -63,6 +63,11 @@ impl App {
         {
             return Err(ChangeError::Unfit.into());
         }
+        // The files cannot change while the copy is made.
+        let _folder = match happened {
+            Happened::Send { .. } => Some(self.folder.lock().await),
+            _ => None,
+        };
         let mut session = self.session.lock().await;
         let answering = self.answering(&session);
         let mut jobs = Vec::new();
