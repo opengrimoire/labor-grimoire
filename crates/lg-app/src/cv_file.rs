@@ -7,7 +7,7 @@ use lg_core::text::is_invisible;
 use lg_document::read_back::{Difference, compare};
 use lg_document::{DocumentError, docx, pdf};
 use serde::{Deserialize, Serialize};
-use tempfile::{Builder, NamedTempFile, PersistError};
+use tempfile::{NamedTempFile, PersistError};
 
 use crate::cv::spawn;
 use crate::{App, AppError};
@@ -86,14 +86,18 @@ const MOST_NUMBERS: usize = 1000;
 
 /// A file with a name of its own in this folder. Others can read it as any file that the person saves, and not only the
 /// person, which is the rule for temporary files.
+#[cfg(unix)]
 fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
-    let mut builder = Builder::new();
-    #[cfg(unix)]
-    let builder = {
-        use std::os::unix::fs::PermissionsExt;
-        builder.permissions(std::fs::Permissions::from_mode(0o666))
-    };
-    builder.tempfile_in(folder)
+    use std::os::unix::fs::PermissionsExt;
+    tempfile::Builder::new()
+        .permissions(std::fs::Permissions::from_mode(0o666))
+        .tempfile_in(folder)
+}
+
+/// A file with a name of its own in this folder. It gets the permissions of the folder.
+#[cfg(not(unix))]
+fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
+    NamedTempFile::new_in(folder)
 }
 
 /// A name that every system accepts.
