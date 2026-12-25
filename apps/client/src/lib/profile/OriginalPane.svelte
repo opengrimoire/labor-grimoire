@@ -8,7 +8,7 @@
   import type { Open, Target } from "./original.svelte";
   import type { Sheet } from "./sheet.svelte";
 
-  const { sheet, review }: { sheet: Sheet; review: Review } = $props();
+  const { sheet, review, onhide }: { sheet: Sheet; review: Review; onhide: () => void } = $props();
   const t = $derived(words.t.profile);
   const { original } = $derived(sheet);
   const { unplaced, marks } = $derived(original);
@@ -109,7 +109,10 @@
     {:else}
       <h2 class="truncate font-semibold">{nameOf(review)}</h2>
     {/if}
-    <div class="shrink-0"><Button kind="quiet" onclick={() => void end()}>{t.file.end}</Button></div>
+    <div class="flex shrink-0">
+      <Button kind="quiet" onclick={onhide}>{t.file.hide}</Button>
+      <Button kind="quiet" onclick={() => void end()}>{t.file.end}</Button>
+    </div>
   </div>
   <div class="flex min-h-0 flex-1 min-[62rem]:flex-col">
     {#if unplaced.length > 0}
@@ -121,7 +124,7 @@
           {#if unplaced.length > 1}
             <button
               type="button"
-              class="min-h-6 rounded-control px-1 text-note text-text-2 hover:bg-hover"
+              class="-mx-1 min-h-6 rounded-control px-1 text-left text-note text-text-2 hover:bg-hover"
               onclick={() => void leave(unplaced)}
             >
               {t.file.leaveAll}
@@ -135,7 +138,7 @@
                 type="button"
                 aria-pressed={original.isAt(question.key)}
                 class={[
-                  "block w-full border-l-2 pl-2 text-left wrap-anywhere",
+                  "-ml-2.5 block border-l-2 pl-2 text-left wrap-anywhere",
                   original.isAt(question.key) ? "border-pencil" : "border-transparent",
                 ]}
                 onclick={() => {
@@ -144,7 +147,7 @@
               >
                 {question.matter.text}
               </button>
-              <div class="-ml-1 flex flex-wrap items-center">
+              <div class="-ml-3 flex flex-wrap items-center">
                 <Menu kind="quiet" label={t.file.place} items={places(question)} />
                 <Button kind="quiet" onclick={() => void leave([question])}>{t.file.leave}</Button>
               </div>

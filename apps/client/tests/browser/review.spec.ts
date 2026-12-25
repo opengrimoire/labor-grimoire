@@ -69,9 +69,11 @@ test("confirming all the drafts leaves the contact details and the rest of the t
   await button(unplaced(page), "Leave out").click();
   await expect(original(page).getByText("Not placed")).toHaveCount(0);
 
-  await button(page, "Hide the original").click();
+  await button(original(page), "Hide").click();
   await expect(original(page)).toHaveCount(0);
-  await button(page, "Show the original").click();
+  await expect(button(page, "Show the original")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(original(page)).toBeFocused();
   await button(original(page), "Done").click();
   await expect(original(page)).toHaveCount(0);
   await expect(button(page, "Show the original")).toHaveCount(0);

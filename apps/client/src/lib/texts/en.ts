@@ -165,7 +165,7 @@ export const en = {
       pasted: "Pasted text",
       text: "Text of the original",
       show: "Show the original",
-      hide: "Hide the original",
+      hide: "Hide",
       end: "Done",
       name: "Name",
       link: "Link",

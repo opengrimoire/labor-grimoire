@@ -167,7 +167,7 @@ export const es: Texts = {
       pasted: "Texto pegado",
       text: "Texto del original",
       show: "Mostrar el original",
-      hide: "Ocultar el original",
+      hide: "Ocultar",
       end: "Listo",
       name: "Nombre",
       link: "Enlace",

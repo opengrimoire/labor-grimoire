@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
-import { openDrafts, openReview } from "./drafts";
+import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
 const FOLDER = process.env["LG_SHOTS"] ?? path.join(homedir(), ".cache/labor-grimoire/shots");
@@ -74,6 +74,18 @@ for (const width of WIDTHS) {
         await page.getByRole("menuitem", { name: "Both side by side" }).click();
         await page.getByRole("combobox", { name: "Lines on the page" }).click();
         await page.getByRole("option", { name: /Without English/u }).click();
+      }));
+
+    test(`without jobs ${look}`, ({ browser }) =>
+      shoot(browser, `without-jobs-${look}`, { width, theme }, (page) => openResume(page, WITHOUT_JOBS)));
+
+    test(`twelve jobs ${look}`, ({ browser }) =>
+      shoot(browser, `twelve-jobs-${look}`, { width, theme }, (page) => openResume(page, TWELVE_JOBS)));
+
+    test(`large text ${look}`, ({ browser }) =>
+      shoot(browser, `large-text-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
+        await enlargeText(page);
+        await openReview(page);
       }));
 
     test(`bring ${look}`, ({ browser }) =>

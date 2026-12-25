@@ -82,3 +82,49 @@ export async function openReview(page: Page): Promise<string> {
   await expect(page.getByText("nora.txt").first()).toBeVisible();
   return id;
 }
+
+/** An invented person who never had a job. */
+export const WITHOUT_JOBS = {
+  basics: { name: "Iker Sandoval", email: "iker.sandoval@example.com" },
+  education: [
+    { institution: "Preparatoria 9", area: "High school", startDate: "2022-08", endDate: "2025-06" },
+  ],
+  skills: [{ name: "Excel" }],
+};
+
+const LONG_ROLE =
+  "Regional coordinator of preventive maintenance, spare parts and contractor safety for the northern and western distribution centers";
+
+/** An invented person with 12 jobs in 20 years, and names that are as long as they can be in real life. */
+export const TWELVE_JOBS = {
+  basics: {
+    name: "Maximiliana Montserrat Villavicencio Echeverría de la Torre",
+    email: "maximiliana.montserrat.villavicencio.echeverria@correspondence.example.com",
+    url: "https://example.com/people/maximiliana-montserrat-villavicencio-echeverria/portfolio/maintenance",
+  },
+  work: Array.from({ length: 12 }, (_, at) => ({
+    name:
+      at === 0
+        ? "Consolidated Warehousing and Cold Chain Logistics of the North"
+        : `Invented plant ${String(at)}`,
+    position: at === 0 ? LONG_ROLE : `Maintenance technician ${String(at)}`,
+    startDate: `${String(2024 - Math.floor((at * 20) / 12))}-02`,
+    endDate: `${String(2025 - Math.floor((at * 20) / 12))}-01`,
+    highlights: ["Kept the conveyor belts running", "Wrote the checklists of the night shift"],
+  })),
+  skills: [{ name: "Welding" }, { name: "Electromechanicalpreventivemaintenanceplanning" }],
+};
+
+/** Opens the profile of a person whose file is a JSON Resume. */
+export async function openResume(page: Page, resume: object): Promise<void> {
+  const id = randomUUID();
+  await bring(page, id, "resume.json", JSON.stringify(resume));
+  await page.goto(`/?page=${id}`);
+  await expect(page.getByText("resume.json").first()).toBeVisible();
+}
+
+/** Makes the text as large as a person can ask for in the settings of the system. */
+export async function enlargeText(page: Page): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  await session.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, type Snippet } from "svelte";
+  import { onMount, tick, type Snippet } from "svelte";
   import { ENTRY_KINDS, LEVELS, type EntryKind, type Fact, type Language, type Level } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -20,8 +20,8 @@
   import IntakeResults from "./IntakeResults.svelte";
   import LineOf from "./Line.svelte";
   import OriginalPane from "./OriginalPane.svelte";
-  import PasteField from "./PasteField.svelte";
   import PairBar from "./PairBar.svelte";
+  import PasteField from "./PasteField.svelte";
   import Row from "./Row.svelte";
   import { Sheet, type Place } from "./sheet.svelte";
   import { SPOKEN } from "./spoken";
@@ -89,6 +89,28 @@
 
   async function stopWriting(left: Language): Promise<void> {
     if (await sheet.setLanguages([left])) pair.close();
+  }
+
+  let showButton: HTMLButtonElement | undefined;
+
+  function keepShowButton(button: HTMLButtonElement): () => void {
+    showButton = button;
+    return () => {
+      showButton = undefined;
+    };
+  }
+
+  /** The button that was pressed goes away with the pane, so the focus goes to the one that brings it back. */
+  async function hideOriginal(): Promise<void> {
+    sheet.original.toggle();
+    await tick();
+    showButton?.focus();
+  }
+
+  async function showOriginal(): Promise<void> {
+    sheet.original.toggle();
+    await tick();
+    document.querySelector<HTMLElement>("[data-original]")?.focus();
   }
 
   /** Whether a list of the person is on the page. The usual ones are there also without a line. */
@@ -231,7 +253,9 @@
         <h1 class="sr-only">{words.t.navigation.profile}</h1>
         <div class="pointer-events-none sticky top-0 z-10">
           <Row {sheet}>
-            <div class="pointer-events-auto -ml-2 flex items-center gap-1 bg-surface py-2">
+            <div
+              class="pointer-events-auto -ml-2 flex flex-wrap items-center justify-end gap-1 bg-surface py-2"
+            >
               <IconButton
                 label={t.undo}
                 icon="undo"
@@ -262,14 +286,9 @@
               {#if languageItems.length > 0}
                 <Menu kind="quiet" label={t.pair.label} items={languageItems} />
               {/if}
-              {#if sheet.original.shown}
-                <Button
-                  kind="quiet"
-                  onclick={() => {
-                    sheet.original.toggle();
-                  }}
-                >
-                  {sheet.original.isOpen ? t.file.hide : t.file.show}
+              {#if sheet.original.shown && !sheet.original.isOpen}
+                <Button kind="quiet" attach={keepShowButton} onclick={() => void showOriginal()}>
+                  {t.file.show}
                 </Button>
               {/if}
               {#if drafts.length > 0 && isWhole}
@@ -447,7 +466,7 @@
       </div>
     </div>
     {#if sheet.original.isOpen && sheet.original.shown}
-      <OriginalPane {sheet} review={sheet.original.shown} />
+      <OriginalPane {sheet} review={sheet.original.shown} onhide={() => void hideOriginal()} />
     {/if}
   </div>
 {:else}

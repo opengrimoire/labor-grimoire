@@ -112,7 +112,7 @@ After a file comes in, its text stands beside the profile. From a window of 992 
 - "Not placed" is a list of the texts that have no place yet. The person puts each one in the profile or leaves it out.
 - A contact detail, and what a later file says in another way, are notes in the margin with "Use" and "Leave out". "Confirm all" never answers them.
 - When nothing proves which name of a job is the position, a note offers to swap the two names, in one place or everywhere.
-- The person can hide the original. It ends only when they press "Done", and undo brings it back.
+- The person can hide the original with "Hide" on top of it, and a button in the toolbar brings it back. It ends only when they press "Done", and undo brings it back.
 
 ## Two languages
 
