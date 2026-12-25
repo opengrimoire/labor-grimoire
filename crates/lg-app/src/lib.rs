@@ -4,6 +4,7 @@
 mod door;
 mod folder;
 mod profile;
+mod reader;
 
 use std::fs::File;
 use std::io;
@@ -13,9 +14,11 @@ use std::sync::Arc;
 pub use door::{Door, knock};
 pub use lg_core::change::{Change, ChangeError};
 pub use lg_core::language::Language;
+pub use lg_import::ImportError;
 use lg_store::Store;
 pub use lg_store::{Setting, Settings, StoreError, Theme, WindowSize};
-pub use profile::ProfileView;
+pub use profile::{ProfileView, Received};
+pub use reader::{READ_FILE, Reader, ReaderError, read_file};
 use serde::Serialize;
 use thiserror::Error;
 use tokio::sync::Mutex;
@@ -40,6 +43,9 @@ pub enum AppError {
     /// The profile cannot change in this way.
     #[error(transparent)]
     Change(#[from] ChangeError),
+    /// A file cannot be read.
+    #[error(transparent)]
+    Reader(#[from] ReaderError),
 }
 
 /// Why nothing of this session is kept. The interface has a text for each one.
@@ -65,7 +71,8 @@ impl From<&AppError> for NotKept {
             AppError::Store(StoreError::Database(_))
             | AppError::AlreadyOpen
             | AppError::Folder(..)
-            | AppError::Change(_) => Self::Folder,
+            | AppError::Change(_)
+            | AppError::Reader(_) => Self::Folder,
         }
     }
 }
@@ -76,6 +83,7 @@ pub struct App {
     store: Store,
     session: Arc<Mutex<Session>>,
     not_kept: Option<NotKept>,
+    reader: Arc<Reader>,
     /// It is free again when the last copy of the app is gone.
     _lock: Option<Arc<File>>,
 }
@@ -114,8 +122,18 @@ impl App {
             store,
             session: Arc::new(Mutex::new(session)),
             not_kept,
+            reader: Arc::new(Reader::of_this_program()),
             _lock: lock.map(Arc::new),
         })
+    }
+
+    /// Reads files with another program. Without it, the app starts itself with [`READ_FILE`].
+    #[must_use]
+    pub fn reading_with(self, reader: Reader) -> Self {
+        Self {
+            reader: Arc::new(reader),
+            ..self
+        }
     }
 
     /// Why the data is gone after the app closes, or nothing when it is kept.

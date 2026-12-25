@@ -1,11 +1,13 @@
 //! The profile while the app is open: each change is stored at once, and can be undone until the app closes.
 
+use std::io;
 use std::sync::Arc;
 
 use lg_core::change::Change;
 use lg_core::dossier::Dossier;
+use lg_core::profile::Id;
 
-use crate::{App, AppError};
+use crate::{App, AppError, ReaderError};
 
 /// The most steps that can be undone.
 const MOST_STEPS: usize = 100;
@@ -58,6 +60,21 @@ pub struct ProfileView {
     pub can_redo: bool,
 }
 
+/// What a file did to the profile.
+#[derive(Clone, Debug)]
+pub struct Received {
+    /// The profile with its drafts.
+    pub view: ProfileView,
+    /// The review that waits for the person, or nothing if the profile already had everything.
+    pub review: Option<Id>,
+}
+
+/// A name that no other review has, also after an undo.
+fn new_review_id() -> Result<Id, ReaderError> {
+    let number = getrandom::u64().map_err(io::Error::from)?;
+    Ok(format!("r{number:016x}"))
+}
+
 impl App {
     /// The profile now.
     pub async fn profile(&self) -> ProfileView {
@@ -82,6 +99,28 @@ impl App {
             session.step(Arc::new(next), same_step);
         }
         Ok(session.view())
+    }
+
+    /// Reads a file, or a pasted text, and puts what is new in the profile as drafts. It is one step of undo.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file cannot be read or the profile cannot be stored. The profile is then as before.
+    pub async fn receive(&self, name: &str, bytes: &[u8]) -> Result<Received, AppError> {
+        // The person can go on writing while the file is read.
+        let incoming = self.reader.read(bytes).await?;
+        let review = new_review_id()?;
+        let mut session = self.session.lock().await;
+        let next = session.now.received(&review, name, &incoming)?;
+        let is_new = next.is_some();
+        if let Some(next) = next {
+            self.store.save_dossier(&next).await?;
+            session.step(Arc::new(next), false);
+        }
+        Ok(Received {
+            view: session.view(),
+            review: is_new.then_some(review),
+        })
     }
 
     /// Goes back one step. Without a step nothing happens.

@@ -14,6 +14,8 @@ mod rules;
 pub mod sheet;
 mod text;
 
+use lg_core::incoming::Incoming;
+use serde::{Deserialize, Serialize};
 use sheet::Sheet;
 
 /// The largest file, in bytes.
@@ -23,7 +25,8 @@ pub const FILE_BYTES: usize = 20 * 1024 * 1024;
 const LETTERS: usize = 400_000;
 
 /// Why a file cannot be read. The interface explains each one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
+#[serde(rename_all = "snake_case")]
 pub enum ImportError {
     /// It has more bytes than a CV needs.
     #[error("the file is too large")]
@@ -43,6 +46,15 @@ pub enum ImportError {
     /// It has only images.
     #[error("the file has no text")]
     NoText,
+}
+
+/// Reads everything that a file says about a person.
+///
+/// # Errors
+///
+/// Fails as [`read`].
+pub fn bring(bytes: &[u8]) -> Result<Incoming, ImportError> {
+    read(bytes).map(|sheet| incoming::incoming(&sheet))
 }
 
 /// Reads the lines of a file. Its first bytes tell the type, and not its name.
