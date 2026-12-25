@@ -14,7 +14,7 @@ export class CvStore {
   hasFailed = $state(false);
   #backend: Backend | undefined;
   #source: CvSource | undefined;
-  #isAsking = false;
+  #making: Promise<void> | undefined;
   /** Something changed after the core started to make the last CV. */
   #isOld = false;
 
@@ -33,16 +33,25 @@ export class CvStore {
   }
 
   /** Makes the same CV again, for example after a failure. */
-  async again(): Promise<void> {
+  again(): Promise<void> {
     this.#isOld = true;
     // One at a time: while the person writes, the letters between two answers need no page of their own.
-    if (this.#isAsking) return;
-    this.#isAsking = true;
+    this.#making ??= this.#make();
+    return this.#making;
+  }
+
+  /** The CV of a job with every change until now, or nothing when another job is open. */
+  async settled(job: string): Promise<CvView | undefined> {
+    await this.#making;
+    return this.#source?.job.id === job ? this.view : undefined;
+  }
+
+  async #make(): Promise<void> {
     while (this.#isOld) {
       this.#isOld = false;
       await this.#ask();
     }
-    this.#isAsking = false;
+    this.#making = undefined;
   }
 
   async #ask(): Promise<void> {

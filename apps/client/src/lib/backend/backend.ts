@@ -1,4 +1,4 @@
-import type { CvText, CvView, FileKind, NewAnswer } from "./cv";
+import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
 import type { AddedJob, JobChange, JobsView, JobView, Moved } from "./job";
 import type { Change, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
@@ -47,6 +47,13 @@ export interface Backend {
   cv(id: string): Promise<CvView>;
   /** Reads the CV of a job as a machine does. */
   cvText(id: string, kind: FileKind): Promise<CvText>;
+  /**
+   * Saves the CV of a job where the person says. The page never knows the folder.
+   *
+   * @param title - The title of the dialog that asks for the place.
+   * @returns Nothing when the person closes the dialog without a place.
+   */
+  saveCv(id: string, kind: FileKind, title: string): Promise<SavedCv | null>;
   /** Deletes a job. Undo brings it back until the app closes. */
   removeJob(id: string): Promise<JobsView>;
   /** Shows the window, which starts hidden. */

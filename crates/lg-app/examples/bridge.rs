@@ -8,7 +8,7 @@ use std::process::ExitCode;
 
 use lg_app::{
     App, AppError, Change, Dossier, Failure, FileBytes, FileKind, JobChange, NewAnswer, NotKept,
-    READ_FILE, Setting, read_file,
+    READ_FILE, SavedCv, Setting, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -70,6 +70,12 @@ enum Command {
         id: String,
         kind: FileKind,
     },
+    SaveCv {
+        id: String,
+        kind: FileKind,
+        #[serde(rename = "title")]
+        _title: String,
+    },
     RemoveJob {
         id: String,
     },
@@ -121,6 +127,13 @@ async fn run(command: Command, app: &App) -> Result<Answer, Box<dyn Error>> {
         Command::Answer { id, answer } => Answer::of(app.answer(&id, answer).await),
         Command::Cv { id } => Answer::of(app.cv_view(&id).await),
         Command::CvText { id, kind } => Answer::of(app.cv_text(&id, kind).await),
+        // A browser has no dialog, so the file is made and read, and goes nowhere.
+        Command::SaveCv { id, kind, .. } => {
+            Answer::of(app.cv_file(&id, kind).await.map(|file| SavedCv {
+                name: file.name,
+                difference: file.difference,
+            }))
+        }
         Command::RemoveJob { id } => Answer::of(app.remove_job(&id).await),
         Command::Undo {} => Answer::of(app.undo().await),
         Command::Redo {} => Answer::of(app.redo().await),

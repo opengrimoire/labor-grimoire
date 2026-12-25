@@ -83,11 +83,16 @@ export const cvView = object({
   design: oneOf(...DESIGNS),
 });
 
+const difference = nullable(object({ at: integer, expected: string, found: string }));
+
 /** Reads `CvText` in `crates/lg-app/src/cv_file.rs`. */
 export const cvText = object({
   text: string,
-  difference: nullable(object({ at: integer, expected: string, found: string })),
+  difference,
 });
+
+/** Reads `SavedCv` in `crates/lg-app/src/cv_file.rs`. */
+export const savedCv = object({ name: string, difference });
 
 export type CvView = Infer<typeof cvView>;
 export type CvPage = Infer<typeof page>;
@@ -96,6 +101,7 @@ export type CvOther = Infer<typeof other>;
 export type Reason = Infer<typeof reason>;
 export type Coverage = Infer<typeof coverage>;
 export type CvText = Infer<typeof cvText>;
+export type SavedCv = Infer<typeof savedCv>;
 
 /** A fact that the person writes because a requirement has none. It matches `NewAnswer` in `crates/lg-app/src/job.rs`. */
 export interface NewAnswer {

@@ -83,18 +83,18 @@ The navigation is 160 px wide and has words only: Today, Jobs, Find, Profile, an
 
 They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its own. `pnpm run dev` shows them all at `/#pieces`.
 
-| Piece                   | What it does                                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                       |
-| `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read. |
-| `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                                       |
-| `Select`                | One choice of a list, with typing to find it                                                                                     |
-| `Menu`                  | Actions of one thing. With an icon it is the small button of a line, and the pointer can move the line with it.                  |
-| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                           |
-| `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                 |
-| `Table`                 | Rows that the arrows move through                                                                                                |
-| `Dialog`                | A question that blocks the page. It is rare.                                                                                     |
-| `Frame`                 | Navigation and page                                                                                                              |
+| Piece                   | What it does                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                                                               |
+| `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read.                                         |
+| `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                                                                               |
+| `Select`                | One choice of a list, with typing to find it                                                                                                                             |
+| `Menu`                  | Actions of one thing. With an icon it is the small button of a line, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
+| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                                                                   |
+| `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                                                         |
+| `Table`                 | Rows that the arrows move through                                                                                                                                        |
+| `Dialog`                | A question that blocks the page. It is rare.                                                                                                                             |
+| `Frame`                 | Navigation and page                                                                                                                                                      |
 
 ## First use
 
@@ -132,6 +132,10 @@ The job stands at the left and the CV for it at the right. Below 1200 px both sh
 - The language, the length and the letters stand over the page. The language follows the job until the person chooses one. The letters are the same for all documents.
 - When what the person keeps needs more pages than they allow, a line says so. The app never takes it away.
 - When a CV cannot be made, the last one stays, and a line on top says so.
+- "Save the CV" stands at the bottom and offers PDF and Word. The dialog of the system asks for the place, and proposes the name of the person. After that, the bar says the name of the file until the CV changes. To close the dialog says nothing.
+- The app reads each file that it makes with the same reader that brings in files, and compares it with the CV. When they differ, the file is still saved, and the bar shows both texts at the first difference.
+- "What a machine reads" shows the text that comes out of the file in the place of the page. The page keeps where it was.
+- A PDF refuses a sign that its letters do not have, so that nobody gets an empty box. A line over the page names each sign and leads to its text. A file for Word can have any sign.
 
 ## Original beside the draft
 

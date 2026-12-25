@@ -18,6 +18,8 @@
     items: readonly MenuItem[];
     kind?: "main" | "plain" | "quiet";
     disabled?: boolean;
+    /** The last action still runs. The button keeps its label, its width and the focus. */
+    pending?: boolean;
     /** A small button with only this icon opens the menu, for the actions of one line. */
     icon?: IconName;
     /** The pointer can also move the line with the button. */
@@ -31,6 +33,7 @@
     items,
     kind = "plain",
     disabled = false,
+    pending = false,
     icon,
     handle = false,
     tabindex = 0,
@@ -69,7 +72,7 @@
     "aria-expanded": open,
     onclick: () => (open = !open),
     onkeydown: (event: KeyboardEvent) => {
-      if (event.key !== "ArrowDown" || open) return;
+      if (event.key !== "ArrowDown" || open || pending) return;
       event.preventDefault();
       open = true;
     },
@@ -84,7 +87,7 @@
 {#if icon}
   <IconButton {...toggle} {label} {icon} small attach={keep} data-handle={handle ? "" : undefined} />
 {:else}
-  <Button {...toggle} {kind} attach={keep}>
+  <Button {...toggle} {kind} {pending} attach={keep}>
     {label}<Icon name="down" />
   </Button>
 {/if}

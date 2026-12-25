@@ -21,9 +21,9 @@ const note = (page: Page, words: string): Locator =>
 const state = (page: Page, words: string): Locator => note(page, words).locator("[aria-pressed]");
 const said = (page: Page, words: string): Locator => page.locator("[data-words]").filter({ hasText: words });
 
-async function open(page: Page, text = JOB): Promise<void> {
+async function open(page: Page, text = JOB, address = ""): Promise<void> {
   const id = randomUUID();
-  await page.goto(`/?page=${id}&person=ben-carter`);
+  await page.goto(`/?page=${id}&person=ben-carter${address}`);
   await addJobs(page, id, [text]);
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
   await page.getByRole("grid").getByRole("row").nth(1).click();
@@ -245,4 +245,73 @@ test("the sheet has no accessibility problem, also with a line and the list of t
   await line(page, "Docker").first().click();
   await page.getByRole("button", { name: /Not on this CV/u }).click();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+async function save(page: Page, kind: "PDF" | "Word"): Promise<void> {
+  await page.getByRole("button", { name: "Save the CV" }).click();
+  await page.getByRole("menuitem", { name: kind }).click();
+}
+
+test("a saved CV says its name until the CV changes", async ({ page }) => {
+  await open(page);
+  await save(page, "Word");
+  await expect(page.getByText("Saved as Ben Carter CV.docx")).toBeVisible();
+  await line(page, "Python").first().click();
+  await why(page).getByRole("button", { name: "Leave it out" }).click();
+  await expect(page.getByText("Saved as")).toHaveCount(0);
+});
+
+test("a file that does not say what the CV says is saved, and the page shows where", async ({ page }) => {
+  await open(page, JOB, "&save=different");
+  await save(page, "PDF");
+  await expect(page.getByText("Saved as Ben Carter CV.pdf")).toBeVisible();
+  await expect(
+    page.getByText("This file does not say exactly what the CV says", { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByText("Pyth on and Terraform")).toBeVisible();
+});
+
+test("a place that refuses the file says what to do, and a closed dialog says nothing", async ({ page }) => {
+  await open(page, JOB, "&save=refused");
+  await save(page, "PDF");
+  await expect(page.getByRole("alert").filter({ hasText: "choose another folder" })).toBeVisible();
+  await open(page, JOB, "&save=closed");
+  await save(page, "PDF");
+  await expect(page.getByRole("button", { name: "Save the CV" })).not.toHaveAttribute("aria-busy", "true");
+  await expect(page.getByText("Saved as")).toHaveCount(0);
+});
+
+test("the text that a machine reads follows the CV and the type of file", async ({ page }) => {
+  await open(page);
+  const read = page.getByRole("button", { name: "What a machine reads" });
+  await read.click();
+  const text = page.getByRole("region", { name: "What a machine reads" });
+  await expect(text).toContainText("Ben Carter");
+  await expect(text).toContainText("Python");
+  await page.getByRole("combobox", { name: "Type of file" }).click();
+  await page.getByRole("option", { name: "Word" }).click();
+  await expect(text).toContainText("Ben Carter");
+  await page.getByRole("combobox", { name: "Letters" }).click();
+  await page.getByRole("option", { name: "Book", exact: true }).click();
+  await expect(text).toContainText("Python");
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
+  await read.click();
+  await expect(text).toHaveCount(0);
+  await expect(line(page, "Python").first()).toBeVisible();
+});
+
+test("a sign that a PDF cannot show leads to its line", async ({ page }) => {
+  await open(page);
+  await state(page, "falconry").click();
+  await note(page, "falconry").getByRole("button", { name: "Add a fact" }).click();
+  await page.keyboard.insertText("Falconry \u{1F985}");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("A PDF cannot show these signs", { exact: false })).toBeVisible();
+  await page.locator("[data-sheet] li").getByRole("button", { name: "Falconry" }).click();
+  await expect(line(page, "Falconry").first()).toHaveAttribute("aria-pressed", "true");
+  await save(page, "PDF");
+  await expect(page.getByRole("alert").filter({ hasText: "Try the other type" })).toBeVisible();
+  await save(page, "Word");
+  await expect(page.getByText("Saved as Ben Carter CV.docx")).toBeVisible();
 });

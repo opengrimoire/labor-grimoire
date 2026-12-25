@@ -277,6 +277,21 @@ export const en = {
       others: "Not on this CV",
       leftOut: "You left it out",
     },
+    files: {
+      save: "Save the CV",
+      kind: "Type of file",
+      kinds: { pdf: "PDF", docx: "Word" },
+      saved: "Saved as",
+      unmade: "The app could not make this file. Try the other type.",
+      unsaved:
+        "The app could not save the file there. If another program has it open, close it there, or choose another folder.",
+      read: "What a machine reads",
+      different: "This file does not say exactly what the CV says. Look at it before you send it.",
+      inCv: "In the CV",
+      inFile: "In the file",
+      end: "Nothing more",
+      signs: "A PDF cannot show these signs. Change the text, or save the CV for Word.",
+    },
     unread: "The app could not read your jobs. Nothing was changed.",
     columns: { title: "Job", company: "Company", place: "Place", added: "Saved on", actions: "Actions" },
     problems: {

@@ -1,9 +1,9 @@
 import type { Backend, Send } from "./backend";
-import { cvText, cvView } from "./cv";
+import { cvText, cvView, savedCv } from "./cv";
 import { readError } from "./errors";
 import { addedJob, jobsView, jobView, moved } from "./job";
 import { profileView, received } from "./profile";
-import { nothing, type Schema } from "./schema";
+import { nothing, nullable, type Schema } from "./schema";
 import { preferences } from "./types";
 
 /** The commands that every core has, wherever it runs. Each answer is checked before the interface uses it. */
@@ -37,6 +37,7 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     answer: (id, answer) => ask("answer", moved, { id, answer }),
     cv: (id) => ask("cv", cvView, { id }),
     cvText: (id, kind) => ask("cv_text", cvText, { id, kind }),
+    saveCv: (id, kind, title) => ask("save_cv", nullable(savedCv), { id, kind, title }),
     removeJob: (id) => ask("remove_job", jobsView, { id }),
   };
 }

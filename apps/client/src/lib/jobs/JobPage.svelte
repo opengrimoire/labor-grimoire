@@ -9,6 +9,7 @@
   import Icon from "$lib/ui/Icon.svelte";
   import { cv } from "./cv.svelte";
   import { Links } from "./links.svelte";
+  import JobBar from "./JobBar.svelte";
   import Sheet from "./Sheet.svelte";
   import Posting from "./Posting.svelte";
   import { jobs } from "./store.svelte";
@@ -101,4 +102,5 @@
         />{/if}
     </div>
   </div>
+  {#if cv.view}<JobBar job={job.id} view={cv.view} />{/if}
 </div>

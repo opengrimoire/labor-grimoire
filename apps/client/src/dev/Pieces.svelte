@@ -96,6 +96,7 @@
         { label: "Delete", onselect: () => (last = "delete") },
       ]}
     />
+    <Menu label="Save as" kind="main" pending items={[{ label: "PDF", onselect: () => (last = "pdf") }]} />
     <Menu label="Options" icon="move" items={[{ label: "Move up", onselect: () => (last = "up") }]} />
     <Button onclick={() => (dialog = true)}>Delete everything</Button>
     {#if dialog}

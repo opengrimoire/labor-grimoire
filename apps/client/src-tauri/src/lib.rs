@@ -1,6 +1,7 @@
 //! Thin Tauri layer over the crates of Labor Grimoire.
 
 mod commands;
+mod save;
 mod window;
 
 use std::io;
@@ -23,6 +24,7 @@ pub fn run() -> tauri::Result<()> {
         context.config_mut().identifier.push_str(DEVELOPMENT);
     }
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let folder = app.path().app_data_dir()?;
             let Some((data, settings)) = tauri::async_runtime::block_on(open(&folder))? else {
@@ -31,6 +33,7 @@ pub fn run() -> tauri::Result<()> {
             };
             let is_kept = data.not_kept().is_none();
             app.manage(data);
+            app.manage(save::LastFolder::default());
             window::create(app.handle(), settings.theme, settings.window)?;
             if is_kept {
                 tauri::async_runtime::spawn(answer(app.handle().clone(), folder));
@@ -50,6 +53,7 @@ pub fn run() -> tauri::Result<()> {
             commands::answer,
             commands::cv,
             commands::cv_text,
+            commands::save_cv,
             commands::remove_job,
             commands::undo,
             commands::redo,

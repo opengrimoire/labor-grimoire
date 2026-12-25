@@ -12,11 +12,13 @@
     type Length,
   } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
+  import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Select from "$lib/ui/Select.svelte";
   import Aside from "./Aside.svelte";
   import LineNote from "./LineNote.svelte";
   import type { Links } from "./links.svelte";
+  import MachineText from "./MachineText.svelte";
   import Paper from "./Paper.svelte";
   import { moved } from "./reasons";
   import { jobs } from "./store.svelte";
@@ -35,6 +37,10 @@
   let root = $state<HTMLElement>();
   let area = $state<HTMLElement>();
   let paper = $state<Paper>();
+  /** The person looks at the text of the file, and not at the page. */
+  let isReading = $state(false);
+
+  const names = $derived(new Map(view.lines.map(({ id, text }) => [id, text])));
 
   const change = (changes: readonly JobChange[]): void => {
     void jobs.change(job.id, changes);
@@ -98,6 +104,13 @@
       value={view.design}
       onselect={(design: Design) => void preferences.chooseDesign(design)}
     />
+    <div class="ml-auto">
+      <Button kind="quiet" aria-pressed={isReading} onclick={() => (isReading = !isReading)}>
+        <span class={["border-b", isReading ? "border-text text-text" : "border-transparent"]}>
+          {words.t.jobs.files.read}
+        </span>
+      </Button>
+    </div>
   </div>
   <div role="status">
     {#if view.is_longer}
@@ -106,30 +119,67 @@
         <p class="max-w-prose">{t.longer}</p>
       </div>
     {/if}
+    {#if view.missing_signs.length > 0}
+      <div class="flex items-start gap-2 border-b border-rule px-6 py-2">
+        <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
+        <div class="max-w-prose min-w-0">
+          <p>{words.t.jobs.files.signs}</p>
+          <ul class="max-h-24 overflow-y-auto">
+            {#each view.missing_signs as { sign, source }, at (at)}
+              {const text = $derived(source === null ? undefined : names.get(source))}
+              <li class="flex gap-2">
+                <span>{sign}</span>
+                {#if source !== null && text !== undefined}
+                  <button
+                    type="button"
+                    class="min-h-6 min-w-0 truncate rounded-control px-1 text-left text-text-2 hover:bg-hover"
+                    onclick={() => {
+                      isReading = false;
+                      links.pick("line", source);
+                    }}
+                  >
+                    {text}
+                  </button>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        </div>
+      </div>
+    {/if}
   </div>
-  <div bind:this={area} class="min-h-0 flex-1 overflow-auto p-6">
-    <div class="mx-auto max-w-[50rem]">
-      <Paper
-        bind:this={paper}
-        {view}
-        {links}
-        {area}
-        onmove={(id: string, by: -1 | 1) => {
-          const ids = moved(view, id, by);
-          if (ids) change([{ change: "arrange", ids }]);
-        }}
-      />
-      <Aside
-        {view}
-        onkeep={(id: string) => {
-          // The mark shows where it went.
-          links.pick("line", id);
-          change([{ change: "decide", id, decision: "keep" }]);
-        }}
-      />
+  <div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1">
+    <!-- The page stays where it was while its text is there. -->
+    <div
+      bind:this={area}
+      class={["col-start-1 row-start-1 min-h-0 overflow-auto p-6", isReading && "invisible"]}
+    >
+      <div class="mx-auto max-w-[50rem]">
+        <Paper
+          bind:this={paper}
+          {view}
+          {links}
+          {area}
+          onmove={(id: string, by: -1 | 1) => {
+            const ids = moved(view, id, by);
+            if (ids) change([{ change: "arrange", ids }]);
+          }}
+        />
+        <Aside
+          {view}
+          onkeep={(id: string) => {
+            // The mark shows where it went.
+            links.pick("line", id);
+            change([{ change: "decide", id, decision: "keep" }]);
+          }}
+        />
+      </div>
     </div>
+    {#if isReading}
+      <div class="col-start-1 row-start-1 min-h-0 min-w-0"><MachineText job={job.id} {view} /></div>
+    {/if}
   </div>
-  {#if line}
+  {#if line && !isReading}
     <section aria-label={t.why} class="max-h-1/2 overflow-y-auto border-t border-rule bg-surface px-4 py-2">
       <LineNote {line} {view} {requirements} {change} {onrequirement} />
     </section>

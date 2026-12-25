@@ -2,13 +2,13 @@
 
 use lg_app::{
     AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, JobChange,
-    JobView, JobsView, Moved, NewAnswer, Preferences, ProfileView, Received, Setting,
+    JobView, JobsView, Moved, NewAnswer, Preferences, ProfileView, Received, SavedCv, Setting,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use thiserror::Error;
 
-use crate::window;
+use crate::{save, window};
 
 /// Why a command failed. The interface has a text for each kind.
 #[derive(Debug, Error, Serialize)]
@@ -133,6 +133,19 @@ pub async fn cv_text(
     kind: FileKind,
 ) -> Result<CvText, CommandError> {
     Ok(app.cv_text(&id, kind).await?)
+}
+
+/// Saves the CV of a job where the person says. `title` is the one of the dialog. Without a place there is no file.
+#[tauri::command]
+pub async fn save_cv(
+    handle: AppHandle,
+    app: State<'_, App>,
+    id: String,
+    kind: FileKind,
+    title: String,
+) -> Result<Option<SavedCv>, CommandError> {
+    let file = app.cv_file(&id, kind).await?;
+    save::save(&handle, file, &title).await
 }
 
 /// Deletes a job.

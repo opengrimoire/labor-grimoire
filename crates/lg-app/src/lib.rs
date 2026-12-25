@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use cv::Cv;
-pub use cv_file::{CvFile, CvText, FileKind};
+pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
 use door::Lock;
 pub use door::{Door, knock};

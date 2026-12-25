@@ -18,6 +18,7 @@ tauri-build.workspace = true
 lg-app.workspace = true
 serde.workspace = true
 tauri.workspace = true
+tauri-plugin-dialog.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 

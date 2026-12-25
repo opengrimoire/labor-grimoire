@@ -1,13 +1,13 @@
 //! The files of a CV. The app opens each one again as a stranger would, before the person sends it.
 
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use lg_core::text::is_invisible;
 use lg_document::read_back::{Difference, compare};
 use lg_document::{DocumentError, docx, pdf};
 use serde::{Deserialize, Serialize};
-use tempfile::NamedTempFile;
+use tempfile::{Builder, NamedTempFile, PersistError};
 
 use crate::cv::spawn;
 use crate::{App, AppError};
@@ -39,6 +39,8 @@ impl FileKind {
 /// A finished file of a CV.
 #[derive(Clone, PartialEq, Eq)]
 pub struct CvFile {
+    /// What it is.
+    pub kind: FileKind,
     /// The suggested name: the person and "CV".
     pub name: String,
     /// The content.
@@ -58,6 +60,15 @@ pub struct CvText {
     pub difference: Option<Difference>,
 }
 
+/// A CV that is on the disk now.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct SavedCv {
+    /// The name of the file, without its folder.
+    pub name: String,
+    /// The first place where the file does not say what the CV says.
+    pub difference: Option<Difference>,
+}
+
 impl From<CvFile> for CvText {
     fn from(file: CvFile) -> Self {
         Self {
@@ -69,6 +80,21 @@ impl From<CvFile> for CvText {
 
 /// Bytes that a file name may have. The systems allow 255, and the rest is for a number that they add.
 const LONGEST_NAME: usize = 200;
+
+/// Files with the same name before the app gives up.
+const MOST_NUMBERS: usize = 1000;
+
+/// A file with a name of its own in this folder. Others can read it as any file that the person saves, and not only the
+/// person, which is the rule for temporary files.
+fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
+    let mut builder = Builder::new();
+    #[cfg(unix)]
+    let builder = {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(std::fs::Permissions::from_mode(0o666))
+    };
+    builder.tempfile_in(folder)
+}
 
 /// A name that every system accepts.
 fn file_name(person: &str, kind: FileKind) -> String {
@@ -84,21 +110,48 @@ fn file_name(person: &str, kind: FileKind) -> String {
 }
 
 impl CvFile {
-    /// Writes the file. When something fails, a file that was there before is still whole.
+    /// Writes the file, and returns where it is. When something fails, a file that was there before is still whole.
+    ///
+    /// A name without the end of its kind gets it. Nobody was asked about a file with that longer name, so it is never
+    /// replaced, and the new one gets a number.
     ///
     /// # Errors
     ///
-    /// Fails if the folder cannot be written or the disk is full.
-    pub fn save(&self, path: &Path) -> Result<(), AppError> {
-        let folder = path.parent().unwrap_or(Path::new(""));
-        let write = || -> io::Result<()> {
-            let mut file = NamedTempFile::new_in(folder)?;
-            file.write_all(&self.bytes)?;
-            file.as_file().sync_all()?;
+    /// Fails if the folder cannot be written, the disk is full or another program holds the file.
+    pub fn save(&self, path: &Path) -> Result<PathBuf, AppError> {
+        self.write(path).map_err(AppError::Save)
+    }
+
+    fn write(&self, path: &Path) -> io::Result<PathBuf> {
+        let mut file = new_file(path.parent().unwrap_or(Path::new("")))?;
+        file.write_all(&self.bytes)?;
+        file.as_file().sync_all()?;
+        let end = self.kind.extension();
+        if path
+            .extension()
+            .is_some_and(|given| given.eq_ignore_ascii_case(end))
+        {
             file.persist(path)?;
-            Ok(())
-        };
-        write().map_err(AppError::Save)
+            return Ok(path.to_owned());
+        }
+        for number in 1..=MOST_NUMBERS {
+            let mut name = path.file_name().unwrap_or_default().to_owned();
+            if number > 1 {
+                name.push(format!(" {number}"));
+            }
+            name.push(format!(".{end}"));
+            let longer = path.with_file_name(name);
+            match file.persist_noclobber(&longer) {
+                Ok(_) => return Ok(longer),
+                Err(PersistError { error, file: same })
+                    if error.kind() == io::ErrorKind::AlreadyExists =>
+                {
+                    file = same;
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+        Err(io::ErrorKind::AlreadyExists.into())
     }
 }
 
@@ -128,6 +181,7 @@ impl App {
                 DocumentError::Write(format!("it does not open again: {error}"))
             })?;
             Ok(CvFile {
+                kind,
                 name: file_name(&document.name, kind),
                 bytes,
                 text,
@@ -163,6 +217,7 @@ mod tests {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("Ana CV.pdf");
         let file = |text: &str| CvFile {
+            kind: FileKind::Pdf,
             name: String::new(),
             bytes: text.as_bytes().to_vec(),
             text: String::new(),
@@ -180,5 +235,55 @@ mod tests {
             .expect("the folder")
             .count();
         assert_eq!(left, 1);
+    }
+
+    #[test]
+    fn a_name_without_its_end_gets_it_and_replaces_nothing() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let file = CvFile {
+            kind: FileKind::Docx,
+            name: String::new(),
+            bytes: b"new".to_vec(),
+            text: String::new(),
+            difference: None,
+        };
+        let save = |name: &str| {
+            let path = file.save(&folder.path().join(name)).expect("a file");
+            path.file_name()
+                .expect("a name")
+                .to_string_lossy()
+                .into_owned()
+        };
+        assert_eq!(save("Ana.DOCX"), "Ana.DOCX");
+        assert_eq!(save("Ana v1.2"), "Ana v1.2.docx");
+        std::fs::write(folder.path().join("Ana.docx"), b"old").expect("a file");
+        assert_eq!(save("Ana"), "Ana 2.docx");
+        assert_eq!(save("Ana"), "Ana 3.docx");
+        let old = std::fs::read(folder.path().join("Ana.docx")).expect("the file");
+        assert_eq!(old, b"old");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_saved_file_opens_for_the_same_people_as_any_other() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = tempfile::tempdir().expect("a folder");
+        let mode = |path: &Path| {
+            std::fs::metadata(path)
+                .expect("a file")
+                .permissions()
+                .mode()
+        };
+        let usual = folder.path().join("usual");
+        std::fs::write(&usual, b"").expect("a file");
+        let file = CvFile {
+            kind: FileKind::Pdf,
+            name: String::new(),
+            bytes: Vec::new(),
+            text: String::new(),
+            difference: None,
+        };
+        let saved = file.save(&folder.path().join("Ana.pdf")).expect("a file");
+        assert_eq!(mode(&saved), mode(&usual));
     }
 }

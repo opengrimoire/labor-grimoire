@@ -279,6 +279,21 @@ export const es: Texts = {
       others: "Fuera de este CV",
       leftOut: "Lo dejaste fuera",
     },
+    files: {
+      save: "Guardar el CV",
+      kind: "Tipo de archivo",
+      kinds: { pdf: "PDF", docx: "Word" },
+      saved: "Se guardó como",
+      unmade: "La app no pudo hacer este archivo. Prueba el otro tipo.",
+      unsaved:
+        "La app no pudo guardar el archivo ahí. Si otro programa lo tiene abierto, ciérralo ahí, o elige otra carpeta.",
+      read: "Lo que lee una máquina",
+      different: "Este archivo no dice exactamente lo que dice el CV. Míralo antes de enviarlo.",
+      inCv: "En el CV",
+      inFile: "En el archivo",
+      end: "Nada más",
+      signs: "Un PDF no puede mostrar estos signos. Cambia el texto o guarda el CV para Word.",
+    },
     unread: "La app no pudo leer tus vacantes. Nada cambió.",
     columns: {
       title: "Vacante",

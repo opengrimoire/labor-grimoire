@@ -4,7 +4,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use lg_app::{App, Setting, Theme, WindowSize};
-use tauri::{AppHandle, LogicalSize, Manager, Runtime, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, LogicalSize, Manager, Runtime, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 use tokio::sync::watch;
 
 /// Name of the main window in `tauri.conf.json`.
@@ -166,15 +168,23 @@ pub fn create(app: &AppHandle, theme: Theme, last: Option<WindowSize>) -> tauri:
     Ok(())
 }
 
+/// The main window.
+///
+/// # Errors
+///
+/// Fails if the window does not exist any more.
+pub fn main<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
+    app.get_webview_window(MAIN)
+        .ok_or(tauri::Error::WindowNotFound)
+}
+
 /// Shows the main window. A second call changes nothing.
 ///
 /// # Errors
 ///
 /// Fails if the window does not exist any more.
 pub fn show<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let window = app
-        .get_webview_window(MAIN)
-        .ok_or(tauri::Error::WindowNotFound)?;
+    let window = main(app)?;
     if !window.is_visible()? {
         window.show()?;
         window.set_focus()?;
@@ -198,9 +208,7 @@ pub fn stay_open<R: Runtime>(app: &AppHandle<R>) {
 ///
 /// Fails if the window does not exist any more.
 pub fn close<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    app.get_webview_window(MAIN)
-        .ok_or(tauri::Error::WindowNotFound)?
-        .destroy()
+    main(app)?.destroy()
 }
 
 /// Tells the interface that the person closes the window. Gives whether the window has to wait for it.
@@ -227,9 +235,7 @@ fn waits_for_interface(app: &AppHandle) -> bool {
 ///
 /// Fails if the window does not exist any more.
 pub fn raise<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let window = app
-        .get_webview_window(MAIN)
-        .ok_or(tauri::Error::WindowNotFound)?;
+    let window = main(app)?;
     if window.is_visible()? {
         window.unminimize()?;
         window.set_focus()?;
@@ -243,9 +249,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 ///
 /// Fails if the window does not exist any more.
 pub fn set_theme<R: Runtime>(app: &AppHandle<R>, theme: Theme) -> tauri::Result<()> {
-    app.get_webview_window(MAIN)
-        .ok_or(tauri::Error::WindowNotFound)?
-        .set_theme(native_theme(theme))
+    main(app)?.set_theme(native_theme(theme))
 }
 
 fn native_theme(theme: Theme) -> Option<tauri::Theme> {
@@ -275,18 +279,14 @@ fn fitting(
 
 /// Tells whether the window fills the screen.
 fn fills(app: &AppHandle) -> tauri::Result<bool> {
-    let window = app
-        .get_webview_window(MAIN)
-        .ok_or(tauri::Error::WindowNotFound)?;
+    let window = main(app)?;
     Ok(window.is_maximized()? || window.is_fullscreen()?)
 }
 
 /// Reads the size of the window without the density of the screen. A window that fills the screen or is
 /// minimized has no size of its own. Windows reports zero for a minimized one.
 fn free_size(app: &AppHandle) -> tauri::Result<Option<LogicalSize<u32>>> {
-    let window = app
-        .get_webview_window(MAIN)
-        .ok_or(tauri::Error::WindowNotFound)?;
+    let window = main(app)?;
     if fills(app)? || window.is_minimized()? {
         return Ok(None);
     }
