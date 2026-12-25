@@ -6,10 +6,8 @@ mod schema;
 
 use std::collections::BTreeSet;
 
-use common::{detail, details, empty_home, entry, fact, open, people, words};
-use lg_app::App;
-use lg_core::change::Change;
-use lg_core::dossier::{Detail, Dossier, Matter};
+use common::{confirm_everything, detail, details, empty_home, entry, fact, open, people, words};
+use lg_core::dossier::{Detail, Dossier};
 use lg_core::language::Language;
 use lg_core::profile::Profile;
 use lg_import::{ImportError, bring, json_resume};
@@ -146,30 +144,6 @@ async fn every_profile_leaves_and_comes_back() {
     }
     assert_eq!(count, 13);
     assert!(problems.is_empty(), "{}", problems.join("\n"));
-}
-
-/// Says yes to everything that waits.
-async fn confirm_everything(app: &App) {
-    let dossier = app.profile().await.dossier;
-    let mut changes = Vec::new();
-    for review in &dossier.reviews {
-        for open in &review.open {
-            if matches!(open.matter, Matter::Detail { .. }) {
-                changes.push(Change::Accept {
-                    review: review.id.clone(),
-                    matter: open.id.clone(),
-                });
-            }
-        }
-    }
-    let profile = &dossier.profile;
-    let introductions = profile.introductions.iter().map(|text| &text.id);
-    let entries = profile.entries.iter().map(|entry| &entry.id);
-    let facts = profile.all_facts().map(|(_, fact)| &fact.id);
-    changes.push(Change::Confirm {
-        ids: introductions.chain(entries).chain(facts).cloned().collect(),
-    });
-    app.change(&changes, None).await.expect("a yes");
 }
 
 #[tokio::test]

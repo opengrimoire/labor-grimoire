@@ -5,7 +5,8 @@ mod common;
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
-use common::{details, empty_home, entry, fact, open, people, words};
+use common::{confirm_everything, details, empty_home, entry, fact, open, people, reader, words};
+use lg_app::App;
 use lg_core::change::Change;
 use lg_core::dossier::{Difference, Dossier, Matter, OpenMatter};
 use lg_core::language::{Language, Words};
@@ -82,6 +83,40 @@ async fn every_person_comes_back_from_every_format() {
     }
     assert_eq!(count, 36);
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[tokio::test]
+async fn a_confirmed_cv_is_the_same_after_a_restart() {
+    for person in people() {
+        let confirmed = person.confirmed();
+        let language = person.languages[0];
+        let folder = tempfile::tempdir().expect("a folder");
+        let home = folder.path().join("home");
+        let app = App::open(&home).await.expect("an empty home");
+        let app = app.reading_with(reader());
+        assert!(app.profile().await.dossier.profile.entries.is_empty());
+        let [(name, bytes), ..] = files(&confirmed, language);
+        app.receive(name, &bytes).await.expect("a CV");
+        confirm_everything(&app).await;
+        let before = app.profile().await;
+        drop(app);
+
+        let after = App::open(&home)
+            .await
+            .expect("the same home")
+            .profile()
+            .await;
+        assert_eq!(after.dossier, before.dossier, "{}", person.id);
+        assert_eq!(after.notes, before.notes, "{}", person.id);
+        let profile = after.dossier.profile.confirmed();
+        assert_eq!(
+            things(&profile, language),
+            things(&confirmed, language),
+            "{}",
+            person.id
+        );
+        assert_eq!(details(&profile), details(&confirmed), "{}", person.id);
+    }
 }
 
 /// The two facts, introductions or entries that say the same in the profile that the files were made from.
