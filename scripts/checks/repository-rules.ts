@@ -28,8 +28,9 @@ const TEXT_ATTRIBUTES = new Set([
   "title",
 ]);
 
+/** A color value. `#add()` is a private method and `&#8203;` is a character. */
 const COLOR =
-  /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklch|oklab|color)\(/giu;
+  /(?<![.&])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b(?!\()|\b(?:rgba?|hsla?|hwb|lab|lch|oklch|oklab|color)\(/giu;
 /** Color names in a declaration. The list has the names that people really type. */
 const NAMED_COLOR =
   /(?:color|background|border[a-z-]*|fill|stroke|outline|shadow)\s*:[^;{}"]*(?<![\w-])(?:black|white|red|green|blue|yellow|orange|purple|pink|gr[ae]y|silver|gold|navy|teal)(?![\w-])/giu;
@@ -91,13 +92,19 @@ const SHOWN_PARTS: Record<string, readonly string[]> = {
   HtmlTag: ["expression"],
 };
 
+/** Returns the written part of a template, which the tree keeps beside its raw form. */
+function templateText(value: unknown): string {
+  if (typeof value !== "object" || value === null || !("raw" in value)) return "";
+  return typeof value.raw === "string" ? value.raw : "";
+}
+
 /** Tells whether a value shows letters that are written in the source. */
 function showsLiteralText(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(showsLiteralText);
   if (!isSyntaxNode(value)) return false;
   if (value.type === "Text") return LETTER.test(value.data ?? "");
   if (value.type === "Literal") return typeof value.value === "string" && LETTER.test(value.value);
-  if (value.type === "TemplateElement") return LETTER.test(JSON.stringify(value.value));
+  if (value.type === "TemplateElement") return LETTER.test(templateText(value.value));
   if (value.type === "BinaryExpression" && value.operator !== "+") return false;
   const fields = new Map<string, unknown>(Object.entries(value));
   return (SHOWN_PARTS[value.type] ?? []).some((part) => showsLiteralText(fields.get(part)));

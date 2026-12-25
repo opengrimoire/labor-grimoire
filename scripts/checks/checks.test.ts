@@ -18,6 +18,14 @@ describe("repository rules", () => {
     ).toHaveLength(0);
   });
 
+  it("does not take a private method or a character for a color", () => {
+    expect(
+      messages("apps/client/src/a.ts", "class A { #add(): void {} b(): void { this.#add(); } }"),
+    ).toEqual([]);
+    expect(messages("apps/client/src/A.svelte", "<p>&#8203;</p>")).toEqual([]);
+    expect(messages("apps/client/src/a.ts", 'const ink = "#add";')).toHaveLength(1);
+  });
+
   it("finds native controls", () => {
     expect(messages("apps/client/src/A.svelte", "<select></select>")).toEqual(["native select"]);
     expect(messages("apps/client/src/a.ts", "if (window.confirm(text)) go();")).toHaveLength(1);
@@ -31,6 +39,7 @@ describe("repository rules", () => {
       [],
     );
     expect(messages("apps/client/src/A.svelte", "<p>Net sales</p>")).toHaveLength(1);
+    expect(messages("apps/client/src/A.svelte", "<p title={`${a}: ${b}`}></p>")).toEqual([]);
     expect(messages("apps/client/src/A.svelte", `<p style:left="{a}px"></p>`)).toEqual([]);
     expect(messages("apps/client/src/A.svelte", '<button aria-label="Close"></button>')).toHaveLength(1);
     expect(messages("apps/client/src/A.svelte", '{#if a}<p title="No {a}">1</p>{/if}')).toHaveLength(1);
