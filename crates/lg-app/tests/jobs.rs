@@ -8,17 +8,24 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::{env, fs};
 
-use lg_app::{App, Cv};
+use lg_app::{App, Cv, CvFile, FileKind};
 use lg_core::dossier::Dossier;
 use lg_core::profile::{End, EntryKind};
-use lg_document::{docx, pdf, read_back};
+use lg_document::pdf;
 use people::people;
 
 /// The year in which the postings were written.
 const YEAR: i16 = 2026;
 
-/// The jobs of one person, by their name.
-async fn cvs() -> BTreeMap<String, Vec<(String, Cv)>> {
+/// A job with its CV, and the files of it.
+struct Made {
+    name: String,
+    cv: Cv,
+    files: Vec<CvFile>,
+}
+
+/// The jobs of each person.
+async fn cvs() -> BTreeMap<String, Vec<Made>> {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
     let mut paths: Vec<PathBuf> = ["jobs", "held/jobs"]
         .iter()
@@ -26,7 +33,7 @@ async fn cvs() -> BTreeMap<String, Vec<(String, Cv)>> {
         .map(|file| file.expect("a file").path())
         .collect();
     paths.sort();
-    let mut all: BTreeMap<String, Vec<(String, Cv)>> = BTreeMap::new();
+    let mut all: BTreeMap<String, Vec<Made>> = BTreeMap::new();
     for person in people() {
         let id = person.id.clone();
         let dossier = Dossier {
@@ -47,9 +54,15 @@ async fn cvs() -> BTreeMap<String, Vec<(String, Cv)>> {
             let text = fs::read_to_string(path).expect("a posting");
             let job = app.add_job(&text).await.expect("a job").view.row.id;
             let cv = app.cv(&job).await.expect("a CV");
-            all.entry(id.clone())
-                .or_default()
-                .push((name.into_owned(), cv));
+            let mut files = Vec::new();
+            for kind in FileKind::ALL {
+                files.push(app.cv_file(&job, kind).await.expect("a file"));
+            }
+            all.entry(id.clone()).or_default().push(Made {
+                name: name.into_owned(),
+                cv,
+                files,
+            });
         }
     }
     all
@@ -62,16 +75,16 @@ async fn every_job_gets_its_own_cv_that_a_machine_reads_whole() {
     for person in people() {
         let confirmed = person.confirmed();
         let cvs = &all[&person.id];
-        for (name, cv) in cvs {
+        for Made { name, cv, files } in cvs {
             assert_eq!((cv.pages, cv.is_longer), (1, false), "{name}");
             let page = pdf::write(&cv.document).expect("a PDF");
             assert_eq!(page.pages, cv.pages, "{name}");
-            let file = docx::write(&cv.document).expect("a DOCX");
-            for file in [&page.bytes, &file] {
-                let (_, difference) =
-                    read_back::compare(&cv.document, file).expect("a readable file");
-                assert!(difference.is_none(), "{name}");
+            for (file, kind) in files.iter().zip(FileKind::ALL) {
+                assert!(file.difference.is_none(), "{name}");
+                let expected = format!("{} CV.{}", confirmed.person.name, kind.extension());
+                assert_eq!(file.name, expected);
             }
+            assert_eq!(files[0].bytes, page.bytes, "{name}");
 
             let shown: BTreeSet<&str> =
                 cv.choices.iter().map(|choice| choice.id.as_str()).collect();
@@ -83,7 +96,10 @@ async fn every_job_gets_its_own_cv_that_a_machine_reads_whole() {
                 assert!(shown.contains(entry.id.as_str()), "{name} has a gap");
             }
         }
-        let texts: BTreeSet<String> = cvs.iter().map(|(_, cv)| cv.document.plain_text()).collect();
+        let texts: BTreeSet<String> = cvs
+            .iter()
+            .map(|made| made.cv.document.plain_text())
+            .collect();
         assert_eq!(texts.len(), cvs.len(), "{} has two equal CVs", person.id);
     }
 }

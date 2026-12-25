@@ -36,6 +36,9 @@ pub enum Failure {
     /// A document cannot be made.
     #[error("the document cannot be made")]
     Document,
+    /// A file of the person cannot be written, for example because the disk is full.
+    #[error("the file cannot be saved")]
+    Save,
     /// A job does not exist, or not any more.
     #[error("the job does not exist")]
     NoJob,
@@ -60,6 +63,7 @@ impl From<AppError> for Failure {
             AppError::Posting(error) => Self::Posting(error),
             AppError::NoJob(_) => Self::NoJob,
             AppError::Document(_) => Self::Document,
+            AppError::Save(_) => Self::Save,
             AppError::Random(_) => Self::Refused(error.to_string()),
         }
     }

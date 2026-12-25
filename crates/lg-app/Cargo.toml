@@ -20,6 +20,7 @@ lg-match.workspace = true
 lg-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["io-util", "net", "process"] }
 
@@ -31,7 +32,6 @@ windows.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
-tempfile.workspace = true
 
 [lints]
 workspace = true

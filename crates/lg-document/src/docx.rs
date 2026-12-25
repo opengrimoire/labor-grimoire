@@ -4,43 +4,123 @@
 use std::fmt::Write as _;
 use std::io::{Cursor, Write as _};
 
+use lg_core::design::Design;
 use quick_xml::escape::escape;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
 use crate::DocumentError;
 use crate::model::{BETWEEN_CONTACTS, Block, Document, EntryBlock, Line, Paper};
-use crate::names;
+use crate::{names, page};
 
 /// Every part of the file begins with this.
 const START: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>"#;
 const MAIN: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const RELATIONS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const PACKAGE: &str = "http://schemas.openxmlformats.org/package/2006";
-/// A font that Word has on every system.
-const FONT: &str = "Calibri";
 const INK: &str = "1F2328";
 const QUIET: &str = "4A5058";
-/// The margins at the sides and at the top, in twentieths of a point.
-const SIDE: u32 = 1152;
-const TOP: u32 = 1008;
+/// The size of the title of a section, in half points.
+const HEADING: u32 = 23;
+/// The margin at the sides, in twentieths of a point.
+const SIDE: u32 = 1080;
+/// Word has other fonts and breaks its lines in other places than the PDF, so its page keeps a part of the room free.
+const FREE_ROOM: f64 = 0.25;
+
+/// The look of a design, with fonts that Word has on every system.
+struct Look {
+    text: &'static str,
+    heading: &'static str,
+    /// The sizes are in half points.
+    size: u32,
+    name: u32,
+    is_name_bold: bool,
+}
+
+impl Look {
+    const fn of(design: Design) -> Self {
+        const SANS: &str = "Calibri";
+        const SERIF: &str = "Cambria";
+        match design {
+            Design::Sans => Self {
+                text: SANS,
+                heading: SANS,
+                size: 20,
+                name: 44,
+                is_name_bold: true,
+            },
+            Design::Serif => Self {
+                text: SERIF,
+                heading: SERIF,
+                size: 19,
+                name: 44,
+                is_name_bold: false,
+            },
+            Design::Mixed => Self {
+                text: SANS,
+                heading: SERIF,
+                size: 20,
+                name: 46,
+                is_name_bold: false,
+            },
+        }
+    }
+}
+
+/// The space between the parts, in twentieths of a point. It grows with the room of the page, as in the PDF.
+struct Space {
+    margin: u32,
+    /// The height of a line, in parts of 240.
+    line: u32,
+    contact: u32,
+    section: u32,
+    heading: u32,
+    entry: u32,
+}
+
+impl Space {
+    fn of(room: f64) -> Self {
+        let room = (room - FREE_ROOM).max(0.0);
+        let between = |narrow: u32, wide: u32| {
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a small number between two small ones"
+            )]
+            let more = (f64::from(wide - narrow) * room).round() as u32;
+            narrow + more
+        };
+        Self {
+            margin: between(864, 1080),
+            line: between(228, 264),
+            contact: between(0, 40),
+            section: between(130, 240),
+            heading: between(60, 90),
+            entry: between(100, 170),
+        }
+    }
+}
 
 /// Writes a document as DOCX.
 ///
 /// # Errors
 ///
-/// Fails if the archive cannot be written.
+/// Fails if the page cannot be laid out or the archive cannot be written.
 pub fn write(document: &Document) -> Result<Vec<u8>, DocumentError> {
     let mut body = Body::new(document);
     body.write(document);
+    let space = Space::of(page::room(document)?);
     let locale = names::locale(document.language, &document.country);
     let parts = [
         ("[Content_Types].xml", content_types()),
         ("_rels/.rels", package_links()),
         ("docProps/core.xml", properties(document, &locale)),
         ("docProps/app.xml", program()),
-        ("word/document.xml", body.finish(document.paper)),
-        ("word/styles.xml", styles(document.paper, &locale)),
+        (
+            "word/document.xml",
+            body.finish(document.paper, space.margin),
+        ),
+        ("word/styles.xml", styles(document, &space, &locale)),
         ("word/numbering.xml", numbering()),
         ("word/settings.xml", settings()),
         ("word/_rels/document.xml.rels", links(&body.addresses)),
@@ -182,12 +262,12 @@ impl Body {
         )
     }
 
-    fn finish(&mut self, paper: Paper) -> String {
+    fn finish(&mut self, paper: Paper, margin: u32) -> String {
         let (width, height) = size(paper);
         let mut xml = std::mem::take(&mut self.xml);
         let _ = write!(
             xml,
-            r#"<w:sectPr><w:pgSz w:w="{width}" w:h="{height}"/><w:pgMar w:top="{TOP}" w:right="{SIDE}" w:bottom="{TOP}" w:left="{SIDE}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>"#
+            r#"<w:sectPr><w:pgSz w:w="{width}" w:h="{height}"/><w:pgMar w:top="{margin}" w:right="{SIDE}" w:bottom="{margin}" w:left="{SIDE}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>"#
         );
         xml
     }
@@ -296,59 +376,94 @@ fn style(id: &str, name: &str, paragraph: &str, letters: &str) -> String {
     )
 }
 
-fn styles(paper: Paper, locale: &str) -> String {
+fn fonts(name: &str) -> String {
+    format!(r#"<w:rFonts w:ascii="{name}" w:hAnsi="{name}" w:eastAsia="{name}" w:cs="{name}"/>"#)
+}
+
+fn size_of_letters(half_points: u32) -> String {
+    format!(r#"<w:sz w:val="{half_points}"/><w:szCs w:val="{half_points}"/>"#)
+}
+
+fn styles(document: &Document, space: &Space, locale: &str) -> String {
+    let look = Look::of(document.design);
+    let Space {
+        line,
+        contact,
+        section,
+        heading,
+        entry,
+        ..
+    } = space;
     let defaults = format!(
-        r#"<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}" w:eastAsia="{FONT}" w:cs="{FONT}"/><w:color w:val="{INK}"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="{locale}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="252" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>"#
+        r#"<w:docDefaults><w:rPrDefault><w:rPr>{}<w:color w:val="{INK}"/>{}<w:lang w:val="{locale}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="{line}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>"#,
+        fonts(look.text),
+        size_of_letters(look.size)
     );
+    let quiet = format!(r#"<w:color w:val="{QUIET}"/>"#);
     let all = [
         style("Normal", "Normal", "", ""),
         style(
             "Title",
             "Title",
-            r#"<w:keepNext/><w:spacing w:after="40"/>"#,
-            r#"<w:b/><w:sz w:val="44"/><w:szCs w:val="44"/>"#,
+            "<w:keepNext/>",
+            &format!(
+                "{}{}{}",
+                fonts(look.heading),
+                if look.is_name_bold { "<w:b/>" } else { "" },
+                size_of_letters(look.name)
+            ),
         ),
         style(
             "Contact",
             "Contact",
-            r#"<w:spacing w:after="120"/>"#,
-            &format!(r#"<w:color w:val="{QUIET}"/>"#),
+            &format!(r#"<w:spacing w:after="{contact}"/>"#),
+            "",
         ),
         style(
             "Heading1",
             "heading 1",
             &format!(
-                r#"<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="{QUIET}"/></w:pBdr><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="0"/>"#
+                r#"<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="{QUIET}"/></w:pBdr><w:spacing w:before="{section}" w:after="{heading}"/><w:outlineLvl w:val="0"/>"#
             ),
-            r#"<w:b/><w:sz w:val="24"/><w:szCs w:val="24"/>"#,
+            &format!("{}<w:b/>{}", fonts(look.heading), size_of_letters(HEADING)),
         ),
         style(
             "Heading2",
             "heading 2",
             &format!(
-                r#"<w:keepNext/><w:tabs><w:tab w:val="right" w:pos="{}"/></w:tabs><w:spacing w:before="140" w:after="0"/><w:outlineLvl w:val="1"/>"#,
-                text_width(paper)
+                r#"<w:keepNext/><w:tabs><w:tab w:val="right" w:pos="{}"/></w:tabs><w:spacing w:before="{entry}"/><w:outlineLvl w:val="1"/>"#,
+                text_width(document.paper)
             ),
             "<w:b/>",
         ),
-        style(
-            "Organization",
-            "Organization",
-            r#"<w:keepNext/><w:spacing w:after="60"/>"#,
-            &format!(r#"<w:color w:val="{QUIET}"/>"#),
-        ),
+        style("Organization", "Organization", "<w:keepNext/>", &quiet),
         style(
             "ListBullet",
             "List Bullet",
-            r#"<w:numPr><w:numId w:val="1"/></w:numPr><w:spacing w:after="40"/>"#,
+            r#"<w:numPr><w:numId w:val="1"/></w:numPr>"#,
             "",
         ),
     ];
     let dates = format!(
-        r#"<w:style w:type="character" w:customStyle="1" w:styleId="Dates"><w:name w:val="Dates"/><w:qFormat/><w:rPr><w:b w:val="0"/><w:color w:val="{QUIET}"/></w:rPr></w:style>"#
+        r#"<w:style w:type="character" w:customStyle="1" w:styleId="Dates"><w:name w:val="Dates"/><w:qFormat/><w:rPr><w:b w:val="0"/>{quiet}</w:rPr></w:style>"#
     );
     format!(
         r#"{START}<w:styles xmlns:w="{MAIN}">{defaults}{}{dates}</w:styles>"#,
         all.concat()
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_page_with_room_has_wider_spaces() {
+        let (full, free) = (Space::of(0.0), Space::of(1.0));
+        assert_eq!((full.margin, full.line), (864, 228));
+        assert!(free.margin > full.margin && free.line > full.line);
+        assert!(free.section > full.section && free.entry > full.entry);
+        // Word needs a part of the room for itself.
+        assert_eq!(Space::of(0.2).line, full.line);
+    }
 }

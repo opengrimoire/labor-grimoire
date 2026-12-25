@@ -2,6 +2,7 @@
 //! same functions here.
 
 mod cv;
+mod cv_file;
 mod door;
 mod failure;
 mod file;
@@ -17,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use cv::Cv;
+pub use cv_file::{CvFile, FileKind};
 pub use door::{Door, knock};
 pub use failure::Failure;
 pub use file::FileBytes;
@@ -71,6 +73,9 @@ pub enum AppError {
     /// A document cannot be made.
     #[error(transparent)]
     Document(#[from] DocumentError),
+    /// A file of the person cannot be written.
+    #[error("the file cannot be written: {0}")]
+    Save(io::Error),
     /// The system gives no random numbers.
     #[error("there are no random numbers: {0}")]
     Random(io::Error),
@@ -104,6 +109,7 @@ impl From<&AppError> for NotKept {
             | AppError::Posting(_)
             | AppError::NoJob(_)
             | AppError::Document(_)
+            | AppError::Save(_)
             | AppError::Random(_) => Self::Folder,
         }
     }

@@ -62,6 +62,15 @@ pub fn missing_signs(document: &Document) -> Vec<MissingSign> {
 
 /// Lays a document out with the widest spaces that do not need one more page.
 pub(crate) fn lay_out(document: &Document) -> Result<PagedDocument, DocumentError> {
+    Ok(fill(document)?.0)
+}
+
+/// How much room the parts of a document have between them, from 0 to 1.
+pub(crate) fn room(document: &Document) -> Result<f64, DocumentError> {
+    Ok(fill(document)?.1)
+}
+
+fn fill(document: &Document) -> Result<(PagedDocument, f64), DocumentError> {
     let mut best = lay_out_with(document, 0.0)?;
     let pages = best.pages().len();
     let mut room = 0.0;
@@ -75,7 +84,7 @@ pub(crate) fn lay_out(document: &Document) -> Result<PagedDocument, DocumentErro
             break;
         }
     }
-    Ok(best)
+    Ok((best, room))
 }
 
 fn lay_out_with(document: &Document, room: f64) -> Result<PagedDocument, DocumentError> {
