@@ -15,11 +15,11 @@ use crate::sheet::{Line, Sheet, Span, has_letters, push, take_bullet, tidy, usua
 
 /// The most files inside a DOCX.
 const PARTS: usize = 2_000;
-/// The most bytes of one part after it is decompressed. The text of a CV has less than one million.
-const PART_BYTES: u64 = 16 * 1024 * 1024;
+/// The most bytes of all parts with text after they are decompressed. A CV has less than one million.
+const BYTES: u64 = 16 * 1024 * 1024;
 /// How deep a table or a text box can be inside another one.
 const DEPTH: usize = 16;
-/// The most lines.
+/// The most lines of all parts.
 const LINES: usize = 20_000;
 /// The size of letters when no style tells it, in points.
 const USUAL_SIZE: f32 = 10.0;
@@ -42,7 +42,11 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
     if !names.iter().any(|name| name == "word/document.xml") {
         return Err(ImportError::Unsupported);
     }
-    let styles = match part(&mut archive, "word/styles.xml")? {
+    let mut left = Left {
+        bytes: BYTES,
+        lines: LINES,
+    };
+    let styles = match left.part(&mut archive, "word/styles.xml")? {
         Some(text) => Styles::read(&text)?,
         None => Styles::default(),
     };
@@ -60,10 +64,10 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
     let footers = repeated("footer");
     for (names, is_furniture) in [(headers, false), (body, false), (footers, true)] {
         for name in names {
-            let Some(text) = part(&mut archive, &name)? else {
+            let Some(text) = left.part(&mut archive, &name)? else {
                 continue;
             };
-            let mut found = Parser::new(&text, &styles).all()?;
+            let mut found = Parser::new(&text, &styles, &mut left.lines).container("", 0)?;
             for line in found.iter_mut().flatten() {
                 line.furniture = is_furniture;
             }
@@ -89,24 +93,34 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
     Ok(Sheet { lines })
 }
 
-/// Reads one part. The size that the archive declares is not trusted.
-fn part(
-    archive: &mut ZipArchive<Cursor<&[u8]>>,
-    name: &str,
-) -> Result<Option<String>, ImportError> {
-    let file = match archive.by_name(name) {
-        Ok(file) => file,
-        Err(zip::result::ZipError::FileNotFound) => return Ok(None),
-        Err(_) => return Err(ImportError::Damaged),
-    };
-    let mut bytes = Vec::new();
-    file.take(PART_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| ImportError::Damaged)?;
-    if bytes.len() as u64 > PART_BYTES {
-        return Err(ImportError::TooLarge);
+/// What the file can still use. All parts share it, because a file can have many headers.
+struct Left {
+    bytes: u64,
+    lines: usize,
+}
+
+impl Left {
+    /// Reads one part. The size that the archive declares is not trusted.
+    fn part(
+        &mut self,
+        archive: &mut ZipArchive<Cursor<&[u8]>>,
+        name: &str,
+    ) -> Result<Option<String>, ImportError> {
+        let file = match archive.by_name(name) {
+            Ok(file) => file,
+            Err(zip::result::ZipError::FileNotFound) => return Ok(None),
+            Err(_) => return Err(ImportError::Damaged),
+        };
+        let mut bytes = Vec::new();
+        file.take(self.bytes + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| ImportError::Damaged)?;
+        self.bytes = self
+            .bytes
+            .checked_sub(bytes.len() as u64)
+            .ok_or(ImportError::TooLarge)?;
+        Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
     }
-    Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
 }
 
 /// What a style or a paragraph says about itself. What it does not say comes from the style that it builds on.
@@ -261,23 +275,20 @@ type Block = Vec<Line>;
 struct Parser<'a> {
     reader: Reader<&'a [u8]>,
     styles: &'a Styles,
-    lines: usize,
+    /// The lines that the file can still have.
+    lines_left: &'a mut usize,
     /// The space below the last paragraph, in points.
     after: f32,
 }
 
 impl<'a> Parser<'a> {
-    fn new(text: &'a str, styles: &'a Styles) -> Self {
+    fn new(text: &'a str, styles: &'a Styles, lines_left: &'a mut usize) -> Self {
         Self {
             reader: reader(text),
             styles,
-            lines: 0,
+            lines_left,
             after: 0.0,
         }
-    }
-
-    fn all(mut self) -> Result<Vec<Block>, ImportError> {
-        self.container("", 0)
     }
 
     fn next(&mut self) -> Result<Event<'a>, ImportError> {
@@ -466,10 +477,7 @@ impl<'a> Parser<'a> {
                 above += 1.0;
                 continue;
             }
-            self.lines += 1;
-            if self.lines > LINES {
-                return Err(ImportError::TooLong);
-            }
+            *self.lines_left = self.lines_left.checked_sub(1).ok_or(ImportError::TooLong)?;
             lines.push(Line {
                 page: 0,
                 block: 0,
@@ -680,7 +688,25 @@ mod tests {
             Err(ImportError::Unsupported)
         );
         assert_eq!(read(b"PK\x03\x04 broken"), Err(ImportError::Damaged));
-        let limit = usize::try_from(PART_BYTES).expect("a limit");
+        let limit = usize::try_from(BYTES).expect("a limit");
         assert_eq!(read(&body(&" ".repeat(limit))), Err(ImportError::TooLarge));
+    }
+
+    #[test]
+    fn many_headers_share_the_limits_of_one_file() {
+        let with_headers = |header: &str| {
+            let names: Vec<String> = (0..4).map(|one| format!("word/header{one}.xml")).collect();
+            let document = format!(
+                "<w:document><w:body>{}</w:body></w:document>",
+                paragraph("Hotel")
+            );
+            let mut parts = vec![("word/document.xml", document.as_str())];
+            parts.extend(names.iter().map(|name| (name.as_str(), header)));
+            read(&file(&parts))
+        };
+        let lines = paragraph("a").repeat(LINES / 3);
+        assert_eq!(with_headers(&lines), Err(ImportError::TooLong));
+        let bytes = " ".repeat(usize::try_from(BYTES / 3).expect("a limit"));
+        assert_eq!(with_headers(&bytes), Err(ImportError::TooLarge));
     }
 }

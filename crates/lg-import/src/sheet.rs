@@ -1,6 +1,8 @@
 //! A document as lines of text. Every reader ends here, so the rules that look for jobs and studies do not know
 //! whether the file was a PDF, a DOCX or pasted text.
 
+use lg_core::text::is_invisible;
+
 /// Letters of a line that share a style.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Span {
@@ -145,10 +147,7 @@ pub(crate) fn tidy(spans: &mut Vec<Span>) {
                 });
                 continue;
             }
-            // Characters without a width, such as a mark of the byte order, are not part of a word.
-            if matches!(letter, '\u{200b}'..='\u{200f}' | '\u{2060}' | '\u{feff}')
-                || (letter.is_control())
-            {
+            if letter.is_control() || is_invisible(letter) {
                 continue;
             }
             if let Some(space) = space.take().filter(|_| begun) {
@@ -207,5 +206,12 @@ mod tests {
         let mut spans = plain("  Hotel   Jacaranda \t 2022  ");
         tidy(&mut spans);
         assert_eq!(spans[0].text, "Hotel Jacaranda\t2022");
+    }
+
+    #[test]
+    fn signs_that_nobody_sees_leave_the_text() {
+        let mut spans = plain("Pay\u{200b}load \u{202e}desk\u{202c}\u{e0041} \u{2066}2022\u{2069}");
+        tidy(&mut spans);
+        assert_eq!(spans[0].text, "Payload desk 2022");
     }
 }

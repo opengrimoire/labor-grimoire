@@ -1,6 +1,7 @@
 //! Reads CV files into drafts of facts. A file is hostile data: every reader has limits, and nothing here runs a file.
 
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::time::Instant;
 
 pub mod dates;
 mod details;
@@ -51,7 +52,7 @@ pub fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
     }
     let start = &bytes[..bytes.len().min(1024)];
     if start.windows(5).any(|window| window == b"%PDF-") {
-        guarded(|| pdf::read(bytes))
+        guarded(|| pdf::read(bytes, Instant::now() + pdf::LONGEST))
     } else if start.starts_with(b"PK\x03\x04") {
         guarded(|| docx::read(bytes))
     } else if start.starts_with(b"{\\rtf") || start.contains(&0) {
@@ -78,7 +79,18 @@ pub fn read_text(text: &str) -> Result<Sheet, ImportError> {
     Ok(sheet)
 }
 
-/// A broken file can make a library stop with a panic. For the person it is only a damaged file.
+/// A broken file can make a library stop with a panic. For the person it is only a damaged file. A reader that stops a
+/// library on purpose, with [`stop`], says why.
 fn guarded(read: impl FnOnce() -> Result<Sheet, ImportError>) -> Result<Sheet, ImportError> {
-    catch_unwind(AssertUnwindSafe(read)).unwrap_or(Err(ImportError::Damaged))
+    catch_unwind(AssertUnwindSafe(read)).unwrap_or_else(|reason| {
+        Err(reason
+            .downcast_ref::<ImportError>()
+            .copied()
+            .unwrap_or(ImportError::Damaged))
+    })
+}
+
+/// Leaves a library that calls back and has no other way to stop. It is not a panic, so it writes nothing to the log.
+fn stop(reason: ImportError) -> ! {
+    resume_unwind(Box::new(reason))
 }

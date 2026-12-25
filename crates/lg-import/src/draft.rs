@@ -1016,6 +1016,11 @@ fn split_single(raw: &mut [RawEntry]) {
 
 /// Splits "Front desk clerk, Hotel Mirador" at the comma that has an organization on one side and a role on the other.
 fn split_at_comma(text: &str) -> Option<Vec<String>> {
+    /// A longer text, in bytes, is not the header of a job. Each comma reads the whole text again.
+    const LONGEST: usize = 240;
+    if text.len() > LONGEST {
+        return None;
+    }
     let commas = text.match_indices([',', '(']).map(|(index, _)| index);
     let mut best: Option<(i32, usize)> = None;
     for comma in commas {
@@ -1268,6 +1273,20 @@ mod tests {
     fn named(entry: &DraftEntry) -> (&str, &str, String) {
         let start = entry.start.map(|date| date.to_string()).unwrap_or_default();
         (&entry.organization, &entry.role, start)
+    }
+
+    #[test]
+    fn a_header_with_a_comma_has_a_role_and_an_organization() {
+        assert_eq!(
+            split_at_comma("Front desk clerk, Hotel Mirador"),
+            Some(vec![
+                "Front desk clerk".to_owned(),
+                "Hotel Mirador".to_owned()
+            ])
+        );
+        assert_eq!(split_at_comma("Mover, weekends"), None);
+        // Each comma reads the whole text, so a long line with many commas is not a header.
+        assert_eq!(split_at_comma(&"Clerk, Hotel, ".repeat(50)), None);
     }
 
     #[test]

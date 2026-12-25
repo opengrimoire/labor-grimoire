@@ -1,6 +1,7 @@
 //! Letters of a PDF with their place and style.
 
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use hayro_interpret::font::Glyph;
 use hayro_interpret::hayro_cmap::BfString;
@@ -14,9 +15,9 @@ use hayro_interpret::{
 };
 use kurbo::{Affine, BezPath, Point, Rect};
 
-use crate::ImportError;
 use crate::layout::{Mark, Page, arrange};
 use crate::sheet::Sheet;
+use crate::{ImportError, stop};
 
 /// The most pages of a CV. An academic one can be long.
 const PAGES: usize = 40;
@@ -25,8 +26,11 @@ const LETTERS: usize = 400_000;
 /// The width that is assumed for a letter whose font does not tell it, in thousandths of its size.
 const USUAL_WIDTH: f32 = 500.0;
 
-/// Reads the text of a PDF.
-pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
+/// The longest time that the pages can take. A CV needs less than a second, also on a slow computer.
+pub(crate) const LONGEST: Duration = Duration::from_secs(10);
+
+/// Reads the text of a PDF until a moment. It has to run inside [`crate::guarded`].
+pub(crate) fn read(bytes: &[u8], end: Instant) -> Result<Sheet, ImportError> {
     let pdf = Pdf::new(bytes.to_vec()).map_err(|error| match error {
         LoadPdfError::Decryption(_) => ImportError::Locked,
         LoadPdfError::Invalid => ImportError::Damaged,
@@ -46,6 +50,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
                 height,
                 marks: Vec::new(),
             },
+            end,
         };
         let area = Rect::new(0.0, 0.0, f64::from(width), f64::from(height));
         let mut context = Context::new(
@@ -57,9 +62,6 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Sheet, ImportError> {
         );
         interpret_page(page, &mut context, &mut reader);
         letters = reader.letters;
-        if letters > LETTERS {
-            return Err(ImportError::TooLong);
-        }
         pages.push(reader.page);
     }
     if letters == 0 {
@@ -106,9 +108,16 @@ struct Reader {
     styles: HashMap<u128, Style>,
     letters: usize,
     page: Page,
+    end: Instant,
 }
 
 impl Reader {
+    fn check_time(&self) {
+        if Instant::now() > self.end {
+            stop(ImportError::TooLong);
+        }
+    }
+
     fn style(&mut self, glyph: &Glyph<'_>) -> Style {
         let Glyph::Outline(outline) = glyph else {
             return Style::default();
@@ -137,15 +146,17 @@ impl Device<'_> for Reader {
         _: &Paint<'_>,
         _: &GlyphDrawMode,
     ) {
-        self.letters += 1;
-        if self.letters > LETTERS {
-            return;
-        }
+        self.check_time();
+        // A sign that the file does not name cannot be read, so a file with only such signs has no text.
         let text = match glyph.as_unicode() {
             Some(BfString::Char(letter)) => letter.to_string(),
             Some(BfString::String(letters)) => letters,
             None => return,
         };
+        self.letters += 1;
+        if self.letters > LETTERS {
+            stop(ImportError::TooLong);
+        }
         let width = match glyph {
             Glyph::Outline(outline) => outline.advance_width().unwrap_or(USUAL_WIDTH),
             Glyph::Type3(_) => USUAL_WIDTH,
@@ -173,12 +184,96 @@ impl Device<'_> for Reader {
         });
     }
 
-    fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {}
-    fn set_blend_mode(&mut self, _: BlendMode) {}
-    fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'_>, _: &PathDrawMode) {}
-    fn push_clip_path(&mut self, _: &ClipPath) {}
+    // The interpreter calls these for each form, also for one without text. A form can call others many times, so a
+    // file of 2 KB can hold work for years.
+    fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {
+        self.check_time();
+    }
+    fn set_blend_mode(&mut self, _: BlendMode) {
+        self.check_time();
+    }
+    fn push_clip_path(&mut self, _: &ClipPath) {
+        self.check_time();
+    }
+    fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'_>, _: &PathDrawMode) {
+        self.check_time();
+    }
+    fn draw_image(&mut self, _: Image<'_, '_>, _: Affine) {
+        self.check_time();
+    }
     fn push_transparency_group(&mut self, _: f32, _: Option<SoftMask<'_>>, _: BlendMode) {}
-    fn draw_image(&mut self, _: Image<'_, '_>, _: Affine) {}
     fn pop_clip_path(&mut self) {}
     fn pop_transparency_group(&mut self) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::guarded;
+
+    /// Writes a PDF with these objects, where the first one is the catalog.
+    fn file(objects: &[String]) -> Vec<u8> {
+        let mut bytes = b"%PDF-1.4\n".to_vec();
+        let mut places = Vec::new();
+        for (index, object) in objects.iter().enumerate() {
+            places.push(bytes.len());
+            bytes.extend(format!("{} 0 obj\n{object}\nendobj\n", index + 1).bytes());
+        }
+        let table = bytes.len();
+        let count = objects.len() + 1;
+        bytes.extend(format!("xref\n0 {count}\n0000000000 65535 f \n").bytes());
+        for place in places {
+            bytes.extend(format!("{place:010} 00000 n \n").bytes());
+        }
+        bytes.extend(
+            format!("trailer\n<</Size {count}/Root 1 0 R>>\nstartxref\n{table}\n%%EOF").bytes(),
+        );
+        bytes
+    }
+
+    fn stream(keys: &str, content: &str) -> String {
+        format!(
+            "<<{keys}/Length {}>>\nstream\n{content}\nendstream",
+            content.len()
+        )
+    }
+
+    /// A page with some text, and forms that each call the next one ten times.
+    fn page(text: &str, depth: usize) -> Vec<u8> {
+        const FIRST_FORM: usize = 6;
+        let call = "/X Do ".repeat(10);
+        let mut objects = vec![
+            "<</Type/Catalog/Pages 2 0 R>>".to_owned(),
+            "<</Type/Pages/Kids[3 0 R]/Count 1>>".to_owned(),
+            format!(
+                "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources\
+                 <</XObject<</X {FIRST_FORM} 0 R>>/Font<</F 5 0 R>>>>>>"
+            ),
+            stream("", &format!("BT /F 12 Tf 50 700 Td ({text}) Tj ET {call}")),
+            "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>".to_owned(),
+        ];
+        for level in 1..=depth {
+            let next = format!(
+                "/Type/XObject/Subtype/Form/BBox[0 0 612 792]/Resources<</XObject<</X {} 0 R>>>>",
+                FIRST_FORM + level
+            );
+            objects.push(stream(&next, if level == depth { "0 0 m" } else { &call }));
+        }
+        file(&objects)
+    }
+
+    #[test]
+    fn a_small_file_with_endless_work_is_stopped() {
+        let read = |depth, longest| {
+            guarded(|| super::read(&page("Hotel Mirador", depth), Instant::now() + longest))
+        };
+        let sheet = read(1, LONGEST).expect("a page with text");
+        assert_eq!(sheet.lines[0].text(), "Hotel Mirador");
+        let begun = Instant::now();
+        assert_eq!(
+            read(30, Duration::from_millis(100)),
+            Err(ImportError::TooLong)
+        );
+        assert!(begun.elapsed() < LONGEST);
+    }
 }
