@@ -56,6 +56,15 @@ pub fn write(document: &Document) -> Result<Pdf, DocumentError> {
     })
 }
 
+/// Counts the pages of a document without writing the file. A sign that the font does not have counts as an empty box.
+///
+/// # Errors
+///
+/// Fails if Typst refuses the page.
+pub fn pages(document: &Document) -> Result<usize, DocumentError> {
+    Ok(lay_out(document)?.pages().len())
+}
+
 /// The signs that the page cannot show, each one once for each fact that has it.
 #[must_use]
 pub fn missing_signs(document: &Document) -> Vec<MissingSign> {

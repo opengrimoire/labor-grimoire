@@ -231,6 +231,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_job_from_before_the_plan_of_its_cv_stays_and_gets_an_empty_one() {
+        let place = folder();
+        let store = Store::open(&place.path).await.expect("a new database");
+        for old in [
+            "ALTER TABLE jobs DROP COLUMN plan",
+            "DELETE FROM _sqlx_migrations WHERE version > 3",
+            "INSERT INTO jobs (id, added, opening, about, requirements, posting) VALUES ('j1', 1, 'Cook', \
+             '{\"title\":\"Cook\",\"company\":\"\",\"place\":\"\",\"salary\":\"\",\"contract\":\"\",\"posted\":null,\
+             \"language\":\"en\"}', '[]', 'Cook wanted')",
+        ] {
+            sqlx::query(old)
+                .execute(&store.writer)
+                .await
+                .expect("an older database");
+        }
+        store.close().await;
+
+        let store = Store::open(&place.path).await.expect("the same database");
+        let saved = store.job("j1").await.expect("a read").expect("the job");
+        assert_eq!(saved.job.about.title, "Cook");
+        assert_eq!(saved.job.plan, lg_jobs::plan::Plan::default());
+    }
+
+    #[tokio::test]
     async fn a_file_that_is_not_a_database_is_refused_and_not_touched() {
         let place = folder();
         let text = "This is not a database. ".repeat(500);

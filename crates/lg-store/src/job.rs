@@ -50,6 +50,7 @@ struct Row {
     #[sqlx(flatten)]
     listed: ListRow,
     requirements: String,
+    plan: String,
     posting: String,
 }
 
@@ -75,6 +76,7 @@ impl Row {
             job: Job {
                 about: listed.about,
                 requirements: serde_json::from_str(&self.requirements)?,
+                plan: serde_json::from_str(&self.plan)?,
             },
         })
     }
@@ -102,7 +104,7 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn job(&self, id: &str) -> Result<Option<SavedJob>, StoreError> {
         let row: Option<Row> = sqlx::query_as(
-            "SELECT id, added, opening, about, requirements, posting FROM jobs WHERE id = ?1",
+            "SELECT id, added, opening, about, requirements, plan, posting FROM jobs WHERE id = ?1",
         )
         .bind(id)
         .fetch_optional(&self.reader)
@@ -131,15 +133,17 @@ impl Store {
     /// Fails if the database cannot be written.
     pub async fn save_job(&self, saved: &SavedJob) -> Result<(), StoreError> {
         sqlx::query(
-            "INSERT INTO jobs (id, added, opening, about, requirements, posting) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
-             ON CONFLICT (id) DO UPDATE SET about = excluded.about, requirements = excluded.requirements",
+            "INSERT INTO jobs (id, added, opening, about, requirements, plan, posting) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) \
+             ON CONFLICT (id) DO UPDATE SET about = excluded.about, requirements = excluded.requirements, \
+             plan = excluded.plan",
         )
         .bind(&saved.id)
         .bind(saved.added.as_millisecond())
         .bind(&*saved.opening)
         .bind(serde_json::to_string(&saved.job.about)?)
         .bind(serde_json::to_string(&saved.job.requirements)?)
+        .bind(serde_json::to_string(&saved.job.plan)?)
         .bind(&*saved.posting)
         .execute(&self.writer)
         .await?;

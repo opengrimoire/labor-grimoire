@@ -22,6 +22,13 @@ const KNOWN: readonly JobChange[] = [
   { change: "add_requirement", id: "s1", start: 12, end: 40 },
   { change: "weigh", id: "q1", weight: "wanted" },
   { change: "count", id: "q1", relevant: false },
+  { change: "decide", id: "f1", decision: "keep" },
+  { change: "decide", id: "f1", decision: "leave_out" },
+  { change: "decide", id: "f1", decision: "automatic" },
+  { change: "arrange", ids: ["f2", "f1"] },
+  { change: "choose_cv_language", language: "en" },
+  { change: "choose_cv_language", language: null },
+  { change: "choose_length", length: "two" },
 ];
 
 it("the interface asks for changes of a job in the shape that the core reads", () => {

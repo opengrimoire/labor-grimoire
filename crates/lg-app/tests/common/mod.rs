@@ -1,4 +1,6 @@
-//! The invented people, and what a profile says in lines that a test can compare.
+//! What a profile says in lines that a test can compare.
+
+mod people;
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -9,6 +11,7 @@ use lg_core::dossier::{Detail, Dossier, Matter};
 use lg_core::language::{Language, Words};
 use lg_core::profile::{Entry, Fact, FactKind, Profile};
 use lg_core::text::plain;
+pub use people::people;
 
 /// The program that reads files.
 pub fn reader() -> Reader {
@@ -45,22 +48,6 @@ pub async fn confirm_everything(app: &App) {
         ids: introductions.chain(entries).chain(facts).cloned().collect(),
     });
     app.change(&changes, None).await.expect("a yes");
-}
-
-pub fn people() -> Vec<Profile> {
-    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/people");
-    let mut paths: Vec<_> = std::fs::read_dir(folder)
-        .expect("the invented people")
-        .map(|file| file.expect("a file").path())
-        .collect();
-    paths.sort();
-    paths
-        .iter()
-        .map(|path| {
-            let text = std::fs::read(path).expect("a profile");
-            serde_json::from_slice(&text).expect("a valid profile")
-        })
-        .collect()
 }
 
 pub fn words(words: &Words, language: Language) -> String {

@@ -33,6 +33,9 @@ pub enum Failure {
     /// A text cannot be a posting.
     #[error("the posting cannot be saved: {0}")]
     Posting(PostingError),
+    /// A document cannot be made.
+    #[error("the document cannot be made")]
+    Document,
     /// A job does not exist, or not any more.
     #[error("the job does not exist")]
     NoJob,
@@ -56,6 +59,7 @@ impl From<AppError> for Failure {
             AppError::Reader(ReaderError::Start(error)) => Self::Reader(error.to_string()),
             AppError::Posting(error) => Self::Posting(error),
             AppError::NoJob(_) => Self::NoJob,
+            AppError::Document(_) => Self::Document,
             AppError::Random(_) => Self::Refused(error.to_string()),
         }
     }

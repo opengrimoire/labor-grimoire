@@ -1,6 +1,7 @@
 //! The only door to the product. The commands of the desktop app, the browser extension and the tests call the
 //! same functions here.
 
+mod cv;
 mod door;
 mod failure;
 mod file;
@@ -15,6 +16,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub use cv::Cv;
 pub use door::{Door, knock};
 pub use failure::Failure;
 pub use file::FileBytes;
@@ -24,6 +26,7 @@ pub use lg_core::change::{Change, ChangeError};
 pub use lg_core::dossier::Dossier;
 pub use lg_core::language::Language;
 use lg_core::profile::Id;
+use lg_document::DocumentError;
 pub use lg_import::ImportError;
 pub use lg_jobs::job::{JobChange, PostingError};
 use lg_store::Store;
@@ -64,6 +67,9 @@ pub enum AppError {
     /// A job does not exist, or not any more.
     #[error("there is no job `{0}`")]
     NoJob(Id),
+    /// A document cannot be made.
+    #[error(transparent)]
+    Document(#[from] DocumentError),
     /// The system gives no random numbers.
     #[error("there are no random numbers: {0}")]
     Random(io::Error),
@@ -96,6 +102,7 @@ impl From<&AppError> for NotKept {
             | AppError::Reader(_)
             | AppError::Posting(_)
             | AppError::NoJob(_)
+            | AppError::Document(_)
             | AppError::Random(_) => Self::Folder,
         }
     }

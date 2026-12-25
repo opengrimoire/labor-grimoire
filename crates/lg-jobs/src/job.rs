@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::header::{Header, header};
+use crate::plan::{Decision, Length, Plan};
 use crate::requirement::{
     LONGEST_POSTING, Requirement, Weight, condition_of, requirements, words_at,
 };
@@ -78,6 +79,8 @@ pub struct Job {
     pub about: About,
     /// What the posting asks, in the order of its text.
     pub requirements: Vec<Asked>,
+    /// What the person decided about the CV.
+    pub plan: Plan,
 }
 
 /// A field with words.
@@ -140,6 +143,28 @@ pub enum JobChange {
         /// Whether it counts.
         relevant: bool,
     },
+    /// Says whether a fact, an entry or an introduction is in the CV.
+    Decide {
+        /// Its name in the profile.
+        id: Id,
+        /// What the person wants.
+        decision: Decision,
+    },
+    /// Puts the lines of one job or section of the CV in another order.
+    Arrange {
+        /// All its lines, in the new order.
+        ids: Vec<Id>,
+    },
+    /// Chooses the language of the CV.
+    ChooseCvLanguage {
+        /// The language, or nothing for the one of the posting.
+        language: Option<Language>,
+    },
+    /// Chooses how long the CV may be.
+    ChooseLength {
+        /// The most pages.
+        length: Length,
+    },
 }
 
 /// Writes a pasted text as it is saved.
@@ -186,6 +211,19 @@ fn first_words(line: &str) -> String {
     short.chars().take(LONGEST_LINE).collect()
 }
 
+/// Gives each requirement its name.
+#[must_use]
+pub fn named(requirements: Vec<Requirement>) -> Vec<Asked> {
+    let numbered = (1..).zip(requirements);
+    numbered
+        .map(|(number, requirement)| Asked {
+            id: format!("q{number}"),
+            requirement,
+            relevant: true,
+        })
+        .collect()
+}
+
 impl Job {
     /// Reads a posting that [`posting`] wrote. It happens once, and later the person corrects the result.
     #[must_use]
@@ -211,15 +249,8 @@ impl Job {
                 posted,
                 language,
             },
-            requirements: requirements
-                .into_iter()
-                .enumerate()
-                .map(|(index, requirement)| Asked {
-                    id: format!("q{}", index + 1),
-                    requirement,
-                    relevant: true,
-                })
-                .collect(),
+            requirements: named(requirements),
+            plan: Plan::default(),
         }
     }
 
@@ -239,6 +270,7 @@ impl Job {
             next.apply(posting, change)?;
         }
         change::check_ids(next.requirements.iter().map(|asked| &asked.id))?;
+        next.plan.check()?;
         Ok(next)
     }
 
@@ -252,6 +284,10 @@ impl Job {
             }
             JobChange::Weigh { id, weight } => self.asked(id)?.requirement.weight = *weight,
             JobChange::Count { id, relevant } => self.asked(id)?.relevant = *relevant,
+            JobChange::Decide { id, decision } => self.plan.decide(id, *decision),
+            JobChange::Arrange { ids } => self.plan.arrange(ids)?,
+            JobChange::ChooseCvLanguage { language } => self.plan.language = *language,
+            JobChange::ChooseLength { length } => self.plan.length = *length,
         }
         Ok(())
     }
@@ -494,6 +530,44 @@ mod tests {
         assert_eq!(
             job.changed(&text, &[write(&"a".repeat(301))]),
             Err(ChangeError::TooLong)
+        );
+    }
+
+    #[test]
+    fn the_last_decision_about_a_line_wins() {
+        let (text, job) = read();
+        let decide = |decision| JobChange::Decide {
+            id: "f1".to_owned(),
+            decision,
+        };
+        let kept = job
+            .changed(&text, &[decide(Decision::LeaveOut), decide(Decision::Keep)])
+            .expect("a decision");
+        assert!(kept.plan.keep.contains("f1") && kept.plan.leave_out.is_empty());
+        assert_eq!(kept.changed(&text, &[decide(Decision::Automatic)]), Ok(job));
+    }
+
+    #[test]
+    fn lines_of_another_section_keep_their_order() {
+        let (text, job) = read();
+        let arrange = |ids: &[&str]| JobChange::Arrange {
+            ids: ids.iter().map(|id| (*id).to_owned()).collect(),
+        };
+        let next = job
+            .changed(
+                &text,
+                &[
+                    arrange(&["a", "b"]),
+                    arrange(&["d", "c"]),
+                    arrange(&["b", "a"]),
+                ],
+            )
+            .expect("an order");
+        assert_eq!(next.plan.order, ["d", "c", "b", "a"]);
+        assert!(job.changed(&text, &[arrange(&["a", "a"])]).is_err());
+        assert_eq!(
+            job.changed(&text, &[arrange(&["not a name"])]),
+            Err(ChangeError::Name("not a name".to_owned()))
         );
     }
 }

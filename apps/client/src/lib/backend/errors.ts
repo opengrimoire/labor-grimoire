@@ -31,6 +31,7 @@ const problem = variant("kind", {
   file: object({ kind: oneOf("file"), detail: oneOf(...FILE_PROBLEMS) }),
   reader: object({ kind: oneOf("reader"), detail: string }),
   posting: object({ kind: oneOf("posting"), detail: oneOf(...POSTING_PROBLEMS) }),
+  document: object({ kind: oneOf("document") }),
   no_job: object({ kind: oneOf("no_job") }),
   window: object({ kind: oneOf("window"), detail: string }),
 });

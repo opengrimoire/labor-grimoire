@@ -171,7 +171,7 @@ impl App {
         })
     }
 
-    async fn saved_job(&self, id: &str) -> Result<SavedJob, AppError> {
+    pub(crate) async fn saved_job(&self, id: &str) -> Result<SavedJob, AppError> {
         self.store
             .job(id)
             .await?

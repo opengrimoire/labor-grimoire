@@ -1,6 +1,7 @@
 //! Which facts answer each requirement.
 
 use lg_core::profile::{Confirmed, Entry, EntryKind, Fact, FactKind, Id, Level};
+use lg_jobs::job::Asked;
 use lg_jobs::requirement::{Condition, Requirement};
 use serde::{Deserialize, Serialize};
 
@@ -26,21 +27,62 @@ pub enum Answer {
     Missing,
 }
 
-/// The facts that answer one requirement, the best first.
+/// What answers one requirement.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Coverage {
+    /// The name of the requirement.
+    pub requirement: Id,
     /// Whether they answer it.
     pub answer: Answer,
-    /// Their names.
+    /// The names of the facts, the best first. An entry without facts, as a course that is only a title, is one too.
     pub facts: Vec<Id>,
 }
 
-/// A confirmed fact with what it is about.
+/// A confirmed fact, or an entry without facts, with what it is about.
 pub(crate) struct Known<'a> {
     pub(crate) entry: Option<&'a Entry>,
-    pub(crate) fact: &'a Fact,
+    /// Nothing means that the entry itself says it, as a course that is only a title.
+    pub(crate) fact: Option<&'a Fact>,
+    /// The name of the fact, or of the entry.
+    pub(crate) id: &'a Id,
     own: Terms,
     around: Terms,
+}
+
+impl<'a> Known<'a> {
+    fn of_fact(entry: Option<&'a Entry>, fact: &'a Fact) -> Self {
+        let mut own = Terms::default();
+        for (_, text) in fact.words.iter() {
+            own.add(Terms::of(text));
+        }
+        Self {
+            entry,
+            fact: Some(fact),
+            id: &fact.id,
+            own,
+            around: entry.map(names_of).unwrap_or_default(),
+        }
+    }
+
+    /// The entry itself, without its facts.
+    pub(crate) fn of_entry(entry: &'a Entry) -> Self {
+        Self {
+            entry: Some(entry),
+            fact: None,
+            id: &entry.id,
+            own: names_of(entry),
+            around: Terms::default(),
+        }
+    }
+}
+
+/// What the role and the organization of an entry are about.
+fn names_of(entry: &Entry) -> Terms {
+    let mut terms = Terms::of(&entry.organization);
+    for (_, text) in entry.role.iter() {
+        terms.add(Terms::of(text));
+    }
+    terms
 }
 
 /// Everything confirmed in a profile, ready to compare with a job.
@@ -51,36 +93,23 @@ pub(crate) struct Comparison<'a> {
 
 impl<'a> Comparison<'a> {
     pub(crate) fn of(profile: &'a Confirmed) -> Self {
-        let known: Vec<Known<'_>> = profile
+        let mut known: Vec<Known<'_>> = profile
             .all_facts()
-            .map(|(entry, fact)| {
-                let mut own = Terms::default();
-                for (_, text) in fact.words.iter() {
-                    own.add(Terms::of(text));
-                }
-                let mut around = Terms::default();
-                if let Some(entry) = entry {
-                    around.add(Terms::of(&entry.organization));
-                    for (_, text) in entry.role.iter() {
-                        around.add(Terms::of(text));
-                    }
-                }
-                Known {
-                    entry,
-                    fact,
-                    own,
-                    around,
-                }
-            })
+            .map(|(entry, fact)| Known::of_fact(entry, fact))
             .collect();
+        let without_facts = profile
+            .entries
+            .iter()
+            .filter(|entry| entry.facts.is_empty());
+        known.extend(without_facts.map(Known::of_entry));
         let weights = Weights::of(known.iter().map(|known| &known.own));
         Self { known, weights }
     }
 
     /// Returns how well a fact answers a requirement, from 0 to 1.
-    pub(crate) fn fit(&self, known: &Known<'_>, asked: &Asked) -> f64 {
+    pub(crate) fn fit(&self, known: &Known<'_>, asked: &Need) -> f64 {
         if asked.condition == Some(Condition::Language)
-            && let FactKind::Language { language, level } = &known.fact.kind
+            && let Some(FactKind::Language { language, level }) = known.fact.map(|fact| &fact.kind)
         {
             return asked.fit_of_language(language, *level);
         }
@@ -95,6 +124,11 @@ impl<'a> Comparison<'a> {
         own + around * (with_entry - own)
     }
 
+    /// Returns how close two texts are, from 0 to 1.
+    pub(crate) fn how_close(&self, one: &Terms, other: &Terms) -> f64 {
+        self.weights.closeness(one, other)
+    }
+
     /// Returns how close a fact is to a longer text, from 0 to 1.
     pub(crate) fn closeness(&self, known: &Known<'_>, text: &Terms) -> f64 {
         self.weights.closeness(&known.own, text)
@@ -102,14 +136,14 @@ impl<'a> Comparison<'a> {
 }
 
 /// A requirement with what it is about.
-pub(crate) struct Asked {
+pub(crate) struct Need {
     terms: Terms,
     condition: Option<Condition>,
     languages: Vec<&'static str>,
     level: Option<Level>,
 }
 
-impl Asked {
+impl Need {
     pub(crate) fn of(posting: &str, requirement: &Requirement) -> Self {
         let text = requirement.words(posting);
         let (languages, level) = languages(text);
@@ -134,18 +168,19 @@ impl Asked {
     }
 }
 
-/// Returns the answer of the profile to each requirement, in the same order.
+/// Returns the answer of the profile to each requirement that counts, in the same order.
 #[must_use]
-pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Requirement]) -> Vec<Coverage> {
+pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Asked]) -> Vec<Coverage> {
     let comparison = Comparison::of(profile);
     requirements
         .iter()
-        .map(|requirement| {
-            let asked = Asked::of(posting, requirement);
+        .filter(|asked| asked.relevant)
+        .map(|asked| {
+            let need = Need::of(posting, &asked.requirement);
             let mut fits: Vec<(f64, &Id)> = comparison
                 .known
                 .iter()
-                .map(|known| (comparison.fit(known, &asked), &known.fact.id))
+                .map(|known| (comparison.fit(known, &need), known.id))
                 .filter(|(fit, _)| *fit >= CLOSE)
                 .collect();
             // The sort is stable, so equal facts keep the order of the person.
@@ -154,10 +189,11 @@ pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Requirement]) -
                 Some((fit, _)) if *fit >= SHOWN => Answer::Shown,
                 Some(_) => Answer::Unclear,
                 // A profile often does not say a schedule or a place. That is not a gap.
-                None if requirement.condition.is_some() => Answer::Unclear,
+                None if asked.requirement.condition.is_some() => Answer::Unclear,
                 None => Answer::Missing,
             };
             Coverage {
+                requirement: asked.id.clone(),
                 answer,
                 facts: fits.into_iter().map(|(_, id)| id.clone()).collect(),
             }
@@ -168,6 +204,7 @@ pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Requirement]) -
 #[cfg(test)]
 mod tests {
     use lg_core::profile::Profile;
+    use lg_jobs::job::named;
     use lg_jobs::requirement::requirements;
 
     use super::*;
@@ -190,10 +227,14 @@ mod tests {
     }
 
     fn answers(posting: &str) -> Vec<(Answer, Vec<Id>)> {
-        cover(&profile().confirmed(), posting, &requirements(posting))
-            .into_iter()
-            .map(|coverage| (coverage.answer, coverage.facts))
-            .collect()
+        cover(
+            &profile().confirmed(),
+            posting,
+            &named(requirements(posting)),
+        )
+        .into_iter()
+        .map(|coverage| (coverage.answer, coverage.facts))
+        .collect()
     }
 
     #[test]

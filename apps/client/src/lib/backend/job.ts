@@ -23,6 +23,14 @@ export type Weight = (typeof WEIGHTS)[number];
 export const JOB_FIELDS = ["title", "company", "place", "salary", "contract"] as const;
 export type JobField = (typeof JOB_FIELDS)[number];
 
+/** What the person says about a line of the CV. They match `Decision` in `crates/lg-jobs/src/plan.rs`. */
+export const DECISIONS = ["keep", "leave_out", "automatic"] as const;
+export type Decision = (typeof DECISIONS)[number];
+
+/** How many pages the CV may have. They match `Length` in `crates/lg-jobs/src/plan.rs`. */
+export const LENGTHS = ["one", "two", "three"] as const;
+export type Length = (typeof LENGTHS)[number];
+
 const day = text(/^\d{4}-\d{2}-\d{2}$/u, "a day");
 const steps = { can_undo: boolean, can_redo: boolean };
 
@@ -85,4 +93,10 @@ export type JobChange =
       readonly end: number;
     }
   | { readonly change: "weigh"; readonly id: string; readonly weight: Weight }
-  | { readonly change: "count"; readonly id: string; readonly relevant: boolean };
+  | { readonly change: "count"; readonly id: string; readonly relevant: boolean }
+  | { readonly change: "decide"; readonly id: string; readonly decision: Decision }
+  /** The lines of one job or section, in their new order. */
+  | { readonly change: "arrange"; readonly ids: readonly string[] }
+  /** Without a language, the CV has the one of the posting. */
+  | { readonly change: "choose_cv_language"; readonly language: Language | null }
+  | { readonly change: "choose_length"; readonly length: Length };

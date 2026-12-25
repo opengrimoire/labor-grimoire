@@ -11,9 +11,11 @@ use std::{env, fs};
 
 use lg_core::date::PartialDate;
 use lg_core::profile::{End, Entry, Profile};
+use lg_jobs::job::named;
+use lg_jobs::plan::Plan;
 use lg_jobs::requirement::{Condition, Requirement, Weight, requirements};
 use lg_match::cover::{Answer, cover};
-use lg_match::select::{Limits, Wishes, select};
+use lg_match::select::{Limits, rank};
 use serde::Deserialize;
 
 /// The labels were written in this year.
@@ -125,21 +127,22 @@ fn main() -> Result<(), Box<dyn Error>> {
         let posting = fs::read_to_string(folder.join("jobs").join(format!("{}.txt", label.job)))?;
         let person = people.join(format!("{}.json", label.person));
         let profile: Profile = serde_json::from_str(&fs::read_to_string(person)?)?;
-        let by_person = marked(&label, &posting)?;
+        let by_person = named(marked(&label, &posting)?);
         let asked = if is_marked {
             by_person.clone()
         } else {
-            requirements(&posting)
+            named(requirements(&posting))
         };
-        let choices = select(
+        let ranking = rank(
             &profile.confirmed(),
             &posting,
             &asked,
-            &Wishes::default(),
+            &Plan::default(),
             limits,
             TODAY,
         );
-        let chosen: BTreeSet<String> = choices.into_iter().map(|choice| choice.fact).collect();
+        let chosen = ranking.best(limits.of_entries).facts;
+        let chosen: BTreeSet<String> = chosen.into_iter().map(|choice| choice.id).collect();
         let must: BTreeSet<String> = label.facts.must.iter().cloned().collect();
         let found = must.intersection(&chosen).count();
         let base = must.intersection(&baseline(&profile, limits)).count();

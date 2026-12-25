@@ -15,6 +15,8 @@ use crate::names::{self, Part};
 pub struct Content {
     /// The introduction at the start.
     pub introduction: Option<Id>,
+    /// The jobs, studies and other entries. A fact of an entry that is not here is not in the document.
+    pub entries: Vec<Id>,
     /// The facts, in the order that they have inside their job or section.
     pub facts: Vec<Id>,
 }
@@ -25,6 +27,11 @@ impl Content {
     pub fn all(profile: &Confirmed) -> Self {
         Self {
             introduction: profile.introductions.first().map(|one| one.id.clone()),
+            entries: profile
+                .entries
+                .iter()
+                .map(|entry| entry.id.clone())
+                .collect(),
             facts: profile
                 .all_facts()
                 .map(|(_, fact)| fact.id.clone())
@@ -75,7 +82,9 @@ pub fn compose(profile: &Confirmed, content: &Content, language: Language) -> Do
     );
     let newest_first = profile.newest_first();
     for kind in ENTRIES {
-        let entries = newest_first.iter().filter(|entry| entry.kind == kind);
+        let entries = newest_first
+            .iter()
+            .filter(|entry| entry.kind == kind && content.entries.contains(&entry.id));
         let blocks = entries.filter_map(|entry| chosen.entry(entry));
         add(Part::Entries(kind), blocks.map(Block::Entry).collect());
     }
@@ -277,6 +286,7 @@ mod tests {
             .collect();
         let content = Content {
             introduction: None,
+            entries: vec![profile.entries[0].id.clone()],
             facts: facts.clone(),
         };
         let document = compose(&profile.confirmed(), &content, Language::Es);
@@ -411,6 +421,7 @@ mod tests {
         profile.facts[0].words = Words::one(Language::Es, "Vivo en dos ciudades");
         let content = Content {
             introduction: None,
+            entries: Vec::new(),
             facts: vec![profile.facts[0].id.clone()],
         };
         let document = compose(&profile.confirmed(), &content, Language::Es);
