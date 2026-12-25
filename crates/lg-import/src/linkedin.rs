@@ -6,12 +6,12 @@
 
 use lg_core::dossier::Detail;
 use lg_core::incoming::Incoming;
+use lg_core::language::Language;
 use lg_core::profile::{End, EntryKind, FactKind};
 
 use crate::ImportError;
 use crate::archive::{Archive, START};
 use crate::details::is_link;
-use crate::draft::language_of;
 use crate::gather::{Gathering, Header, achievement, study_or_course};
 
 /// The most rows of one table.
@@ -71,7 +71,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Option<Incoming>, ImportError> {
             .rows()
             .flat_map(|row| TOLD.map(|column| row.get(column).to_owned()))
     });
-    let mut found = Gathering::new(language_of(told));
+    let mut found = Gathering::new(Language::of(told));
     for (table, reader) in &tables {
         // The main email address goes first, and the other tables keep their order.
         let mut rows: Vec<Row<'_>> = table.rows().collect();

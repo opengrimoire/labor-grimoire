@@ -212,6 +212,13 @@
             "lines": []
           },
           {
+            "id": "m8",
+            "kind": "differs",
+            "of": "c1",
+            "difference": { "field": "certificate", "organization": "Cruz Roja", "date": "2023-03" },
+            "lines": []
+          },
+          {
             "id": "m7",
             "kind": "differs",
             "of": "s1",

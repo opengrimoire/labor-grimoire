@@ -89,6 +89,7 @@ const difference = variant("field", {
   place: object({ field: oneOf("place"), text: string }),
   role: object({ field: oneOf("role"), language, text: string }),
   level: object({ field: oneOf("level"), level }),
+  certificate: object({ field: oneOf("certificate"), organization: string, date: nullable(date) }),
   words: object({ field: oneOf("words"), language, text: string }),
 });
 

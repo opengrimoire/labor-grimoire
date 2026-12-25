@@ -31,7 +31,7 @@ pub enum Detail {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "field", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Difference {
-    /// Other dates.
+    /// Other dates. A side where the file says nothing new is empty.
     Dates {
         /// When it began.
         start: Option<PartialDate>,
@@ -54,6 +54,13 @@ pub enum Difference {
     Level {
         /// The level.
         level: Level,
+    },
+    /// Who gave a certificate, or when. A field where the file says nothing new is empty.
+    Certificate {
+        /// Who gave it.
+        organization: String,
+        /// When it was given.
+        date: Option<PartialDate>,
     },
     /// The wording of a fact in a language that the profile does not have.
     Words {

@@ -484,8 +484,11 @@ impl Profile {
         match difference {
             Difference::Dates { start, end } => {
                 let entry = self.entry_mut(id)?;
-                entry.start = start;
-                entry.end = end;
+                // The person can have changed the other date after the file came in.
+                entry.start = start.or(entry.start);
+                if end != End::Unknown {
+                    entry.end = end;
+                }
             }
             Difference::Place { text } => self.entry_mut(id)?.place = text,
             Difference::Role { language, text } => self.entry_mut(id)?.role.set(language, text),
@@ -493,6 +496,26 @@ impl Profile {
                 FactKind::Language { level, .. } => *level = Some(new),
                 _ => return Err(ChangeError::Unfit),
             },
+            Difference::Certificate { organization, date } => {
+                let kind = &mut self.fact_mut(id)?.kind;
+                let (old, old_date) = match kind {
+                    FactKind::Certificate { organization, date } => {
+                        (std::mem::take(organization), *date)
+                    }
+                    FactKind::Language { .. } => return Err(ChangeError::Unfit),
+                    FactKind::Statement | FactKind::Skill | FactKind::License => {
+                        (String::new(), None)
+                    }
+                };
+                *kind = FactKind::Certificate {
+                    organization: if organization.is_empty() {
+                        old
+                    } else {
+                        organization
+                    },
+                    date: date.or(old_date),
+                };
+            }
             Difference::Words { language, text } => self.fact_mut(id)?.words.set(language, text),
         }
         Ok(())

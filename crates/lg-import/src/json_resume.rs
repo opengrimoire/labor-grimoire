@@ -17,7 +17,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::ImportError;
-use crate::draft::language_of;
 use crate::gather::{
     Gathering, Header, achievement, clean, read_certificate, read_language, study_or_course,
 };
@@ -131,7 +130,7 @@ pub(crate) fn read(text: &str) -> Result<lg_core::incoming::Incoming, ImportErro
     let language = match named.as_deref().and_then(|name| name.get(..2)) {
         Some("es") => Language::Es,
         Some("en") => Language::En,
-        _ => language_of([text.to_owned()]),
+        _ => Language::of([text.to_owned()]),
     };
     let mut found = Gathering::new(language);
     if let Some(basics) = resume.object("basics") {

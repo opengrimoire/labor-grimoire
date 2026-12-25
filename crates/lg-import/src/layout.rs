@@ -383,7 +383,8 @@ fn before_page_number(text: &str, page: usize) -> Option<String> {
     (!name.is_empty()).then(|| name.to_owned())
 }
 
-/// Finds the lines that the top or bottom of each page repeats, and the page numbers.
+/// Finds the lines that the top or bottom of each page repeats, and the page numbers. The first copy at the top of the
+/// first page is content, because many templates have the name and the contact details there.
 fn mark_furniture(flows: &mut [Vec<Row>], pages: &[Page]) {
     let edge = |row: &Row| {
         let height = pages.get(row.page).map_or(0.0, |page| page.height);
@@ -430,7 +431,9 @@ fn mark_furniture(flows: &mut [Vec<Row>], pages: &[Page]) {
         let repeats = outer.iter().any(|(page, y, other)| {
             *page != row.page && (*y - row.y).abs() < SAME_EDGE && *other == text
         });
-        row.furniture = counts || repeats || is_header;
+        let is_first_copy =
+            row.page == 0 && pages.first().is_some_and(|page| row.y < page.height / 2.0);
+        row.furniture = counts || is_header || (repeats && !is_first_copy);
     }
 }
 
@@ -972,6 +975,41 @@ mod tests {
             .map(Line::text)
             .collect();
         assert_eq!(furniture, ["Page 1", "Page 2"]);
+    }
+
+    #[test]
+    fn the_header_of_every_page_is_content_once() {
+        let with = |line: &str| {
+            let mut one = page();
+            write(&mut one, 40.0, 40.0, "Rosa Tamez");
+            write(&mut one, 40.0, 55.0, "rosa@example.com | 81 5555 0101");
+            write(&mut one, 40.0, 120.0, line);
+            write(&mut one, 40.0, 780.0, "Driving license, type B");
+            one
+        };
+        let sheet = arrange(&[with("Closed the cash desk"), with("Trained two clerks")]);
+        let content: Vec<String> = sheet
+            .lines
+            .iter()
+            .filter(|line| !line.furniture)
+            .map(Line::text)
+            .collect();
+        assert_eq!(
+            content,
+            [
+                "Rosa Tamez",
+                "rosa@example.com | 81 5555 0101",
+                "Closed the cash desk",
+                "Trained two clerks",
+            ]
+        );
+        let found = crate::incoming::incoming(&sheet);
+        let count = |text: &str| {
+            let passages = found.unplaced.iter();
+            passages.filter(|passage| passage.text == text).count()
+        };
+        assert_eq!(count("Driving license, type B"), 1);
+        assert_eq!(count("rosa@example.com | 81 5555 0101"), 0);
     }
 
     #[test]

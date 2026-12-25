@@ -4,7 +4,18 @@ use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
-use crate::text::is_same;
+use crate::text::{is_same, words};
+
+/// Common words that one language has and the other does not.
+const SPANISH: [&str; 14] = [
+    "de", "la", "el", "los", "las", "y", "del", "con", "para", "por", "una", "mis", "en", "al",
+];
+const ENGLISH: [&str; 12] = [
+    "the", "and", "of", "for", "with", "to", "in", "my", "from", "an", "by", "at",
+];
+const SPANISH_LETTERS: [char; 14] = [
+    'á', 'é', 'í', 'ó', 'ú', 'ñ', 'Á', 'É', 'Í', 'Ó', 'Ú', 'Ñ', '¿', '¡',
+];
 
 /// A language that the app has complete texts for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -19,6 +30,25 @@ pub enum Language {
 impl Language {
     /// Every language.
     pub const ALL: [Self; 2] = [Self::Es, Self::En];
+
+    /// The language that has more of its common words in the texts. Without a difference, a letter that only Spanish has
+    /// tells it.
+    #[must_use]
+    pub fn of(texts: impl IntoIterator<Item = String>) -> Self {
+        let (mut spanish, mut english, mut has_letter) = (0, 0, false);
+        for text in texts {
+            has_letter = has_letter || text.contains(SPANISH_LETTERS);
+            for word in words(&text) {
+                spanish += usize::from(SPANISH.contains(&word.plain.as_str()));
+                english += usize::from(ENGLISH.contains(&word.plain.as_str()));
+            }
+        }
+        if spanish > english || (spanish == english && has_letter) {
+            Self::Es
+        } else {
+            Self::En
+        }
+    }
 
     /// The other language, for a text that has no wording in this one.
     #[must_use]
@@ -138,6 +168,17 @@ mod tests {
             words.best(Language::En),
             Some((Language::Es, "Recepcionista"))
         );
+    }
+
+    #[test]
+    fn a_short_text_without_common_words_still_has_a_language() {
+        let of = |lines: &[&str]| Language::of(lines.iter().map(|line| (*line).to_owned()));
+        assert_eq!(
+            of(&["Experiencia", "Idiomas", "Atendí a 60 huéspedes"]),
+            Language::Es
+        );
+        assert_eq!(of(&["Experience", "Served 60 guests"]), Language::En);
+        assert_eq!(of(&["Trained the team of José Peña"]), Language::En);
     }
 
     #[test]

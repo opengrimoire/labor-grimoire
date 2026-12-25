@@ -1,12 +1,12 @@
 //! From the lines of a CV to a draft. A line that the rules are not sure of is never lost and never guessed: it stays
 //! in "not placed", and the person decides.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use lg_core::date::PartialDate;
 use lg_core::language::Language;
 use lg_core::profile::{End, EntryKind};
-use lg_core::text::{plain, words};
+use lg_core::text::plain;
 
 use crate::dates::{self, Period};
 use crate::details::{is_detail, is_email, is_link, is_phone};
@@ -105,7 +105,7 @@ pub struct Draft {
 /// Reads a sheet as a CV.
 #[must_use]
 pub fn draft(sheet: &Sheet) -> Draft {
-    let language = language_of(sheet.lines.iter().map(Line::text));
+    let language = Language::of(sheet.lines.iter().map(Line::text));
     let mut parts = parts(sheet);
     let mut reading = Reading {
         lines: &sheet.lines,
@@ -150,6 +150,7 @@ pub fn draft(sheet: &Sheet) -> Draft {
     for part in others {
         reading.part(part);
     }
+    reading.repeated_lines();
     reading.name_fields();
     reading.draft
 }
@@ -176,30 +177,6 @@ fn join_head(parts: &mut [Section], name: usize) {
             head.lines.extend(part.lines.split_off(at));
             return;
         }
-    }
-}
-
-/// Common words that one language has and the other does not.
-const SPANISH: [&str; 12] = [
-    "de", "la", "el", "los", "las", "y", "del", "con", "para", "por", "una", "mis",
-];
-const ENGLISH: [&str; 12] = [
-    "the", "and", "of", "for", "with", "to", "in", "my", "from", "an", "by", "at",
-];
-
-/// The language that has more of its common words in the texts.
-pub(crate) fn language_of(texts: impl IntoIterator<Item = String>) -> Language {
-    let (mut spanish, mut english) = (0, 0);
-    for text in texts {
-        for word in words(&text) {
-            spanish += usize::from(SPANISH.contains(&word.plain.as_str()));
-            english += usize::from(ENGLISH.contains(&word.plain.as_str()));
-        }
-    }
-    if spanish > english {
-        Language::Es
-    } else {
-        Language::En
     }
 }
 
@@ -641,6 +618,16 @@ impl Reading<'_> {
         }
     }
 
+    /// Reads the contact details that only the edges of the pages have.
+    fn repeated_lines(&mut self) {
+        let mut read = HashSet::new();
+        for line in 0..self.lines.len() {
+            if self.draft.places[line] == Place::Furniture && read.insert(self.text(line)) {
+                self.contact(line, false);
+            }
+        }
+    }
+
     /// Reads a line with ways to reach the person. A line that has more than that is taken and stays "not placed".
     fn contact(&mut self, line: usize, in_head: bool) -> bool {
         let text = self.text(line);
@@ -708,7 +695,9 @@ impl Reading<'_> {
             return set(&mut self.draft.phone);
         }
         if is_link(value) {
-            self.draft.links.push(value.to_owned());
+            if self.draft.links.iter().all(|link| link != value) {
+                self.draft.links.push(value.to_owned());
+            }
             return true;
         }
         let is_place = label == Some(Label::Place) || (in_head && is_place(value, ""));

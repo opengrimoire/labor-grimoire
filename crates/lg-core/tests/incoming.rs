@@ -300,7 +300,7 @@ fn a_file_only_asks_when_it_says_more_or_something_else() {
         [
             &Difference::Dates {
                 start: Some("2021-04".parse().expect("a date")),
-                end: End::On("2024-06".parse().expect("a date")),
+                end: End::Unknown,
             },
             &Difference::Place {
                 text: "Mérida".to_owned(),
@@ -333,6 +333,104 @@ fn another_level_of_a_language_is_a_question() {
             level: Some(Level::B2),
         }
     );
+}
+
+#[test]
+fn the_level_that_a_language_did_not_have_is_a_question() {
+    let mut plain = file(Language::Es, &["Inglés"]);
+    plain.facts = vec![speaks("Inglés", None)];
+    let first = receive(&Dossier::default(), "r1", &plain);
+    plain.facts = vec![speaks("Inglés", Some(Level::C1))];
+    let dossier = receive(&first, "r2", &plain);
+    assert_eq!(
+        differences(&dossier),
+        [&Difference::Level { level: Level::C1 }]
+    );
+}
+
+fn certificate(organization: &str, date: Option<&str>) -> Incoming {
+    let mut cv = file(Language::Es, &["Primeros auxilios"]);
+    cv.facts = vec![IncomingFact {
+        kind: FactKind::Certificate {
+            organization: organization.to_owned(),
+            date: date.map(|date| date.parse().expect("a date")),
+        },
+        ..fact("Primeros auxilios", 0)
+    }];
+    cv
+}
+
+#[test]
+fn who_gave_a_certificate_and_when_are_questions() {
+    let first = receive(&Dossier::default(), "r1", &certificate("", None));
+    let told = certificate("Cruz Roja", Some("2023-03"));
+    let dossier = receive(&first, "r2", &told);
+    assert_eq!(dossier.profile, first.profile);
+    let matter = dossier.reviews[1].open[0].id.clone();
+    let accepted = dossier
+        .changed(&[Change::Accept {
+            review: "r2".to_owned(),
+            matter,
+        }])
+        .expect("a certificate");
+    assert_eq!(accepted.profile.facts[0].kind, told.facts[0].kind);
+
+    let again = |cv: &Incoming| {
+        accepted
+            .received("r3", "otro.pdf", cv)
+            .expect("a small file")
+    };
+    assert_eq!(again(&certificate("CRUZ ROJA", Some("2023"))), None);
+    let newer = again(&certificate("Cruz Roja", Some("2025-03"))).expect("another date");
+    assert_eq!(
+        differences(&newer),
+        [&Difference::Certificate {
+            organization: String::new(),
+            date: Some("2025-03".parse().expect("a date")),
+        }]
+    );
+}
+
+#[test]
+fn a_skill_and_its_certificate_are_two_facts() {
+    let mut skill = file(Language::Es, &["Primeros auxilios"]);
+    skill.facts = vec![IncomingFact {
+        kind: FactKind::Skill,
+        ..fact("Primeros auxilios", 0)
+    }];
+    let mut both = certificate("Cruz Roja", None);
+    both.facts.push(skill.facts[0].clone());
+    let dossier = receive(&Dossier::default(), "r1", &both);
+    assert_eq!(dossier.profile.facts.len(), 2);
+    assert_eq!(dossier.received("r2", "cv.pdf", &both), Ok(None));
+    assert_eq!(dossier.received("r2", "cv.pdf", &skill), Ok(None));
+}
+
+#[test]
+fn an_accepted_date_keeps_the_other_one_that_the_person_wrote() {
+    let first = receive(&Dossier::default(), "r1", &spanish());
+    let mut cv = file(Language::Es, &["Recepcionista en Hotel Mirador"]);
+    let mut entry = job("Hotel Mirador", "Recepcionista", "2021-03", "", 0);
+    entry.end = End::Current;
+    cv.entries = vec![entry];
+    let dossier = receive(&first, "r2", &cv);
+    let id = dossier.profile.entries[0].id.clone();
+    let start = "2019-01".parse().ok();
+    let done = dossier
+        .changed(&[
+            Change::WriteDates {
+                id,
+                start,
+                end: End::On("2024-06".parse().expect("a date")),
+            },
+            Change::Accept {
+                review: "r2".to_owned(),
+                matter: dossier.reviews[1].open[0].id.clone(),
+            },
+        ])
+        .expect("valid changes");
+    let hotel = &done.profile.entries[0];
+    assert_eq!((hotel.start, hotel.end), (start, End::Current));
 }
 
 #[test]

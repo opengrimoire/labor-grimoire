@@ -561,6 +561,31 @@ mod tests {
     }
 
     #[test]
+    fn a_footer_gives_contact_details_and_what_else_it_says() {
+        let document = format!(
+            "<w:document><w:body>{}{}{}</w:body></w:document>",
+            paragraph("Rosa Tamez"),
+            paragraph("Experiencia"),
+            paragraph("Recepcionista, Hotel Mirador, mar 2021 - jun 2024"),
+        );
+        let footer = format!(
+            "<w:ftr>{}{}{}</w:ftr>",
+            paragraph("rosa@example.com | 81 5555 0101"),
+            paragraph("Licencia de manejo vigente"),
+            paragraph("Rosa Tamez, página 1 de 2"),
+        );
+        let bytes = file(&[
+            ("word/document.xml", &document),
+            ("word/footer1.xml", &footer),
+        ]);
+        let found = crate::incoming::incoming(&read(&bytes).expect("a document"));
+        let has = |text: &str| found.details.iter().any(|detail| detail.text == text);
+        assert!(has("rosa@example.com") && has("81 5555 0101"));
+        let unplaced: Vec<&str> = found.unplaced.iter().map(|one| one.text.as_str()).collect();
+        assert_eq!(unplaced, ["Licencia de manejo vigente"]);
+    }
+
+    #[test]
     fn deleted_text_and_the_copy_for_old_programs_are_left_out() {
         let shape = |text: &str| format!("<w:txbxContent>{}</w:txbxContent>", paragraph(text));
         let bytes = body(&format!(

@@ -305,9 +305,16 @@ impl Arrival<'_> {
             self.unplaced(&fact.text, &fact.lines);
             return;
         };
-        if let Some(same) = known.iter().find(|known| is_same_fact(known, fact, text)) {
+        let has_other_kind =
+            |known: &&Fact| std::mem::discriminant(&known.kind) != std::mem::discriminant(&kind);
+        let same = known
+            .iter()
+            .filter(|known| is_same_fact(known, fact, text))
+            .min_by_key(has_other_kind);
+        if let Some(same) = same {
             self.keep_lines(&same.id, &fact.lines);
             self.language(same, fact, text);
+            self.certificate(same, fact);
             return;
         }
         let id = self.draft(&fact.lines);
@@ -334,9 +341,6 @@ impl Arrival<'_> {
         else {
             return;
         };
-        if says(&known.words, &known.origin, text) {
-            return;
-        }
         let differs = |difference| Matter::Differs {
             of: known.id.clone(),
             difference,
@@ -345,10 +349,40 @@ impl Arrival<'_> {
             self.ask(differs(Difference::Level { level }), &fact.lines);
         }
         let language = self.incoming.language;
-        if known.words.get(language).is_none() {
+        if known.words.get(language).is_none() && !says(&known.words, &known.origin, text) {
             let text = text.to_owned();
             self.ask(differs(Difference::Words { language, text }), &fact.lines);
         }
+    }
+
+    /// Asks about who gave a certificate and when, if the profile does not have it or has something else.
+    fn certificate(&mut self, known: &Fact, fact: &IncomingFact) {
+        let FactKind::Certificate { organization, date } = &fact.kind else {
+            return;
+        };
+        let (old, old_date) = match &known.kind {
+            FactKind::Certificate { organization, date } => (organization.as_str(), *date),
+            FactKind::Language { .. } => return,
+            FactKind::Statement | FactKind::Skill | FactKind::License => ("", None),
+        };
+        let organization = short(organization).unwrap_or_default();
+        let is_known = plain(old).contains(&plain(&organization));
+        let date = date.filter(|new| old_date.is_none_or(|old| !is_within(*new, old)));
+        if is_known && date.is_none() {
+            return;
+        }
+        let matter = Matter::Differs {
+            of: known.id.clone(),
+            difference: Difference::Certificate {
+                organization: if is_known {
+                    String::new()
+                } else {
+                    organization
+                },
+                date,
+            },
+        };
+        self.ask(matter, &fact.lines);
     }
 
     fn entries(&mut self, profile: &mut Profile) {
@@ -548,8 +582,8 @@ impl Arrival<'_> {
         };
         if start.is_some() || !has_end {
             ask(Difference::Dates {
-                start: start.or(known.start),
-                end: if has_end { known.end } else { entry.end },
+                start,
+                end: if has_end { End::Unknown } else { entry.end },
             });
         }
         let place = short(&entry.place).unwrap_or_default();
@@ -614,8 +648,11 @@ fn is_learning(kind: EntryKind) -> bool {
 
 /// Whether one of the wordings is the text, or the thing came from it.
 fn says(words: &Words, origin: &Origin, text: &str) -> bool {
-    words.iter().any(|(_, known)| is_same(known, text))
-        || matches!(origin, Origin::File { words, .. } if is_same(words, text))
+    words.iter().any(|(_, known)| is_same(known, text)) || came_from(origin, text)
+}
+
+fn came_from(origin: &Origin, text: &str) -> bool {
+    matches!(origin, Origin::File { words, .. } if is_same(words, text))
 }
 
 fn is_same_fact(known: &Fact, fact: &IncomingFact, text: &str) -> bool {
@@ -623,6 +660,9 @@ fn is_same_fact(known: &Fact, fact: &IncomingFact, text: &str) -> bool {
         (FactKind::Language { language: old, .. }, FactKind::Language { language: new, .. }) => {
             old == new
         }
+        // Somebody can know a program and also have its certificate. The person can have changed the kind of a known one.
+        (FactKind::Skill, FactKind::Certificate { .. })
+        | (FactKind::Certificate { .. }, FactKind::Skill) => came_from(&known.origin, text),
         _ => says(&known.words, &known.origin, text),
     }
 }

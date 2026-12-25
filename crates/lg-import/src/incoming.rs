@@ -346,6 +346,43 @@ fn split_school(text: &str, before_date: bool) -> Option<(&str, &str)> {
     (is_school && !name.is_empty()).then_some((name, school))
 }
 
+/// The most numbers of a page, as in "2 of 3". A phone can have more groups.
+const PAGE_NUMBERS: usize = 2;
+
+/// The words of a text, with one space between them.
+fn plain_words(text: &str) -> Vec<String> {
+    words(text).into_iter().map(|word| word.plain).collect()
+}
+
+/// The words of a line without the number of its page, as in "Rosa Tamez, page 2 of 3".
+fn without_page_number(text: &str) -> String {
+    let words = plain_words(text);
+    let is_number =
+        |word: &String| word.len() <= 3 && word.bytes().all(|sign| sign.is_ascii_digit());
+    let is_page = |word: &String| {
+        is_number(word) || matches!(word.as_str(), "page" | "pagina" | "pag" | "of" | "de")
+    };
+    let end = words
+        .iter()
+        .rposition(|word| !is_page(word))
+        .map_or(0, |last| last + 1);
+    let numbers = words[end..].iter().filter(|word| is_number(word)).count();
+    let is_page_number = (1..=PAGE_NUMBERS).contains(&numbers);
+    words[..if is_page_number { end } else { words.len() }].join(" ")
+}
+
+/// Whether a line that the pages repeat has something that no other line has. Its text is then known.
+fn says_more(text: &str, known: &mut Vec<String>) -> bool {
+    let is_new = text
+        .split(is_separator)
+        .map(without_page_number)
+        .any(|piece| !piece.is_empty() && !known.iter().any(|line| line.contains(&piece)));
+    if is_new {
+        known.push(plain_words(text).join(" "));
+    }
+    is_new
+}
+
 /// Adds the lines that nothing else has, so that the person sees everything that the file says.
 fn add_lines_without_place(found: &mut Incoming, places: &[Place]) {
     let mut placed: BTreeSet<usize> = BTreeSet::new();
@@ -357,9 +394,18 @@ fn add_lines_without_place(found: &mut Incoming, places: &[Place]) {
         placed.extend(&entry.lines);
         placed.extend(entry.facts.iter().flat_map(|fact| &fact.lines));
     }
+    let mut known: Vec<String> = places
+        .iter()
+        .zip(&found.lines)
+        .filter(|(place, _)| **place != Place::Furniture)
+        .map(|(_, text)| plain_words(text).join(" "))
+        .collect();
     for (line, place) in places.iter().enumerate() {
         let is_missing = match place {
-            Place::Title | Place::Furniture => false,
+            Place::Title => false,
+            Place::Furniture => {
+                !placed.contains(&line) && says_more(&found.lines[line], &mut known)
+            }
             // A line can have a detail and something else, and then the whole line waits.
             Place::Nowhere => true,
             Place::Contact | Place::Summary | Place::Entry(_) | Place::List => {

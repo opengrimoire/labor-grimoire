@@ -3,7 +3,7 @@
   import { words } from "$lib/texts/index.svelte";
   import Note from "$lib/ui/Note.svelte";
   import { countryName } from "./countries";
-  import { showPeriod } from "./dates";
+  import { showDate, showPeriod } from "./dates";
   import type { Open } from "./original.svelte";
   import type { Sheet } from "./sheet.svelte";
 
@@ -13,13 +13,31 @@
   const t = $derived(words.t.profile);
   const { original } = $derived(sheet);
 
-  function said(difference: Difference): string {
-    if (difference.field === "words") return `${t.file.saysIn[difference.language]} ${difference.text}`;
-    if (difference.field === "level") {
-      return `${t.file.says} ${difference.level === "native" ? t.levels.native : difference.level}`;
+  /** What a file says about a certificate, or about one or both dates. */
+  function detailsOf(difference: Extract<Difference, { readonly field: "dates" | "certificate" }>): string {
+    if (difference.field === "certificate") {
+      const date = difference.date === null ? "" : showDate(difference.date, words.locale);
+      return [difference.organization, date].filter((text) => text !== "").join(", ");
     }
-    if (difference.field !== "dates") return `${t.file.says} ${difference.text}`;
-    return `${t.file.says} ${showPeriod(difference.start, difference.end, words.locale, t.dates.present)}`;
+    const { start, end } = difference;
+    const { dates } = t;
+    if (start !== null && end !== null) return showPeriod(start, end, words.locale, dates.present);
+    if (start !== null) return `${dates.start}: ${showDate(start, words.locale)}`;
+    return `${dates.end}: ${end === null || end === "current" ? dates.present : showDate(end, words.locale)}`;
+  }
+
+  function said(difference: Difference): string {
+    switch (difference.field) {
+      case "words":
+        return `${t.file.saysIn[difference.language]} ${difference.text}`;
+      case "level":
+        return `${t.file.says} ${difference.level === "native" ? t.levels.native : difference.level}`;
+      case "dates":
+      case "certificate":
+        return `${t.file.says} ${detailsOf(difference)}`;
+      default:
+        return `${t.file.says} ${difference.text}`;
+    }
   }
 
   function textOf(matter: Asked): string {
