@@ -13,8 +13,8 @@ import {
 /** What happened to a pasted text. `known` is a job that was there already. */
 export type Added = "new" | "known" | PostingProblem | "not_saved";
 
-function rowOf({ id, added, opening, about }: JobView): JobRow {
-  return { id, added, opening, about };
+function rowOf({ id, added, opening, about, state, failed, sent, closed }: JobView): JobRow {
+  return { id, added, opening, about, state, failed, sent, closed };
 }
 
 /** The saved jobs on the screen. The core owns them, and this has its last answers. */
@@ -133,15 +133,17 @@ export class JobStore {
 
   /**
    * Shows what an undo or a redo changed. A job that came back or went away is something of the list, and a correction
-   * is something of the job.
+   * is something of the job. A step of applications can be one of many jobs, so it opens no page.
    */
-  async #follow({ job }: Moved): Promise<void> {
-    if (job === null) return;
+  async #follow({ job, applications }: Moved): Promise<void> {
+    if (job === null && applications.length === 0) return;
     const wasThere = this.rows?.some(({ id }) => id === job) ?? false;
     try {
       this.rows = (await this.#core.jobs()).jobs;
       const isThere = this.rows.some(({ id }) => id === job);
-      if (wasThere && isThere) this.#open(await this.#core.job(job));
+      if (job === null) {
+        if (this.opened !== undefined && applications.includes(this.opened)) await this.#read(this.opened);
+      } else if (wasThere && isThere) this.#open(await this.#core.job(job));
       else this.close();
     } catch (error) {
       // The step itself happened, so the page only says that it cannot show it.

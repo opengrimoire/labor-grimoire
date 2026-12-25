@@ -1,5 +1,5 @@
 import { LANGUAGES, profileView, type Language } from "./profile";
-import { array, boolean, nullable, object, oneOf, string, text, type Infer } from "./schema";
+import { array, boolean, integer, nullable, object, oneOf, string, text, type Infer } from "./schema";
 
 /** Requirements that can exclude a person. They match `Condition` in `crates/lg-jobs/src/requirement.rs`. */
 export const CONDITIONS = [
@@ -51,6 +51,18 @@ export type LimitSign = (typeof LIMIT_SIGNS)[number];
 export const REGIONS = ["mexico"] as const;
 export type Region = (typeof REGIONS)[number];
 
+/** Where an application is. They match `Shown` in `crates/lg-core/src/life.rs`. */
+export const STATES = ["needs_you", "ready", "preparing", "saved", "talking", "sent", "closed"] as const;
+export type JobState = (typeof STATES)[number];
+
+/** Why the app could not make the documents. They match `Failed` in `crates/lg-core/src/life.rs`. */
+export const FAILURES = ["signs", "document", "full", "file"] as const;
+export type JobFailure = (typeof FAILURES)[number];
+
+/** How an application ended. They match `Outcome` in `crates/lg-core/src/life.rs`. */
+export const OUTCOMES = ["offer_accepted", "offer_declined", "rejected", "withdrawn", "no_answer"] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
 const sign = oneOf(...SCAM_SIGNS, ...LIMIT_SIGNS);
 const day = text(/^\d{4}-\d{2}-\d{2}$/u, "a day");
 const steps = { can_undo: boolean, can_redo: boolean };
@@ -65,7 +77,16 @@ const about = object({
   language: oneOf(...LANGUAGES),
 });
 
-const ofRow = { id: string, added: day, opening: string, about };
+const ofRow = {
+  id: string,
+  added: day,
+  opening: string,
+  about,
+  state: oneOf(...STATES),
+  failed: nullable(oneOf(...FAILURES)),
+  sent: nullable(day),
+  closed: nullable(object({ outcome: oneOf(...OUTCOMES), on: day })),
+};
 
 /** Reads the list as `JobsView` in `crates/lg-app/src/job.rs` writes it. */
 export const jobsView = object({ jobs: array(object(ofRow)), ...steps });
@@ -94,8 +115,17 @@ export const jobView = object({
 /** Reads `AddedJob` in `crates/lg-app/src/job.rs`. */
 export const addedJob = object({ view: jobView, is_new: boolean });
 
-/** Reads `Moved` in `crates/lg-app/src/session.rs`. The job is `null` when the step was one of the profile. */
-export const moved = object({ view: profileView, job: nullable(string) });
+/** Reads `Rows` in `crates/lg-app/src/application.rs`. */
+export const rows = object({ jobs: array(object(ofRow)), ...steps });
+
+/** Reads `Progress` in `crates/lg-app/src/prepare.rs`. */
+export const progress = object({ number: integer, jobs: array(object(ofRow)) });
+
+/**
+ * Reads `Moved` in `crates/lg-app/src/session.rs`. The job is `null` when the step was one of the profile or of several
+ * applications, which `applications` names.
+ */
+export const moved = object({ view: profileView, job: nullable(string), applications: array(string) });
 
 export type JobsView = Infer<typeof jobsView>;
 export type JobRow = JobsView["jobs"][number];
@@ -103,7 +133,16 @@ export type JobView = Infer<typeof jobView>;
 export type JobRequirement = Infer<typeof requirement>;
 export type JobWarning = JobView["warnings"][number];
 export type AddedJob = Infer<typeof addedJob>;
+export type Rows = Infer<typeof rows>;
+export type Progress = Infer<typeof progress>;
 export type Moved = Infer<typeof moved>;
+
+/** Something that the person says about applications. It matches `Happened` in `crates/lg-app/src/application.rs`. */
+export type Happened =
+  | { readonly event: "prepare" | "talk" | "back" }
+  /** Without a day it is today. */
+  | { readonly event: "send"; readonly on: string | null }
+  | { readonly event: "close"; readonly outcome: Outcome; readonly on: string | null };
 
 /** Where a line of the CV moves. */
 export type Side = "up" | "down";

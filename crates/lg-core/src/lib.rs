@@ -6,6 +6,7 @@ pub mod design;
 pub mod dossier;
 pub mod incoming;
 pub mod language;
+pub mod life;
 pub mod notes;
 pub mod profile;
 pub mod text;

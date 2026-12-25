@@ -4,6 +4,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use lg_core::text::is_invisible;
+use lg_document::model::Document;
 use lg_document::read_back::{Difference, compare};
 use lg_document::{DocumentError, docx, pdf};
 use serde::{Deserialize, Serialize};
@@ -85,6 +86,9 @@ impl From<CvFile> for CvText {
 /// Bytes that a file name may have. The systems allow 255, and the rest is for a number that they add.
 const LONGEST_NAME: usize = 200;
 
+/// The start of the name of a file that is not finished.
+pub(crate) const UNFINISHED: &str = ".lg-unfinished-";
+
 /// Files with the same name before the app gives up.
 const MOST_NUMBERS: usize = 1000;
 
@@ -94,6 +98,7 @@ const MOST_NUMBERS: usize = 1000;
 fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
     use std::os::unix::fs::PermissionsExt;
     tempfile::Builder::new()
+        .prefix(UNFINISHED)
         .permissions(std::fs::Permissions::from_mode(0o666))
         .tempfile_in(folder)
 }
@@ -101,7 +106,9 @@ fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
 /// A file with a name of its own in this folder. It gets the permissions of the folder.
 #[cfg(not(unix))]
 fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
-    NamedTempFile::new_in(folder)
+    tempfile::Builder::new()
+        .prefix(UNFINISHED)
+        .tempfile_in(folder)
 }
 
 /// A name that every system accepts.
@@ -118,6 +125,24 @@ fn file_name(person: &str, kind: FileKind) -> String {
 }
 
 impl CvFile {
+    /// Makes a file of a document, and reads it back.
+    pub(crate) fn of(document: &Document, kind: FileKind) -> Result<Self, DocumentError> {
+        let bytes = match kind {
+            FileKind::Pdf => pdf::write(document)?.bytes,
+            FileKind::Docx => docx::write(document)?,
+        };
+        let (text, difference) = compare(document, &bytes)
+            .map_err(|error| DocumentError::Write(format!("it does not open again: {error}")))?;
+        Ok(Self {
+            revision: document.revision()?,
+            kind,
+            name: file_name(&document.name, kind),
+            bytes,
+            text,
+            difference,
+        })
+    }
+
     /// Writes the file, and returns where it is. When something fails, a file that was there before is still whole.
     ///
     /// A name without the end of its kind gets it. Nobody was asked about a file with that longer name, so it is never
@@ -130,7 +155,7 @@ impl CvFile {
         self.write(path).map_err(AppError::Save)
     }
 
-    fn write(&self, path: &Path) -> io::Result<PathBuf> {
+    pub(crate) fn write(&self, path: &Path) -> io::Result<PathBuf> {
         let mut file = new_file(path.parent().unwrap_or(Path::new("")))?;
         file.write_all(&self.bytes)?;
         file.as_file().sync_all()?;
@@ -180,24 +205,7 @@ impl App {
     /// Fails if the job does not exist, or if the file cannot be made or read at all.
     pub async fn cv_file(&self, id: &str, kind: FileKind) -> Result<CvFile, AppError> {
         let document = self.cv(id).await?.document;
-        spawn(move || {
-            let bytes = match kind {
-                FileKind::Pdf => pdf::write(&document)?.bytes,
-                FileKind::Docx => docx::write(&document)?,
-            };
-            let (text, difference) = compare(&document, &bytes).map_err(|error| {
-                DocumentError::Write(format!("it does not open again: {error}"))
-            })?;
-            Ok(CvFile {
-                revision: document.revision(),
-                kind,
-                name: file_name(&document.name, kind),
-                bytes,
-                text,
-                difference,
-            })
-        })
-        .await
+        spawn(move || CvFile::of(&document, kind)).await
     }
 }
 

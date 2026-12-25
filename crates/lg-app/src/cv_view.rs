@@ -170,7 +170,7 @@ fn view(profile: &Confirmed, cv: Cv) -> Result<CvView, DocumentError> {
         })
         .collect();
     Ok(CvView {
-        revision: cv.document.revision(),
+        revision: cv.document.revision()?,
         pages: draw(&cv.document)?,
         lines,
         others: known

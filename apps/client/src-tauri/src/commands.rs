@@ -1,8 +1,9 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
 use lg_app::{
-    AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, JobChange,
-    JobView, JobsView, Moved, NewAnswer, Preferences, ProfileView, Received, SavedCv, Setting,
+    AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, Happened, Id,
+    JobChange, JobView, JobsView, Moved, NewAnswer, Preferences, ProfileView, Progress, Received,
+    Rows, SavedCv, Setting,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -146,6 +147,22 @@ pub async fn save_cv(
 ) -> Result<Option<SavedCv>, CommandError> {
     let file = app.cv_file(&id, kind).await?;
     save::save(&handle, file, &title).await
+}
+
+/// Moves the applications to some jobs.
+#[tauri::command]
+pub async fn happen(
+    app: State<'_, App>,
+    ids: Vec<Id>,
+    happened: Happened,
+) -> Result<Rows, CommandError> {
+    Ok(app.happen(&ids, happened).await?)
+}
+
+/// Waits until the work in the background finished more applications than the interface knows.
+#[tauri::command]
+pub async fn progress(app: State<'_, App>, since: usize) -> Result<Progress, CommandError> {
+    Ok(app.progress(since).await?)
 }
 
 /// Deletes a job.

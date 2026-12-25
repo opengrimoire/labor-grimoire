@@ -32,6 +32,12 @@ pub fn run() -> tauri::Result<()> {
                 return Ok(());
             };
             let is_kept = data.not_kept().is_none();
+            let worker = data.clone();
+            tauri::async_runtime::spawn(async move {
+                worker
+                    .work(|error| eprintln!("The work in the background: {error}"))
+                    .await;
+            });
             app.manage(data);
             app.manage(save::LastFolder::default());
             window::create(app.handle(), settings.theme, settings.window)?;
@@ -54,6 +60,8 @@ pub fn run() -> tauri::Result<()> {
             commands::cv,
             commands::cv_text,
             commands::save_cv,
+            commands::happen,
+            commands::progress,
             commands::remove_job,
             commands::undo,
             commands::redo,

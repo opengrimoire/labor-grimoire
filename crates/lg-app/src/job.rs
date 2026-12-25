@@ -7,6 +7,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use lg_core::change::{Change, ChangeError};
 use lg_core::language::Language;
+use lg_core::life::{Closed, Failed, Life, Shown, Stage};
 use lg_core::profile::{FactKind, Id, Profile};
 use lg_core::text::is_same;
 use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
@@ -14,7 +15,7 @@ use lg_jobs::plan::Decision;
 use lg_jobs::requirement::{Condition, Weight};
 use lg_jobs::warning::{Region, Sign, Warning, region, warnings};
 use lg_match::cover::cover;
-use lg_store::{ListedJob, SavedJob};
+use lg_store::{ListedJob, SavedJob, Write};
 use serde::{Deserialize, Serialize};
 
 use crate::cv::spawn;
@@ -32,6 +33,14 @@ pub struct JobRow {
     pub opening: String,
     /// The fields.
     pub about: About,
+    /// Where the application is.
+    pub state: Shown,
+    /// Why the app could not make its documents.
+    pub failed: Option<Failed>,
+    /// The day when the person sent it.
+    pub sent: Option<Date>,
+    /// How it ended, and when.
+    pub closed: Option<Closed>,
 }
 
 /// All jobs as the interface shows them.
@@ -191,9 +200,18 @@ impl App {
             .date()
     }
 
-    fn row(&self, listed: ListedJob) -> JobRow {
+    pub(crate) fn row(&self, listed: ListedJob) -> JobRow {
+        let life = &listed.life;
         JobRow {
             added: self.day(listed.added),
+            // Nothing can be open before the app knows what the forms ask.
+            state: life.shown(false),
+            failed: match life.stage {
+                Stage::Prepared { failed } => failed,
+                _ => None,
+            },
+            sent: life.sending().map(|sending| sending.on),
+            closed: life.closed,
             id: listed.id,
             opening: listed.opening,
             about: listed.about,
@@ -210,12 +228,7 @@ impl App {
                 .filter(|other| other.id != saved.id && is_alike(about, &other.about))
                 .map(|other| other.id.clone())
                 .collect(),
-            row: self.row(ListedJob {
-                id: saved.id.clone(),
-                added: saved.added,
-                opening: saved.opening.to_string(),
-                about: about.clone(),
-            }),
+            row: self.row(saved.listed()),
             requirements: saved
                 .job
                 .requirements
@@ -290,7 +303,7 @@ impl App {
         // A long text takes a moment, so it happens before the others have to wait.
         let (posting, job) = spawn(move || {
             let job = Job::read(&posting, today);
-            Ok((posting, job))
+            Ok::<_, AppError>((posting, job))
         })
         .await?;
         let mut session = self.session.lock().await;
@@ -312,9 +325,11 @@ impl App {
                 .into(),
             job,
             posting: posting.into(),
+            life: Life::default(),
+            files: None,
         };
-        self.store.save_job(&saved).await?;
-        session.remember(Step::Job(saved.id.clone(), None), None);
+        self.store.write(&[Write::Job(&saved)]).await?;
+        session.remember(Step::job(&saved.id, None), None);
         Ok(AddedJob {
             view: self.job_view(&saved, &listed, session.steps()),
             is_new: true,
@@ -344,8 +359,8 @@ impl App {
         if next != saved.job {
             let last = saved.clone();
             saved.job = next;
-            self.store.save_job(&saved).await?;
-            session.remember(Step::Job(id.to_owned(), Some(Arc::new(last))), writing);
+            self.store.write(&[Write::Job(&saved)]).await?;
+            session.remember(Step::job(id, Some(last)), writing);
         }
         Ok(self.job_view(&saved, &listed, session.steps()))
     }
@@ -386,12 +401,19 @@ impl App {
         let last = saved.clone();
         let answers = answers_now(&session.profile.profile, &saved.posting);
         saved.job = saved.job.changed(&saved.posting, &changes, answers)?;
-        self.store.save_both(&next, &saved).await?;
+        self.store
+            .write(&[Write::Dossier(&next), Write::Job(&saved)])
+            .await?;
         let before = std::mem::replace(&mut session.profile, Arc::new(next));
-        session.remember(Step::Both(before, Arc::new(last)), None);
+        let step = Step {
+            profile: Some(before),
+            ..Step::job(id, Some(last))
+        };
+        session.remember(step, None);
         Ok(Moved {
             view: ProfileView::of(&session),
             job: Some(saved.id),
+            applications: Vec::new(),
         })
     }
 
@@ -404,8 +426,8 @@ impl App {
         let mut session = self.session.lock().await;
         let saved = self.saved_job(id).await?;
         let mut listed = self.store.jobs().await?;
-        self.store.remove_job(id).await?;
-        session.remember(Step::Job(id.to_owned(), Some(Arc::new(saved))), None);
+        self.store.write(&[Write::NoJob(&saved.id)]).await?;
+        session.remember(Step::job(id, Some(saved)), None);
         listed.retain(|job| job.id != id);
         Ok(JobsView {
             jobs: listed.into_iter().map(|job| self.row(job)).collect(),

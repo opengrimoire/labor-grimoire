@@ -1,16 +1,23 @@
 //! What a document says, before anything decides how it looks.
 
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::fmt::Write;
 
 use lg_core::design::Design;
 use lg_core::language::Language;
 use lg_core::profile::Id;
 use lg_core::text::is_invisible;
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
+use crate::DocumentError;
+use crate::page::PAGE;
+
+/// Bytes of the hash in the name of a content. Two documents of one person never meet with this many.
+const REVISION_BYTES: usize = 16;
+
 /// Size of the page.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Paper {
     /// 8.5 by 11 inches.
@@ -32,7 +39,7 @@ impl Paper {
 }
 
 /// A piece of text, with the fact that it comes from.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Line {
     /// The text on one line, without signs that a file cannot have.
     pub text: String,
@@ -43,7 +50,7 @@ pub struct Line {
 }
 
 /// A way to reach the person.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Contact {
     /// The text on the page.
     pub text: String,
@@ -52,7 +59,7 @@ pub struct Contact {
 }
 
 /// A job, a study or something similar.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct EntryBlock {
     /// The entry of the profile.
     pub source: Id,
@@ -69,7 +76,7 @@ pub struct EntryBlock {
 }
 
 /// A part of a section.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Block {
     /// A paragraph.
@@ -91,7 +98,7 @@ pub enum Block {
 }
 
 /// A titled part of the document.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Section {
     /// The title.
     pub heading: String,
@@ -100,7 +107,7 @@ pub struct Section {
 }
 
 /// A whole document.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Document {
     /// The language of the document.
     pub language: Language,
@@ -187,13 +194,30 @@ impl Document {
         }
     }
 
-    /// A short name of this content. Two documents that say the same and look the same have the same one while the app is
-    /// open, so a file can say which document it was made from.
-    #[must_use]
-    pub fn revision(&self) -> String {
-        let mut hasher = DefaultHasher::new();
-        self.hash(&mut hasher);
-        format!("{:016x}", hasher.finish())
+    /// A short name of this content. Two documents that say the same and look the same have the same one, also after the
+    /// app starts again. A new version of the app or of its page gives another one, because the files can be different.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the content cannot be written as JSON.
+    pub fn revision(&self) -> Result<String, DocumentError> {
+        let content =
+            serde_json::to_vec(self).map_err(|error| DocumentError::Write(error.to_string()))?;
+        let mut hasher = Sha256::new();
+        for part in [
+            env!("CARGO_PKG_VERSION").as_bytes(),
+            PAGE.as_bytes(),
+            &content,
+        ] {
+            // The length keeps the end of one part apart from the start of the next one.
+            hasher.update(part.len().to_le_bytes());
+            hasher.update(part);
+        }
+        let mut name = String::new();
+        for byte in hasher.finalize().iter().take(REVISION_BYTES) {
+            write!(name, "{byte:02x}").map_err(|error| DocumentError::Write(error.to_string()))?;
+        }
+        Ok(name)
     }
 
     /// The plain text, for a field that asks for the text of a CV. Without sizes or bold letters, blank lines and the

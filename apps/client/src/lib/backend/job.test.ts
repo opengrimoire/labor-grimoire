@@ -1,9 +1,22 @@
 import { expect, it } from "vitest";
 import CHANGES from "../../../../../fixtures/boundary/job-changes.json";
+import HAPPENED from "../../../../../fixtures/boundary/happened.json";
 import JOB from "../../../../../fixtures/boundary/job-view.json";
 import JOBS from "../../../../../fixtures/boundary/jobs-view.json";
+import LIFE from "../../../../../fixtures/boundary/life.json";
 import SIGNS from "../../../../../fixtures/boundary/signs.json";
-import { jobsView, jobView, LIMIT_SIGNS, REGIONS, SCAM_SIGNS, type JobChange } from "./job";
+import {
+  FAILURES,
+  jobsView,
+  jobView,
+  LIMIT_SIGNS,
+  OUTCOMES,
+  REGIONS,
+  SCAM_SIGNS,
+  STATES,
+  type Happened,
+  type JobChange,
+} from "./job";
 
 it("a job of the core has the shape that the interface reads", () => {
   expect(jobView(JOB, "job")).toEqual(JOB);
@@ -12,6 +25,25 @@ it("a job of the core has the shape that the interface reads", () => {
 
 it("the interface knows every sign and region of the core", () => {
   expect({ scams: SCAM_SIGNS, limits: LIMIT_SIGNS, regions: REGIONS }).toEqual(SIGNS);
+});
+
+it("the interface knows every state, failure and end of an application", () => {
+  expect({ states: STATES, failures: FAILURES, outcomes: OUTCOMES }).toEqual(LIFE);
+});
+
+/** The tests of the core read the same events. */
+const EVENTS: readonly Happened[] = [
+  { event: "prepare" },
+  { event: "send", on: null },
+  { event: "send", on: "2026-03-09" },
+  { event: "talk" },
+  { event: "close", outcome: "no_answer", on: null },
+  { event: "close", outcome: "offer_accepted", on: "2026-03-10" },
+  { event: "back" },
+];
+
+it("the interface tells what happened in the shape that the core reads", () => {
+  expect(EVENTS).toEqual(HAPPENED);
 });
 
 /** The tests of the core read the same changes. */

@@ -1,7 +1,8 @@
 //! What the core and the interface say to each other. The tests of the interface read the same files, so a change of a
 //! shape on one side fails on the other.
 
-use lg_app::{App, Change, CvView, Dossier, JobChange, JobView, JobsView, NewAnswer};
+use lg_app::{App, Change, CvView, Dossier, Happened, JobChange, JobView, JobsView, NewAnswer};
+use lg_core::life::{Failed, Outcome, Shown};
 use lg_document::image::Area;
 use lg_jobs::plan::Decision;
 use lg_jobs::warning::{Region, Sign};
@@ -15,6 +16,8 @@ const JOB_CHANGES: &str = include_str!("../../../fixtures/boundary/job-changes.j
 const CV_VIEW: &str = include_str!("../../../fixtures/boundary/cv-view.json");
 const ANSWERS: &str = include_str!("../../../fixtures/boundary/new-answers.json");
 const SIGNS: &str = include_str!("../../../fixtures/boundary/signs.json");
+const HAPPENED: &str = include_str!("../../../fixtures/boundary/happened.json");
+const LIFE: &str = include_str!("../../../fixtures/boundary/life.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
 const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico.\n";
 /// It asks for things that the person has, has in part and does not have.
@@ -63,6 +66,28 @@ fn the_interface_knows_every_sign_and_region() {
     assert_eq!(known, expected);
 }
 
+#[test]
+fn the_interface_can_tell_everything_that_happens_to_an_application() {
+    let expected: Value = serde_json::from_str(HAPPENED).expect("a list");
+    let read: Vec<Happened> = serde_json::from_str(HAPPENED).expect("the events");
+    assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
+}
+
+#[test]
+fn the_interface_knows_every_state_failure_and_end_of_an_application() {
+    let expected: Value = serde_json::from_str(LIFE).expect("the names");
+    let known = json!({
+        "states": [
+            Shown::NeedsYou, Shown::Ready, Shown::Preparing, Shown::Saved, Shown::Talking, Shown::Sent, Shown::Closed,
+        ],
+        "failures": [Failed::Signs, Failed::Document, Failed::Full, Failed::File],
+        "outcomes": [
+            Outcome::OfferAccepted, Outcome::OfferDeclined, Outcome::Rejected, Outcome::Withdrawn, Outcome::NoAnswer,
+        ],
+    });
+    assert_eq!(known, expected);
+}
+
 /// The job of [`POSTING`] after the person selected words in its text, with the name `j1`.
 async fn views() -> (JobView, JobsView) {
     let app = App::temporary(None).await.expect("an app").at(
@@ -87,6 +112,10 @@ async fn views() -> (JobView, JobsView) {
         .change_job(&id, &[select], None)
         .await
         .expect("a change");
+    let day = Some("2026-03-09".parse().expect("a day"));
+    app.happen(&[id], Happened::Send { on: day })
+        .await
+        .expect("an application");
     let mut jobs = app.jobs().await.expect("the jobs");
     "j1".clone_into(&mut job.row.id);
     "j1".clone_into(&mut jobs.jobs[0].id);

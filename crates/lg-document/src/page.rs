@@ -15,7 +15,7 @@ use crate::model::{BETWEEN_CONTACTS, Document};
 use crate::{DocumentError, MissingSign};
 
 /// The page. It is part of the program, and the text of the person reaches it only as data.
-const PAGE: &str = include_str!("cv.typ");
+pub(crate) const PAGE: &str = include_str!("cv.typ");
 /// The fonts of the page, each one with all its weights.
 const FONTS: [&[u8]; 2] = [
     include_bytes!("../fonts/SourceSans3.ttf"),

@@ -1,0 +1,311 @@
+//! What the person does with the application to a job.
+
+use std::collections::BTreeSet;
+
+use jiff::civil::Date;
+use lg_core::change::ChangeError;
+use lg_core::life::{Closed, Event, Outcome, Sending, Stage};
+use lg_core::profile::Id;
+use lg_store::{Copy, SavedJob, Sent, Write};
+use serde::{Deserialize, Serialize};
+
+use crate::session::{JobStep, Step};
+use crate::{App, AppError, JobRow, Steps, new_id};
+
+/// Something that the person says about applications. Without a day it is today.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Happened {
+    /// The app has to make the documents.
+    Prepare,
+    /// The person sent it.
+    Send {
+        /// The day.
+        on: Option<Date>,
+    },
+    /// The employer answered.
+    Talk,
+    /// It ended.
+    Close {
+        /// How.
+        outcome: Outcome,
+        /// The day.
+        on: Option<Date>,
+    },
+    /// The last event was a mistake.
+    Back,
+}
+
+/// Rows of the list that are new after a step.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Rows {
+    /// The rows.
+    pub jobs: Vec<JobRow>,
+    /// The steps that are possible.
+    #[serde(flatten)]
+    pub steps: Steps,
+}
+
+impl App {
+    /// Moves the applications to some jobs. One where this is not possible stays as it is, so a second click does
+    /// nothing. It is one step of undo for all of them.
+    ///
+    /// # Errors
+    ///
+    /// Fails if a job does not exist, the day did not come yet, a file that was sent cannot be read or something cannot
+    /// be stored. Everything is then as before.
+    pub async fn happen(&self, ids: &[Id], happened: Happened) -> Result<Rows, AppError> {
+        let today = self.now().date();
+        if let Happened::Send { on: Some(day) } | Happened::Close { on: Some(day), .. } = happened
+            && day > today
+        {
+            return Err(ChangeError::Unfit.into());
+        }
+        let mut session = self.session.lock().await;
+        let mut jobs = Vec::new();
+        let mut before = Vec::new();
+        let mut copies = Vec::new();
+        for id in ids.iter().collect::<BTreeSet<_>>() {
+            let mut saved = self.saved_job(id).await?;
+            let event = match happened {
+                Happened::Prepare => Event::Prepare,
+                Happened::Send { on } => Event::Send(Sending {
+                    on: on.unwrap_or(today),
+                    copy: new_id('c')?,
+                }),
+                Happened::Talk => Event::Talk,
+                Happened::Close { outcome, on } => Event::Close(Closed {
+                    outcome,
+                    on: on.unwrap_or(today),
+                }),
+                Happened::Back => Event::Back,
+            };
+            let sent = match &event {
+                Event::Send(sending) => Some(sending.copy.clone()),
+                _ => None,
+            };
+            let next = match saved.life.next(event) {
+                // Without files it was sent from the list, so it goes back there.
+                Ok(next)
+                    if next.stage == (Stage::Prepared { failed: None })
+                        && happened == Happened::Back
+                        && saved.files.is_none() =>
+                {
+                    next.next(Event::Back)
+                }
+                next => next,
+            };
+            if let Ok(next) = next {
+                if let Some(copy) = sent {
+                    copies.push(self.copy_of(&saved, copy).await?);
+                }
+                let last = std::mem::replace(&mut saved.life, next);
+                before.push(JobStep::Life(saved.id.clone(), last));
+            }
+            jobs.push(saved);
+        }
+        if !before.is_empty() {
+            let lives = jobs.iter().map(|saved| Write::Life(&saved.id, &saved.life));
+            let writes: Vec<Write<'_>> = copies.iter().map(Write::Copy).chain(lives).collect();
+            self.store.write(&writes).await?;
+            session.remember(Step::jobs(before), None);
+            self.wake.notify_one();
+        }
+        Ok(Rows {
+            jobs: jobs.iter().map(|saved| self.row(saved.listed())).collect(),
+            steps: session.steps(),
+        })
+    }
+
+    /// The files that exist now, as they are. Nothing is made again here, because the person already sent them.
+    async fn copy_of(&self, saved: &SavedJob, id: Id) -> Result<Copy, AppError> {
+        let files = match &saved.files {
+            Some(files) => self.documents.read(&saved.id, files.clone()).await?,
+            None => Vec::new(),
+        };
+        Ok(Copy {
+            id,
+            content: Sent {
+                about: saved.job.about.clone(),
+                posting: saved.posting.to_string(),
+            },
+            files,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use jiff::civil::date;
+    use lg_core::change::Change;
+    use lg_core::dossier::Detail;
+    use lg_core::life::Shown;
+
+    use super::*;
+
+    const POSTING: &str = "Soldadora o soldador\n\nRequisitos:\n- Soldadura\n";
+
+    async fn app() -> App {
+        let app = App::temporary(None).await.expect("an app");
+        name(&app, "Lucía Ferrer").await;
+        app
+    }
+
+    async fn name(app: &App, text: &str) {
+        let change = Change::WriteDetail {
+            detail: Detail::Name,
+            text: text.to_owned(),
+        };
+        app.change(&[change], None).await.expect("a name");
+    }
+
+    async fn job(app: &App) -> Id {
+        app.add_job(POSTING).await.expect("a job").view.row.id
+    }
+
+    async fn happen(app: &App, id: &Id, happened: Happened) -> JobRow {
+        let rows = app
+            .happen(std::slice::from_ref(id), happened)
+            .await
+            .expect("a step");
+        rows.jobs.into_iter().next().expect("the job")
+    }
+
+    async fn prepare(app: &App, id: &Id, done: usize) {
+        happen(app, id, Happened::Prepare).await;
+        work(app, done).await;
+    }
+
+    /// Lets the app work until it finished one more application than before.
+    async fn work(app: &App, done: usize) {
+        let worker = app.clone();
+        let work = tokio::spawn(async move { worker.work(|error| panic!("{error}")).await });
+        app.progress(done).await.expect("the end");
+        work.abort();
+        // It has the app until it ends.
+        assert!(work.await.is_err());
+    }
+
+    async fn copy(app: &App, id: &Id) -> Copy {
+        let life = app.saved_job(id).await.expect("a job").life;
+        let copy = &life.sending().expect("it was sent").copy;
+        let copy = app.store.copy(copy).await.expect("a store");
+        copy.expect("the copy")
+    }
+
+    fn end(on: Option<Date>) -> Happened {
+        Happened::Close {
+            outcome: Outcome::Rejected,
+            on,
+        }
+    }
+
+    #[tokio::test]
+    async fn what_was_sent_never_changes() {
+        let app = app().await;
+        let id = job(&app).await;
+        prepare(&app, &id, 0).await;
+        let folder = app.documents.of(&id);
+        let pdf = std::fs::read(folder.join("Lucía Ferrer CV.pdf")).expect("a PDF");
+        let row = happen(&app, &id, Happened::Send { on: None }).await;
+        assert_eq!(row.state, Shown::Sent);
+        assert_eq!(row.sent, Some(app.now().date()));
+
+        let sent = copy(&app, &id).await;
+        assert_eq!(sent.content.posting, POSTING.trim_end());
+        let names: Vec<&str> = sent.files.iter().map(|file| file.name.as_str()).collect();
+        assert_eq!(names, ["Lucía Ferrer CV.docx", "Lucía Ferrer CV.pdf"]);
+        assert_eq!(sent.files[1].bytes, pdf);
+
+        // The person changes their name, and makes the documents again after a mistake.
+        name(&app, "Lucía Ferrer Montes").await;
+        assert_eq!(copy(&app, &id).await, sent);
+        happen(&app, &id, Happened::Talk).await;
+        happen(&app, &id, end(None)).await;
+        assert_eq!(copy(&app, &id).await, sent);
+        for _ in 0..3 {
+            happen(&app, &id, Happened::Back).await;
+        }
+        prepare(&app, &id, 1).await;
+        happen(&app, &id, Happened::Send { on: None }).await;
+        let again = copy(&app, &id).await;
+        assert_eq!(again.files[1].name, "Lucía Ferrer Montes CV.pdf");
+        assert_ne!(again.id, sent.id);
+        assert_eq!(app.store.copy(&sent.id).await.expect("a store"), Some(sent));
+    }
+
+    #[tokio::test]
+    async fn an_application_keeps_its_copy_after_a_restart() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let app = App::open(folder.path()).await.expect("an app");
+        name(&app, "Lucía Ferrer").await;
+        let (sent, forgotten) = (job(&app).await, {
+            let other = app.add_job("Otro puesto").await.expect("a job");
+            other.view.row.id
+        });
+        prepare(&app, &sent, 0).await;
+        for id in [&sent, &forgotten] {
+            happen(&app, id, Happened::Send { on: None }).await;
+        }
+        let kept = copy(&app, &sent).await;
+        let lost = copy(&app, &forgotten).await;
+        happen(&app, &sent, end(Some(app.now().date()))).await;
+        happen(&app, &forgotten, Happened::Back).await;
+        // An undo can still need it.
+        assert!(app.store.copy(&lost.id).await.expect("a store").is_some());
+        // The app closes with work that waits.
+        happen(&app, &forgotten, Happened::Prepare).await;
+        drop(app);
+
+        let app = App::open(folder.path()).await.expect("the same data");
+        work(&app, 0).await;
+        assert_eq!(copy(&app, &sent).await, kept);
+        assert_eq!(app.store.copy(&lost.id).await.expect("a store"), None);
+    }
+
+    #[tokio::test]
+    async fn a_day_that_did_not_come_yet_is_refused() {
+        let morning = date(2026, 3, 10)
+            .at(9, 0, 0, 0)
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC);
+        let app = app().await.at(morning.expect("a moment"));
+        let id = job(&app).await;
+        let on = Some(date(2026, 3, 11));
+        for happened in [Happened::Send { on }, end(on)] {
+            let refused = app.happen(std::slice::from_ref(&id), happened).await;
+            assert!(matches!(refused, Err(AppError::Change(ChangeError::Unfit))));
+        }
+        let on = Some(date(2026, 3, 2));
+        let row = happen(&app, &id, Happened::Send { on }).await;
+        assert_eq!((row.state, row.sent), (Shown::Sent, on));
+    }
+
+    #[tokio::test]
+    async fn a_second_click_changes_nothing_and_is_no_step() {
+        let app = app().await;
+        let id = job(&app).await;
+        let on = Some(app.now().date());
+        happen(&app, &id, Happened::Send { on }).await;
+        let sent = copy(&app, &id).await;
+        for happened in [Happened::Send { on }, Happened::Prepare] {
+            assert_eq!(happen(&app, &id, happened).await.state, Shown::Sent);
+        }
+        assert_eq!(copy(&app, &id).await, sent);
+        // One undo takes back the only step, and a redo brings the same copy.
+        app.undo().await.expect("an undo");
+        let row = app.job(&id).await.expect("a job").row;
+        assert_eq!(row.state, Shown::Saved);
+        app.redo().await.expect("a redo");
+        assert_eq!(copy(&app, &id).await, sent);
+    }
+
+    #[tokio::test]
+    async fn an_application_without_files_goes_back_to_the_list() {
+        let app = app().await;
+        let id = job(&app).await;
+        happen(&app, &id, Happened::Send { on: None }).await;
+        assert!(copy(&app, &id).await.files.is_empty());
+        let row = happen(&app, &id, Happened::Back).await;
+        assert_eq!(row.state, Shown::Saved);
+    }
+}

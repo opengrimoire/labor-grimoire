@@ -8,6 +8,7 @@ use lg_core::language::Language;
 use lg_core::notes::Note;
 use lg_core::profile::Id;
 use lg_import::json_resume;
+use lg_store::Write;
 use serde::Serialize;
 
 use crate::session::{Session, Steps};
@@ -72,7 +73,7 @@ impl App {
         let mut session = self.session.lock().await;
         let next = session.profile.changed(changes)?;
         if next != *session.profile {
-            self.store.save_dossier(&next).await?;
+            self.store.write(&[Write::Dossier(&next)]).await?;
             session.replace(next, writing);
         }
         Ok(ProfileView::of(&session))
@@ -91,7 +92,7 @@ impl App {
         let next = session.profile.received(&review, name, &incoming)?;
         let is_new = next.is_some();
         if let Some(next) = next {
-            self.store.save_dossier(&next).await?;
+            self.store.write(&[Write::Dossier(&next)]).await?;
             session.replace(next, None);
         }
         Ok(Received {

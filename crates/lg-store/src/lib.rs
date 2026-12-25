@@ -1,18 +1,22 @@
 //! The database of Labor Grimoire. It is one SQLite file on the device of the user.
 
+mod copy;
 mod dossier;
 mod error;
 mod job;
 mod settings;
+mod write;
 
 use std::path::Path;
 
 use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 
+pub use copy::{CopiedFile, Copy, Sent};
 pub use error::StoreError;
-pub use job::{ListedJob, SavedJob};
+pub use job::{Files, ListedJob, SavedJob};
 pub use settings::{Setting, Settings, Theme, WindowSize};
+pub use write::Write;
 
 /// Every change of the shape of the database, in order. A published file never changes.
 static MIGRATIONS: Migrator = sqlx::migrate!();
@@ -95,6 +99,7 @@ mod tests {
 
     use lg_core::change::Change;
     use lg_core::dossier::{Detail, Dossier};
+    use lg_core::life::Life;
 
     use super::*;
 
@@ -165,7 +170,10 @@ mod tests {
         }
         let place = folder();
         let store = Store::open(&place.path).await.expect("a new database");
-        store.save_dossier(&named("Lucía")).await.expect("a save");
+        store
+            .write(&[Write::Dossier(&named("Lucía"))])
+            .await
+            .expect("a save");
         store.close().await;
 
         let status = Command::new(env::current_exe().expect("this program"))
@@ -213,8 +221,14 @@ mod tests {
     async fn a_database_from_before_the_jobs_gets_their_table_and_keeps_its_profile() {
         let place = folder();
         let store = Store::open(&place.path).await.expect("a new database");
-        store.save_dossier(&named("Lucía")).await.expect("a save");
+        store
+            .write(&[Write::Dossier(&named("Lucía"))])
+            .await
+            .expect("a save");
         for old in [
+            "DROP TABLE applications",
+            "DROP TABLE copy_files",
+            "DROP TABLE copies",
             "DROP TABLE jobs",
             "DELETE FROM _sqlx_migrations WHERE version > 2",
         ] {
@@ -235,6 +249,9 @@ mod tests {
         let place = folder();
         let store = Store::open(&place.path).await.expect("a new database");
         for old in [
+            "DROP TABLE applications",
+            "DROP TABLE copy_files",
+            "DROP TABLE copies",
             "ALTER TABLE jobs DROP COLUMN plan",
             "DELETE FROM _sqlx_migrations WHERE version > 3",
             "INSERT INTO jobs (id, added, opening, about, requirements, posting) VALUES ('j1', 1, 'Cook', \
@@ -252,6 +269,9 @@ mod tests {
         let saved = store.job("j1").await.expect("a read").expect("the job");
         assert_eq!(saved.job.about.title, "Cook");
         assert_eq!(saved.job.plan, lg_jobs::plan::Plan::default());
+        assert_eq!(saved.life, Life::default());
+        assert_eq!(saved.files, None);
+        assert_eq!(store.jobs().await.expect("the jobs").len(), 1);
     }
 
     #[tokio::test]
@@ -268,7 +288,10 @@ mod tests {
     async fn a_full_disk_keeps_the_last_state_and_says_so() {
         let place = folder();
         let store = Store::open(&place.path).await.expect("a new database");
-        store.save_dossier(&named("Lucía")).await.expect("a save");
+        store
+            .write(&[Write::Dossier(&named("Lucía"))])
+            .await
+            .expect("a save");
         sqlx::query("PRAGMA max_page_count = 1")
             .execute(&store.writer)
             .await
@@ -282,7 +305,10 @@ mod tests {
             };
             30
         ];
-        let error = store.save_dossier(&large).await.expect_err("no space");
+        let error = store
+            .write(&[Write::Dossier(&large)])
+            .await
+            .expect_err("no space");
         assert!(matches!(error, StoreError::Full), "{error}");
         assert_eq!(store.dossier().await.expect("a dossier"), named("Lucía"));
         assert_eq!(check(&store).await, "ok");

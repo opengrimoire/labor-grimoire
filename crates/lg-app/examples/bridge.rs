@@ -1,17 +1,22 @@
-//! The core behind the interface in a browser, for development and tests. It reads one request in each line and
-//! prints one answer in each line. Each page has its own app with an invented person, and nothing is kept.
+//! The core behind the interface in a browser, for development and tests. It reads one request in each line, with a
+//! number before it, and prints one answer in each line with the number of its request. Several requests can wait at the
+//! same time. Each page has its own app with an invented person, and nothing is kept.
 
 use std::error::Error;
-use std::io::{BufRead, Write};
+use std::io::{self, BufRead};
 use std::path::Path;
 use std::process::ExitCode;
 
 use lg_app::{
-    App, AppError, Change, Dossier, Failure, FileBytes, FileKind, JobChange, NewAnswer, NotKept,
-    READ_FILE, SavedCv, Setting, read_file,
+    App, AppError, Change, Dossier, Failure, FileBytes, FileKind, Happened, Id, JobChange,
+    NewAnswer, NotKept, READ_FILE, SavedCv, Setting, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tokio::sync::mpsc;
+use tokio::task::JoinSet;
+
+type AnyError = Box<dyn Error + Send + Sync>;
 
 /// The most pages that are open at the same time. The oldest one is forgotten first.
 const MOST_PAGES: usize = 32;
@@ -76,6 +81,13 @@ enum Command {
         #[serde(rename = "title")]
         _title: String,
     },
+    Happen {
+        ids: Vec<Id>,
+        happened: Happened,
+    },
+    Progress {
+        since: usize,
+    },
     RemoveJob {
         id: String,
     },
@@ -100,7 +112,7 @@ enum Answer {
 }
 
 impl Answer {
-    fn of(answer: Result<impl Serialize, AppError>) -> Result<Self, Box<dyn Error>> {
+    fn of(answer: Result<impl Serialize, AppError>) -> Result<Self, AnyError> {
         Ok(match answer {
             Ok(value) => Self::Done(serde_json::to_value(value)?),
             Err(error) => Self::Failed(error.into()),
@@ -108,7 +120,7 @@ impl Answer {
     }
 }
 
-async fn run(command: Command, app: &App) -> Result<Answer, Box<dyn Error>> {
+async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
     match command {
         Command::Preferences {} => Answer::of(app.preferences().await),
         Command::SaveSetting { setting } => Answer::of(app.save_setting(setting).await),
@@ -135,6 +147,8 @@ async fn run(command: Command, app: &App) -> Result<Answer, Box<dyn Error>> {
                 difference: file.difference,
             }))
         }
+        Command::Happen { ids, happened } => Answer::of(app.happen(&ids, happened).await),
+        Command::Progress { since } => Answer::of(app.progress(since).await),
         Command::RemoveJob { id } => Answer::of(app.remove_job(&id).await),
         Command::Undo {} => Answer::of(app.undo().await),
         Command::Redo {} => Answer::of(app.redo().await),
@@ -142,7 +156,7 @@ async fn run(command: Command, app: &App) -> Result<Answer, Box<dyn Error>> {
     }
 }
 
-async fn open(page: &Page) -> Result<App, Box<dyn Error>> {
+async fn open(page: &Page) -> Result<App, AnyError> {
     let mut dossier = Dossier::default();
     if let Some(person) = &page.person {
         if !person
@@ -157,31 +171,88 @@ async fn open(page: &Page) -> Result<App, Box<dyn Error>> {
     Ok(App::sample(&dossier, page.not_kept).await?)
 }
 
-async fn answer(pages: &mut Vec<(String, App)>, line: &str) -> Result<Answer, Box<dyn Error>> {
-    let Request { page, command } = serde_json::from_str(line)?;
-    let app = if let Some((_, app)) = pages.iter().find(|(id, _)| *id == page.id) {
-        app.clone()
+/// A page that is open. Its work ends with it.
+struct Open {
+    id: String,
+    app: App,
+    work: JoinSet<()>,
+}
+
+/// Finds the app of a page, or opens it.
+async fn find<'a>(pages: &'a mut Vec<Open>, page: &Page) -> Result<&'a mut Open, AnyError> {
+    let place = if let Some(place) = pages.iter().position(|open| open.id == page.id) {
+        place
     } else {
-        let app = open(&page).await?;
+        let app = open(page).await?;
         if pages.len() == MOST_PAGES {
             pages.remove(0);
         }
-        pages.push((page.id, app.clone()));
-        app
+        let mut work = JoinSet::new();
+        let worker = app.clone();
+        work.spawn(async move {
+            worker
+                .work(|error| eprintln!("The work in the background: {error}"))
+                .await;
+        });
+        pages.push(Open {
+            id: page.id.clone(),
+            app,
+            work,
+        });
+        pages.len() - 1
     };
-    run(command, &app).await
+    Ok(&mut pages[place])
 }
 
-async fn serve() -> std::io::Result<()> {
+fn print(number: &str, answer: Result<Answer, AnyError>) {
+    let answer = answer.unwrap_or_else(|error| Answer::Wrong(error.to_string()));
+    match serde_json::to_string(&answer) {
+        Ok(answer) => println!("{number} {answer}"),
+        Err(error) => eprintln!("An answer cannot be written: {error}"),
+    }
+}
+
+/// Starts the work of one request, in the order of the requests.
+async fn start(
+    pages: &mut Vec<Open>,
+    number: String,
+    request: &str,
+) -> Result<(), (String, AnyError)> {
+    let Request { page, command } = match serde_json::from_str(request) {
+        Ok(request) => request,
+        Err(error) => return Err((number, error.into())),
+    };
+    let page = match find(pages, &page).await {
+        Ok(page) => page,
+        Err(error) => return Err((number, error)),
+    };
+    while page.work.try_join_next().is_some() {}
+    let app = page.app.clone();
+    page.work
+        .spawn(async move { print(&number, run(command, &app).await) });
+    Ok(())
+}
+
+async fn serve() -> io::Result<()> {
+    let (sender, mut lines) = mpsc::unbounded_channel();
+    // Reading waits for the next request, and the others go on meanwhile.
+    std::thread::spawn(move || {
+        for line in io::stdin().lock().lines() {
+            let is_over = line.is_err();
+            if sender.send(line).is_err() || is_over {
+                break;
+            }
+        }
+    });
     let mut pages = Vec::new();
-    let mut output = std::io::stdout().lock();
-    for line in std::io::stdin().lock().lines() {
-        let answer = answer(&mut pages, &line?)
-            .await
-            .unwrap_or_else(|error| Answer::Wrong(error.to_string()));
-        serde_json::to_writer(&mut output, &answer)?;
-        output.write_all(b"\n")?;
-        output.flush()?;
+    while let Some(line) = lines.recv().await {
+        let line = line?;
+        let Some((number, request)) = line.split_once(' ') else {
+            return Err(io::Error::other("a request has no number"));
+        };
+        if let Err((number, error)) = start(&mut pages, number.to_owned(), request).await {
+            print(&number, Err(error));
+        }
     }
     Ok(())
 }

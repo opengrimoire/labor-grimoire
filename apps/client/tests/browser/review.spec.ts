@@ -36,6 +36,7 @@ test("two names that are the other way around are swapped, in one job or in all"
   await expect(companies.nth(0)).toHaveValue("Varela");
   await expect(button(page, "Swap the two names")).toHaveCount(1);
   await button(page, "Undo").click();
+  await expect(companies.nth(1)).toHaveValue("Robledal");
   await button(page, "Swap everywhere").click();
   await expect(companies.nth(0)).toHaveValue("Lumbre");
   await expect(companies.nth(1)).toHaveValue("Almena");

@@ -4,8 +4,9 @@
 use std::sync::Arc;
 
 use lg_core::dossier::Dossier;
+use lg_core::life::Life;
 use lg_core::profile::Id;
-use lg_store::SavedJob;
+use lg_store::{SavedJob, Write};
 use serde::Serialize;
 
 use crate::{App, AppError, ProfileView};
@@ -14,24 +15,64 @@ use crate::{App, AppError, ProfileView};
 const MOST_STEPS: usize = 100;
 
 /// The other side of a step: what comes back when the person undoes it, or repeats it.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Step {
+    /// The whole profile, when the step changed it.
+    pub(crate) profile: Option<Arc<Dossier>>,
+    /// The jobs that it changed.
+    pub(crate) jobs: Vec<JobStep>,
+}
+
+/// The other side of one job.
 #[derive(Clone, Debug)]
-pub(crate) enum Step {
-    /// The whole profile.
-    Profile(Arc<Dossier>),
-    /// One job, or nothing when it did not exist.
-    Job(Id, Option<Arc<SavedJob>>),
-    /// The profile and one job, for a fact that the person wrote as the answer to a requirement.
-    Both(Arc<Dossier>, Arc<SavedJob>),
+pub(crate) enum JobStep {
+    /// Its content, or nothing when it did not exist. The application to a job that is there does not move.
+    Content(Id, Option<Arc<SavedJob>>),
+    /// Where its application was.
+    Life(Id, Life),
+}
+
+impl JobStep {
+    fn id(&self) -> &Id {
+        match self {
+            Self::Content(id, _) | Self::Life(id, _) => id,
+        }
+    }
 }
 
 impl Step {
-    /// What the step changed, for a person that goes on writing in the same place.
-    fn target(&self) -> Option<&str> {
-        match self {
-            Self::Profile(_) => None,
-            Self::Job(id, _) => Some(id),
-            Self::Both(_, job) => Some(&job.id),
+    pub(crate) fn job(id: &str, before: Option<SavedJob>) -> Self {
+        Self::jobs(vec![JobStep::Content(id.to_owned(), before.map(Arc::new))])
+    }
+
+    pub(crate) fn jobs(jobs: Vec<JobStep>) -> Self {
+        Self {
+            profile: None,
+            jobs,
         }
+    }
+
+    /// Whether both changed the same things, for a person that goes on writing in the same place.
+    fn has_target_of(&self, other: &Self) -> bool {
+        self.profile.is_some() == other.profile.is_some()
+            && self
+                .jobs
+                .iter()
+                .map(JobStep::id)
+                .eq(other.jobs.iter().map(JobStep::id))
+    }
+
+    fn writes(&self) -> Vec<Write<'_>> {
+        let jobs = self.jobs.iter().map(|job| match job {
+            JobStep::Content(_, Some(saved)) => Write::Job(saved),
+            JobStep::Content(id, None) => Write::NoJob(id),
+            JobStep::Life(id, life) => Write::Life(id, life),
+        });
+        self.profile
+            .iter()
+            .map(|profile| Write::Dossier(profile))
+            .chain(jobs)
+            .collect()
     }
 }
 
@@ -59,8 +100,10 @@ pub struct Steps {
 pub struct Moved {
     /// The profile now.
     pub view: ProfileView,
-    /// The job that came back, changed or went away. Nothing means that the step was one of the profile.
+    /// The job that came back, changed or went away, if the step has one.
     pub job: Option<Id>,
+    /// The jobs whose applications moved.
+    pub applications: Vec<Id>,
 }
 
 /// The two ways through the history.
@@ -92,7 +135,7 @@ impl Session {
             && self
                 .before
                 .last()
-                .is_some_and(|last| last.target() == step.target());
+                .is_some_and(|last| last.has_target_of(&step));
         if !goes_on {
             self.before.push(step);
             if self.before.len() > MOST_STEPS {
@@ -106,7 +149,13 @@ impl Session {
     /// Puts a new profile in the place of this one.
     pub(crate) fn replace(&mut self, next: Dossier, writing: Option<&str>) {
         let last = std::mem::replace(&mut self.profile, Arc::new(next));
-        self.remember(Step::Profile(last), writing);
+        self.remember(
+            Step {
+                profile: Some(last),
+                jobs: Vec::new(),
+            },
+            writing,
+        );
     }
 
     fn side(&mut self, way: Way) -> &mut Vec<Step> {
@@ -138,40 +187,42 @@ impl App {
 
     async fn go(&self, way: Way) -> Result<Moved, AppError> {
         let mut session = self.session.lock().await;
-        let mut touched = None;
+        let mut content = None;
+        let mut applications = Vec::new();
         if let Some(step) = session.side(way).last().cloned() {
-            let other = match step {
-                Step::Profile(profile) => {
-                    self.store.save_dossier(&profile).await?;
-                    Step::Profile(std::mem::replace(&mut session.profile, profile))
-                }
-                Step::Both(profile, job) => {
-                    let now = self.saved_job(&job.id).await?;
-                    self.store.save_both(&profile, &job).await?;
-                    touched = Some(job.id.clone());
-                    let profile = std::mem::replace(&mut session.profile, profile);
-                    Step::Both(profile, Arc::new(now))
-                }
-                Step::Job(id, job) => {
-                    let now = self.store.job(&id).await?.map(Arc::new);
-                    match job {
-                        Some(job) => self.store.save_job(&job).await?,
-                        None => self.store.remove_job(&id).await?,
+            let mut other = Step::default();
+            for job in &step.jobs {
+                let id = job.id().clone();
+                let now = self.store.job(&id).await?;
+                other.jobs.push(match job {
+                    JobStep::Content(..) => {
+                        content = Some(id.clone());
+                        JobStep::Content(id, now.map(Arc::new))
                     }
-                    touched = Some(id.clone());
-                    Step::Job(id, now)
-                }
-            };
+                    JobStep::Life(..) => {
+                        let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;
+                        applications.push(id.clone());
+                        JobStep::Life(id, now.life)
+                    }
+                });
+            }
+            self.store.write(&step.writes()).await?;
             session.side(way).pop();
+            if let Some(profile) = step.profile {
+                other.profile = Some(std::mem::replace(&mut session.profile, profile));
+            }
             match way {
                 Way::Back => session.after.push(other),
                 Way::Forth => session.before.push(other),
             }
             session.writing = None;
+            // An application can wait for its documents again.
+            self.wake.notify_one();
         }
         Ok(Moved {
             view: ProfileView::of(&session),
-            job: touched,
+            job: content,
+            applications,
         })
     }
 }

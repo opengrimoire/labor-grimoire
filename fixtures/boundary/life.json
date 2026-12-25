@@ -1,0 +1,5 @@
+{
+  "states": ["needs_you", "ready", "preparing", "saved", "talking", "sent", "closed"],
+  "failures": ["signs", "document", "full", "file"],
+  "outcomes": ["offer_accepted", "offer_declined", "rejected", "withdrawn", "no_answer"]
+}

@@ -1,6 +1,7 @@
 //! The only door to the product. The commands of the desktop app, the browser extension and the tests call the
 //! same functions here.
 
+mod application;
 mod cv;
 mod cv_file;
 mod cv_view;
@@ -9,6 +10,7 @@ mod failure;
 mod file;
 mod folder;
 mod job;
+mod prepare;
 mod profile;
 mod reader;
 mod session;
@@ -17,6 +19,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub use application::{Happened, Rows};
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
@@ -30,19 +33,21 @@ pub use lg_core::change::{Change, ChangeError};
 pub use lg_core::design::Design;
 pub use lg_core::dossier::Dossier;
 pub use lg_core::language::Language;
-use lg_core::profile::Id;
+pub use lg_core::profile::Id;
 use lg_document::DocumentError;
 pub use lg_import::ImportError;
 pub use lg_jobs::job::{JobChange, PostingError};
-use lg_store::Store;
 pub use lg_store::{Setting, Settings, StoreError, Theme, WindowSize};
+use lg_store::{Store, Write};
+pub use prepare::Progress;
 pub use profile::{ProfileView, Received};
 pub use reader::{READ_FILE, Reader, ReaderError, read_file};
 use serde::{Deserialize, Serialize};
 pub use session::{Moved, Steps};
 use thiserror::Error;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Notify, watch};
 
+use crate::prepare::Documents;
 use crate::session::Session;
 
 /// Name of the database in the folder of the app.
@@ -139,6 +144,11 @@ pub struct App {
     session: Arc<Mutex<Session>>,
     not_kept: Option<NotKept>,
     reader: Arc<Reader>,
+    documents: Arc<Documents>,
+    /// Something can wait for the work in the background.
+    wake: Arc<Notify>,
+    /// The jobs that this work finished, one after another.
+    finished: Arc<watch::Sender<Vec<Id>>>,
     /// A moment that never passes, for tests and invented data. Without it the clock of the system counts.
     moment: Option<ZonedDateTime>,
     /// It is free again when the last copy of the app is gone.
@@ -157,16 +167,17 @@ impl App {
             .map_err(|error| AppError::Folder(folder.to_owned(), error))?
             .ok_or(AppError::AlreadyOpen)?;
         let store = Store::open(&folder.join(DATABASE)).await?;
-        Self::with(store, None, Some(lock)).await
+        Self::with(store, Documents::kept(folder), None, Some(lock)).await
     }
 
     /// Opens an app that forgets everything at its end, and says why.
     ///
     /// # Errors
     ///
-    /// Fails only if there is no memory.
+    /// Fails only if there is no memory or no folder for its files.
     pub async fn temporary(reason: Option<NotKept>) -> Result<Self, AppError> {
-        Self::with(Store::temporary().await?, reason, None).await
+        let store = Store::temporary().await?;
+        Self::with(store, Documents::temporary()?, reason, None).await
     }
 
     /// Opens an app that forgets everything and starts with an invented person, for tests and for the interface in a
@@ -174,15 +185,16 @@ impl App {
     ///
     /// # Errors
     ///
-    /// Fails only if there is no memory.
+    /// Fails only if there is no memory or no folder for its files.
     pub async fn sample(dossier: &Dossier, reason: Option<NotKept>) -> Result<Self, AppError> {
         let store = Store::temporary().await?;
-        store.save_dossier(dossier).await?;
-        Self::with(store, reason, None).await
+        store.write(&[Write::Dossier(dossier)]).await?;
+        Self::with(store, Documents::temporary()?, reason, None).await
     }
 
     async fn with(
         store: Store,
+        documents: Documents,
         not_kept: Option<NotKept>,
         lock: Option<Lock>,
     ) -> Result<Self, AppError> {
@@ -192,6 +204,9 @@ impl App {
             session: Arc::new(Mutex::new(session)),
             not_kept,
             reader: Arc::new(Reader::of_this_program()),
+            documents: Arc::new(documents),
+            wake: Arc::default(),
+            finished: Arc::new(watch::Sender::new(Vec::new())),
             moment: None,
             _lock: lock.map(Arc::new),
         })

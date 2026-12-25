@@ -1,7 +1,7 @@
 import type { Backend, Send } from "./backend";
 import { cvText, cvView, savedCv } from "./cv";
 import { readError } from "./errors";
-import { addedJob, jobsView, jobView, moved } from "./job";
+import { addedJob, jobsView, jobView, moved, progress, rows } from "./job";
 import { profileView, received } from "./profile";
 import { nothing, nullable, type Schema } from "./schema";
 import { preferences } from "./types";
@@ -38,6 +38,8 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     cv: (id) => ask("cv", cvView, { id }),
     cvText: (id, kind) => ask("cv_text", cvText, { id, kind }),
     saveCv: (id, kind, title) => ask("save_cv", nullable(savedCv), { id, kind, title }),
+    happen: (ids, happened) => ask("happen", rows, { ids, happened }),
+    progress: (since) => ask("progress", progress, { since }),
     removeJob: (id) => ask("remove_job", jobsView, { id }),
   };
 }

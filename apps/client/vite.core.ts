@@ -15,18 +15,25 @@ const PROGRAM = ["run", "--quiet", "--locked", "--package", "lg-app", "--example
 /** One answer of the bridge. It matches `Answer` in `crates/lg-app/examples/bridge.rs`. */
 type Answer = { readonly done: unknown } | { readonly failed: unknown } | { readonly wrong: string };
 
-/** The core as a program that answers one line for each line, in the same order. */
+/** The core as a program that answers one line for each line. The number before both says which ones belong together. */
 class Core {
   readonly #program: ChildProcessByStdio<Writable, Readable, null>;
-  readonly #waiting: ((line: string | undefined) => void)[] = [];
+  readonly #waiting = new Map<string, (answer: string | undefined) => void>();
+  #last = 0;
   #isOver = false;
 
   constructor() {
     this.#program = spawn("cargo", PROGRAM, { cwd: REPOSITORY, stdio: ["pipe", "pipe", "inherit"] });
-    createInterface({ input: this.#program.stdout }).on("line", (line) => this.#waiting.shift()?.(line));
+    createInterface({ input: this.#program.stdout }).on("line", (line) => {
+      const end = line.indexOf(" ");
+      const number = line.slice(0, end);
+      this.#waiting.get(number)?.(line.slice(end + 1));
+      this.#waiting.delete(number);
+    });
     const end = (): void => {
       this.#isOver = true;
-      for (const answer of this.#waiting.splice(0)) answer(undefined);
+      for (const answer of this.#waiting.values()) answer(undefined);
+      this.#waiting.clear();
     };
     this.#program.on("error", end).on("close", end);
     // Its end is an event of its own, and a request that waits gets its answer there.
@@ -36,8 +43,10 @@ class Core {
   async ask(request: string): Promise<Answer> {
     if (this.#isOver) return { wrong: "The core stopped. Its reason is in the terminal." };
     const line = await new Promise<string | undefined>((resolve) => {
-      this.#waiting.push(resolve);
-      this.#program.stdin.write(`${request}\n`);
+      this.#last += 1;
+      const number = String(this.#last);
+      this.#waiting.set(number, resolve);
+      this.#program.stdin.write(`${number} ${request}\n`);
     });
     return line === undefined ? { wrong: "The core stopped." } : (JSON.parse(line) as Answer);
   }

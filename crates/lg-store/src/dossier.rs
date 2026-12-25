@@ -2,7 +2,7 @@
 
 use lg_core::dossier::Dossier;
 
-use sqlx::SqliteExecutor;
+use sqlx::SqliteConnection;
 
 use crate::{Store, StoreError};
 
@@ -21,19 +21,10 @@ impl Store {
             None => Ok(Dossier::default()),
         }
     }
-
-    /// Stores the profile in place of the last one.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the database cannot be written. The last one is then still there.
-    pub async fn save_dossier(&self, dossier: &Dossier) -> Result<(), StoreError> {
-        write_dossier(&self.writer, dossier).await
-    }
 }
 
 pub(crate) async fn write_dossier(
-    database: impl SqliteExecutor<'_>,
+    database: &mut SqliteConnection,
     dossier: &Dossier,
 ) -> Result<(), StoreError> {
     sqlx::query(

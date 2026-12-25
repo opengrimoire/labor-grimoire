@@ -17,6 +17,7 @@ use lg_match::select::{Choice, Limits, Selection, rank};
 use lg_store::SavedJob;
 use serde::Serialize;
 
+use crate::session::Session;
 use crate::{App, AppError};
 
 /// A CV with the reasons for everything that it has.
@@ -122,9 +123,10 @@ fn most(
 }
 
 /// Everything that one CV needs, taken at one moment.
+#[derive(PartialEq, Eq)]
 pub(crate) struct Maker {
     dossier: Arc<Dossier>,
-    saved: SavedJob,
+    pub(crate) saved: SavedJob,
     design: Design,
     today: PartialDate,
 }
@@ -146,18 +148,27 @@ impl Maker {
 }
 
 /// Runs work that takes time without stopping the others.
-pub(crate) async fn spawn<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, DocumentError> + Send + 'static,
-) -> Result<T, AppError> {
-    tokio::task::spawn_blocking(work)
+pub(crate) async fn spawn<T, E>(
+    work: impl FnOnce() -> Result<T, E> + Send + 'static,
+) -> Result<T, AppError>
+where
+    T: Send + 'static,
+    E: Send + 'static,
+    AppError: From<E>,
+{
+    Ok(tokio::task::spawn_blocking(work)
         .await
-        .map_err(|error| DocumentError::Layout(error.to_string()))?
-        .map_err(AppError::from)
+        .map_err(|error| DocumentError::Layout(error.to_string()))??)
 }
 
 impl App {
     pub(crate) async fn cv_maker(&self, id: &str) -> Result<Maker, AppError> {
         let session = self.session.lock().await;
+        self.maker_now(&session, id).await
+    }
+
+    /// Needs the session, so nothing changes while it reads.
+    pub(crate) async fn maker_now(&self, session: &Session, id: &str) -> Result<Maker, AppError> {
         Ok(Maker {
             saved: self.saved_job(id).await?,
             dossier: session.profile.clone(),

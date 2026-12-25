@@ -12,7 +12,11 @@
         "contract": "Tiempo indeterminado",
         "posted": null,
         "language": "es"
-      }
+      },
+      "state": "sent",
+      "failed": null,
+      "sent": "2026-03-09",
+      "closed": null
     }
   ],
   "can_undo": true,

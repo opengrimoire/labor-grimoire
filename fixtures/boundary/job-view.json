@@ -11,6 +11,10 @@
     "posted": null,
     "language": "es"
   },
+  "state": "saved",
+  "failed": null,
+  "sent": null,
+  "closed": null,
   "requirements": [
     { "id": "q1", "text": "Cocinera de línea", "condition": null, "weight": "required", "relevant": true, "is_confirmed": false },
     {

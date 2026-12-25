@@ -9,7 +9,7 @@ export type * from "./profile";
 export type * from "./types";
 export { DETAILS, ENTRY_KINDS, LANGUAGES, LEVELS } from "./profile";
 export { FILE_KINDS } from "./cv";
-export { CONDITIONS, JOB_FIELDS, LENGTHS, SCAM_SIGNS, WEIGHTS } from "./job";
+export { CONDITIONS, JOB_FIELDS, LENGTHS, OUTCOMES, SCAM_SIGNS, STATES, WEIGHTS } from "./job";
 export { DESIGNS, THEMES } from "./types";
 
 /** Loads the core of this build. The build tool removes the branch that it does not need. */

@@ -1,14 +1,14 @@
-//! The saved jobs with their postings.
+//! The saved jobs with their postings, and the application to each one.
 
 use std::sync::Arc;
 
 use jiff::Timestamp;
-use lg_core::dossier::Dossier;
+use lg_core::life::Life;
 use lg_core::profile::Id;
 use lg_jobs::job::{About, Job};
-use sqlx::{FromRow, SqliteExecutor};
+use serde::{Deserialize, Serialize};
+use sqlx::{FromRow, SqliteConnection};
 
-use crate::dossier::write_dossier;
 use crate::{Store, StoreError};
 
 /// A job as it is stored.
@@ -24,6 +24,35 @@ pub struct SavedJob {
     pub posting: Arc<str>,
     /// What is known about the job.
     pub job: Job,
+    /// Where the application is. [`Write::Job`] stores it only for a new job, so an old copy of a job that comes back
+    /// never moves the application. [`Write::Life`] changes it.
+    pub life: Life,
+    /// The files that the app made.
+    pub files: Option<Files>,
+}
+
+impl SavedJob {
+    /// What a list needs of it.
+    #[must_use]
+    pub fn listed(&self) -> ListedJob {
+        ListedJob {
+            id: self.id.clone(),
+            added: self.added,
+            opening: self.opening.to_string(),
+            about: self.job.about.clone(),
+            life: self.life.clone(),
+        }
+    }
+}
+
+/// The files that the app made for a job. They are in the folder of the job.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Files {
+    /// What they were made from. Another value now means that they are old.
+    pub source: String,
+    /// Their names, without the folder.
+    pub names: Vec<String>,
 }
 
 /// A job in a list, without its requirements and its posting.
@@ -37,6 +66,8 @@ pub struct ListedJob {
     pub opening: String,
     /// The fields.
     pub about: About,
+    /// Where the application is.
+    pub life: Life,
 }
 
 #[derive(FromRow)]
@@ -45,12 +76,14 @@ struct ListRow {
     added: i64,
     opening: String,
     about: String,
+    life: String,
 }
 
 #[derive(FromRow)]
 struct Row {
     #[sqlx(flatten)]
     listed: ListRow,
+    files: Option<String>,
     requirements: String,
     plan: String,
     posting: String,
@@ -61,6 +94,7 @@ impl ListRow {
         Ok(ListedJob {
             added: Timestamp::from_millisecond(self.added)?,
             about: serde_json::from_str(&self.about)?,
+            life: serde_json::from_str(&self.life)?,
             id: self.id,
             opening: self.opening,
         })
@@ -80,6 +114,11 @@ impl Row {
                 requirements: serde_json::from_str(&self.requirements)?,
                 plan: serde_json::from_str(&self.plan)?,
             },
+            life: listed.life,
+            files: self
+                .files
+                .map(|files| serde_json::from_str(&files))
+                .transpose()?,
         })
     }
 }
@@ -92,7 +131,8 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn jobs(&self) -> Result<Vec<ListedJob>, StoreError> {
         let rows: Vec<ListRow> = sqlx::query_as(
-            "SELECT id, added, opening, about FROM jobs ORDER BY added DESC, rowid DESC",
+            "SELECT id, added, opening, about, life FROM jobs JOIN applications ON job = id \
+             ORDER BY added DESC, jobs.rowid DESC",
         )
         .fetch_all(&self.reader)
         .await?;
@@ -106,7 +146,8 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn job(&self, id: &str) -> Result<Option<SavedJob>, StoreError> {
         let row: Option<Row> = sqlx::query_as(
-            "SELECT id, added, opening, about, requirements, plan, posting FROM jobs WHERE id = ?1",
+            "SELECT id, added, opening, about, life, files, requirements, plan, posting \
+             FROM jobs JOIN applications ON job = id WHERE id = ?1",
         )
         .bind(id)
         .fetch_optional(&self.reader)
@@ -128,44 +169,50 @@ impl Store {
         )
     }
 
-    /// Stores a job, new or changed. The posting of a job that is already there stays as it is.
+    /// The jobs whose documents the app still has to make, the first one that was saved first.
     ///
     /// # Errors
     ///
-    /// Fails if the database cannot be written.
-    pub async fn save_job(&self, saved: &SavedJob) -> Result<(), StoreError> {
-        write(&self.writer, saved).await
+    /// Fails if the database cannot be read.
+    pub async fn jobs_to_prepare(&self) -> Result<Vec<Id>, StoreError> {
+        Ok(sqlx::query_scalar(
+            "SELECT id FROM jobs JOIN applications ON job = id \
+             WHERE life ->> '$.stage.stage' = 'preparing' ORDER BY added, jobs.rowid",
+        )
+        .fetch_all(&self.reader)
+        .await?)
     }
 
-    /// Stores the profile and a job. When one of them fails, both stay as they were.
+    /// Stores the end of a preparation, if the application still waits for it. Gives whether it did.
     ///
     /// # Errors
     ///
     /// Fails if the database cannot be written.
-    pub async fn save_both(&self, dossier: &Dossier, saved: &SavedJob) -> Result<(), StoreError> {
-        let mut transaction = self.writer.begin().await?;
-        write_dossier(&mut *transaction, dossier).await?;
-        write(&mut *transaction, saved).await?;
-        transaction.commit().await?;
-        Ok(())
-    }
-
-    /// Deletes a job with its posting. Without the job nothing happens.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the database cannot be written.
-    pub async fn remove_job(&self, id: &str) -> Result<(), StoreError> {
-        sqlx::query("DELETE FROM jobs WHERE id = ?1")
-            .bind(id)
-            .execute(&self.writer)
-            .await?;
-        Ok(())
+    pub async fn finish(
+        &self,
+        id: &str,
+        life: &Life,
+        files: Option<&Files>,
+    ) -> Result<bool, StoreError> {
+        let files = files.map(serde_json::to_string).transpose()?;
+        let done = sqlx::query(
+            "UPDATE applications SET life = ?2, files = coalesce(?3, files) \
+             WHERE job = ?1 AND life ->> '$.stage.stage' = 'preparing'",
+        )
+        .bind(id)
+        .bind(serde_json::to_string(life)?)
+        .bind(files)
+        .execute(&self.writer)
+        .await?;
+        Ok(done.rows_affected() > 0)
     }
 }
 
-/// The posting of a job never changes, so a second time it is not written.
-async fn write(database: impl SqliteExecutor<'_>, saved: &SavedJob) -> Result<(), StoreError> {
+/// The posting of a job never changes, so a second time it is not written. Its application has a write of its own.
+pub(crate) async fn write_job(
+    database: &mut SqliteConnection,
+    saved: &SavedJob,
+) -> Result<(), StoreError> {
     sqlx::query(
         "INSERT INTO jobs (id, added, opening, about, requirements, plan, posting) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) \
@@ -179,8 +226,46 @@ async fn write(database: impl SqliteExecutor<'_>, saved: &SavedJob) -> Result<()
     .bind(serde_json::to_string(&saved.job.requirements)?)
     .bind(serde_json::to_string(&saved.job.plan)?)
     .bind(&*saved.posting)
+    .execute(&mut *database)
+    .await?;
+    let files = saved
+        .files
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()?;
+    sqlx::query(
+        "INSERT INTO applications (job, life, files) VALUES (?1, ?2, ?3) ON CONFLICT (job) DO NOTHING",
+    )
+    .bind(&saved.id)
+    .bind(serde_json::to_string(&saved.life)?)
+    .bind(files)
     .execute(database)
     .await?;
+    Ok(())
+}
+
+pub(crate) async fn write_life(
+    database: &mut SqliteConnection,
+    id: &str,
+    life: &Life,
+) -> Result<(), StoreError> {
+    sqlx::query("UPDATE applications SET life = ?2 WHERE job = ?1")
+        .bind(id)
+        .bind(serde_json::to_string(life)?)
+        .execute(database)
+        .await?;
+    Ok(())
+}
+
+/// Without the job nothing happens. Its application goes with it.
+pub(crate) async fn delete_job(
+    database: &mut SqliteConnection,
+    id: &str,
+) -> Result<(), StoreError> {
+    sqlx::query("DELETE FROM jobs WHERE id = ?1")
+        .bind(id)
+        .execute(database)
+        .await?;
     Ok(())
 }
 
@@ -189,9 +274,11 @@ mod tests {
     use std::collections::BTreeSet;
 
     use jiff::civil::date;
+    use lg_core::life::{Closed, Event, Outcome, Sending, Stage};
     use lg_jobs::job::{Field, JobChange};
 
     use super::*;
+    use crate::{CopiedFile, Copy, Sent, Write};
 
     fn saved(id: &str, added: i64, posting: &str) -> SavedJob {
         SavedJob {
@@ -200,6 +287,8 @@ mod tests {
             opening: "Cocinera".into(),
             posting: posting.into(),
             job: Job::read(posting, date(2026, 3, 10)),
+            life: Life::default(),
+            files: None,
         }
     }
 
@@ -212,8 +301,10 @@ mod tests {
             "Cocinera 👩‍🍳\nPuebla\n\nRequisitos:\n- 2 años de experiencia",
         );
         let second = saved("j2", 2, "Mesero\nPuebla");
-        store.save_job(&first).await.expect("a save");
-        store.save_job(&second).await.expect("a save");
+        store
+            .write(&[Write::Job(&first), Write::Job(&second)])
+            .await
+            .expect("a save");
         assert_eq!(store.job("j1").await.expect("a job"), Some(first.clone()));
         let names: Vec<Id> = store
             .jobs()
@@ -234,7 +325,10 @@ mod tests {
             store.job_with_posting("Mesero").await.expect("a search"),
             None
         );
-        store.remove_job("j1").await.expect("a removal");
+        store
+            .write(&[Write::NoJob(&first.id)])
+            .await
+            .expect("a removal");
         assert_eq!(store.job("j1").await.expect("no job"), None);
     }
 
@@ -242,7 +336,7 @@ mod tests {
     async fn a_change_keeps_the_posting() {
         let store = Store::temporary().await.expect("a database");
         let mut saved = saved("j1", 1, "Cocinera\nPuebla");
-        store.save_job(&saved).await.expect("a save");
+        store.write(&[Write::Job(&saved)]).await.expect("a save");
         saved.job = saved
             .job
             .changed(
@@ -254,7 +348,146 @@ mod tests {
                 |_, _| BTreeSet::new(),
             )
             .expect("a change");
-        store.save_job(&saved).await.expect("a save");
+        store.write(&[Write::Job(&saved)]).await.expect("a save");
         assert_eq!(store.job("j1").await.expect("a job"), Some(saved));
+    }
+
+    fn files() -> Files {
+        Files {
+            source: "a1".to_owned(),
+            names: vec!["Lucía Ferrer CV.pdf".to_owned()],
+        }
+    }
+
+    fn sent() -> Life {
+        Life::default()
+            .next(Event::Send(Sending {
+                on: date(2026, 3, 10),
+                copy: "c1".to_owned(),
+            }))
+            .expect("a sending")
+    }
+
+    #[tokio::test]
+    async fn an_old_copy_of_a_job_never_moves_its_application() {
+        let store = Store::temporary().await.expect("a database");
+        let mut saved = saved("j1", 1, "Cocinera\nPuebla");
+        let write = [Write::Job(&saved)];
+        store.write(&write).await.expect("a save");
+        let life = sent();
+        store
+            .write(&[Write::Life(&saved.id, &life)])
+            .await
+            .expect("a sending");
+        store.write(&write).await.expect("the old copy");
+        saved.life = life;
+        assert_eq!(store.job("j1").await.expect("a job"), Some(saved.clone()));
+        // A job that was deleted comes back with everything.
+        store
+            .write(&[Write::NoJob(&saved.id)])
+            .await
+            .expect("a removal");
+        store.write(&[Write::Job(&saved)]).await.expect("an undo");
+        assert_eq!(store.job("j1").await.expect("a job"), Some(saved));
+    }
+
+    #[tokio::test]
+    async fn only_an_application_that_waits_gets_the_end_of_the_work() {
+        let store = Store::temporary().await.expect("a database");
+        let waits = Life::default().next(Event::Prepare).expect("a start");
+        let mut saved = saved("j1", 1, "Cocinera\nPuebla");
+        saved.life = waits.clone();
+        store.write(&[Write::Job(&saved)]).await.expect("a save");
+        assert_eq!(store.jobs_to_prepare().await.expect("the jobs"), ["j1"]);
+        let ready = waits.next(Event::Finish(None)).expect("an end");
+        let files = files();
+        let finished = store.finish("j1", &ready, Some(&files)).await;
+        assert!(finished.expect("an end"));
+        assert!(store.jobs_to_prepare().await.expect("the jobs").is_empty());
+        let now = store.job("j1").await.expect("a read").expect("the job");
+        assert_eq!((now.life, now.files), (ready.clone(), Some(files.clone())));
+        let again = store.finish("j1", &ready, Some(&files)).await;
+        assert!(!again.expect("no change"));
+        // A failure keeps the files that are still in the folder.
+        store
+            .write(&[Write::Life(&saved.id, &waits)])
+            .await
+            .expect("a second start");
+        assert!(store.finish("j1", &ready, None).await.expect("an end"));
+        let now = store.job("j1").await.expect("a read").expect("the job");
+        assert_eq!(now.files, Some(files));
+    }
+
+    #[tokio::test]
+    async fn what_was_sent_stays_until_no_application_names_it() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("labor.sqlite");
+        let store = Store::open(&path).await.expect("a database");
+        let saved = saved("j1", 1, "Cocinera\nPuebla");
+        let copy = |id: &str| Copy {
+            id: id.to_owned(),
+            content: Sent {
+                about: saved.job.about.clone(),
+                posting: saved.posting.to_string(),
+            },
+            files: vec![CopiedFile {
+                name: "Lucía Ferrer CV.pdf".to_owned(),
+                bytes: vec![0, 1, 255],
+            }],
+        };
+        let life = sent();
+        let talking = life.next(Event::Talk).expect("an answer");
+        let closed = talking
+            .next(Event::Close(Closed {
+                outcome: Outcome::Rejected,
+                on: date(2026, 4, 1),
+            }))
+            .expect("an end");
+        store
+            .write(&[
+                Write::Job(&saved),
+                Write::Copy(&copy("c1")),
+                Write::Copy(&copy("c2")),
+                Write::Life(&saved.id, &closed),
+            ])
+            .await
+            .expect("a save");
+        store.close().await;
+
+        let store = Store::open(&path).await.expect("the same database");
+        store.forget_copies().await.expect("a cleaning");
+        assert_eq!(store.copy("c1").await.expect("a read"), Some(copy("c1")));
+        assert_eq!(store.copy("c2").await.expect("a read"), None);
+        store
+            .write(&[Write::NoJob(&saved.id)])
+            .await
+            .expect("a removal");
+        store.forget_copies().await.expect("a cleaning");
+        assert_eq!(store.copy("c1").await.expect("a read"), None);
+    }
+
+    #[tokio::test]
+    async fn a_step_that_fails_in_the_middle_changes_nothing() {
+        let store = Store::temporary().await.expect("a database");
+        let saved = saved("j1", 1, "Cocinera\nPuebla");
+        let copy = Copy {
+            id: "c1".to_owned(),
+            content: Sent {
+                about: saved.job.about.clone(),
+                posting: String::new(),
+            },
+            files: Vec::new(),
+        };
+        store.write(&[Write::Job(&saved)]).await.expect("a save");
+        let life = sent();
+        let twice = [
+            Write::Life(&saved.id, &life),
+            Write::Copy(&copy),
+            Write::Copy(&copy),
+        ];
+        assert!(store.write(&twice).await.is_err());
+        let now = store.job("j1").await.expect("a read").expect("the job");
+        assert_eq!(now.life.stage, Stage::Saved);
+        assert_eq!(store.copy("c1").await.expect("a read"), None);
     }
 }

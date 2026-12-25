@@ -14,8 +14,8 @@ function job(id: string, title = id): JobView {
   return { ...sample, id, about: { ...sample.about, title } };
 }
 
-function row({ id, added, opening, about }: JobView): JobRow {
-  return { id, added, opening, about };
+function row({ id, added, opening, about, state, failed, sent, closed }: JobView): JobRow {
+  return { id, added, opening, about, state, failed, sent, closed };
 }
 
 /** A core that keeps jobs in memory. A test can replace one of its answers. */
@@ -48,7 +48,7 @@ function start(...saved: JobView[]): {
       saved.splice(saved.indexOf(find(id)), 1);
       return Promise.resolve(list());
     },
-    undo: () => Promise.resolve({ view: profile, job: null as string | null }),
+    undo: () => Promise.resolve({ view: profile, job: null as string | null, applications: [] as string[] }),
   };
   const store = new JobStore();
   store.start(core as unknown as Backend);
@@ -124,14 +124,37 @@ test("undo of a removal shows the list with the job, and undo of a correction op
   expect(titles(store)).toEqual(["Baker"]);
   core.undo = () => {
     saved.unshift(job("j1", "Cashier"));
-    return Promise.resolve({ view: profile, job: "j1" });
+    return Promise.resolve({ view: profile, job: "j1", applications: [] });
   };
   await store.steps.undo();
   expect(titles(store)).toEqual(["Cashier", "Baker"]);
   expect(store.opened).toBeUndefined();
-  core.undo = () => Promise.resolve({ view: profile, job: "j2" });
+  core.undo = () => Promise.resolve({ view: profile, job: "j2", applications: [] });
   await store.steps.undo();
   await vi.waitFor(() => {
     expect(store.job?.id).toBe("j2");
   });
+});
+
+test("undo of a step of several applications opens no page, and shows the open job as it is now", async () => {
+  const { store, core, saved } = start(job("j1", "Cashier"), job("j2", "Baker"));
+  await store.load();
+  core.undo = () => {
+    saved.splice(
+      0,
+      2,
+      { ...job("j1", "Cashier"), state: "ready" },
+      { ...job("j2", "Baker"), state: "ready" },
+    );
+    return Promise.resolve({ view: profile, job: null, applications: ["j1", "j2"] });
+  };
+  await store.steps.undo();
+  expect(store.rows?.map(({ state }) => state)).toEqual(["ready", "ready"]);
+  expect(store.opened).toBeUndefined();
+
+  await store.open("j2");
+  saved.splice(1, 1, { ...job("j2", "Baker"), state: "sent" });
+  await store.steps.undo();
+  expect(store.opened).toBe("j2");
+  expect(store.job?.state).toBe("ready");
 });

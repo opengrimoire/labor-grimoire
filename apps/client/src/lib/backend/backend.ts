@@ -1,5 +1,5 @@
 import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
-import type { AddedJob, JobChange, JobsView, JobView, Moved } from "./job";
+import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Rows } from "./job";
 import type { Change, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
 
@@ -54,6 +54,17 @@ export interface Backend {
    * @returns Nothing when the person closes the dialog without a place.
    */
   saveCv(id: string, kind: FileKind, title: string): Promise<SavedCv | null>;
+  /**
+   * Moves the applications to some jobs. One where this is not possible stays as it is. It is one step of undo for all
+   * of them.
+   */
+  happen(ids: readonly string[], happened: Happened): Promise<Rows>;
+  /**
+   * Waits until the work in the background finished more applications.
+   *
+   * @param since - The number in the last answer, or 0.
+   */
+  progress(since: number): Promise<Progress>;
   /** Deletes a job. Undo brings it back until the app closes. */
   removeJob(id: string): Promise<JobsView>;
   /** Shows the window, which starts hidden. */
