@@ -95,6 +95,7 @@ fn main() {
                     .map(text)
                     .collect(),
                 input: input(&text(&question["type"])),
+                ..Question::default()
             })
             .collect();
         for (question, asks) in form.iter().zip(read_form(&parsed)) {

@@ -41,6 +41,17 @@ fillers = [
   "(area|country) code", "lada", "# (digits|digitos)", "(cell|mobile|celular|movil|whatsapp)", "(profile|perfil|url|link|liga|enlace|page|pagina|address|direccion)",
 ]
 
+# Titles above fields that are about another person, a former employer, a school or a signature. A contact detail there
+# is not the one of the person, and a date is not the first day of the new job. "Datos personales" is an ordinary title.
+elsewhere = [
+  "(references|referencias|referees|reference|referencia)", "(emergency|emergencia|emergencias)", "next of kin", "contact person",
+  "(relative*|familiar*|pariente*|parents|padres|beneficiari*|guardian*|dependent*|dependiente*)", "^ (supervisor*|manager*|jefe|jefes) $", "(your|current|former|previous|last|direct|tu|su) (direct)? (supervisor*|manager*|jefe|jefes)", "(jefe|jefes) (anterior*|inmediato*|directo*)",
+  "(work|employment|job|professional) (history|experience|background)", "(previous|former|past|last|current|recent) (employ*|job*|position*|work)", "^ (experience|experiencia) $",
+  "(experiencia|historial|trayectoria) (laboral|profesional|de trabajo)", "(empleo*|trabajo*) (anterior*|previo*|actual|pasado*)", "(ultimo*|ultimos #) (empleo*|trabajo*)",
+  "^ (education|educacion|escolaridad|estudios|formacion|school*|academic*)", "(education*|academic) (history|background)", "(formacion|historial|datos) (academic*|escolar*)",
+  "(signature*|firma|firmas)", "equal (employment)? opportunit*", "eeo*", "(self|auto) ident*", "autoident*", "voluntary", "voluntari*", "demographic*", "demografic*", "(diversity|diversidad)", "igualdad de oportunidades",
+]
+
 # Yours: the app never fills these.
 
 [[yours]]
@@ -470,7 +481,7 @@ any = ["(apellido materno|segundo apellido)", "second (last name|surname)", "(ma
 
 [[kind]]
 name = "last_name"
-any = ["^ (legal|your)? (last name|surname|family name)", "^ (apellido|apellidos|primer apellido|apellido paterno)"]
+any = ["^ (legal|your)? (last name|surname|family name)", "^ (apellido paterno|primer apellido|apellidos|apellido)"]
 
 [[kind]]
 name = "first_name"

@@ -34,6 +34,7 @@ fn question(labeled: &Labeled) -> Question {
             "date" => Input::Date,
             _ => Input::Text,
         },
+        ..Question::default()
     }
 }
 
@@ -60,13 +61,13 @@ fn read_all(language: &str) -> Vec<(Labeled, Asks)> {
 fn ask(label: &str, options: &[&str]) -> Asks {
     let question = Question {
         label: label.to_owned(),
-        description: String::new(),
         options: options.iter().map(|&option| option.to_owned()).collect(),
         input: if options.is_empty() {
             Input::Text
         } else {
             Input::Choice
         },
+        ..Question::default()
     };
     read_form(&[question])[0]
 }
@@ -212,4 +213,56 @@ fn what_follows_an_unknown_question_is_unknown() {
     assert_eq!(asks, [Asks::Unknown, Asks::Unknown]);
     let asks = read_form(&[question("Are you willing to travel?"), follow_up]);
     assert_eq!(asks, [Asks::Known(Kind::Travel), Asks::FollowUp]);
+}
+
+#[test]
+fn the_title_above_a_field_says_whose_it_is() {
+    let under = |section: &str, label: &str| {
+        let question = Question {
+            section: section.to_owned(),
+            label: label.to_owned(),
+            ..Question::default()
+        };
+        read_form(&[question])[0]
+    };
+    for (section, label) in [
+        ("References", "Phone"),
+        ("Referencias", "Nombre completo"),
+        ("Emergency contact", "Email"),
+        ("Contacto de emergencia", "Teléfono"),
+        ("Employment history", "Start date"),
+        ("Work Experience", "City"),
+        ("Experiencia laboral", "Teléfono"),
+        ("Último empleo", "Ciudad"),
+        ("Education", "City"),
+        ("Datos académicos", "Ciudad"),
+        ("Signature", "Full name"),
+        ("Jefe inmediato", "Teléfono"),
+        ("Voluntary self-identification", "Full name"),
+    ] {
+        assert_eq!(under(section, label), Asks::Unknown, "{section}: {label}");
+    }
+    for (section, label, kind) in [
+        ("Datos personales", "Teléfono", Kind::Phone),
+        ("Personal information", "Email", Kind::Email),
+        ("Contact information", "Phone", Kind::Phone),
+        ("Datos de contacto", "Correo electrónico", Kind::Email),
+        ("Expectativas", "Pretensión salarial", Kind::ExpectedSalary),
+        ("Account manager", "Phone", Kind::Phone),
+        (
+            "Work experience",
+            "How many years of experience do you have with SQL?",
+            Kind::Experience,
+        ),
+    ] {
+        assert_eq!(
+            under(section, label),
+            Asks::Known(kind),
+            "{section}: {label}"
+        );
+    }
+    assert_eq!(
+        under("Referencias", "Fecha de nacimiento"),
+        Asks::Yours(Yours::Age)
+    );
 }

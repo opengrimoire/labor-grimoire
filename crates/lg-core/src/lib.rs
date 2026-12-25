@@ -1,6 +1,7 @@
 //! Types and rules of Labor Grimoire. Nothing here reads or writes a file, a network or a clock.
 
 pub mod change;
+pub mod country;
 pub mod date;
 pub mod design;
 pub mod dossier;

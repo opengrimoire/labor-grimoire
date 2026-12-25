@@ -28,9 +28,11 @@ pub enum Input {
 }
 
 /// A question of a form, as the page shows it.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Question {
+    /// The title above the group of fields that it is in.
+    pub section: String,
     /// The visible name of the field.
     pub label: String,
     /// The help text next to it.
@@ -39,6 +41,24 @@ pub struct Question {
     pub options: Vec<String>,
     /// How it is answered.
     pub input: Input,
+    /// Whether the form needs an answer. It does when the page does not say.
+    pub is_required: bool,
+    /// A text or the list of options was too long, so a part of it is not here.
+    pub is_cut: bool,
+}
+
+impl Default for Question {
+    fn default() -> Self {
+        Self {
+            section: String::new(),
+            label: String::new(),
+            description: String::new(),
+            options: Vec::new(),
+            input: Input::default(),
+            is_required: true,
+            is_cut: false,
+        }
+    }
 }
 
 /// What a question asks when only the person can answer it.
@@ -197,6 +217,36 @@ impl Kind {
             | Self::OtherJob => Reuse::Proposes,
         }
     }
+
+    /// Whether an answer can serve another job. These are about one company, or about the salary of one job.
+    #[must_use]
+    pub const fn is_shared(self) -> bool {
+        !matches!(
+            self,
+            Self::TiesHere | Self::Referral | Self::HeardFrom | Self::SalaryAccepted
+        )
+    }
+
+    /// Whether the answer is for one country. A permission to work in Mexico is not one for the United States.
+    #[must_use]
+    pub const fn has_country(self) -> bool {
+        matches!(self, Self::WorkPermission | Self::ExpectedSalary)
+    }
+
+    /// Whether the question says by itself what it is about, so the title above it changes nothing. "Phone" under
+    /// "References" is not the phone of the person, and "Years of experience" under "Work experience" is.
+    fn is_about_itself(self) -> bool {
+        matches!(
+            self,
+            Self::CvFile
+                | Self::LetterFile
+                | Self::Experience
+                | Self::Education
+                | Self::License
+                | Self::LanguageLevel
+                | Self::AboutYou
+        )
+    }
 }
 
 /// How far a saved answer goes for another question of the same kind.
@@ -257,6 +307,7 @@ struct RulesFile {
     work: Vec<String>,
     follow_up: Vec<String>,
     somebody_else: Vec<String>,
+    elsewhere: Vec<String>,
     fillers: Vec<String>,
     yours: Vec<GroupFile>,
     kind: Vec<KindFile>,
@@ -320,6 +371,8 @@ struct Rules {
     follow_up: Vec<Phrase>,
     /// The field is about another person, such as an emergency contact.
     somebody_else: Vec<Phrase>,
+    /// Titles above fields that are not about how to reach the person.
+    elsewhere: Vec<Phrase>,
     /// Words that do not change what a field asks.
     fillers: Vec<Phrase>,
     private: Vec<PrivateRule>,
@@ -400,6 +453,7 @@ impl Rules {
             work: phrases(&file.work)?,
             follow_up: phrases(&file.follow_up)?,
             somebody_else: phrases(&file.somebody_else)?,
+            elsewhere: phrases(&file.elsewhere)?,
             fillers: phrases(&file.fillers)?,
             private,
             kinds,
@@ -423,11 +477,17 @@ impl Rules {
         if matches(&self.follow_up, &read.label) {
             return Asks::FollowUp;
         }
+        // Nobody read the part that is not here, and it can change what the question asks.
+        if question.is_cut {
+            return Asks::Unknown;
+        }
+        let is_elsewhere = matches(&self.elsewhere, &words(&question.section));
         self.kinds
             .iter()
             .filter(|rule| rule.matches(&read))
             .map(|rule| rule.kind)
             .next()
+            .filter(|kind| !is_elsewhere || kind.is_about_itself())
             .filter(|kind| kind.reuse() != Reuse::Fills || self.is_only(*kind, &read))
             .map_or(Asks::Unknown, Asks::Known)
     }
