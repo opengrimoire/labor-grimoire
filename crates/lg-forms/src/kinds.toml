@@ -1,0 +1,497 @@
+# Kinds of questions in application forms. `crates/lg-core/src/text.rs` explains the language of the phrases.
+#
+# - `any` has phrases for the question, and `options` has phrases for one of its options.
+# - `unless` has phrases of the question that say that it is something else.
+# - `pairs` has two phrases that can be in different sentences of the question.
+# - `input` limits a kind to one type of field.
+# - A group with `most_options` does not read the help text of a question that has more options than that.
+# - A group with `unless_work` does not match a question that also matches `work`.
+# - The first group or kind that matches wins, so the order matters. Groups of "Yours" always go first.
+
+# A question about work that the person did is not about the person, also when it names a delicate topic.
+work = [
+  "experience (with|in|as|working|supporting|performing|hiring|providing|managing|using|on)",
+  "(years|months) (of|in)", "years experience", "(much|what) ~ experience do you have", "have you (worked|managed|supported|collected|written|led|built|taught|cared)",
+  "you worked with", "(tienes|tiene|cuentas|cuenta|con) ~ experiencia", "experiencia (con|en|como|de)", "has (trabajado|llevado|participado|manejado|dado|atendido)",
+  "ha (trabajado|llevado|participado|manejado|atendido)", "(sabes|sabe)", "anos de experiencia", "como has",
+]
+
+# A question that only continues the one before it.
+follow_up = [
+  "^ (if|in case) (yes|so|applicable) ~ (please|explain|describe|list|provide|specify|what|which|who|when|where|how)", "^ if (your|the) (answer|response)", "^ if you (are related|previously worked|were previously employed|answered|selected|checked|spoke|have tried)", "^ (en caso (afirmativo|positivo|contrario|de)|si (respondiste|contestaste|tu respuesta|su respuesta|la respuesta)|de ser (asi|afirmativo))", "^ (please)? (explain|specify)", "^ (especifica|especifique|cual) $",
+]
+
+# Yours: the app never fills these.
+
+[[yours]]
+group = "captcha"
+any = ["captcha", "robot", "are you ~ human", "characters ~ (see|picture|image|shown)", "caracteres ~ (imagen|ves|muestra*)"]
+
+[[yours]]
+group = "password"
+any = ["password*", "passphrase", "passcode", "contrasena*", "senha", "(create|crea|crear) ~ (account|cuenta)"]
+
+[[yours]]
+group = "code"
+any = [
+  "(verification|security|access|confirmation|time|sms) code", "code ~ (sent|texted|emailed)", "# digit code", "otp",
+  "codigo ~ (enviamos|digitos|verificacion|seguridad|recibiste|confirmacion)",
+]
+
+[[yours]]
+group = "consent"
+most_options = 3
+options = ["^ i (hereby)? (agree|consent|authorize|authorise|accept) (to|that|with|and)", "^ i (hereby)? (consent|authorize|authorise)", "^ (acepto|autorizo)"]
+any = [
+  "consent*", "i (hereby)? (agree|accept|authorize|authorise)", "agree (to|that|with) (receive|receiving|the|our|be|being|have|allow|these|us|this|a|an|process*|terms)",
+  "do you (agree|accept)", "(acepto|aceptas)", "acepta (que|los|las|el|la|recibir|nuestr*|usted)", "(autorizo|autorizas)", "autoriza (a|al|la|el|los|que|usted|recibir|nuestr*)",
+  "(estas|esta|estoy) de acuerdo (con|en) (que|el aviso|la politica|los terminos|recibir|nuestr*)", "consentimiento", "consiento",
+  "text you", "texting", "sms", "text message*", "whatsapp", "mensajes de texto", "opt (in|out)", "subscribe", "newsletter", "suscrib*",
+  "privacy (policy|notice|statement)", "(aviso|politica*) de privacidad", "terms (of|and)? (use|service|conditions|application)", "terminos y condiciones",
+  "background (check*|screen*|investigation*)", "(drug|cannabis|alcohol) (test*|screen*)", "antidop*", "toxicologic*", "prueba* de drogas",
+  "socioeconomico", "dbs check", "(credit|reference) check", "poligrafo", "polygraph", "prueba* de confianza",
+  "gdpr", "data (protection|processing|privacy|retention)", "(your|my) personal (data|information)", "process* (of)? (your|my) ~ (data|information)", "datos personales", "(conservemos|conservar|guardemos|compartir|usemos) ~ (datos|informacion|cv|solicitud)",
+  "(keep|retain|store|share) (your|my) ~ (data|details|information|application|resume|cv|profile)", "talent (pool|community|network)",
+  "(contact|consider) (you|me) ~ (future|other) (openings|opportunities|roles|positions|jobs)", "(futuras|otras) vacantes",
+  "(ai|automated|automatic) (assisted|scoring|decision*|screening|tools ~ (evaluat*|review|screen))", "(use|uses|using|usamos) (ai|artificial intelligence|inteligencia artificial)",
+  "(record*|grabar|grabemos) ~ (interview|entrevista)",
+]
+unless = ["^ (numero|telefono|tel|celular|phone|mobile|number) ~ whatsapp", "^ whatsapp ~ (numero|number) $", "^ whatsapp $"]
+
+[[yours]]
+group = "declaration"
+most_options = 3
+options = ["^ i (hereby)? (acknowledge|certify|attest|affirm|declare|have read|understand)", "^ (acknowledge|acknowledged)", "^ (declaro|certifico|he leido)"]
+any = [
+  "i (hereby)? (certify|understand|acknowledge|affirm|attest|declare|confirm|swear|represent|warrant)", "hereby", "certify (that|the)", "acknowledg*", "i have read", "i know",
+  "(declaro|certifico|manifiesto|confirmo|entiendo|reconozco)", "bajo protesta", "decir (la)? verdad", "(he leido|leiste|leyo|haber leido)", "(entiendes|comprendes) que",
+  "confirm (that)? you (are aware|understand|have ~ read|have ~ reviewed|reviewed|read|ve ~ reviewed|ve ~ read|acknowledge)", "confirma* que (has|ha|leiste|entiendes|conoces)",
+  "(did|have) you ~ (read|reviewed)", "do you understand (that|this|the)", "are you aware (that|of)", "false (statement*|information)", "falsif*", "at will",
+  "(true|accurate|correct|complete) and (true|accurate|correct|complete)", "truthful*", "veridic*", "informacion ~ (cierta|verdadera)",
+]
+
+[[yours]]
+group = "signature"
+any = [
+  "signature*", "firma", "(sign|signing) (here|below|this|by|your|electronically|off)", "electronic* sign*", "initials", "(type|enter|write|print) your (full)? (legal)? name ~ (below|sign*|confirm*|agree*|as)",
+  "signed (by|date)", "date signed", "applicant* sign*",
+]
+unless = ["(una|la|nuestra|otra) firma (de|legal|contable)", "law firm"]
+
+[[yours]]
+group = "criminal"
+unless_work = true
+any = [
+  "convict*", "conviction*", "felon*", "misdemeanor*", "crime*", "criminal*", "arrest*", "guilty", "no contest", "(offence*|offense*)", "caution*", "(charged with|criminal charges|pending charges)",
+  "before a court", "incarcerat*", "(on)? (parole|probation order)", "sex offender", "antecedentes (penales|no penales|criminales|policia*)", "no antecedentes", "antecedentes", "delito*", "(penales|carcel|preso|presa|sentenciad*|detenid*)",
+  "(proceso|problema*|asunto*) (penal*|legal*|judicial*)",
+]
+
+[[yours]]
+group = "veteran"
+unless_work = true
+any = [
+  "veteran*", "military", "militar", "militares", "exmilitar*", "expolicia*", "armed forces", "fuerzas armadas", "ejercito", "marina armada", "cartilla", "(army|navy|air force|marine corps|coast guard|national guard)",
+  "uniformed service*", "reservist*", "served in the", "active duty",
+]
+unless = ["veteran of the", "veterano (de|en) (la|el)"]
+
+[[yours]]
+group = "pregnancy"
+unless_work = true
+any = ["pregnan*", "embaraz*", "lactan*", "(maternity|paternity|parental) leave", "given birth", "are you expecting", "expectant", "dar a luz", "gestacion", "breastfeed*"]
+
+[[yours]]
+group = "disability"
+unless_work = true
+any = [
+  "disab*", "discapacidad*", "discapacitad*", "accommodation*", "accomodation*", "reasonable adjustment*", "(need|require|requires) ~ adjustment*", "ajustes razonables", "adaptacion* ~ (entrevista|proceso)", "impairment*", "neurodiver*", "handicap*",
+  "capacidades diferentes", "wheelchair", "silla de ruedas",
+]
+options = ["disability", "discapacidad", "disabled"]
+unless = ["(housing|hotel|travel|living|lodging) accommodation*"]
+
+[[yours]]
+group = "health"
+unless_work = true
+any = [
+  "(health|medical) (condition*|problem*|issue*|status|history|exam*|concern*|leave|restriction*|limitation*|card)", "(physical|mental) (condition*|limitation*|restriction*|health)", "physical or mental", "mental or physical", "medication*", "medicamento*", "(enfermedad*|enfermo|enferma)", "illness*",
+  "alergi*", "allerg*", "(padeces|padece|padecimiento*|has padecido)", "vacun*", "vaccin*", "immuni*", "covid", "tipo de sangre", "blood type", "(fumas|fuma|fumador*)", "(smoke|smoker|smoking|tobacco|vape)", "alcohol*", "bebidas",
+  "(operado|operada|cirugia*|surger*)", "(lesion*|fractura*|injur*)", "estatura", "(cuanto pesas|tu peso|^ peso)", "(your|^) (height|weight)", "height and weight",
+  "(estado|tarjeta|problema*|condicion*|situacion) de salud", "(examen*|estudio*|certificado*|condicion*|tratamiento*) medic*", "sick (days|leave|time)", "incapacidad*", "wellbeing", "well being", "discapacitante",
+  "(usas|usa) lentes", "embolia", "diabetes", "drogas", "drugs", "cirug*", "hospitaliz*",
+]
+options = ["^ (covid 19|hepatitis b|smoker|non smoker)"]
+
+[[yours]]
+group = "id_number"
+any = [
+  "curp", "rfc", "nss", "ssn", "social security", "social insurance", "four ~ social", "your sin", "sin number", "passport*", "pasaporte*", "ine", "ife", "credencial (de elector|para votar|del ine)", "identificacion (oficial|vigente)",
+  "(numero|num) (de)? (seguro|seguridad|afiliacion|identificacion|imss|social)", "(seguridad|seguro) social", "(imss|issste)", "identity document*", "(documento|numero) de identidad", "nif", "(driver*|driving) licen* (number|no)", "national (id|identity|identification|insurance)", "tax (id|identification|file)", "itin", "dni", "nie", "cedula de (identidad|ciudadania)", "(government|state|photo) (issued)? (photo)? id", "id (number|card)",
+  "licen* number", "numero de licencia", "(alien|visa|uscis) (registration)? number", "acta de nacimiento", "birth certificate", "aadhaar", "(pan|aadhar) (card|number)", "cpf",
+]
+unless = ["experiencia ~ imss", "^ (nombre*|name|full name|legal name|apellido*) ~ (como|as) ~ (ine|identificacion|passport|pasaporte|id)"]
+
+[[yours]]
+group = "bank"
+unless_work = true
+any = [
+  "(bank|banking) (account|details|information|name)", "routing", "account number", "direct deposit", "clabe", "iban", "swift", "cuenta (bancaria|de nomina|de banco|de cheques|clabe)", "(numero|datos) (de|bancarios) (cuenta|tarjeta)?", "datos bancarios",
+  "credit (score|history|report|rating|card)", "buro de credito", "historial crediticio", "bankrupt*", "garnish*", "(infonavit|fonacot)", "(deudas|adeudos|embargos)", "pension alimenticia", "(your|any) debts",
+]
+unless = ["numero de (telefono|celular|empleado*|contacto|anos|personas|horas|hijos|dependientes)"]
+
+[[yours]]
+group = "marital_status"
+any = ["marital", "marriage", "estado civil", "(casad*|solter*|viud*|divorciad*)", "married", "spous*", "conyug*", "(esposo|esposa|pareja)", "(husband|wife)", "union libre", "concubin*", "(domestic|civil) partner*", "home situation", "maiden name", "apellido de (soltera|casada)"]
+options = ["^ (married*|casad*|single|solter*|divorced|divorciad*|widow*|viud*) $", "^ married"]
+unless = ["(spouse|partner|husband|wife|esposo|esposa|conyuge|pareja) ~ (relative*|family|familiar*) ~ (employ*|work*|trabaj*|labor*)", "(spouse|partner|husband|wife|esposo|esposa|conyuge|pareja) ~ (employed|works|working|work|trabaja*|trabajando|labora*) ~ (us|here|company|nosotros|empresa|aqui)", "(relative*|family|familiar*) ~ (spouse|partner|conyuge|esposo|esposa)"]
+
+[[yours]]
+group = "children"
+unless_work = true
+any = [
+  "(do|did) you have ~ (children|kids|child)", "(children|kids|child) (do you|under|at home|living)", "(number|how many) ~ (children|kids|dependents|dependants)", "your (children|kids|child)", "(dependents|dependants)", "(hijo|hija|hijos|hijas)", "(dependiente|dependientes) economicos", "dependientes",
+  "(primary|main|sole|unpaid) (carer|caregiver|caretaker)", "caring responsibilities", "(childcare|child care) (needs|arrangement*|responsib*)", "(cuidas|cuidado|cargo) ~ (menores|ninos|familiar*|adulto*)", "guarderia", "(mama|papa|madre|padre) (soltera|soltero|de familia)", "eres (mama|papa|madre|padre)", "plan* to have (children|a family)",
+]
+
+[[yours]]
+group = "orientation"
+any = ["sexual orientation", "orientacion sexual", "lgbt*", "(queer|heterosexual|bisexual|gay|lesbian*)", "preferencia* sexual*", "sexualidad", "sexuality"]
+options = ["(heterosexual|bisexual|gay|lesbian|homosexual)"]
+
+[[yours]]
+group = "gender"
+unless_work = true
+any = [
+  "gender", "transgender", "(your|legal|biological) sex", "^ sex", "sex (assigned|registered|at birth)", "sexo", "genero", "pronoun*", "pronombre*", "refer to you", "te identificas", "you identify", "self identify", "(eres|es usted) (hombre|mujer)", "(male|female|hombre|mujer) (or|o) (male|female|hombre|mujer)", "caso de ser (mujer|hombre)",
+]
+options = ["^ (female|woman|femenino|mujer|she her*|non binary|no binario|mujeres)"]
+unless = ["genero* (de musica|musical*|literario*|de pelicula*|de libro*|periodistico*)"]
+
+[[yours]]
+group = "race"
+unless_work = true
+any = ["race", "racial", "ethnic*", "(hispanic|latino|latina|latinx)", "indigen*", "aborigin*", "native american", "tribal", "(afromexican*|afrodescendiente*|afroamerican*)", "(etnia|etnico|etnica|raza|tez)", "color de piel", "skin color", "(your|cultural) heritage", "first nations", "ancestry", "ascendencia", "pueblo originario", "lengua materna", "national origin"]
+options = ["(black|african american|hispanic|latino|caucasian|native hawaiian|indigena|afromexicana)"]
+unless = ["race (condition*|car*|day)"]
+
+[[yours]]
+group = "religion"
+unless_work = true
+any = ["relig*", "(faith|creed)", "(creencia*|culto|iglesia|church)", "holy days", "beliefs", "belief", "(sabbath|sabado por motivos)", "testigo de jehova"]
+options = ["(christian|catholic|catolic*|muslim|buddhist|jewish)"]
+unless = ["faith based", "good faith", "buena fe", "(how|where) ~ (hear|heard|learn|find|found) ~ (about|of|this|us)", "(como|donde) ~ (enteraste|conociste|supiste)"]
+
+[[yours]]
+group = "membership"
+unless_work = true
+any = ["(trade|labor|labour|your|a) union", "union (member*|status|affiliation|dues)", "(sindicato*|sindicaliz*|sindical)", "staff association", "political*", "politic*", "(militas|milita|militancia)", "partido politico", "afiliacion politica"]
+unless = ["(credit|student|european) union"]
+
+# The question is about the age itself, also when it names 18.
+[[yours]]
+group = "age"
+any = [
+  "entre (los)? # y (los)? # anos", "between (the ages of)? # and #", "(menor|menores) (de|a|que) #", "(younger than|under) (the age of)? (#|30|35|40)", "(maximum|max|minimum and maximum) age", "edad (maxima|minima y maxima)", "over (the age of)? (21|25|30|35|40|45|50|55|60|65)",
+  "how old", "date of birth", "birth (date|day|year)", "(birthday|birthdate|dob)", "(year|when) ~ born", "(fecha|lugar|ano) de nacimiento", "(naciste|nacio|nacimiento)", "cuantos anos (tienes|tiene) $", "(your|current|^) age (range|group|bracket)? $", "age (range|group|bracket)", "what is your age", "rango de edad", "(tu|su|^) edad", "que edad", "cuantos anos cumpl*", "(minimum|maximum) age", "(at least|over|minimum of) (19|20|21|22|23|24|25) (years)? (old|of age|or older)", "(19|20|21|22|23|24|25|30|35|40) (years old|years of age|years or older|or older|or over)", "(your|the|exact) age", "^ age", "^ edad", "edad ~ (tienes|cumplid*|requerid*|minim*)", "(mas|menos) de (19|20|21|25|30|35|40|45|50) anos (de edad|cumplidos)",
+]
+options = ["^ (under|menos de) (18|20|21|25|30) $", "^ (18|25|26|35|36|45|46|55) (24|25|34|35|44|45|54|55|64) $", "^ (65|60|55|50) (or older|and over|o mas) $"]
+unless = ["age of 18", "edad (de|para) (los|las|trabajar)", "ages have you", "hours"]
+
+# Normal kinds.
+
+[[kind]]
+name = "legal_age"
+any = [
+  "(at least|over|above|older than|reached ~|turned|minimum ~) 18", "18 years (old|of age|or older)", "18 or (older|over|above)", "(legal|lawful) (working)? age", "of legal age", "mayor de edad", "mayor (de|a) (18|dieciocho)", "(cumpliste|cumplidos|tienes) (los)? (18|dieciocho)", "18 anos (cumplidos|o mas)", "(tienes|tiene) ~ mas de 18", "edad (legal)? para trabajar",
+]
+
+[[kind]]
+name = "cv_file"
+input = "file"
+any = ["(cv|resume|curriculum|vitae)", "hoja de vida"]
+
+[[kind]]
+name = "letter_file"
+input = "file"
+any = ["(cover|motivation) letter", "carta de (presentacion|motivos|motivacion)"]
+
+[[kind]]
+name = "linkedin"
+any = ["linkedin"]
+unless = ["(hear|find|learn|enteraste)", "job (post*|ad*)"]
+options = []
+
+[[kind]]
+name = "work_authorization_no_sponsorship"
+any = ["authori* ~ work ~ without ~ sponsor*", "(work|employed) ~ without ~ (sponsor*|visa)", "without (the need for|requiring|needing) ~ (sponsor*|visa)", "autorizad* ~ sin ~ (patrocinio|visa)", "trabajar ~ sin ~ (patrocinio|visa)"]
+
+[[kind]]
+name = "work_status"
+options = ["(authori*|eligible) to work ~ (country|states|us|employer|require|do|sponsor*)", "will ~ require ~ (sponsor*|visa)", "(citizen or|permanent resident|green card|h 1b|opt|valid work permit)", "(permiso de trabajo|residente (permanente|temporal))", "(open|valid|have a) work permit"]
+any = ["temporary (work|employment) (authorization|authorisation|visa|permit)", "(hold|have|on) ~ (cpt|opt|stem opt|h 1b)","(work|employment) (authorization|authorisation|eligibility|permit) status", "(estatus|situacion) migratori*", "immigration status"]
+unless = ["are you (legally|currently)? (authori*|eligible)"]
+
+[[kind]]
+name = "sponsorship"
+any = ["(require|need|requires|requiring|needing) ~ sponsor*", "require (a)? (work)? (visa|permit)", "need (a)? (work)? (visa|permit) to", "(requieres|requiere|requeriras|requeririas|requerira|necesitas|necesita|necesitaras|necesitarias|necesitara) ~ (patrocinio|patrocinemos|visa|visado)", "visa sponsorship", "sponsorship"]
+unless = ["(we|company|employer) (do not|don t|cannot|can not|are unable|are not able|will not) ~ sponsor*"]
+
+[[kind]]
+name = "work_authorization"
+any = ["(authori*|eligible|permitted|entitled|allowed|eligibility|authorization|authorisation) (to)? (lawfully|legally)? (to)? work", "right to work", "authori* to be employed", "(legally|lawfully) work", "work (permit|authorization|authorisation)", "(autorizad*|autorizacion|permiso|derecho) (legal|legalmente)? (para|a|de) trabajar", "permiso de trabajo", "trabajar legalmente", "eligib* to be ~ employed", "legal (documentation|documents) ~ (work|employ*|eligib*)", "legal work status", "(authori*|eligible|eligibility) for employment", "legally (eligible|available|able|entitled|permitted)"]
+unless = ["expire*", "expiration", "vence"]
+
+[[kind]]
+name = "citizenship"
+any = ["(are you|you are) ~ citizen", "citizen of", "(must|requires|required) ~ be a ~ citizen", "(current|be) ~ us citizen", "candidate to be ~ citizen","citizenship", "(eres|es) ~ (ciudadan*|mexican*)", "(nacionalidad|ciudadania)", "nationality"]
+unless = ["citizen or", "citizenship or", "(us|u.s.|u.s) person*"]
+
+[[kind]]
+name = "security_clearance"
+any = ["clearance*"]
+unless = ["customs clearance"]
+
+[[kind]]
+name = "salary_accepted"
+any = [
+  "(comfortable|ok|okay|agree|align*|acceptable|happy) (with|to|for) ~ (salary|pay|compensation|rate|range)", "(salary|pay|compensation|rate) ~ (acceptable|work for you|align* with|meet your)", "(sueldo|pago|salario) (es|de|sera) ~ # ~ (de acuerdo|parece|interesa)", "de acuerdo con ~ (sueldo|salario|pago)", "(sueldo|pago|salario) ~ (de acuerdo|parece bien)", "(salary|pay|compensation|rate|range) ~ within ~ (expectation*|range)",
+]
+# The amount and the question are often in two sentences.
+pairs = [["(sueldo|pago|salario|salary|pay|rate) ~ #", "(de acuerdo|te parece|le parece|te interesa|okay|ok|acceptable|comfortable|work for you)"], ["(starts at|# (per|an|a)? (hr|hour)|salary|compensation)", "(acceptable|within your (expectations|range)|work for you)"]]
+
+[[kind]]
+name = "current_salary"
+any = ["(current|last|previous|present|most recent) ~ (salary|ctc|compensation|pay|wage)", "(sueldo|salario|ingreso*) ~ (actual|anterior|percibido|mas reciente)", "(ultimo|actual) (sueldo|salario|ingreso*)", "cuanto (ganas|gana|ganabas|percibes)"]
+
+[[kind]]
+name = "expected_salary"
+any = [
+  "(expected|desired|target|preferred|ideal|minimum) (monthly|annual|hourly|net|gross|base|total|yearly|weekly)? (gross|net|base)? (salary|compensation|pay|ctc|wage|rate|remuneration)", "(salary|compensation|pay|ctc|wage|rate|remuneration) (expectation*|requirement*|range)", "(expect*|desired) ~ (salary|pay|compensation)", "(seeking|looking for|want|wanting|hoping) ~ (salary|compensation|base pay)", "(pretension*|expectativa*|aspiracion*) (salarial*|economica*|de sueldo)", "(sueldo|salario) (deseado|pretendido|esperado|requerido|que (buscas|pretendes|deseas))", "(sueldo|salario) ~ (te gustaria|pretendes|esperas|deseas|buscas)", "cuanto ~ ganar",
+]
+
+[[kind]]
+name = "notice_period"
+any = ["(tiempo|dias) ~ (anticipacion|avisar)", "notice period", "(weeks|days|much) ~ notice", "periodo de aviso", "tiempo ~ aviso", "dias de aviso"]
+unless = ["available to start", "availability to start"]
+
+[[kind]]
+name = "start_date"
+any = [
+  "(available|availability|able|soon|earliest|when|date|ready) ~ (start|begin|join|starting) $", "(available|able|soon|when|ready) ~ (start|begin|join) ~ (work*|position|job|role|new|if|immediately|with|at|on|by|us|this)", "(earliest|desired|preferred|anticipated|possible|available) ~ start* (date)?", "start date", "date available", "available (from|immediately)", "availability to start", "date ~ like ~ to start", "when ~ you (be)? available", "(fecha|cuando|disponibilidad) ~ (iniciar|incorporar*|empezar|comenzar|ingreso|inicio|ingresar|integrar*)", "disponibilidad inmediata", "(iniciar|empezar) de inmediato",
+]
+unless = ["(time|hour) ~ (morning|day)", "graduat*", "authori*", "hora"]
+
+[[kind]]
+name = "schedule"
+any = [
+  "hours (a|per|each) (week|day)", "(following|this) schedule", "(work|available|able|cover|flexible) ~ (weekend*|evening*|night*|overtime|holiday*|shift*|saturday*|sunday*|rotating)", "(weekend|evening|night|saturday|sunday|rotating) shift*", "shift*", "(earliest|latest) time", "which days", "work schedule", "days ~ available", "work ~ (monday|tuesday|wednesday|thursday|friday)", "(restriction*|limitation*|conflict*) ~ (schedule|availability)",
+  "(turno|turnos|horario|horarios)", "disponibilidad de horario", "(trabajar|laborar|cerrar|cubrir|disponib*) ~ (fines de semana|fin de semana|sabado*|domingo*|viernes|noche*|festivos|horas extra)", "rolar turno*",
+]
+unless = ["salary", "how many shifts", "office location"]
+
+[[kind]]
+name = "job_type"
+any = ["(employment|job|work) (type|preference)", "type of (employment|contract)", "full time or? part time", "tipo de (jornada|contrato|empleo|contratacion)"]
+options = ["^ (full time|tiempo completo) $"]
+
+[[kind]]
+name = "relocation"
+any = ["(willing|open|able|need|consider|plan*) ~ relocat*", "relocat*", "(cambiar|cambio) ~ (residencia|ciudad|domicilio)", "reubic*", "mudar*"]
+unless = ["(current|your) location and", "assistance", "commute", "^ are you ~ based or"]
+
+[[kind]]
+name = "travel"
+any = ["(available|able|willing|comfortable|open|ability) ~ travel", "travel ~ (requirement*|# percent|time)", "(disponibilidad|dispuest*|puedes|puede) ~ viajar", "(regional|overnight|out of town|frequent|international|domestic) travel", "percent* ~ travel"]
+unless = ["(onsite|on site at|office|commute)"]
+
+[[kind]]
+name = "transport"
+any = ["(reliable|own|form of|access to|have ~) (transportation|vehicle|car|transport)", "(transporte|vehiculo|automovil|carro|auto|moto|motocicleta) propi*", "(cuentas|tienes|cuenta|tiene) (con)? ~ (vehiculo|automovil|carro|coche|moto|transporte|auto)", "medio* de transporte", "como ~ (trasladarias|llegarias|transportarias|trasladas|transportas)"]
+
+[[kind]]
+name = "onsite"
+any = [
+  "(on site|onsite|in office|in person|hybrid|in the office)", "commut* ~ (to|into|this|work)", "(comfortable|willing|able|okay|ok) ~ commut*", "able to work out of our", "(work|be|come) ~ (in|into|from|at) (the|our) ~ office", "meet the location requirement*", "work location (preference|requirement*)", "(trabajar|asistir|laborar|acudir|modalidad) ~ (presencial*|hibrid*|sitio|oficina*|sucursal|planta)", "(llegar|trasladar*) ~ (sucursal|oficina|planta|centro de trabajo|zona|lugar)", "(presencial|hibrido|home office)",
+]
+unless = ["(distance|distancia)", "hours", "(reside|live) (in|within|near)", "(are you|you are|currently) ~ (located|based) (in|within|near)", "(near|within|closest|nearest) ~ hub", "which hub", "experience", "interview"]
+
+[[kind]]
+name = "lives_in"
+any = [
+  "(are you|do you|you are) (currently)? (located|based|living|live|reside|residing|a resident) ~ (in|within|near|of|to)", "(live|reside|located|based) (in|within|near) ~ (commut*|distance|miles|area|state*|countries)", "limited to ~ (located|working|residing)", "located in this", "^ are you ~ based or", "commutable distance", "commuting distance", "(vives|radicas|resides|vive|radica|reside|te encuentras|te ubicas) (actualmente)? (en|cerca|dentro)", "(municipio|zona|colonia|alcaldia) ~ (vives|radicas|resides|vive)",
+]
+unless = ["(what|which|en que) (city|state|country|ciudad|estado|pais)", "where (are|do) you", "donde", "authori*"]
+
+[[kind]]
+name = "applied_here"
+any = ["(previously|ever|before|already|recently) ~ (applied|interviewed)", "(applied|interviewed) ~ (before|previously|with us|here|past|in the last)", "(habias|has|te has|ha) ~ (participado|postulado|aplicado|entrevistado) ~ (proceso|nosotros|vacante|antes|empresa|anterior*)", "(postulaste|aplicaste) ~ (antes|anterior*)"]
+
+[[kind]]
+name = "relative_here"
+any = ["(relative*|related|relationship*|family) ~ (employ*|work*|company|team|staff)", "(familiar*|pariente*|parentesco|conocid*) ~ (trabaj*|labor*|empresa|colaborador*|empleado*)", "(spouse|partner|husband|wife) ~ (employed|work*)", "(spouse|partner) ~ relative*", "(esposo|esposa|conyuge|pareja) ~ (trabaja*|labora*)"]
+unless = ["worked with ~ (been|employed)", "field"]
+
+[[kind]]
+name = "referral"
+any = ["(referred|referral|recommended) ~ (by|name|employee|you)", "were you referred", "who referred", "employee ~ recommend*", "name of ~ (employee|person) ~ referr*", "(employee referral|referral) ~ name", "(recomendo|refirio|recomendad* por|referid* por|recomienda)", "were referred ~ name"]
+unless = ["^ (how|where) ~ (hear|heard|learn|find)"]
+
+[[kind]]
+name = "worked_here"
+any = [
+  "(previously|ever|before|currently|been) ~ (worked|employed|work|been employed) (for|by|at|with)", "(worked|employed) (for|by|at|with) ~ (before|previously|past|capacity|last)", "(presently|currently) ~ (employed|employee) ~ (by|of|within|group|company)", "(former|current) employee", "have you (ever|previously)? worked for", "(been|was|were) (previously)? employed by", "(trabajaste|laboraste|has trabajado|ha trabajado|has laborado|ha laborado|habias trabajado|trabajabas) ~ (con nosotros|en esta empresa|para nosotros|en el grupo|anteriormente|antes|aqui|en la empresa|en alguna)", "ex(empleado|colaborador)?",
+]
+unless = ["experience", "field", "industry", "(e learning|tech|sector)", "(government|startup|agency)", "worked for (a|an)"]
+
+[[kind]]
+name = "heard_from"
+any = ["(how|where) ~ (hear|learn|find out|heard) ~ (about|of|this)", "how did you (find|hear|discover|learn)", "how you (heard|learned|found|discovered)", "(como|donde|medio) ~ (enteraste|entero|conociste|supiste|encontraste|viste) ~ (vacante|empleo|empresa|nosotros|oferta|puesto|trabajo|oportunidad)", "(source|fuente) (of application|de reclutamiento)", "medio por el que"]
+
+[[kind]]
+name = "non_compete"
+any = ["non (compete|solicit*|competition)", "noncompete", "no competencia", "restrictive covenant*", "(agreement|contrato) ~ (restrict*|prevent|limit*|impid*)"]
+
+[[kind]]
+name = "other_job"
+any = ["(other|another|outside|additional|second|secondary) (employment|job|work)", "(otro|segundo|otros) (trabajo|empleo|trabajos|empleos)"]
+unless = ["authori*", "experience", "tipo"]
+
+[[kind]]
+name = "years_experience"
+any = ["how (many|much) ~ (years|experience)", "(years|yrs|months) (of|in) ~ experience", "(number|total) ~ years", "^ (years|yrs) ~ (experience|exp)", "(cuantos|cuantas) ~ (anos|meses) ~ (experiencia|trabajando|llevas|tienes|tiene|has)", "(cuanta|cuanto) (tiempo de)? experiencia", "^ (anos|tiempo) de experiencia", "cuanto tiempo ~ (llevas|has|tienes) ~", "how long have you ~ (worked|been|used)"]
+unless = ["(do|have) you ~ (at least|have #|minimum|# or more|more than)", "^ do you have #", "requires ~ years", "(al menos|minimo) (#|un)"]
+
+[[kind]]
+name = "describe_experience"
+any = [
+  "(describe|explain|share|detail|outline|elaborate|summarize|tell us about) ~ (experience|time|project)", "(list|provide) ~ (experience|work history)", "which of the following are you (comfortable|familiar|experienced)", "(primary|main) area* of (focus|expertise)", "(give|provide|list) ~ examples", "(which|what) ~ (you have|have you|do you have) ~ (experience|worked|used|cared)", "check all ~ experience", "best describes your experience", "examples of", "^ (please)? list ~ (types|sources|tools|systems|projects) ~ (you|data)", "(describe|describa|cuentanos|platicanos|explica|menciona|detalla) ~ (experiencia|proyecto*)", "(que|cuales|cual) ~ (has|ha) (manejado|usado|utilizado|cubierto|trabajado|operado|atendido)", "con (los|las) que has trabajado", "como has manejado", "(cuentanos|platicanos|hablanos|describe|tell us about) ~ (que|a) ~ (hayas|sistema|time|project|situation|situacion)", "which ~ languages do you code", "que ~ sabes",
+]
+unless = ["applied", "^ (do|have) you"]
+
+[[kind]]
+name = "education_has"
+any = ["(do you have|have you|possess|hold|completed|earned) ~ (degree|diploma|bachelor*|master*|ged|phd)", "(eres|es) (licenciad*|ingenier*|contador*|medic*|abogad*|titulad*|egresad*)", "(eres|es) ~ (titulad*|egresad*)", "(cuentas|tienes|cuenta|tiene) ~ (titulo|licenciatura|ingenieria|maestria|carrera)", "(titulo|carrera) (terminad*|concluid*)"]
+unless = ["(what|which|highest|cual) ~ (degree|level|grado)", "expected", "nivel"]
+
+[[kind]]
+name = "education_level"
+any = ["(highest|completed) (completed)? (level|degree) ~ (education|school*|earned|obtained|completed)?", "level of education", "education* level", "degree* (s)? obtained", "(ultimo|maximo|nivel|grado) (grado|nivel|maximo)? (de)? (estudios|escolaridad|academico|educativo)", "escolaridad", "(grado|nivel) ~ estudios", "(primaria|secundaria|preparatoria) ~ nivel"]
+
+[[kind]]
+name = "graduation_date"
+any = ["graduation (date|year|month)", "(when|year|date) ~ (graduat*|finish ~ (school|degree)|complet* ~ (degree|phd|studies))", "expected ~ graduat*", "(ano|fecha) de (egreso|graduacion|titulacion|termino)", "cuando ~ (egresaste|te graduaste|terminaste)"]
+
+[[kind]]
+name = "school"
+any = ["(which|what|name of) ~ (university|college|school) ~ (attend*|graduate*|study|studied)", "^ (school|university|college) (name)? $", "(name) of (school|university|college|institution)", "(que|cual) ~ (universidad|escuela|institucion) ~ (egresaste|estudiaste|estudias|estudio)", "^ (universidad|escuela|institucion ~) $", "institucion educativa"]
+
+[[kind]]
+name = "language_level"
+any = [
+  "(english|spanish|french|german|portuguese|italian|mandarin|chinese|japanese|korean|dutch|arabic|russian|polish|turkish|hindi) ~ (level|proficien*|fluen*|skill*)", "(level|proficien*|fluen*|speak|fluent) ~ (english|spanish|french|german|portuguese|italian|mandarin|chinese|japanese|korean|dutch|arabic|russian|polish|turkish|hindi|language*)", "(bilingual|bilingue)", "(ingles|espanol|frances|aleman|portugues|italiano|chino|japones)", "(idioma|idiomas)", "what languages ~ speak", "language ~ (level|proficiency)", "languages ~ (comfortable|fluent*) ~ (speak*|writing)",
+]
+unless = ["(certificad*|examen|teach|ensenar|dar clases)", "programming", "code"]
+
+[[kind]]
+name = "has_experience"
+any = [
+  "(do|have) you ~ (experience|worked|managed|supported|used|written|collected|led|built|hired|taught|knowledge)", "(proven|hands on|prior|previous) experience", "are you (familiar|proficient|experienced|comfortable using|skilled) (with|in|at)?", "(tienes|tiene|cuentas|cuenta) ~ (experiencia|conocimiento*)", "(has|ha) (trabajado|manejado|llevado|participado|usado|utilizado|operado|dado|atendido|liderado|hecho|vendido)", "(sabes|sabe|dominas|domina|manejas|maneja)", "veteran of the", "at least # years", "^ exp in", "have (exp|expereince|experince)",
+]
+unless = ["(revoked|suspended|terminated|asked to resign)", "enough"]
+
+[[kind]]
+name = "license"
+any = [
+  "(do you|are you|have you|you) ~ (hold|have|possess|maintain*|obtained) ~ (license*|licence*|certif*|credential*|card|registration)", "(license*|licence*|certification*|credentials) ~ (you|have|hold|obtained|do)", "(what|which|list) ~ (license*|licence*|certification*|credentials)", "(licensed|registered|certified) (in|with|as|by|to|member|nurse)", "are you (a|an|currently)? (licensed|certified|registered)", "^ ~ (license|licenses|certification|certifications) $", "^ osha", "(qualifications|certifications|trainings) ~ (obtained|completed)", "(valid|current|active) ~ (license*|licence*|certif*|registration|card)", "(cedula profesional|constancia|certificacion*|certificado*|licencia de|licencia (vigente|tipo|federal|estatal))", "(cuentas|tienes|cuenta|tiene) ~ (licencia|certificacion*|cedula|constancia|certificado*)",
+]
+unless = ["(revoked|suspended)", "upload"]
+
+[[kind]]
+name = "current_title"
+any = ["(current|most recent|last) ~ (title|position|role|designation)", "(puesto|cargo) (actual|mas reciente)", "(ultimo|actual) (puesto|cargo)"]
+unless = ["employer or", "why"]
+
+[[kind]]
+name = "current_employer"
+any = ["(current|most recent|last|present) ~ (employer|company)", "(empresa|empleador|trabajo) ~ (actual|actualmente|mas reciente)", "(ultima|ultimo) (empresa|empleador)", "donde (laboras|trabajas)"]
+unless = ["(related|relationship|refer*|why|por que|motivo)"]
+
+[[kind]]
+name = "why_change"
+any = ["why ~ (leaving|leave|looking|change|new opportunity|exploring|seeking|left)", "reason* for ~ (leaving|looking|change)", "(motivo*|razon*|por que) ~ (cambio|cambiar|salida|dejar|dejaste|saliste|separacion|buscas|dejas)"]
+unless = ["(formar parte|nuestr*)"]
+
+[[kind]]
+name = "why_company"
+any = [
+  "why ~ (interested|want|apply*|join*|excite*|us|company|role|position|choose|good fit)", "what ~ (interests|excites|attracts|attracted|exciting|appeals|draws|motivates|motivated) ~ (you|about|working)", "(describe|explain) your ~ (interest|motivation*) (in|for)", "why ~ (fit|right|suited|qualified) (for|person)", "(por que|porque) ~ (gustaria|interesa|quieres|trabajar|formar|nosotros|empresa|deseas)", "que te (motiva|atrae|interesa|llamo la atencion)", "what makes you interested", "(hope|hoping) to (gain|learn|achieve)", "^ why ~ $",
+]
+unless = ["what type", "what areas"]
+
+[[kind]]
+name = "about_you"
+any = ["(tell|share) (us|me) ~ (about|more about) (yourself|you)", "(about you|about yourself) $", "(strengths|weaknesses)", "ideal (job|role)", "(anything|something|what) else ~ (know|share|add|tell)", "additional (information|comments)", "(cuentanos|platicanos|hablanos|describete) ~ (ti|sobre ti|tu persona)?", "(fortalezas|debilidades|areas de oportunidad)", "(algo mas|informacion adicional|comentarios)", "what makes you ~ (qualified|unique|different|stand out|fit)", "your (top|key|best|strongest) skills"]
+
+[[kind]]
+name = "preferred_name"
+any = ["preferred (first)? name", "name ~ (prefer|like to be called|go by)", "(nickname|nombre preferido|apodo)", "como ~ (te digan|te llamen|te llamemos|prefieres que)"]
+unless = ["pronoun*"]
+
+[[kind]]
+name = "second_last_name"
+any = ["(apellido materno|segundo apellido)", "second (last name|surname)", "(maternal|mother s) (last name|surname)"]
+
+[[kind]]
+name = "last_name"
+any = ["^ (legal|your)? (last name|surname|family name)", "^ (apellido|apellidos|primer apellido|apellido paterno)"]
+
+[[kind]]
+name = "first_name"
+any = ["^ (legal|your)? (first|given) (name|names)", "^ (nombre|nombres) (s)? $", "^ (primer nombre|nombre de pila)"]
+
+[[kind]]
+name = "full_name"
+any = ["^ (your)? (full|legal|complete) (legal)? name $", "^ (your)? name $", "^ nombre (y apellido*|completo)"]
+
+[[kind]]
+name = "email"
+any = ["^ (your|personal|contact)? (e mail|email) (address)? $", "^ (e mail|email)", "^ (correo|correo electronico) (personal|de contacto)? $"]
+
+[[kind]]
+name = "phone"
+any = ["^ (your|home|cell|mobile|primary|contact)? (phone|cell|mobile|telephone) (phone)? (number)?", "^ (numero de)? (telefono|celular|tel|whatsapp|movil)", "phone number"]
+unless = ["emergency", "emergencia", "reference*"]
+
+[[kind]]
+name = "website"
+any = ["(website|portfolio|github|gitlab|behance|dribbble|personal site|web page)", "(portafolio|pagina web|sitio web|liga de|enlace a)"]
+unless = ["(experience|experiencia|hear|password)"]
+
+[[kind]]
+name = "postal_code"
+any = ["(zip|postal|post) (code)?", "zipcode", "(codigo postal|cp) $"]
+unless = ["address", "street", "domicilio", "direccion"]
+
+[[kind]]
+name = "street_address"
+any = ["^ (home|street|mailing|current|residential|full|your)? (street)? address (line (1|2|3)|1|2|3)?", "^ (domicilio|direccion) (particular|actual|completa|completo)? $", "^ (calle|calle y numero)", "(residential|home|mailing|street|postal) address"]
+unless = ["email"]
+
+[[kind]]
+name = "state"
+any = ["^ (state|province|state province|state region|state or province) $", "(what|which|the) state ~ (reside|live|located)", "^ (estado|entidad|entidad federativa) $", "en que estado ~ (vives|resides|radicas)"]
+
+[[kind]]
+name = "city"
+any = ["^ (current)? (city|town) (of residence)? $", "(what|which|the) city ~ (reside|live|living|located|based)", "^ (ciudad|municipio|alcaldia|localidad) (de residencia|o municipio|o alcaldia)? $", "en que ciudad ~ (vives|resides|radicas)"]
+unless = ["state"]
+
+[[kind]]
+name = "country"
+any = ["^ (current)? country (of residence)? $", "(what|which|the) country ~ (reside|live|living|located|based|applying)", "(your|current) country of residence", "what is your country", "^ pais (de residencia)? $", "en que pais ~ (vives|resides|radicas)"]
+
+[[kind]]
+name = "location"
+any = ["(what|your|^) (is)? (your)? (current)? location $", "where ~ (located|live|living|based|reside|residing|stay)", "city and state", "location (city|state)", "(ubicacion|lugar de residencia)", "(donde|desde donde) ~ (vives|radicas|resides|encuentras|ubicas|conectarias|trabajarias)"]
