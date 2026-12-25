@@ -40,6 +40,10 @@ pub fn run() -> tauri::Result<()> {
         .invoke_handler(tauri::generate_handler![
             commands::preferences,
             commands::save_setting,
+            commands::profile,
+            commands::change,
+            commands::undo,
+            commands::redo,
             commands::show_window,
         ])
         .run(context)

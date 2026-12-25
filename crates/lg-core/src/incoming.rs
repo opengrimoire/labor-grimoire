@@ -167,6 +167,10 @@ impl Dossier {
             return Ok(None);
         }
         let review = arrival.review;
+        // A person with a CV in a language writes documents in it.
+        if !next.profile.languages.contains(&review.language) {
+            next.profile.languages.push(review.language);
+        }
         next.reviews.push(review);
         next.check_names()?;
         Ok(Some(next))

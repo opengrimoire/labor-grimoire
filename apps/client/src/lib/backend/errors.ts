@@ -1,25 +1,47 @@
-/** Kinds of errors that the core has. They match `CommandError` in `src-tauri/src/commands.rs`. */
-const KINDS = ["data", "window"] as const;
-export type ErrorKind = (typeof KINDS)[number];
+import { object, oneOf, SchemaError, string, variant, type Infer } from "./schema";
+import { NOT_KEPT } from "./types";
 
-/** A command of the core failed. The kind tells what the interface can say about it. */
+/** Why a file cannot be read. They match `ImportError` in `crates/lg-import/src/lib.rs`. */
+export const FILE_PROBLEMS = [
+  "too_large",
+  "too_long",
+  "unsupported",
+  "damaged",
+  "locked",
+  "no_text",
+] as const;
+export type FileProblem = (typeof FILE_PROBLEMS)[number];
+
+/**
+ * Reads what a command threw. The kinds match `Failure` in `crates/lg-app/src/failure.rs` and `CommandError` in
+ * `src-tauri/src/commands.rs`.
+ */
+const problem = variant("kind", {
+  not_kept: object({ kind: oneOf("not_kept"), detail: oneOf(...NOT_KEPT) }),
+  too_long: object({ kind: oneOf("too_long") }),
+  too_many: object({ kind: oneOf("too_many") }),
+  refused: object({ kind: oneOf("refused"), detail: string }),
+  file: object({ kind: oneOf("file"), detail: oneOf(...FILE_PROBLEMS) }),
+  reader: object({ kind: oneOf("reader"), detail: string }),
+  window: object({ kind: oneOf("window"), detail: string }),
+});
+export type Problem = Infer<typeof problem>;
+
+/** A command of the core failed. The problem tells what the interface can say about it. */
 export class CoreError extends Error {
   override readonly name = "CoreError";
 
-  constructor(
-    readonly kind: ErrorKind,
-    readonly detail: string,
-  ) {
-    super(`${kind}: ${detail}`);
+  constructor(readonly problem: Problem) {
+    super("detail" in problem ? `${problem.kind}: ${problem.detail}` : problem.kind);
   }
 }
 
 /** Reads what a command threw. Something that no command throws stays as it is. */
 export function readError(thrown: unknown): unknown {
-  if (typeof thrown !== "object" || thrown === null || !("kind" in thrown) || !("detail" in thrown))
-    return thrown;
-  const kind = KINDS.find((known) => known === thrown.kind);
-  return kind !== undefined && typeof thrown.detail === "string"
-    ? new CoreError(kind, thrown.detail)
-    : thrown;
+  try {
+    return new CoreError(problem(thrown, "error"));
+  } catch (error) {
+    if (error instanceof SchemaError) return thrown;
+    throw error;
+  }
 }

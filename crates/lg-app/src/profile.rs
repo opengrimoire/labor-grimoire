@@ -6,8 +6,10 @@ use std::sync::Arc;
 use lg_core::change::Change;
 use lg_core::dossier::Dossier;
 use lg_core::language::Language;
+use lg_core::notes::Note;
 use lg_core::profile::Id;
 use lg_import::json_resume;
+use serde::Serialize;
 
 use crate::{App, AppError, ReaderError};
 
@@ -20,6 +22,8 @@ pub(crate) struct Session {
     now: Arc<Dossier>,
     before: Vec<Arc<Dossier>>,
     after: Vec<Arc<Dossier>>,
+    /// The field that the last step wrote in, while the person still writes there.
+    writing: Option<String>,
 }
 
 impl Session {
@@ -32,30 +36,34 @@ impl Session {
 
     fn view(&self) -> ProfileView {
         ProfileView {
+            notes: self.now.profile.notes(),
             dossier: Arc::clone(&self.now),
             can_undo: !self.before.is_empty(),
             can_redo: !self.after.is_empty(),
         }
     }
 
-    fn step(&mut self, next: Arc<Dossier>, same_step: bool) {
+    fn step(&mut self, next: Arc<Dossier>, writing: Option<&str>) {
         let last = std::mem::replace(&mut self.now, next);
-        // After an undo there is no step to go on with.
-        if !(same_step && self.after.is_empty() && !self.before.is_empty()) {
+        let goes_on = writing.is_some() && self.writing.as_deref() == writing;
+        if !goes_on {
             self.before.push(last);
             if self.before.len() > MOST_STEPS {
                 self.before.remove(0);
             }
         }
         self.after.clear();
+        self.writing = writing.map(str::to_owned);
     }
 }
 
 /// The profile as the interface shows it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct ProfileView {
     /// The profile and its open reviews.
     pub dossier: Arc<Dossier>,
+    /// What the margin of the profile says.
+    pub notes: Vec<Note>,
     /// A step can be undone.
     pub can_undo: bool,
     /// A step that was undone can come back.
@@ -63,7 +71,7 @@ pub struct ProfileView {
 }
 
 /// What a file did to the profile.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Received {
     /// The profile with its drafts.
     pub view: ProfileView,
@@ -83,8 +91,8 @@ impl App {
         self.session.lock().await.view()
     }
 
-    /// Changes the profile and stores it. All changes happen or none, and they are one step of undo. With `same_step`
-    /// they belong to the last step, because the person still writes in the same field.
+    /// Changes the profile and stores it. All changes happen or none, and they are one step of undo. `writing` names
+    /// the field where the person writes. Changes with the same name, one after the other, are one step together.
     ///
     /// # Errors
     ///
@@ -92,13 +100,13 @@ impl App {
     pub async fn change(
         &self,
         changes: &[Change],
-        same_step: bool,
+        writing: Option<&str>,
     ) -> Result<ProfileView, AppError> {
         let mut session = self.session.lock().await;
         let next = session.now.changed(changes)?;
         if next != *session.now {
             self.store.save_dossier(&next).await?;
-            session.step(Arc::new(next), same_step);
+            session.step(Arc::new(next), writing);
         }
         Ok(session.view())
     }
@@ -117,7 +125,7 @@ impl App {
         let is_new = next.is_some();
         if let Some(next) = next {
             self.store.save_dossier(&next).await?;
-            session.step(Arc::new(next), false);
+            session.step(Arc::new(next), None);
         }
         Ok(Received {
             view: session.view(),
@@ -147,6 +155,7 @@ impl App {
             session.before.pop();
             let undone = std::mem::replace(&mut session.now, last);
             session.after.push(undone);
+            session.writing = None;
         }
         Ok(session.view())
     }
@@ -163,6 +172,7 @@ impl App {
             session.after.pop();
             let last = std::mem::replace(&mut session.now, next);
             session.before.push(last);
+            session.writing = None;
         }
         Ok(session.view())
     }
@@ -233,7 +243,7 @@ mod tests {
         let app = App::temporary(None).await.expect("an app");
         let mut states = vec![app.profile().await.dossier];
         for step in steps() {
-            states.push(app.change(&step, false).await.expect("a step").dossier);
+            states.push(app.change(&step, None).await.expect("a step").dossier);
         }
         for state in states.iter().rev().skip(1) {
             assert_eq!(app.undo().await.expect("an undo").dossier, *state);
@@ -251,16 +261,49 @@ mod tests {
     #[tokio::test]
     async fn writing_in_one_field_is_one_step() {
         let app = App::temporary(None).await.expect("an app");
-        for (text, same_step) in [("Lu", false), ("Lucía", true), ("Lucía Ferrer", true)] {
-            app.change(&name(text), same_step).await.expect("a change");
+        for text in ["Lu", "Lucía", "Lucía Ferrer"] {
+            app.change(&name(text), Some("name"))
+                .await
+                .expect("a change");
         }
         let view = app.undo().await.expect("an undo");
         assert_eq!(view.dossier.profile.person.name, "");
         assert!(!view.can_undo);
         // The field still has its focus, but the step that it went on with is gone.
-        app.change(&name("Ana"), true).await.expect("a change");
+        app.change(&name("Ana"), Some("name"))
+            .await
+            .expect("a change");
         let view = app.undo().await.expect("an undo");
         assert_eq!(view.dossier.profile.person.name, "");
+    }
+
+    #[tokio::test]
+    async fn writing_in_another_field_is_another_step() {
+        let app = App::temporary(None).await.expect("an app");
+        app.change(&name("Ana"), Some("name"))
+            .await
+            .expect("a change");
+        // The first text of the place says nothing new, so it makes no step.
+        for text in ["", "León"] {
+            let place = [Change::WriteDetail {
+                detail: Detail::Place,
+                text: text.to_owned(),
+            }];
+            app.change(&place, Some("place")).await.expect("a change");
+        }
+        let person = |view: &ProfileView| view.dossier.profile.person.clone();
+        let view = app.undo().await.expect("an undo");
+        assert_eq!(
+            (person(&view).name.as_str(), person(&view).place.as_str()),
+            ("Ana", "")
+        );
+        app.redo().await.expect("a redo");
+        app.change(&name("Eva"), None).await.expect("a change");
+        app.change(&name("Eva Ruiz"), Some("name"))
+            .await
+            .expect("a change");
+        let view = app.undo().await.expect("an undo");
+        assert_eq!(person(&view).name, "Eva");
     }
 
     #[tokio::test]
@@ -269,8 +312,8 @@ mod tests {
         let unknown = [Change::Remove {
             ids: vec!["f1".to_owned()],
         }];
-        assert!(app.change(&unknown, false).await.is_err());
-        app.change(&name(" "), false).await.expect("no difference");
+        assert!(app.change(&unknown, None).await.is_err());
+        app.change(&name(" "), None).await.expect("no difference");
         assert!(!app.profile().await.can_undo);
     }
 
@@ -279,7 +322,7 @@ mod tests {
         let folder = tempfile::tempdir().expect("a folder");
         let app = App::open(folder.path()).await.expect("a new app");
         for step in &steps()[..6] {
-            app.change(step, false).await.expect("a step");
+            app.change(step, None).await.expect("a step");
         }
         let last = app.profile().await.dossier;
         // The app ends without a goodbye, as in a crash.

@@ -55,6 +55,21 @@ export function nullable<T>(schema: Schema<T>): Schema<T | null> {
   return (value, path) => (value === null ? null : schema(value, path));
 }
 
+/** A field that can be missing. */
+export function optional<T>(schema: Schema<T>): Schema<T | undefined> {
+  return (value, path) => (value === undefined ? undefined : schema(value, path));
+}
+
+/** An object whose fields are names that nobody knows before. */
+export function record<T>(schema: Schema<T>): Schema<Readonly<Record<string, T>>> {
+  return (value, path) => {
+    if (!isRecord(value)) throw new SchemaError(path, "an object");
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, schema(item, `${path}.${key}`)]),
+    );
+  };
+}
+
 export function array<T>(schema: Schema<T>): Schema<readonly T[]> {
   return (value, path) => {
     if (!Array.isArray(value)) throw new SchemaError(path, "a list");

@@ -169,7 +169,7 @@ async fn confirm_everything(app: &App) {
     changes.push(Change::Confirm {
         ids: introductions.chain(entries).chain(facts).cloned().collect(),
     });
-    app.change(&changes, false).await.expect("a yes");
+    app.change(&changes, None).await.expect("a yes");
 }
 
 #[tokio::test]

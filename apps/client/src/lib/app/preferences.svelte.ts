@@ -1,4 +1,12 @@
-import type { Backend, Language, NotKept, Preferences as Stored, Setting, Theme } from "$lib/backend";
+import {
+  CoreError,
+  type Backend,
+  type Language,
+  type NotKept,
+  type Preferences as Stored,
+  type Setting,
+  type Theme,
+} from "$lib/backend";
 import { systemLanguage, words } from "$lib/texts/index.svelte";
 
 /** The choices of the user. They have an effect at once, and the core keeps them. */
@@ -58,9 +66,15 @@ class Preferences {
       await this.#backend?.saveSetting(setting);
     } catch (error) {
       // The choice works until the app closes, and the page says so.
-      this.notKept ??= "folder";
-      console.error(error);
+      this.lost(error);
     }
+  }
+
+  /** The core could not store something, so what the person does now is lost at the end. */
+  lost(error: unknown): void {
+    console.error(error);
+    const isKnown = error instanceof CoreError && error.problem.kind === "not_kept";
+    this.notKept ??= isKnown ? error.problem.detail : "folder";
   }
 }
 

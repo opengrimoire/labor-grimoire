@@ -1,0 +1,52 @@
+//! What the interface learns when something fails: a kind that it has a text for, and not the words of a library.
+
+use lg_core::change::ChangeError;
+use lg_import::ImportError;
+use serde::Serialize;
+use thiserror::Error;
+
+use crate::{AppError, NotKept, ReaderError};
+
+/// Why the app did not do what the interface asked. The profile is then as before.
+#[derive(Clone, Debug, PartialEq, Eq, Error, Serialize)]
+#[serde(tag = "kind", content = "detail", rename_all = "snake_case")]
+pub enum Failure {
+    /// The data cannot be read or stored.
+    #[error("the data cannot be read or stored: {0:?}")]
+    NotKept(NotKept),
+    /// A text has too many letters.
+    #[error("a text is too long")]
+    TooLong,
+    /// The profile has too many things.
+    #[error("the profile has too many things")]
+    TooMany,
+    /// The change does not fit the profile. The interface should not have asked for it.
+    #[error("the change does not fit the profile: {0}")]
+    Refused(String),
+    /// A file cannot be read, and the file is the reason.
+    #[error("the file cannot be read: {0}")]
+    File(ImportError),
+    /// The program that reads files does not start.
+    #[error("the reader does not start: {0}")]
+    Reader(String),
+}
+
+impl From<AppError> for Failure {
+    fn from(error: AppError) -> Self {
+        match error {
+            AppError::Store(_) | AppError::AlreadyOpen | AppError::Folder(..) => {
+                Self::NotKept(NotKept::from(&error))
+            }
+            AppError::Change(ChangeError::TooLong) => Self::TooLong,
+            AppError::Change(ChangeError::TooMany) => Self::TooMany,
+            AppError::Change(
+                error @ (ChangeError::Unknown(_)
+                | ChangeError::Name(_)
+                | ChangeError::Empty
+                | ChangeError::Unfit),
+            ) => Self::Refused(error.to_string()),
+            AppError::Reader(ReaderError::File(error)) => Self::File(error),
+            AppError::Reader(ReaderError::Start(error)) => Self::Reader(error.to_string()),
+        }
+    }
+}

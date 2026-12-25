@@ -1,8 +1,5 @@
+import { LANGUAGES, type Language } from "./profile";
 import { nullable, object, oneOf, type Infer } from "./schema";
-
-/** Languages of the interface. They match `Language` in `crates/lg-core/src/language.rs`. */
-export const LANGUAGES = ["es", "en"] as const;
-export type Language = (typeof LANGUAGES)[number];
 
 /** They match `Theme` in `crates/lg-store/src/settings.rs`. */
 export const THEMES = ["system", "light", "dark"] as const;
@@ -16,13 +13,11 @@ export type NotKept = (typeof NOT_KEPT)[number];
 export type Setting =
   { readonly name: "theme"; readonly value: Theme } | { readonly name: "language"; readonly value: Language };
 
-/** How the interface reads the answer of each command. */
-export const ANSWERS = {
-  preferences: object({
-    theme: oneOf(...THEMES),
-    language: nullable(oneOf(...LANGUAGES)),
-    not_kept: nullable(oneOf(...NOT_KEPT)),
-  }),
-} as const;
+/** Reads the choices as `Preferences` in `crates/lg-app/src/lib.rs` writes them. */
+export const preferences = object({
+  theme: oneOf(...THEMES),
+  language: nullable(oneOf(...LANGUAGES)),
+  not_kept: nullable(oneOf(...NOT_KEPT)),
+});
 
-export type Preferences = Infer<typeof ANSWERS.preferences>;
+export type Preferences = Infer<typeof preferences>;

@@ -19,10 +19,13 @@ export default defineConfig({
   ],
   webServer: {
     command: [
+      "cargo build --quiet --locked --package lg-app --example bridge",
       `pnpm exec vite build --mode sample --outDir ${BUILD} --emptyOutDir --logLevel warn`,
       `pnpm exec vite preview --mode sample --outDir ${BUILD} --port ${String(PORT)} --strictPort`,
     ].join(" && "),
     port: PORT,
+    // The core compiles first when nothing did it before.
+    timeout: 600_000,
     reuseExistingServer: false,
   },
 });

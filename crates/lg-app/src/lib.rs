@@ -2,6 +2,7 @@
 //! same functions here.
 
 mod door;
+mod failure;
 mod folder;
 mod profile;
 mod reader;
@@ -12,14 +13,16 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use door::{Door, knock};
+pub use failure::Failure;
 pub use lg_core::change::{Change, ChangeError};
+pub use lg_core::dossier::Dossier;
 pub use lg_core::language::Language;
 pub use lg_import::ImportError;
 use lg_store::Store;
 pub use lg_store::{Setting, Settings, StoreError, Theme, WindowSize};
 pub use profile::{ProfileView, Received};
 pub use reader::{READ_FILE, Reader, ReaderError, read_file};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio::sync::Mutex;
 
@@ -49,7 +52,7 @@ pub enum AppError {
 }
 
 /// Why nothing of this session is kept. The interface has a text for each one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NotKept {
     /// A newer version of the app wrote the data.
@@ -75,6 +78,14 @@ impl From<&AppError> for NotKept {
             | AppError::Reader(_) => Self::Folder,
         }
     }
+}
+
+/// The choices that the interface shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Preferences {
+    theme: Theme,
+    language: Option<Language>,
+    not_kept: Option<NotKept>,
 }
 
 /// The open app: one folder with the data of one person.
@@ -110,6 +121,18 @@ impl App {
     /// Fails only if there is no memory.
     pub async fn temporary(reason: Option<NotKept>) -> Result<Self, AppError> {
         Self::with(Store::temporary().await?, reason, None).await
+    }
+
+    /// Opens an app that forgets everything and starts with an invented person, for tests and for the interface in a
+    /// browser.
+    ///
+    /// # Errors
+    ///
+    /// Fails only if there is no memory.
+    pub async fn sample(dossier: &Dossier, reason: Option<NotKept>) -> Result<Self, AppError> {
+        let store = Store::temporary().await?;
+        store.save_dossier(dossier).await?;
+        Self::with(store, reason, None).await
     }
 
     async fn with(
@@ -149,6 +172,20 @@ impl App {
     /// Fails if the database cannot be read.
     pub async fn settings(&self) -> Result<Settings, AppError> {
         Ok(self.store.settings().await?)
+    }
+
+    /// Reads what the interface shows of the choices.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be read.
+    pub async fn preferences(&self) -> Result<Preferences, AppError> {
+        let settings = self.settings().await?;
+        Ok(Preferences {
+            theme: settings.theme,
+            language: settings.language,
+            not_kept: self.not_kept,
+        })
     }
 
     /// Stores one choice of the user.

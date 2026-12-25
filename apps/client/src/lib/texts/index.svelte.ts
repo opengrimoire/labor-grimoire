@@ -1,4 +1,4 @@
-import { type Language, LANGUAGES } from "$lib/backend/types";
+import { type Language, LANGUAGES } from "$lib/backend/profile";
 import { en, type Texts } from "./en";
 import { es } from "./es";
 

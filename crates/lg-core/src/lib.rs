@@ -5,5 +5,6 @@ pub mod date;
 pub mod dossier;
 pub mod incoming;
 pub mod language;
+pub mod notes;
 pub mod profile;
 pub mod text;

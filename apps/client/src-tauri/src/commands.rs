@@ -1,6 +1,6 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
-use lg_app::{App, AppError, Language, NotKept, Setting, Theme};
+use lg_app::{App, AppError, Change, Failure, Preferences, ProfileView, Setting};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use thiserror::Error;
@@ -11,17 +11,18 @@ use crate::window;
 #[derive(Debug, Error, Serialize)]
 #[serde(tag = "kind", content = "detail", rename_all = "snake_case")]
 pub enum CommandError {
-    /// The data of the user cannot be read or written.
-    #[error("the data cannot be read or stored: {0}")]
-    Data(String),
     /// The window did not follow a request.
     #[error("the window cannot be changed: {0}")]
     Window(String),
+    /// The app did not do it.
+    #[error(transparent)]
+    #[serde(untagged)]
+    App(Failure),
 }
 
 impl From<AppError> for CommandError {
     fn from(error: AppError) -> Self {
-        Self::Data(error.to_string())
+        Self::App(error.into())
     }
 }
 
@@ -31,23 +32,10 @@ impl From<tauri::Error> for CommandError {
     }
 }
 
-/// The choices that the interface shows.
-#[derive(Debug, Serialize)]
-pub struct Preferences {
-    theme: Theme,
-    language: Option<Language>,
-    not_kept: Option<NotKept>,
-}
-
 /// Reads the choices of the user.
 #[tauri::command]
 pub async fn preferences(app: State<'_, App>) -> Result<Preferences, CommandError> {
-    let settings = app.settings().await?;
-    Ok(Preferences {
-        theme: settings.theme,
-        language: settings.language,
-        not_kept: app.not_kept(),
-    })
+    Ok(app.preferences().await?)
 }
 
 /// Stores one choice, and gives the title bar its theme.
@@ -61,6 +49,34 @@ pub async fn save_setting(
         window::set_theme(&handle, theme)?;
     }
     Ok(app.save_setting(setting).await?)
+}
+
+/// Reads the profile.
+#[tauri::command]
+pub async fn profile(app: State<'_, App>) -> Result<ProfileView, CommandError> {
+    Ok(app.profile().await)
+}
+
+/// Changes the profile. `writing` names the field where the person writes.
+#[tauri::command]
+pub async fn change(
+    app: State<'_, App>,
+    changes: Vec<Change>,
+    writing: Option<String>,
+) -> Result<ProfileView, CommandError> {
+    Ok(app.change(&changes, writing.as_deref()).await?)
+}
+
+/// Goes back one step.
+#[tauri::command]
+pub async fn undo(app: State<'_, App>) -> Result<ProfileView, CommandError> {
+    Ok(app.undo().await?)
+}
+
+/// Repeats the last step that was undone.
+#[tauri::command]
+pub async fn redo(app: State<'_, App>) -> Result<ProfileView, CommandError> {
+    Ok(app.redo().await?)
 }
 
 /// Shows the window when the first colors and texts are right.
