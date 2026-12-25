@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import ClosingQuestion from "$lib/app/ClosingQuestion.svelte";
   import { preferences } from "$lib/app/preferences.svelte";
+  import { steps } from "$lib/app/steps.svelte";
   import { LANGUAGES, THEMES, type Language, type Theme } from "$lib/backend";
+  import JobsPage from "$lib/jobs/JobsPage.svelte";
+  import { jobs } from "$lib/jobs/store.svelte";
   import FileDrop from "$lib/profile/FileDrop.svelte";
   import ProfilePage from "$lib/profile/ProfilePage.svelte";
   import StartPage from "$lib/profile/StartPage.svelte";
@@ -11,8 +15,21 @@
   import Icon from "$lib/ui/Icon.svelte";
   import Select from "$lib/ui/Select.svelte";
 
-  type Page = "profile" | "settings";
+  type Page = "jobs" | "profile" | "settings";
   let page = $state<Page>("profile");
+
+  // Undo goes to the page where something changed, so the person sees what it did.
+  onMount(() =>
+    steps.follow(({ job }) => {
+      page = job === null ? "profile" : "jobs";
+    }),
+  );
+
+  /** Opens a page. "Jobs" is always the list. */
+  function open(chosen: Page): void {
+    if (chosen === "jobs") jobs.close();
+    page = chosen;
+  }
 </script>
 
 <ClosingQuestion />
@@ -22,11 +39,12 @@
   label={words.t.navigation.label}
   menuLabel={words.t.navigation.menu}
   entries={[
+    { page: "jobs", label: words.t.navigation.jobs },
     { page: "profile", label: words.t.navigation.profile },
     { page: "settings", label: words.t.navigation.settings, last: true },
   ]}
   current={page}
-  onopen={(chosen) => (page = chosen)}
+  onopen={open}
 >
   <div class="flex min-h-full flex-col">
     <!-- It stands on every page, because it is about all that the person does now. -->
@@ -38,7 +56,9 @@
         </p>
       {/if}
     </div>
-    {#if page === "profile" && profile.view && !profile.hasStarted}
+    {#if page === "jobs"}
+      <JobsPage />
+    {:else if page === "profile" && profile.view && !profile.hasStarted}
       <StartPage />
     {:else if page === "profile"}
       <ProfilePage />

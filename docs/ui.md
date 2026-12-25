@@ -104,6 +104,16 @@ A file can be dropped on every page of the app, and more than one at a time. Whi
 
 What a file brings is a draft. The app names each file that it could not read, says why, and keeps the pasted text until it read it.
 
+## Jobs
+
+The page has one field on top, "Paste the text of a job here", and below it the table of the saved jobs, the last one first. A text that is pasted in the empty field, or on the page outside a field, is saved at once, and the person stays in the list to paste the next one.
+
+- The text of a job that is saved already opens that job.
+- A text that cannot be saved stays in the field, with the reason under it. An address alone is not the text of a job.
+- A job without a title shows its first words in another style, so nobody takes them for a title.
+- "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
+- The profile and the jobs have one history. Undo opens the page where something changed.
+
 ## Original beside the draft
 
 After a file comes in, its text stands beside the profile. From a window of 992 px it is at the right, and below that at the bottom. It is the text that the app read, and not a picture of the file, so the person sees exactly what the app worked with.
@@ -145,6 +155,7 @@ A profile has one or two languages. "Languages" in the toolbar adds the second o
 | Arrows, Home, End             | Move in a table, a menu or between notes                 |
 | Enter                         | Open                                                     |
 | Space                         | Select a row                                             |
+| `Ctrl+V` in Jobs              | Save the copied text as a job, outside a field           |
 | `Ctrl+Z`, `Ctrl+Shift+Z`      | Undo, and do it again                                    |
 | `Ctrl+Y`                      | Do it again                                              |
 | `Alt+Up`, `Alt+Down`          | Move a line of the profile, also to the next job         |

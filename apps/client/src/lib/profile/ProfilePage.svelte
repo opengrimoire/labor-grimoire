@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from "svelte";
   import { ENTRY_KINDS, LEVELS, type EntryKind, type Fact, type Language, type Level } from "$lib/backend";
+  import StepButtons from "$lib/app/StepButtons.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Dialog from "$lib/ui/Dialog.svelte";
@@ -143,14 +144,8 @@
     const { target, key } = event;
     if (event.defaultPrevented || !(target instanceof Element)) return;
     if (target.closest("[role=dialog], [role=menu], [role=combobox], dialog")) return;
-    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
-      const letter = key.toLowerCase();
-      if (letter !== "z" && letter !== "y") return;
-      event.preventDefault();
-      void (letter === "y" || event.shiftKey ? profile.redo() : profile.undo());
-      return;
-    }
-    if (event.altKey || event.shiftKey || !(target instanceof HTMLTextAreaElement)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (!(target instanceof HTMLTextAreaElement)) return;
     const { selectionStart, selectionEnd, value } = target;
     if (selectionStart !== selectionEnd) return;
     const isLeaving =
@@ -256,25 +251,7 @@
             <div
               class="pointer-events-auto -ml-2 flex flex-wrap items-center justify-end gap-1 bg-surface py-2"
             >
-              <IconButton
-                label={t.undo}
-                icon="undo"
-                disabled={!profile.canUndo}
-                onclick={() => void profile.undo()}
-              />
-              <IconButton
-                label={t.redo}
-                icon="redo"
-                disabled={!profile.canRedo}
-                onclick={() => void profile.redo()}
-              />
-              <div class="flex-1" role="alert">
-                {#if profile.hasFailed}
-                  <p class="flex gap-2 px-2">
-                    <span class="mt-0.5 text-caution"><Icon name="caution" /></span>{t.failed}
-                  </p>
-                {/if}
-              </div>
+              <StepButtons />
               <Button
                 kind="quiet"
                 onclick={() => {
@@ -475,6 +452,6 @@
     <p class="flex gap-2" role="alert">
       <span class="mt-0.5 text-caution"><Icon name="caution" /></span>{t.unread}
     </p>
-    <Button onclick={() => void profile.load()}>{t.again}</Button>
+    <Button onclick={() => void profile.load()}>{words.t.steps.again}</Button>
   </div>
 {/if}

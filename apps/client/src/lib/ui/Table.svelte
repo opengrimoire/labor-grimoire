@@ -9,6 +9,8 @@
     readonly minor?: boolean;
     /** The column takes the space that the others leave. */
     readonly wide?: boolean;
+    /** The label is only for a screen reader, because the cells say what they are. */
+    readonly labelHidden?: boolean;
   }
 
   /** The column that gives the rows their order. */
@@ -31,7 +33,8 @@
     rows: readonly R[];
     /** Name of a row that no other row has. */
     keyOf: (row: R) => string;
-    cell: Snippet<[R, string]>;
+    /** Content of a cell: the row, the column, and whether the tab key reaches the row and the controls in it. */
+    cell: Snippet<[R, string, boolean]>;
     onopen: (row: R) => void;
     /** Names of the selected rows. Without it, no row can be selected. */
     selected?: SvelteSet<string>;
@@ -112,7 +115,7 @@
                 {#if isChosen}<Icon name={order?.descending ? "down" : "up"} />{/if}
               </button>
             {:else}
-              {column.label}
+              <span class={[column.labelHidden && "sr-only"]}>{column.label}</span>
             {/if}
           </th>
         {/each}
@@ -126,11 +129,14 @@
           tabindex={key === reachable ? 0 : -1}
           aria-selected={selected ? isSelected : undefined}
           class="cursor-pointer border-b border-rule -outline-offset-2 hover:bg-hover"
-          onfocus={() => (current = key)}
+          data-row={key}
+          onfocusin={() => (current = key)}
           onkeydown={(event) => {
             onkeydown(event, row, index);
           }}
           onclick={(event) => {
+            // A press on a control of a cell is only for the control.
+            if (event.target instanceof Element && event.target.closest("button, [popover]")) return;
             if (event.ctrlKey) select(key);
             else onopen(row);
           }}
@@ -144,7 +150,7 @@
                 position === 0 && (isSelected ? "border-l-text" : "border-l-transparent"),
               ]}
             >
-              {@render cell(row, column.id)}
+              {@render cell(row, column.id, key === reachable)}
             </td>
           {/each}
         </tr>

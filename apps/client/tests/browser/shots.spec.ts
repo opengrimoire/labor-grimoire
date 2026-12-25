@@ -1,12 +1,23 @@
+import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
+import { addJobs, posting } from "./postings";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
 const FOLDER = process.env["LG_SHOTS"] ?? path.join(homedir(), ".cache/labor-grimoire/shots");
 const WIDTHS = [1440, 1024, 640];
 const THEMES = ["light", "dark"] as const;
+const JOBS = [
+  "ben-carter-1",
+  "hector-salinas-2",
+  "ruben-castillo-1",
+  "daniela-ortiz-1",
+  "sofia-ramirez-1",
+  "alicia-mendoza-2",
+  "mariana-lopez-2",
+];
 const LANGUAGES = [
   ["en", "en-US"],
   ["es", "es-MX"],
@@ -34,6 +45,18 @@ async function shoot(
   await context.close();
 }
 
+/** Opens the list with some jobs of several people. */
+async function openJobs(page: Page): Promise<void> {
+  const id = randomUUID();
+  await page.goto(`/?page=${id}&person=mariana-lopez`);
+  await addJobs(page, id, JOBS.map(posting));
+  // A narrow window has the navigation behind a button.
+  const menu = page.locator("header button[aria-expanded]");
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("button", { name: "Vacantes", exact: true }).click();
+  await page.getByRole("grid").waitFor();
+}
+
 for (const width of WIDTHS) {
   for (const theme of THEMES) {
     const look = `${String(width)}-${theme}`;
@@ -59,6 +82,16 @@ for (const width of WIDTHS) {
           },
         ));
     }
+
+    test(`jobs ${look}`, ({ browser }) =>
+      shoot(browser, `jobs-${look}`, { width, theme, locale: "es-MX" }, (page) => openJobs(page)));
+
+    test(`job ${look}`, ({ browser }) =>
+      shoot(browser, `job-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
+        await openJobs(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.getByRole("article").waitFor();
+      }));
 
     test(`pair ${look}`, ({ browser }) =>
       shoot(browser, `pair-${look}`, { width, theme, locale: "es-MX", height: 1800 }, async (page) => {

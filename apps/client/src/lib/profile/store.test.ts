@@ -59,7 +59,7 @@ async function start(): Promise<{ core: SlowCore; store: ProfileStore }> {
 test("while the core works, only the newest text of a field waits, and undo comes after it", async () => {
   const { core, store } = await start();
   const steps = ["L", "Lu", "Luc", "Lucía"].map((text) => store.change(name(text), "name-1"));
-  const undone = store.undo();
+  const undone = store.steps.undo();
   await core.answer(() => named("L"));
   await core.answer(() => named("Lucía"));
   await core.answer(() => named(""));
@@ -70,7 +70,7 @@ test("while the core works, only the newest text of a field waits, and undo come
     "undo",
   ]);
   expect(store.view?.dossier.profile.person.name).toBe("");
-  expect(store.turn).toBe(1);
+  expect(store.steps.turn).toBe(1);
 });
 
 test("a wish sees the profile that the step before it left", async () => {
@@ -95,7 +95,7 @@ test("a full disk is said until a change is stored again", async () => {
     throw new CoreError({ kind: "not_kept", detail: "full" });
   });
   expect(await failed).toBe(false);
-  expect([preferences.notKept, store.hasFailed]).toEqual(["full", false]);
+  expect([preferences.notKept, store.steps.hasFailed]).toEqual(["full", false]);
   expect(store.view).toBe(view);
   const stored = store.change(name("Ana"));
   await core.answer(() => named("Ana"));
@@ -119,7 +119,7 @@ test("a file is read while the person writes, and the page then shows both", asy
   await core.answer(() => latest);
   expect(await Promise.all([written, received])).toEqual([true, true]);
   expect(store.view).toBe(latest);
-  expect(store.turn).toBe(0);
+  expect(store.steps.turn).toBe(0);
 });
 
 test("a file without anything new, or that cannot be read, leaves the page as it is", async () => {
@@ -130,7 +130,7 @@ test("a file without anything new, or that cannot be read, leaves the page as it
   core.backend.receive = () => Promise.reject(damaged);
   await expect(store.receive("cv.pdf", "")).rejects.toBe(damaged);
   expect(store.view).toBe(view);
-  expect(store.hasFailed).toBe(false);
+  expect(store.steps.hasFailed).toBe(false);
 });
 
 test("only a profile without anything in it has not started, and undo does not take that back", async () => {
@@ -151,7 +151,7 @@ test("only a profile without anything in it has not started, and undo does not t
   await store.load(core.backend);
   expect(store.hasStarted).toBe(false);
   void store.change(name("Ana"));
-  const undone = store.undo();
+  const undone = store.steps.undo();
   await core.answer(() => named("Ana"));
   await core.answer(() => empty);
   await undone;
@@ -171,8 +171,8 @@ test("a text that the full disk refused is stored before the next one, and the w
   await core.answer(isFull);
   const longer = store.change(name("Ana"), "name-1");
   await core.answer(isFull);
-  expect(await Promise.all([store.rest(), core.answer(isFull)])).toEqual([false, undefined]);
-  expect([preferences.notKept, store.view, store.canUndo]).toEqual(["full", view, true]);
+  expect(await Promise.all([store.steps.rest(), core.answer(isFull)])).toEqual([false, undefined]);
+  expect([preferences.notKept, store.view, store.steps.canUndo]).toEqual(["full", view, true]);
   // A click does not wait for a free disk.
   const click = store.change(name("click"));
   await core.answer(isFull);
@@ -184,8 +184,10 @@ test("a text that the full disk refused is stored before the next one, and the w
     expect(store.view?.dossier.profile.person.name).toBe("Ana");
   });
   expect(await Promise.all([first, longer])).toEqual([true, true]);
-  expect(preferences.notKept).toBe("full");
-  const rest = store.rest();
+  await vi.waitFor(() => {
+    expect(preferences.notKept).toBe("full");
+  });
+  const rest = store.steps.rest();
   await core.answer(() => named("Lima"));
   expect(await Promise.all([rest, other])).toEqual([true, true]);
   expect(textsOf(core)).toEqual(["A", "Ana", "Ana", "Ana", "Ana", "Lima", "Lima"]);
@@ -197,10 +199,10 @@ test("undo first takes back a text that is not stored", async () => {
   const { core, store } = await start();
   const failed = store.change(name("Ana"), "name-1");
   await core.answer(isFull);
-  const undone = store.undo();
+  const undone = store.steps.undo();
   expect(await Promise.all([failed, undone])).toEqual([false, true]);
-  expect([store.turn, core.asked.length]).toEqual([1, 1]);
-  expect(await store.rest()).toBe(true);
+  expect([store.steps.turn, core.asked.length]).toEqual([1, 1]);
+  expect(await store.steps.rest()).toBe(true);
 });
 
 test("the start and the end of a job do not replace each other while they wait", async () => {

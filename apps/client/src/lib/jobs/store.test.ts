@@ -1,0 +1,137 @@
+import { expect, test, vi } from "vitest";
+import JOB from "../../../../../fixtures/boundary/job-view.json";
+import PROFILE from "../../../../../fixtures/boundary/profile-view.json";
+import { CoreError, type Backend, type JobRow, type JobView, type Problem } from "$lib/backend";
+import { jobView } from "$lib/backend/job";
+import { profileView } from "$lib/backend/profile";
+import { JobStore } from "./store.svelte";
+
+const profile = profileView(PROFILE, "profile");
+const sample = jobView(JOB, "job");
+const possible = { can_undo: true, can_redo: false };
+
+function job(id: string, title = id): JobView {
+  return { ...sample, id, about: { ...sample.about, title } };
+}
+
+function row({ id, added, opening, about }: JobView): JobRow {
+  return { id, added, opening, about };
+}
+
+/** A core that keeps jobs in memory. A test can replace one of its answers. */
+function start(...saved: JobView[]): {
+  store: JobStore;
+  core: Record<"job" | "addJob" | "undo", unknown>;
+  saved: JobView[];
+} {
+  const find = (id: string): JobView => {
+    const found = saved.find((one) => one.id === id);
+    if (!found) throw new CoreError({ kind: "no_job" });
+    return found;
+  };
+  const list = () => ({ jobs: saved.map(row), ...possible });
+  const core = {
+    jobs: () => Promise.resolve(list()),
+    job: (id: string) => Promise.resolve().then(() => find(id)),
+    addJob: (text: string) => {
+      const known = saved.find(({ about }) => about.title === text);
+      const view = known ?? job(`j${String(saved.length + 1)}`, text);
+      if (!known) saved.unshift(view);
+      return Promise.resolve({ view, is_new: !known });
+    },
+    changeJob: (id: string) => {
+      const view = job(id, "Changed");
+      saved.splice(saved.indexOf(find(id)), 1, view);
+      return Promise.resolve(view);
+    },
+    removeJob: (id: string) => {
+      saved.splice(saved.indexOf(find(id)), 1);
+      return Promise.resolve(list());
+    },
+    undo: () => Promise.resolve({ view: profile, job: null as string | null }),
+  };
+  const store = new JobStore();
+  store.start(core as unknown as Backend);
+  store.steps.start(core as unknown as Backend, possible);
+  return { store, core, saved };
+}
+
+const titles = (store: JobStore): string[] | undefined => store.rows?.map(({ about }) => about.title);
+const fails = (problem: Problem) => () => Promise.reject(new CoreError(problem));
+
+test("a new job is first in the list, and a text that is there already opens its job", async () => {
+  const { store } = start(job("j1", "Cashier"));
+  await store.load();
+  expect(await store.add("Baker")).toBe("new");
+  expect(titles(store)).toEqual(["Baker", "Cashier"]);
+  expect(store.opened).toBeUndefined();
+  expect(await store.add("Cashier")).toBe("known");
+  expect(titles(store)).toEqual(["Baker", "Cashier"]);
+  expect(store.job?.id).toBe("j1");
+});
+
+test("a text that is not a job is a problem of the field, and not a lost change", async () => {
+  const { store, core } = start();
+  await store.load();
+  core.addJob = fails({ kind: "posting", detail: "too_long" });
+  expect(await store.add("long")).toBe("too_long");
+  expect(store.steps.hasFailed).toBe(false);
+  core.addJob = fails({ kind: "too_many" });
+  expect(await store.add("one more")).toBe("not_saved");
+  expect(store.steps.hasFailed).toBe(true);
+});
+
+test("the page shows the job that the person opened last", async () => {
+  const { store } = start(job("j1"), job("j2"));
+  await store.load();
+  await Promise.all([store.open("j1"), store.open("j2")]);
+  expect(store.job?.id).toBe("j2");
+  const late = store.open("j1");
+  store.close();
+  await late;
+  expect(store.opened).toBeUndefined();
+  expect(store.isUnread).toBe(false);
+});
+
+test("a job that cannot be read is a failure that can be tried again", async () => {
+  const { store, core } = start(job("j1"));
+  await store.load();
+  const read = core.job;
+  core.job = fails({ kind: "no_job" });
+  await store.open("j1");
+  expect(store.isUnread).toBe(true);
+  core.job = read;
+  await store.load();
+  expect(store.isUnread).toBe(false);
+  expect(store.job?.id).toBe("j1");
+});
+
+test("a correction changes the job and its row", async () => {
+  const { store } = start(job("j1", "Cashier"));
+  await store.load();
+  await store.open("j1");
+  await store.change("j1", [{ change: "write", field: "title", text: "Changed" }]);
+  expect(store.job?.about.title).toBe("Changed");
+  expect(titles(store)).toEqual(["Changed"]);
+});
+
+test("undo of a removal shows the list with the job, and undo of a correction opens the job", async () => {
+  const { store, core, saved } = start(job("j1", "Cashier"), job("j2", "Baker"));
+  await store.load();
+  await store.open("j1");
+  await store.remove("j1");
+  expect(store.opened).toBeUndefined();
+  expect(titles(store)).toEqual(["Baker"]);
+  core.undo = () => {
+    saved.unshift(job("j1", "Cashier"));
+    return Promise.resolve({ view: profile, job: "j1" });
+  };
+  await store.steps.undo();
+  expect(titles(store)).toEqual(["Cashier", "Baker"]);
+  expect(store.opened).toBeUndefined();
+  core.undo = () => Promise.resolve({ view: profile, job: "j2" });
+  await store.steps.undo();
+  await vi.waitFor(() => {
+    expect(store.job?.id).toBe("j2");
+  });
+});

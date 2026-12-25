@@ -114,7 +114,7 @@ export class Sheet {
   }
 
   get turn(): number {
-    return this.#store.turn;
+    return this.#store.steps.turn;
   }
 
   /** The language of the page: the first one of the profile, or the one of the interface while it is empty. */
@@ -255,7 +255,7 @@ export class Sheet {
   async leave(id: string, text: string): Promise<void> {
     if (!this.blanks.some((blank) => blank.id === id)) return;
     if (text.trim() !== "") {
-      await this.#store.rest();
+      await this.#store.steps.rest();
       const profile = this.#store.view?.dossier.profile;
       const all = [...(profile?.introductions ?? []), ...(profile?.facts ?? [])];
       const inEntries = profile?.entries.flatMap(({ facts }) => facts) ?? [];

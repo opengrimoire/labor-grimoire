@@ -36,7 +36,7 @@ async function start(
   await store.load(backend);
   const become = async (next: readonly Review[]): Promise<void> => {
     now = withReviews(next);
-    await store.undo();
+    await store.steps.undo();
   };
   return { original: new Original(store), become };
 }

@@ -22,9 +22,19 @@
     icon?: IconName;
     /** The pointer can also move the line with the button. */
     handle?: boolean;
+    /** A menu in a table is only reachable from its row. */
+    tabindex?: 0 | -1;
   }
 
-  const { label, items, kind = "plain", disabled = false, icon, handle = false }: Props = $props();
+  const {
+    label,
+    items,
+    kind = "plain",
+    disabled = false,
+    icon,
+    handle = false,
+    tabindex = 0,
+  }: Props = $props();
 
   const letters = new FirstLetters();
   let button = $state<HTMLButtonElement>();
@@ -54,6 +64,7 @@
 
   const toggle = $derived({
     disabled,
+    tabindex,
     "aria-haspopup": "menu",
     "aria-expanded": open,
     onclick: () => (open = !open),
