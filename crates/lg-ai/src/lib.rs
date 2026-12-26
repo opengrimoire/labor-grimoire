@@ -6,6 +6,7 @@
 
 mod answer;
 mod arranged;
+mod counted;
 mod guard;
 mod hidden;
 mod known;

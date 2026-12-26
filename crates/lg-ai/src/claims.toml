@@ -13,7 +13,7 @@ capitals = [
 
 # Before a name, these say that the person does not have it.
 absent = [
-  "(no|nunca|jamas|tampoco|aun no|todavia no) (he|tengo|cuento|conozco|se|uso|use|trabaje|manejo|domino|hablo)",
+  "(no|nunca|jamas|tampoco|aun no|todavia no) (lo|la|los|las)? (he|tengo|cuento|conozco|se|uso|use|trabaje|manejo|domino|hablo)",
   "(sin|without) (experiencia|experience|any)",
   "(not|never|havent|dont|didnt|cannot) (have|had|yet|used|worked|know|speak|done|tried|use)?",
   "(haven|don|didn|hasn) t",
@@ -21,8 +21,23 @@ absent = [
   "(aprender|learn|learning|estudiar) (a usar|a manejar|to use|about|sobre)?",
 ]
 
+# These have a negation and still say that the person did it, as in "I never missed a deadline".
+affirmed = [
+  "(not|never|no|nunca|jamas|t|havent|dont|didnt) (once|have|had|he|habia|ever|been|una sola vez)* (miss|missed|stop|stopped|stopping|fail|failed|quit|lose|lost|late|absent|let|falte|falto|faltado|deje|dejo|dejado|falle|fallado|perdi|perdido|pare|parado|llegue tarde|llegado tarde)",
+  "(no|not|sin|without) (tengo|hay|have|a|any|me queda|cabe)* (duda*|doubt*|problem*|dificultad*|difficult*|trouble)",
+  "(no|not|dont|t) (just|only|solo|solamente|unicamente|simply|have only|he solo|solo he)",
+]
+
 # What stops the reach of the phrases of `absent`.
-turns = ["but", "pero", "though", "although", "aunque", "however", "sin embargo", "only", "solo", "solamente", "and i have", "y tengo", "y he"]
+turns = [
+  "but", "pero", "though", "although", "aunque", "however", "sin embargo", "only", "solo", "solamente", "just", "sino",
+  "(and|y) (i|im|ive|yo|he|tengo|soy|fui|domino|manejo|uso|conozco)",
+  "(i|yo) (am|was|have|led|use|know|did|built|ran|worked)",
+  "(as|como) (a|an|the|my|un|una|el|la|mi|parte)",
+  "(because|porque|while|mientras|since|when|cuando|thanks to|gracias a|after|despues de|during|durante|in my|en mi)",
+  "(que|that) (yo|i|he|domino|manejo|uso|conozco|tengo|soy|fui)",
+]
+
 # After a name, these say the same.
 absent_after = [
   "(is|are|es|son|seria|would be) (new|nuevo|nueva|nuevos|unfamiliar|desconocido) (to|for|para)? (me|mi)?",
@@ -46,6 +61,8 @@ own = ["(i|ive|im|my|tengo|domino|manejo|cuento|soy|fui|he|dirigi|lidere|trabaje
 pointed = [
   "(lo|la|los|las) (domino|manejo|conozco|uso|se|tengo|cumplo|he usado|he manejado|dirigi|hago)",
   "(i|ive) (have|already)? (know|use|used|master|mastered|have|had|done|do|led|meet) (it|them|both|that|those|all)",
+  "(i|ive) (have|had|bring|spent|worked|work|trained|built) ~ (of|with|in|on|using|doing) (it|them|both|that|those|all)",
+  "(tengo|llevo|cuento|trabaje|he trabajado) ~ (de|con|en|usando) (ello|eso|ella|ellas|ellos|ambos|ambas|todo eso)",
 ]
 
 # Before the name of a job, these say that the person had it.
@@ -746,47 +763,191 @@ is_common = true
 kind = "personal"
 name = "consent"
 any = [
-  "(acepto|autorizo|consiento) ~ (aviso|privacidad|terminos|condiciones|tratamiento|consulta|verificacion|datos personales)",
+  "(acepto|autorizo|consiento) ~ (aviso|privacidad|terminos|condiciones|tratamiento|consulta|verificacion|datos|uso|informacion|referencias|contacten|contactar|antidoping)",
+  "(doy|otorgo|give|grant|have) (mi|my|you|full)* (consentimiento|autorizacion|permiso|consent|permission|authorization)",
   "(declaro|certifico) (que|no|bajo|ser|tener|haber|contar)",
   "(bajo protesta de decir verdad|under penalty|to the best of my knowledge)",
-  "(i|and|hereby) (hereby)? (agree to|consent to|certify that|declare that|attest that)",
-  "(accept|authorize|authorise) ~ (terms|privacy|policy|conditions|background check|processing|personal data)",
+  "(i|and|hereby) (hereby)? (agree to|consent|certify that|declare that|attest that)",
+  "(accept|authorize|authorise|agree) ~ (terms|privacy|policy|conditions|background check|processing|personal data|use of my|contact*|drug test*|references)",
 ]
 
 [[group]]
 kind = "personal"
 name = "record"
-any = ["(antecedentes penales|antecedentes no penales)", "criminal (record|history|background|conviction*)", "(felony|felonies|misdemeanor*)", "(been|never) (convicted|arrested)"]
+any = [
+  "antecedentes (no)? penales",
+  "(sin|no tengo|tengo|cuento con|carta de no) (ningun)? antecedentes",
+  "criminal (record|history|background|conviction*)",
+  "clean (police|driving)? record",
+  "(felony|felonies|misdemeanor*)",
+  "(been|never|was|not|fui|sido) (convicted|arrested|arrestado|arrestada|detenido|detenida|condenado|condenada|sentenciado|sentenciada)",
+]
 
 [[group]]
 kind = "personal"
 name = "family"
 any = [
-  "(soltero|soltera|casado|casada|divorciado|divorciada|viudo|viuda|married|divorced|widowed)",
-  "(mi|mis|my) (hijo|hija|hijos|hijas|esposo|esposa|marido|kids|children|son|daughter|wife|husband|spouse)",
-  "(tengo|have) # (hijo|hija|hijos|hijas|kids|children)",
+  "(soltero|soltera|casado|casada|divorciado|divorciada|viudo|viuda|married|unmarried|divorced|widowed|union libre)",
+  "(mi|mis|my) (hijo|hija|hijos|hijas|esposo|esposa|marido|novio|novia|pareja|embarazo|bebe|kids|children|child|son|daughter|baby|wife|husband|spouse|boyfriend|girlfriend|pregnancy)",
+  "(tengo|tenemos|have|having|no|sin|without) (any|un|una|dos|tres|cuatro|two|three|four|a|no|ningun|small|young|#)? (hijo|hija|hijos|hijas|kids|children|child|son|daughter|dependents|dependientes economicos)",
+  "(soy|am|im) (not|a|an|un|una|the|single|proud)* (mama|papa|madre|padre|mom|mum|dad|mother|father|parent)",
   "(single|madre|padre) (mother|father|parent|soltera|soltero)",
-  "(estoy|am) (embarazada|pregnant)",
+  "(am|im) (not)? single",
+  "(estoy|am|im|not) (not|currently)* (embarazada|pregnant)",
 ]
 
 [[group]]
 kind = "personal"
 name = "health"
 any = [
-  "(mi|tengo|sin|ninguna|vivo con|padezco) (una|ninguna|alguna)? (discapacidad|enfermedad)",
-  "(my|have a|have no|no|without a|without any) (disability|disabilities|illness)",
+  "(mi|tengo|sin|ninguna|vivo con|padezco) (una|ninguna|alguna)? (discapacidad|enfermedad|enfermedades|padecimiento*|condicion medica)",
+  "(my|have a|have no|have any|no|without a|without any) (disability|disabilities|illness|illnesses|medical condition*|health condition*|health issue*|health problem*)",
   "(mi|my) (estado de)? (salud|health)",
   "(gozo de|tengo|enjoy|have|am in) (muy)? (buena|good|excellent|excelente|perfect) (salud|health)",
-  "(am|as) (a)? (disabled|protected) (person|veteran|candidate)",
+  "(am|as) (not)? (a)? (disabled|protected) (person|veteran|candidate)?",
+  "(soy|estoy|am|im) (not|no|muy|very|a|an|un|una|perfectly|completely|totalmente|fully|completamente)* (healthy|sano|sana|saludable|sick|ill|enfermo|enferma|discapacitado|discapacitada|autistic|autista|neurodivergent|neurodivergente|diabetic|diabetico|diabetica|dyslexic|dislexico|dislexica|epileptic|epileptico|epileptica|depressed|bipolar|deaf|sordo|sorda|blind|ciego|ciega|vaccinated|vacunado|vacunada|allergic|alergico|alergica|sober|sobrio|sobria|seropositivo|seropositiva)",
+  "(have|tengo|padezco|sufro de|suffer from|diagnosed with|diagnosticado con|diagnosticada con|vivo con|live with|sin) (a|any|no|un|una|ningun|ninguna)? (adhd|tdah|autism|autismo|asperger|depression|depresion|anxiety|ansiedad|diabetes|cancer|epilepsy|epilepsia|asthma|asma|dyslexia|dislexia|hiv|vih|allergies|allergy|alergia|alergias|hypertension|hipertension)",
 ]
 
 [[group]]
 kind = "personal"
 name = "identity"
 any = [
-  "(soy|am) (a|an|un|una)? (mujer|hombre|woman|man|gay|lesbiana|lesbian|bisexual|transgenero|transgender|heterosexual)",
-  "(soy|am) (a|an|un|una)? (catolico|catolica|cristiano|cristiana|judio|judia|musulman|musulmana|ateo|atea|catholic|christian|jewish|muslim|atheist|hindu|buddhist)",
-  "(soy|am) (a|an|un|una)? (indigena|mestizo|mestiza|hispanic|latino|latina)",
-  "(am|as) (a|an)? (white|black|asian) (american|person|man|woman|candidate)",
+  "(soy|am|im) (not)? (a|an|un|una)? (mujer|hombre|woman|man|gay|lesbiana|lesbian|bisexual|transgenero|transgender|heterosexual|queer|nonbinary)",
+  "(soy|am|im) (not)? (a|an|un|una)? (catolico|catolica|cristiano|cristiana|judio|judia|musulman|musulmana|ateo|atea|catholic|christian|jewish|muslim|atheist|hindu|buddhist)",
+  "(soy|am|im) (not)? (a|an|un|una)? (indigena|mestizo|mestiza|hispanic|latino|latina)",
+  "(am|as|im) (not)? (a|an)? (white|black|asian) (american|person|man|woman|candidate)",
+  "(am|im|soy) (not|no)? (a|an|un|una)? (protected|military|war|us|army|navy)? (veteran|veterano de guerra|veterana de guerra)",
   "(i am|im|tengo) # (years old|years of age|anos de edad)",
+  "(mi edad|my age) (es|is)?",
+  "(naci|i was born) (el|en|on|in)",
 ]
+
+# A permit is a statement for the authorities, and a posting often asks for it.
+[[group]]
+kind = "personal"
+name = "permit"
+any = [
+  "(authorized|authorised|eligible|entitled|right|permission|authorization|autorizado|autorizada|autorizacion) (legally)? (to|para) (legally|lawfully)? (work|trabajar)",
+  "legally (to)? (work|authorized|authorised|able|allowed|entitled)",
+  "(permiso|visa|autorizacion) (de|para) (trabajo|trabajar)",
+  "work (permit|visa|authorization|authorisation)",
+  "(need|require|requires|requiring|needing|requiero|necesito|necesitar|without|sin) ~ (visa|sponsorship|patrocinio)",
+  "(tengo|cuento con|have|hold|having) (no|a|an|una|un|mi|my|the|valid|current|vigente|permanent)* (visa|visado|green card|residencia permanente|permanent residence|permanent residency|passport|pasaporte)",
+  "(soy|am|im) (not)? (a|an|un|una)? (us|american|mexican|canadian|legal|permanent)? (citizen|national|ciudadano|ciudadana|residente permanente|residente legal|permanent resident|legal resident)",
+]
+
+# A result that says how much without a number.
+[[group]]
+kind = "number"
+name = "double"
+any = ["(doubled|doubling|doubles|twofold|duplique|duplico|duplicar|duplicando|duplicamos|duplicaron)", "(al|el) doble"]
+
+[[group]]
+kind = "number"
+name = "triple"
+any = ["(tripled|tripling|triples|threefold|triplique|triplico|triplicar|triplicando|triplicamos)", "(al|el) triple"]
+
+[[group]]
+kind = "number"
+name = "many times"
+any = ["(quadrupled|quadrupling|fourfold|fivefold|tenfold|hundredfold|cuadruplique|cuadruplico|cuadruplicar|quintuplique|quintuplico)", "(exponentially|exponencialmente)"]
+
+[[group]]
+kind = "number"
+name = "half"
+any = ["(halved|halving|by half|a la mitad|por la mitad)"]
+
+# What a number counts. A number of one thing supports no other thing, but it supports those of `also`. `before` comes
+# before the number, as in "a team of 40".
+[[counted]]
+name = "people"
+any = ["(people|person|persons|persona|personas|men|women|hombres|mujeres|members|miembros|integrantes)"]
+
+[[counted]]
+name = "customers"
+also = ["people"]
+any = ["(customer*|client|clients|cliente*|guest*|huesped*|comensal*|diner|diners|shopper*|comprador*|buyer*|visitor*|visitante*|user*|usuari*|passenger*|pasajer*|caller*|subscriber*|suscriptor*)"]
+
+[[counted]]
+name = "patients"
+also = ["people"]
+any = ["(patient|patients|paciente*)"]
+
+[[counted]]
+name = "students"
+also = ["people"]
+any = ["(student*|alumn*|estudiante*|pupil*|kids|child|children|nino*|nina*|learner*|participant*)"]
+
+[[counted]]
+name = "staff"
+also = ["people"]
+before = ["(team|teams|crew|staff|squad|equipo|equipos|plantilla|cuadrilla|brigada) (of|de) (about|around|over|up to|more than|unas|unos|hasta|mas de|casi)?"]
+any = ["(employee*|emplead*|colaborador*|trabajador*|worker*|staff|subordinad*|reports|staffers)"]
+
+[[counted]]
+name = "countries"
+any = ["(country|countries|pais|paises|nation|nations)"]
+
+[[counted]]
+name = "cities"
+any = ["(city|cities|ciudad*|town|towns|municipio*)"]
+
+[[counted]]
+name = "states"
+any = ["(states|estados)"]
+
+[[counted]]
+name = "places"
+any = ["(store*|shop|shops|tienda*|sucursal*|branch|branches|restaurant*|hotel*|sites|sedes|warehouse*|almacen*|offices|oficinas|locations|schools|escuelas)"]
+
+[[counted]]
+name = "orders"
+any = ["(order|orders|pedido*|orden|ordenes|envio*|shipment*|package*|paquete*|delivery|deliveries|entrega*|ticket*|parcel*|box|boxes|caja*)"]
+
+[[counted]]
+name = "vehicles"
+any = ["(vehicle*|vehiculo*|truck*|camion*|car|cars|carros|autos|unidades)"]
+
+[[counted]]
+name = "projects"
+any = ["(project|projects|proyecto*)"]
+
+[[counted]]
+name = "calls"
+any = ["(call|calls|llamada*)"]
+
+[[counted]]
+name = "money"
+is_measure = true
+any = ["(peso*|dollar*|dolar*|euro*|usd|mxn|eur|mdp|mdd)"]
+
+[[counted]]
+name = "minutes"
+is_measure = true
+any = ["(minute|minutes|minuto*|min|mins)"]
+
+[[counted]]
+name = "hours"
+is_measure = true
+any = ["(hour|hours|hora*|hr|hrs|h)"]
+
+[[counted]]
+name = "days"
+is_measure = true
+any = ["(day|days|dia|dias)"]
+
+[[counted]]
+name = "weeks"
+is_measure = true
+any = ["(week|weeks|semana|semanas)"]
+
+[[counted]]
+name = "months"
+is_measure = true
+any = ["(month|months|mes|meses)"]
+
+[[counted]]
+name = "years"
+is_measure = true
+any = ["(year|years|yr|yrs|ano|anos)"]

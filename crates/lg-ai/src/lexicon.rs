@@ -52,9 +52,23 @@ struct GroupFile {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ThingFile {
+    name: String,
+    any: Vec<String>,
+    #[serde(default)]
+    before: Vec<String>,
+    #[serde(default)]
+    also: Vec<String>,
+    #[serde(default)]
+    is_measure: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct File {
     capitals: Vec<String>,
     absent: Vec<String>,
+    affirmed: Vec<String>,
     absent_after: Vec<String>,
     about_posting: Vec<String>,
     held: Vec<String>,
@@ -67,6 +81,7 @@ struct File {
     experience: Vec<String>,
     rated: Vec<String>,
     group: Vec<GroupFile>,
+    counted: Vec<ThingFile>,
 }
 
 /// Words that mean the same.
@@ -100,11 +115,25 @@ impl Group {
     }
 }
 
+/// What a number can count.
+pub(crate) struct Thing {
+    pub name: String,
+    /// Its words, which come after the number.
+    pub any: Vec<Phrase>,
+    /// Phrases that end where the number begins.
+    pub before: Vec<Phrase>,
+    /// The things that it also is. A customer is also a person.
+    pub also: Vec<String>,
+    /// Whether it measures something, such as time or money.
+    pub is_measure: bool,
+}
+
 /// Everything that `claims.toml` says.
 pub(crate) struct Lexicon {
     pub capitals: Vec<String>,
     pub tools: Vec<String>,
     pub absent: Vec<Phrase>,
+    pub affirmed: Vec<Phrase>,
     pub absent_after: Vec<Phrase>,
     pub about_posting: Vec<Phrase>,
     pub held: Vec<Phrase>,
@@ -117,6 +146,7 @@ pub(crate) struct Lexicon {
     pub experience: Vec<Phrase>,
     pub rated: Vec<String>,
     pub groups: Vec<Group>,
+    pub things: Vec<Thing>,
 }
 
 impl Lexicon {
@@ -176,10 +206,21 @@ fn read() -> Result<Lexicon, Box<dyn std::error::Error>> {
             needs_end: false,
         });
     }
+    let things = file.counted.into_iter().map(|thing| {
+        Ok::<_, PhraseError>(Thing {
+            name: thing.name,
+            any: phrases(&thing.any)?,
+            before: phrases(&thing.before)?,
+            also: thing.also,
+            is_measure: thing.is_measure,
+        })
+    });
+    let things = things.collect::<Result<_, _>>()?;
     Ok(Lexicon {
         capitals: file.capitals,
         tools,
         absent: phrases(&file.absent)?,
+        affirmed: phrases(&file.affirmed)?,
         absent_after: phrases(&file.absent_after)?,
         about_posting: phrases(&file.about_posting)?,
         held: phrases(&file.held)?,
@@ -192,6 +233,7 @@ fn read() -> Result<Lexicon, Box<dyn std::error::Error>> {
         experience: phrases(&file.experience)?,
         rated: file.rated,
         groups,
+        things,
     })
 }
 

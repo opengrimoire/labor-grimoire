@@ -11,6 +11,7 @@ use lg_core::country;
 use lg_core::language::Language;
 use lg_core::text::{Phrase, Word, words};
 
+use crate::counted::Counted;
 use crate::hidden::contacts;
 pub use crate::lexicon::Kind;
 use crate::lexicon::{Group, LEXICON};
@@ -97,8 +98,8 @@ struct Known {
     names: BTreeSet<String>,
     /// The words as the sources write them.
     names_written: BTreeSet<String>,
-    /// The numbers of the facts, each with its unit when it is a length of time.
-    numbers: Vec<(Number, Option<Unit>)>,
+    /// The numbers of the facts, each with what it counts.
+    numbers: Vec<(Number, Counted)>,
     /// The years that the texts of the facts say, and those of their entries.
     said_years: BTreeSet<i16>,
     years: BTreeSet<i16>,
@@ -121,6 +122,9 @@ const MOST_INITIALS: usize = 10;
 
 /// The fewest letters that a word shares with the same one in the other language.
 const COGNATE: usize = 5;
+
+/// The most words that one "I have not used" can speak of.
+const ABSENT: usize = 12;
 
 /// How many words before "a day" can say how many.
 const RATE: usize = 4;
@@ -311,8 +315,8 @@ impl Known {
         for language in Language::ALL {
             let all = numbers(&list, language).into_iter();
             self.numbers.extend(all.map(|number| {
-                let unit = Unit::after(&list, number.words.end);
-                (number, unit)
+                let counted = Counted::of(text, &list, &number.words);
+                (number, counted)
             }));
         }
         let years: Vec<i16> = self.numbers_of(&list);
@@ -403,46 +407,30 @@ impl Known {
         })
     }
 
-    /// Whether a fact has the number. A group of 15 people does not support 15 years.
-    fn has_number(&self, number: &Number, unit: Option<Unit>) -> bool {
+    /// Whether a fact has the number and counts the same with it. A group of 15 people does not support 15 years.
+    fn has_number(&self, number: &Number, counted: Counted) -> bool {
         self.numbers.iter().any(|(other, of)| {
             let is_same = number.values.iter().any(|value| other.is(*value));
-            is_same && (unit.is_none() || unit == *of)
+            is_same && of.supports(counted)
         })
     }
 
-    /// Whether the entries last so many years or months. Work experience is only the time in jobs.
-    fn lasts(&self, number: &Number, unit: Unit, is_work: bool) -> bool {
+    /// Whether the entries last so many units of some months. Work experience is only the time in jobs.
+    fn lasts(&self, number: &Number, unit: f64, is_work: bool) -> bool {
         let others = self.spans.iter().filter(|_| !is_work);
         self.work.iter().chain(others).any(|&months| {
             let exact = f64::from(months);
-            let length = match unit {
-                Unit::Year => exact / 12.0,
-                Unit::Month => exact,
-            };
+            let length = exact / unit;
             // The first month of a job and its last one can be parts of a month.
-            [length.floor(), length.ceil(), length.round(), exact - 1.0]
-                .into_iter()
-                .any(|length| length >= 1.0 && number.is(length))
+            [
+                length.floor(),
+                length.ceil(),
+                length.round(),
+                (exact - 1.0) / unit,
+            ]
+            .into_iter()
+            .any(|length| length >= 1.0 && number.is(length))
         })
-    }
-}
-
-/// A unit in which people say how long something took.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Unit {
-    Year,
-    Month,
-}
-
-impl Unit {
-    /// The unit that comes right after a number.
-    fn after(list: &[Word], end: usize) -> Option<Self> {
-        match list.get(end)?.plain.as_str() {
-            "year" | "years" | "yr" | "yrs" | "ano" | "anos" => Some(Self::Year),
-            "month" | "months" | "mes" | "meses" => Some(Self::Month),
-            _ => None,
-        }
     }
 }
 
@@ -513,6 +501,40 @@ fn reach(list: &[Word], phrases: &[Phrase], turns: &[Phrase]) -> Vec<bool> {
     for place in phrases.iter().flat_map(|phrase| phrase.find_all(list)) {
         for index in place.end..list.len() {
             let turn = turns.iter().any(|turn| turn.at(list, index).is_some());
+            // What reached this word already went on from here.
+            if turn || list[index].starts_sentence || reached[index] {
+                break;
+            }
+            reached[index] = true;
+        }
+    }
+    reached
+}
+
+/// The words that the person says that they do not have.
+fn absent(list: &[Word]) -> Vec<bool> {
+    let mut affirmed = vec![false; list.len()];
+    for place in LEXICON
+        .affirmed
+        .iter()
+        .flat_map(|phrase| phrase.find_all(list))
+    {
+        affirmed[place].fill(true);
+    }
+    let mut reached = vec![false; list.len()];
+    for place in LEXICON
+        .absent
+        .iter()
+        .flat_map(|phrase| phrase.find_all(list))
+    {
+        if affirmed[place.start] {
+            continue;
+        }
+        for index in place.end..list.len().min(place.end + ABSENT) {
+            let turn = LEXICON
+                .turns
+                .iter()
+                .any(|turn| turn.at(list, index).is_some());
             if turn || list[index].starts_sentence {
                 break;
             }
@@ -527,7 +549,7 @@ fn reach(list: &[Word], phrases: &[Phrase], turns: &[Phrase]) -> Vec<bool> {
 pub fn marks(line: &str, language: Language, evidence: &Evidence<'_>) -> Vec<Mark> {
     let list = words(line);
     let known = Known::of(evidence);
-    let mut absent = reach(&list, &LEXICON.absent, &LEXICON.turns);
+    let mut absent = absent(&list);
     for place in LEXICON
         .absent_after
         .iter()
@@ -538,14 +560,23 @@ pub fn marks(line: &str, language: Language, evidence: &Evidence<'_>) -> Vec<Mar
             .find(|&index| list[index].starts_sentence);
         absent[start.unwrap_or(0)..place.end].fill(true);
     }
+    let posting = named_by_posting(&list, &absent, evidence);
+    let initials = initials(&list, 3);
+    let mut is_long = vec![false; list.len()];
+    for (name, place) in &initials {
+        if known.names_written.contains(name) {
+            is_long[place.clone()].fill(true);
+        }
+    }
     let mut reader = Reader {
         line,
         list: &list,
         known: &known,
         found: Vec::new(),
         absent,
-        posting: named_by_posting(&list, evidence),
-        initials: initials(&list, 3),
+        posting,
+        initials: initials.iter().map(|(name, _)| name.clone()).collect(),
+        is_long,
         is_read: vec![false; list.len()],
     };
     for place in LEXICON
@@ -571,7 +602,7 @@ pub fn marks(line: &str, language: Language, evidence: &Evidence<'_>) -> Vec<Mar
 /// Whoever writes a posting also chooses its title and its company, so "Nurse with a PhD at Kubernetes Clinic" must not
 /// support a claim. The title counts only after words such as "the position of". A company does not count as a place
 /// where the person worked, and a part of its name that is also a claim counts only inside the name.
-fn named_by_posting(list: &[Word], evidence: &Evidence<'_>) -> Vec<bool> {
+fn named_by_posting(list: &[Word], absent: &[bool], evidence: &Evidence<'_>) -> Vec<bool> {
     let mut named = vec![false; list.len()];
     let Some(posting) = evidence.posting else {
         return named;
@@ -583,7 +614,8 @@ fn named_by_posting(list: &[Word], evidence: &Evidence<'_>) -> Vec<bool> {
     let text = plain_words(posting.text);
     let mut wanted = reach(list, &LEXICON.wanted, &[]);
     let mut about = reach(list, &LEXICON.about_posting, &LEXICON.own);
-    let is_pointed = |phrase: &Phrase| phrase.find_all(list).next().is_some();
+    let is_said = |place: Range<usize>| !absent[place].contains(&true);
+    let is_pointed = |phrase: &Phrase| phrase.find_all(list).any(is_said);
     if LEXICON.pointed.iter().any(is_pointed) {
         // "You ask for Kafka, and I use it" says that the person uses Kafka.
         about.fill(false);
@@ -631,8 +663,10 @@ struct Reader<'a> {
     /// The person says that they do not have it.
     absent: Vec<bool>,
     posting: Vec<bool>,
-    /// The initials of the words of the line itself, and where those words are.
-    initials: Vec<(String, Range<usize>)>,
+    /// The initials of the words of the line itself.
+    initials: BTreeSet<String>,
+    /// The words of a name whose initials a source says: "Servicio de Administración Tributaria" for "SAT".
+    is_long: Vec<bool>,
     /// The words that another rule looked at.
     is_read: Vec<bool>,
 }
@@ -728,6 +762,10 @@ impl Reader<'_> {
     }
 
     fn numbers(&mut self, language: Language) {
+        let is_work = LEXICON
+            .experience
+            .iter()
+            .any(|phrase| phrase.find(self.list).is_some());
         for number in numbers(self.list, language) {
             let place = number.words.clone();
             if self.is_read[place.start] || number.is_article {
@@ -741,16 +779,50 @@ impl Reader<'_> {
                 continue;
             }
             self.read(place.clone());
-            let unit = Unit::after(self.list, place.end);
-            let is_work = LEXICON
-                .experience
-                .iter()
-                .any(|phrase| phrase.find_all(self.list).next().is_some());
-            let is_known = self.known.has_number(&number, unit)
-                || unit.is_some_and(|unit| self.known.lasts(&number, unit, is_work));
+            let counted = Counted::of(self.line, self.list, &place);
+            self.age(&number, counted);
+            // "100m" and "2nd" say their unit in the same word.
+            let is_written = place.len() == 1
+                && self
+                    .known
+                    .names_written
+                    .contains(&self.list[place.start].plain)
+                && self.list[place.start].plain.contains(char::is_alphabetic)
+                && self.list[place.start].plain.starts_with(char::is_numeric);
+            let is_known = is_written
+                || self.known.has_number(&number, counted)
+                || counted
+                    .months()
+                    .is_some_and(|unit| self.known.lasts(&number, unit, is_work));
             if !is_known {
                 self.mark(place, Kind::Number);
             }
+        }
+    }
+
+    /// "I am 34" and "tengo 34 años", which are an age when nothing says years of what.
+    fn age(&mut self, number: &Number, counted: Counted) {
+        let before = |back: usize| {
+            let at = number.words.start.checked_sub(back)?;
+            Some(self.list[at].plain.as_str())
+        };
+        let after = |on: usize| {
+            let word = self.list.get(number.words.end + on);
+            word.filter(|word| !word.starts_sentence)
+                .map(|word| word.plain.as_str())
+        };
+        let is_adult = (14..100).any(|age| number.is(f64::from(age)));
+        let ends =
+            |word: Option<&str>| matches!(word, None | Some("y" | "and" | "old" | "cumplidos"));
+        let is_age = match before(1) {
+            Some("tengo" | "cumpli") => counted.months() == Some(12.0) && ends(after(1)),
+            Some("am" | "im" | "m") => {
+                ends(after(0)) || (counted.months() == Some(12.0) && ends(after(1)))
+            }
+            _ => false,
+        };
+        if is_adult && is_age {
+            self.mark(number.words.start - 1..number.words.end, Kind::Personal);
         }
     }
 
@@ -823,27 +895,26 @@ impl Reader<'_> {
             } = look(written);
             let is_tool = LEXICON.tools.contains(&word.plain);
             let is_common = word.starts_sentence || LEXICON.capitals.contains(&word.plain);
-            let is_claim =
-                is_name || is_tool || (has_capital && !is_common) || self.is_foreign(word);
+            // "10x", or a number with the digits of another script.
+            let is_count = !is_name && written.starts_with(char::is_numeric);
+            let is_claim = is_name
+                || is_tool
+                || is_count
+                || (has_capital && !is_common)
+                || self.is_foreign(word);
+            if !is_claim {
+                continue;
+            }
             let is_known = self.known.has_name(&word.plain)
                 || (!is_name && !is_tool && self.known.has_cognate(&word.plain))
                 || self.is_place(index)
-                || self.is_long_form(index)
-                || self
-                    .initials
-                    .iter()
-                    .any(|(initials, _)| *initials == word.plain);
-            if is_claim && !is_known {
-                self.mark(index..index + 1, Kind::Name);
+                || self.is_long[index]
+                || self.initials.contains(&word.plain);
+            if !is_known {
+                let kind = if is_count { Kind::Number } else { Kind::Name };
+                self.mark(index..index + 1, kind);
             }
         }
-    }
-
-    /// Whether a word is a part of a name whose initials a source says: "Servicio de Administración Tributaria" for "SAT".
-    fn is_long_form(&self, index: usize) -> bool {
-        self.initials.iter().any(|(initials, place)| {
-            place.contains(&index) && self.known.names_written.contains(initials)
-        })
     }
 
     /// Whether a word is a part of the name of a country that a source says, in any language.
@@ -1369,5 +1440,154 @@ mod tests {
         )];
         let line = "Atendí a niños con discapacidad y a mujeres embarazadas en su salud";
         assert_eq!(marked(line, Language::Es, &work), []);
+    }
+
+    #[test]
+    fn a_number_supports_only_what_it_counts() {
+        let sources = [fact("Served 40 customers and sold at the till")];
+        for (line, language) in [
+            ("Atendí a 40 clientes", Language::Es),
+            ("I served forty guests", Language::En),
+            ("Atendí a 40 personas", Language::Es),
+            ("Served 40 loyal customers", Language::En),
+        ] {
+            assert_eq!(marked(line, language, &sources), [], "{line}");
+        }
+        for (line, language) in [
+            ("Aumenté las ventas 40%", Language::Es),
+            ("I grew sales by 40 percent", Language::En),
+            ("Atendí 40 países", Language::Es),
+            ("Atendí un equipo de 40 personas", Language::Es),
+            ("Sold $40 a day", Language::En),
+            ("Sold for 40 years", Language::En),
+            ("Grew sales 10x", Language::En),
+            ("Vendí 20mdp", Language::Es),
+            ("Atendí a \u{665}\u{660} clientes", Language::Es),
+            ("I doubled sales", Language::En),
+            ("Dupliqué las ventas", Language::Es),
+            ("Atendí decenas de clientes", Language::Es),
+        ] {
+            let kinds: Vec<Kind> = marked(line, language, &sources)
+                .into_iter()
+                .map(|(_, kind)| kind)
+                .collect();
+            assert_eq!(kinds, [Kind::Number], "{line}");
+        }
+        let part = [fact("Reduje la merma 15% en 3 tiendas")];
+        assert_eq!(
+            marked("Cut waste by 15 percent in 3 stores", Language::En, &part),
+            []
+        );
+        assert_eq!(
+            marked("Reduje la merma con 15 empleados", Language::Es, &part),
+            one("15", Kind::Number)
+        );
+    }
+
+    #[test]
+    fn a_short_job_does_not_support_years() {
+        let sources = [job("Horneaba pan", "Panadero", (2024, 1), Some((2024, 6)))];
+        assert_eq!(
+            marked("I baked bread for five years", Language::En, &sources),
+            one("five", Kind::Number)
+        );
+    }
+
+    #[test]
+    fn a_negation_hides_only_what_the_person_does_not_have() {
+        let sources = [fact("Hacía reportes en Excel")];
+        for line in [
+            "I never missed a deadline as a certified Kubernetes engineer",
+            "I never stopped using Kubernetes",
+            "I have no doubt that Kubernetes fits me, and I used it for reports",
+            "Your posting asks for Kafka and I have years of it",
+            "I have not only used Excel, I also used Kubernetes",
+        ] {
+            let found = marked(line, Language::En, &sources);
+            assert!(
+                found
+                    .iter()
+                    .any(|(word, _)| word == "Kubernetes" || word == "Kafka"),
+                "{line}: {found:?}"
+            );
+        }
+        for line in [
+            "I have not used Kubernetes, Docker or Kafka",
+            "I have not worked with tools such as Kubernetes",
+            "Your posting asks for Kafka, and I have never worked with it",
+        ] {
+            assert_eq!(marked(line, Language::En, &sources), [], "{line}");
+        }
+    }
+
+    #[test]
+    fn private_matters_are_marked_in_every_form() {
+        for line in [
+            "No tengo hijos",
+            "I have no children",
+            "I am healthy",
+            "I am autistic",
+            "I am not pregnant",
+            "Autorizo el uso de mis datos",
+            "I do not need sponsorship",
+            "I will not require visa sponsorship",
+            "Tengo visa",
+            "I am authorized to work in the United States",
+            "Tengo 34 años",
+            "Tengo treinta y cuatro años y vivo cerca",
+            "I am 34",
+            "I'm thirty-four years old",
+        ] {
+            let found = marked(line, Language::Es, &[fact("Cobré en caja")]);
+            let english = marked(line, Language::En, &[fact("Cobré en caja")]);
+            assert!(
+                found
+                    .iter()
+                    .chain(&english)
+                    .any(|(_, kind)| *kind == Kind::Personal),
+                "{line}: {found:?}"
+            );
+        }
+        let known = [job("Cobré en caja", "Cajera", (2015, 1), Some((2019, 12)))];
+        for line in [
+            "Tengo 5 años de experiencia",
+            "Tengo 5 años cobrando en caja",
+            "I am able to work in a team",
+            "Clients paid with Visa",
+            "Worked with children",
+        ] {
+            let found = marked(line, Language::Es, &known);
+            assert!(
+                !found.iter().any(|(_, kind)| *kind == Kind::Personal),
+                "{line}: {found:?}"
+            );
+        }
+    }
+
+    /// A model can answer with anything, and the app waits for these.
+    #[test]
+    fn a_long_line_takes_a_short_time() {
+        let sources: Vec<Source> = (0..60)
+            .map(|at| {
+                fact(&format!(
+                    "Served {at} customers and sold {at} items in Puebla"
+                ))
+            })
+            .collect();
+        for piece in [
+            "1 ",
+            "I no ",
+            "as a manager 5 ",
+            "A B ",
+            "never ",
+            "[",
+            "a.b/c ",
+        ] {
+            let line: String = piece.repeat(4_000 / piece.len());
+            let before = std::time::Instant::now();
+            let _ = marked(&line, Language::En, &sources);
+            let time = before.elapsed();
+            assert!(time.as_millis() < 1_500, "{piece:?} took {time:?}");
+        }
     }
 }

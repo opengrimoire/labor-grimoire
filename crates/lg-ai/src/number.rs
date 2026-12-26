@@ -47,7 +47,7 @@ enum Role {
 }
 
 /// Words of numbers that both languages do not confuse.
-const WORDS: [(&str, Role); 97] = {
+const WORDS: [(&str, Role); 102] = {
     use Role::{Part, Times};
     [
         ("one", Part(1.0)),
@@ -127,6 +127,9 @@ const WORDS: [(&str, Role); 97] = {
         ("cien", Part(100.0)),
         ("ciento", Part(100.0)),
         ("cientos", Times(100.0)),
+        ("cientas", Times(100.0)),
+        ("centenas", Times(100.0)),
+        ("centenares", Times(100.0)),
         ("doscientos", Part(200.0)),
         ("doscientas", Part(200.0)),
         ("trescientos", Part(300.0)),
@@ -147,6 +150,8 @@ const WORDS: [(&str, Role); 97] = {
         ("miles", Times(1e3)),
         ("millon", Times(1e6)),
         ("millones", Times(1e6)),
+        ("mdp", Times(1e6)),
+        ("mdd", Times(1e6)),
     ]
 };
 
@@ -156,6 +161,7 @@ fn role(word: &str, language: Language) -> Option<Role> {
         ("once", Language::Es) => return Some(Role::Part(11.0)),
         ("twice", _) => return Some(Role::Part(2.0)),
         ("docena" | "docenas", _) => return Some(Role::Times(12.0)),
+        ("decena" | "decenas", _) => return Some(Role::Times(10.0)),
         // A distance in English.
         ("miles" | "mil", Language::En) => return None,
         _ => {}
@@ -164,6 +170,13 @@ fn role(word: &str, language: Language) -> Option<Role> {
         .iter()
         .find(|(name, _)| *name == word)
         .map(|(_, role)| *role)
+}
+
+/// Whether a word is a number or a part of one, in any language.
+pub(crate) fn is_number(word: &str) -> bool {
+    let is_article = matches!(word, "one" | "un" | "una" | "uno");
+    let has_role = |language: Language| role(word, language).is_some();
+    !is_article && (word.starts_with(char::is_numeric) || Language::ALL.into_iter().any(has_role))
 }
 
 /// What digits can mean, with what multiplies them in the same word, as in "10k".
@@ -176,9 +189,11 @@ fn digits(word: &str) -> Option<Vec<f64>> {
         return None;
     }
     let times = match rest {
-        "" | "st" | "nd" | "rd" | "th" | "h" | "hrs" | "kg" | "km" | "m" | "cm" | "mm" | "g"
-        | "o" | "a" | "os" | "as" | "er" => 1.0,
+        "" | "st" | "nd" | "rd" | "th" | "h" | "hr" | "hrs" | "min" | "kg" | "km" | "cm" | "mm"
+        | "g" | "o" | "a" | "os" | "as" | "er" | "ro" | "ra" | "do" | "da" | "to" | "ta" => 1.0,
         "k" => 1e3,
+        "m" | "mdp" | "mdd" => 1e6,
+        "bn" => 1e9,
         _ => return None,
     };
     let groups: Vec<&str> = number.split(['.', ',']).collect();
