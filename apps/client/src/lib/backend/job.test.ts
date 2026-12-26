@@ -5,6 +5,7 @@ import HAPPENED from "../../../../../fixtures/boundary/happened.json";
 import JOB from "../../../../../fixtures/boundary/job-view.json";
 import JOBS from "../../../../../fixtures/boundary/jobs-view.json";
 import LIFE from "../../../../../fixtures/boundary/life.json";
+import LINKED from "../../../../../fixtures/boundary/linked-jobs.json";
 import REMINDS from "../../../../../fixtures/boundary/reminds.json";
 import SIGNS from "../../../../../fixtures/boundary/signs.json";
 import {
@@ -13,6 +14,7 @@ import {
   jobsView,
   jobView,
   LIMIT_SIGNS,
+  linkedJob,
   OUTCOMES,
   REGIONS,
   SCAM_SIGNS,
@@ -94,4 +96,8 @@ it("the interface makes the reminders that the core reads", () => {
     { remind: "never" },
   ];
   expect(reminds).toEqual(REMINDS);
+});
+
+it("the interface reads what a link gives", () => {
+  expect(LINKED.links.map((link) => linkedJob(link, "link"))).toEqual(LINKED.links);
 });

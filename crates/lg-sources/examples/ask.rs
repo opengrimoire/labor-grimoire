@@ -53,7 +53,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
                         None => println!("the same as before"),
                     }
                 }
-                _ => show_posting(&read_link(&net, &address).await?),
+                _ => show_posting(&read_link(&net, &address).await?.posting),
             }
         }
         [board, file] => {

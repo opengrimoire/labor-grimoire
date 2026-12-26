@@ -1,0 +1,7 @@
+{
+  "https://casanube.example.mx/vacantes/panadera": { "file": "casa-nube-panadera.html" },
+  "https://casanube.example.mx/vacantes/almacen": { "file": "casa-nube-almacen.html" },
+  "https://casanube.example.mx/entrar": { "file": "casa-nube-entrar.html" },
+  "https://busy.example.com/jobs/1": "busy",
+  "https://silent.example.com/jobs/1": "silent"
+}

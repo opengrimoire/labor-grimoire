@@ -9,6 +9,9 @@ use crate::html::{self, ENOUGH};
 use crate::net::Fresh;
 use crate::words::short;
 
+/// The fewest letters of a posting when the data of the page says that it is one. Small companies write short ones.
+const SHORTEST: usize = 80;
+
 /// Titles of a page that a site shows in place of the job.
 const CLOSED: [&str; 8] = [
     "just a moment",
@@ -64,7 +67,7 @@ pub(crate) fn read(fresh: &Fresh) -> Option<Posting> {
             } else {
                 page.text
             };
-            return is_enough(&posting).then_some(posting);
+            return is_enough(&posting, SHORTEST).then_some(posting);
         }
     }
     let posting = Posting {
@@ -72,9 +75,9 @@ pub(crate) fn read(fresh: &Fresh) -> Option<Posting> {
         text: page.text,
         ..Posting::default()
     };
-    is_enough(&posting).then_some(posting)
+    is_enough(&posting, ENOUGH).then_some(posting)
 }
 
-fn is_enough(posting: &Posting) -> bool {
-    posting.text.chars().count() >= ENOUGH
+fn is_enough(posting: &Posting, least: usize) -> bool {
+    posting.text.chars().count() >= least
 }

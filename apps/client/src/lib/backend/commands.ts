@@ -4,7 +4,7 @@ import { readError } from "./errors";
 import { extensionView } from "./extension";
 import { filesView } from "./files";
 import { libraryView, sheetView, todayView } from "./forms";
-import { addedJob, jobsView, jobView, moved, progress, rows } from "./job";
+import { addedJob, linkedJob, jobsView, jobView, moved, progress, rows } from "./job";
 import { journalView } from "./journal";
 import { letterView } from "./letter";
 import { profileView, received } from "./profile";
@@ -38,6 +38,8 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     jobs: () => ask("jobs", jobsView),
     job: (id) => ask("job", jobView, { id }),
     addJob: (text) => ask("add_job", addedJob, { text }),
+    readLink: (text) => ask("read_link", linkedJob, { text }),
+    addFound: (found) => ask("add_found", addedJob, { found }),
     changeJob: (id, changes, writing) =>
       ask("change_job", jobView, { id, changes, writing: writing ?? null }),
     answer: (id, answer) => ask("answer", moved, { id, answer }),

@@ -2,9 +2,9 @@
 //! shape on one side fails on the other.
 
 use lg_app::{
-    App, Browser, BrowserState, BrowserView, Change, CvView, Dossier, ExtensionView, FormData,
-    Happened, JobChange, JobView, JobsView, JournalChange, Language, LetterChange, LibraryChange,
-    NewAnswer, Remind, Reply, Target,
+    App, Browser, BrowserState, BrowserView, Change, CvView, Dossier, ExtensionView, Failure,
+    FormData, FoundJob, Happened, JobChange, JobView, JobsView, JournalChange, Language,
+    LetterChange, LibraryChange, LinkProblem, LinkedJob, NewAnswer, Remind, Reply, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -37,6 +37,7 @@ const LETTER_CHANGES: &str = include_str!("../../../fixtures/boundary/letter-cha
 const FILES_VIEW: &str = include_str!("../../../fixtures/boundary/files-view.json");
 const EXTENSION_VIEW: &str = include_str!("../../../fixtures/boundary/extension-view.json");
 const EXTENSIONS: &str = include_str!("../../../fixtures/boundary/extensions.json");
+const LINKED_JOBS: &str = include_str!("../../../fixtures/boundary/linked-jobs.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
 const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico. CV a rh@casanube.example.mx.\n";
 /// It asks for things that the person has, has in part and does not have.
@@ -417,5 +418,31 @@ fn the_extension_knows_the_hosts_the_browsers_and_every_answer() {
     assert_eq!(
         serde_json::to_value(answers).expect("a value"),
         expected["answers"]
+    );
+}
+
+#[test]
+fn the_interface_reads_what_a_link_gives_and_why_it_gives_nothing() {
+    let expected: Value = serde_json::from_str(LINKED_JOBS).expect("a file");
+    let job: FoundJob = serde_json::from_value(expected["links"][1]["job"].clone()).expect("a job");
+    let links = [
+        json!(LinkedJob::Known {
+            id: serde_json::from_value(json!("j1")).expect("a name"),
+        }),
+        json!(LinkedJob::Found { job }),
+    ];
+    let problems = [
+        LinkProblem::Address,
+        LinkProblem::Forbidden {
+            site: "LinkedIn".into(),
+        },
+        LinkProblem::Gone,
+        LinkProblem::Unreadable,
+        LinkProblem::Busy,
+        LinkProblem::Unreachable,
+    ];
+    assert_eq!(
+        json!({ "links": links, "problems": problems.map(Failure::Link) }),
+        expected
     );
 }

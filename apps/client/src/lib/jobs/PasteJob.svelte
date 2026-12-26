@@ -2,27 +2,50 @@
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import TextArea from "$lib/ui/TextArea.svelte";
-  import { isOnlyLink } from "./link";
+  import { endText, linksOf, shownLink } from "./link";
+  import LinkList from "./LinkList.svelte";
+  import { MOST_LINKS, reading } from "./reading.svelte";
   import { jobs, type Added } from "./store.svelte";
 
-  type Problem = Exclude<Added, "new" | "known"> | "link";
+  type Problem = Exclude<Added, "new" | "known"> | "too_many";
 
   const t = $derived(words.t.jobs);
   let text = $state("");
   let problem = $state<Problem>();
+  let field = $state<HTMLElement>();
   /** What a screen reader says after a job came in. The others see the new row. */
   let said = $state("");
+  const heard = $derived.by(() => {
+    if (!reading.heard) return said;
+    const { name, end } = reading.heard;
+    return end ? `${shownLink(name)}: ${endText(t.links, end)}` : `${name}: ${t.saved}`;
+  });
 
   /** The texts that the core reads now. A second press or paste of the same one is no new wish. */
   const adding: string[] = [];
+
+  /** Reads links in a list of their own, so the field is free for the next one. */
+  function addLinks(links: readonly string[]): void {
+    if (links.length > MOST_LINKS) {
+      problem = "too_many";
+      return;
+    }
+    text = "";
+    void reading.add(links);
+  }
 
   /** Saves a text as a job. It stays in the field when that is not possible. */
   async function add(pasted: string): Promise<void> {
     if (adding.includes(pasted)) return;
     text = pasted;
     said = "";
-    problem = isOnlyLink(pasted) ? "link" : undefined;
-    if (problem) return;
+    reading.heard = undefined;
+    problem = undefined;
+    const links = linksOf(pasted);
+    if (links.length > 0) {
+      addLinks(links);
+      return;
+    }
     adding.push(pasted);
     const added = await jobs.add(pasted);
     adding.splice(adding.indexOf(pasted), 1);
@@ -62,7 +85,7 @@
 <svelte:window onpaste={onpasteOutside} />
 
 <div class="grid justify-items-start gap-2">
-  <div class="w-full max-w-prose">
+  <div bind:this={field} class="w-full max-w-prose">
     <TextArea
       label={t.paste}
       labelHidden
@@ -74,9 +97,10 @@
         problem = undefined;
       }}
       {onpaste}
-      error={problem && t.problems[problem]}
+      error={problem === "too_many" ? t.links.tooMany(MOST_LINKS) : problem && t.problems[problem]}
     />
   </div>
   <Button disabled={text.trim() === ""} onclick={() => void add(text)}>{t.add}</Button>
-  <p class="sr-only" role="status">{said}</p>
+  <LinkList onleave={() => field?.querySelector("textarea")?.focus()} />
+  <p class="sr-only" role="status">{heard}</p>
 </div>

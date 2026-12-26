@@ -20,7 +20,6 @@ use lg_forms::plan::{Field, State};
 use lg_host::{
     Answer, Door, Failure, FoundJob, Outcome, Request, Visit, VisitError, Visitor, frame, waiting,
 };
-use lg_jobs::job::{Field as AboutField, JobChange};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
@@ -479,31 +478,9 @@ impl App {
         value.map_err(|_| Refusal::Why(Failure::Unreadable))
     }
 
-    /// Saves the job of a page. The page often says the title and the company better than its text, but its words are
-    /// not better than those of anybody else: one that cannot be a field is left out.
+    /// Saves the job of a page, and tells the interface when it is a new one.
     async fn save_found(&self, found: &FoundJob) -> Result<AddedJob, AppError> {
-        let texts = [
-            (AboutField::Title, &found.title),
-            (AboutField::Company, &found.company),
-            (AboutField::Place, &found.place),
-            (AboutField::Salary, &found.salary),
-            (AboutField::Contract, &found.contract),
-        ];
-        let mut changes: Vec<JobChange> = texts
-            .into_iter()
-            .filter(|(_, text)| !text.trim().is_empty())
-            .map(|(field, text)| JobChange::Write {
-                field,
-                text: text.clone(),
-            })
-            .collect();
-        changes.push(JobChange::WriteAddress {
-            text: found.address.clone(),
-        });
-        if let Ok(date) = found.posted.parse() {
-            changes.push(JobChange::WritePosted { date: Some(date) });
-        }
-        let added = self.add_with(&found.text, changes).await?;
+        let added = self.add_found(found).await?;
         if added.is_new {
             self.tell(Some(&added.view.row.id), true);
         }
@@ -583,6 +560,7 @@ mod tests {
     use lg_core::life::Outcome as End;
     use lg_core::profile::{Person, Profile};
     use lg_host::{EXTENSION, knock, leave, visit};
+    use lg_jobs::job::{Field as AboutField, JobChange};
     use serde_json::json;
     use tempfile::TempDir;
     use tokio::sync::mpsc;

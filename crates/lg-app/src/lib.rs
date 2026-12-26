@@ -15,6 +15,7 @@ mod folder;
 mod job;
 mod journal;
 mod letter;
+mod link;
 mod lock;
 mod open;
 mod prepare;
@@ -54,11 +55,12 @@ pub use lg_core::profile::Id;
 use lg_document::DocumentError;
 use lg_forms::answer::AnswerError;
 use lg_forms::form::FormError;
-pub use lg_host::knock;
+pub use lg_host::{FoundJob, knock};
 pub use lg_import::ImportError;
 pub use lg_jobs::job::{JobChange, PostingError};
 pub use lg_store::{SentAnswer, Setting, Settings, StoreError, Theme, WindowSize};
 use lg_store::{Store, Write};
+pub use link::{LinkProblem, LinkedJob};
 use lock::Lock;
 pub use open::Opener;
 pub use prepare::{FilesView, Progress, ReadyFile};
@@ -72,6 +74,7 @@ use thiserror::Error;
 pub use today::{TodayView, Waiting};
 use tokio::sync::{Mutex, Notify, watch};
 
+use crate::link::Web;
 use crate::prepare::{Documents, Finished};
 use crate::session::Session;
 
@@ -99,6 +102,9 @@ pub enum AppError {
     /// A text cannot be a posting.
     #[error(transparent)]
     Posting(#[from] PostingError),
+    /// A link gives no job.
+    #[error(transparent)]
+    Link(#[from] LinkProblem),
     /// A job does not exist, or not any more.
     #[error("there is no job `{0}`")]
     NoJob(Id),
@@ -148,6 +154,7 @@ impl From<&AppError> for NotKept {
             | AppError::Change(_)
             | AppError::Reader(_)
             | AppError::Posting(_)
+            | AppError::Link(_)
             | AppError::NoJob(_)
             | AppError::Answer(_)
             | AppError::Form(_)
@@ -187,6 +194,8 @@ pub struct App {
     folder: Arc<Mutex<()>>,
     /// Shows folders and addresses. Only the desktop app has one that does it.
     opener: Arc<Opener>,
+    /// The sites of the web. Only the desktop app has the real ones.
+    web: Web,
     /// Connects the browsers. Only the desktop app and the tests of it have one.
     connector: Option<Arc<Connector>>,
     /// Something can wait for the work in the background.
@@ -252,6 +261,7 @@ impl App {
             documents: Arc::new(documents),
             folder: Arc::default(),
             opener: Arc::new(Opener::none()),
+            web: Web::none(),
             connector: None,
             wake: Arc::default(),
             finished: Arc::new(watch::Sender::new(Vec::new())),

@@ -2,6 +2,7 @@ import { steps as shared, Steps } from "$lib/app/steps.svelte";
 import {
   CoreError,
   type Backend,
+  type FoundJob,
   type Happened,
   type JobChange,
   type JobRow,
@@ -13,9 +14,14 @@ import {
   type PostingProblem,
   type Remind,
 } from "$lib/backend";
+import { nameOf } from "./names";
 
 /** What happened to a pasted text. `known` is a job that was there already. */
 export type Added = "new" | "known" | PostingProblem | "not_saved";
+
+/** What happened to the job of a page. `isNew` is false for a job that was there already. */
+export type AddedFound =
+  { readonly id: string; readonly name: string; readonly isNew: boolean } | "unreadable" | "not_saved";
 
 /** What happened to a new address. `refused` is a text that is not one. */
 export type AddressResult = "saved" | "refused" | "not_saved";
@@ -133,6 +139,25 @@ export class JobStore {
       } catch (error) {
         if (!(error instanceof CoreError) || error.problem.kind !== "posting") throw error;
         added = error.problem.detail;
+        return undefined;
+      }
+    });
+    return added;
+  }
+
+  /** Saves the job of a page. The person does other things by now, so a job that is there already does not open. */
+  async addFound(found: FoundJob): Promise<AddedFound> {
+    let added: AddedFound = "not_saved";
+    await this.steps.change(async () => {
+      try {
+        const { view, is_new } = await this.#core.addFound(found);
+        if (is_new) this.rows = [rowOf(view), ...(this.rows ?? [])];
+        added = { id: view.id, name: nameOf(view), isNew: is_new };
+        return view;
+      } catch (error) {
+        // The page gave a text that is no posting, for example a far too long one.
+        if (!(error instanceof CoreError) || error.problem.kind !== "posting") throw error;
+        added = "unreadable";
         return undefined;
       }
     });

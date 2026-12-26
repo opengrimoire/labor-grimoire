@@ -1,6 +1,8 @@
 //! Whether two addresses are of one job.
 
 use lg_core::text::comparable_address;
+use lg_sources::net::Address;
+use lg_sources::systems::link;
 
 /// Steps below the page of a posting that belong to its form.
 const STEPS: [&str; 17] = [
@@ -107,9 +109,23 @@ impl<'a> Parts<'a> {
     }
 }
 
+/// Whether a known system gives both addresses to one job. It can have several sites for the same jobs.
+fn is_one_of_a_system(job: &str, page: &str) -> bool {
+    let linked = |address: &str| {
+        let found = link(&Address::read(address).ok()?)?;
+        Some((found.board, found.job?))
+    };
+    linked(page).is_some_and(|page| linked(job) == Some(page))
+}
+
 /// Whether the page of a form is of a saved job. The form is often one step below the posting. Nothing that says
 /// another job may be left over, because the person would then fill the form with the wrong application.
 pub(crate) fn is_same_job(job: &str, page: &str) -> bool {
+    has_same_place(job, page) || is_one_of_a_system(job, page)
+}
+
+/// Whether the page is the one of the job or the form below it, for any site.
+fn has_same_place(job: &str, page: &str) -> bool {
     let (job, page) = (comparable_address(job), comparable_address(page));
     if job.is_empty() {
         return false;
@@ -155,6 +171,14 @@ mod tests {
                 "https://example.com/careers#/jobs/1",
                 "https://example.com/careers/#/jobs/1/apply",
             ),
+            (
+                "https://boards.greenhouse.io/nube/jobs/42",
+                "https://job-boards.greenhouse.io/nube/jobs/42?gh_src=a",
+            ),
+            (
+                "https://job-boards.greenhouse.io/nube/jobs/42",
+                "https://boards.greenhouse.io/embed/job_app?for=nube&token=42",
+            ),
         ] {
             assert!(is_same_job(job, page), "{job} {page}");
         }
@@ -168,6 +192,14 @@ mod tests {
             (JOB, "https://jobs.example.com/nube"),
             (JOB, "https://other.example.com/nube/42"),
             (JOB, "https://jobs.example.com/nube/42?job=43"),
+            (
+                "https://boards.greenhouse.io/nube/jobs/42",
+                "https://job-boards.greenhouse.io/nube/jobs/43",
+            ),
+            (
+                "https://boards.greenhouse.io/nube/jobs/42",
+                "https://job-boards.greenhouse.io/other/jobs/42",
+            ),
             (
                 "https://example.com/careers",
                 "https://example.com/careers/baker",

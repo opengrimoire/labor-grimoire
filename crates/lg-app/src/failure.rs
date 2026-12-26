@@ -8,7 +8,7 @@ use lg_jobs::job::PostingError;
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::{AppError, NotKept, ReaderError};
+use crate::{AppError, LinkProblem, NotKept, ReaderError};
 
 /// Why the app did not do what the interface asked. The profile is then as before.
 #[derive(Clone, Debug, PartialEq, Eq, Error, Serialize)]
@@ -35,6 +35,9 @@ pub enum Failure {
     /// A text cannot be a posting.
     #[error("the posting cannot be saved: {0}")]
     Posting(PostingError),
+    /// A link gives no job.
+    #[error("the link gives no job: {0}")]
+    Link(LinkProblem),
     /// A document cannot be made.
     #[error("the document cannot be made")]
     Document,
@@ -74,6 +77,7 @@ impl From<AppError> for Failure {
             AppError::Reader(ReaderError::File(error)) => Self::File(error),
             AppError::Reader(ReaderError::Start(error)) => Self::Reader(error.to_string()),
             AppError::Posting(error) => Self::Posting(error),
+            AppError::Link(problem) => Self::Link(problem),
             AppError::NoJob(_) => Self::NoJob,
             AppError::Document(_) => Self::Document,
             AppError::Save(_) => Self::Save,

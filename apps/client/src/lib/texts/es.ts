@@ -202,7 +202,7 @@ export const es: Texts = {
     },
   },
   jobs: {
-    paste: "Pega aquí el texto de una vacante",
+    paste: "Pega aquí el texto o el enlace de una vacante",
     add: "Agregar la vacante",
     saved: "La vacante se guardó.",
     all: "Todas las vacantes",
@@ -544,8 +544,27 @@ export const es: Texts = {
       all: "Seleccionar todas",
       none: "Quitar la selección",
     },
+    links: {
+      label: "Enlaces que pegaste",
+      reading: "Leyendo la página",
+      open: "Abrir la vacante",
+      again: "Intentar de nuevo",
+      remove: "Quitar este enlace",
+      tooMany: (most: number): string => `Son demasiados enlaces a la vez. Pega ${String(most)} como máximo.`,
+      forbidden: (site: string): string =>
+        `${site} no permite que las apps lean sus páginas. Copia ahí el texto de la vacante y pégalo aquí.`,
+      ends: {
+        known: "Esta vacante ya está en tu lista.",
+        address: "Esto no es la dirección de una página pública.",
+        gone: "Esta página no existe o la vacante ya cerró.",
+        unreadable:
+          "La app no encontró ahí una vacante que pueda leer. Copia el texto de la vacante y pégalo aquí.",
+        busy: "El sitio recibe demasiadas consultas ahora. Intenta más tarde o pega aquí el texto de la vacante.",
+        unreachable: "El sitio no respondió. Revisa tu conexión o pega aquí el texto de la vacante.",
+        not_saved: "La app no pudo guardar esta vacante.",
+      },
+    },
     problems: {
-      link: "Esto es solo una dirección. Abre la página, copia el texto de la vacante y pégalo aquí.",
       empty: "Esto no tiene el texto de una vacante.",
       too_long: "Este texto es mucho más largo que una vacante. Pega solo la parte de la vacante.",
       not_saved: "La app no pudo guardar esta vacante. El texto sigue aquí.",

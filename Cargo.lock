@@ -2787,6 +2787,7 @@ name = "labor-grimoire"
 version = "0.1.0"
 dependencies = [
  "lg-app",
+ "lg-sources",
  "serde",
  "tauri",
  "tauri-build",
@@ -2810,6 +2811,7 @@ dependencies = [
  "lg-import",
  "lg-jobs",
  "lg-match",
+ "lg-sources",
  "lg-store",
  "proptest",
  "rustix",

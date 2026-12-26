@@ -16,6 +16,17 @@ export type FileProblem = (typeof FILE_PROBLEMS)[number];
 export const POSTING_PROBLEMS = ["empty", "too_long"] as const;
 export type PostingProblem = (typeof POSTING_PROBLEMS)[number];
 
+/** Why a link gives no job. It matches `LinkProblem` in `crates/lg-app/src/link.rs`. */
+const linkProblem = variant("why", {
+  address: object({ why: oneOf("address") }),
+  forbidden: object({ why: oneOf("forbidden"), site: string }),
+  gone: object({ why: oneOf("gone") }),
+  unreadable: object({ why: oneOf("unreadable") }),
+  busy: object({ why: oneOf("busy") }),
+  unreachable: object({ why: oneOf("unreachable") }),
+});
+export type LinkProblem = Infer<typeof linkProblem>;
+
 /** The largest file that the core reads, in bytes. It matches `FILE_BYTES` in `crates/lg-import/src/lib.rs`. */
 export const FILE_BYTES = 20 * 1024 * 1024;
 
@@ -31,6 +42,7 @@ const problem = variant("kind", {
   file: object({ kind: oneOf("file"), detail: oneOf(...FILE_PROBLEMS) }),
   reader: object({ kind: oneOf("reader"), detail: string }),
   posting: object({ kind: oneOf("posting"), detail: oneOf(...POSTING_PROBLEMS) }),
+  link: object({ kind: oneOf("link"), detail: linkProblem }),
   document: object({ kind: oneOf("document") }),
   save: object({ kind: oneOf("save") }),
   no_job: object({ kind: oneOf("no_job") }),
@@ -39,12 +51,21 @@ const problem = variant("kind", {
 });
 export type Problem = Infer<typeof problem>;
 
+/** What a problem says in the log of a developer. */
+function described(problem: Problem): string {
+  if (!("detail" in problem)) return problem.kind;
+  const { detail } = problem;
+  if (typeof detail === "string") return `${problem.kind}: ${detail}`;
+  const site = "site" in detail ? `, ${detail.site}` : "";
+  return `${problem.kind}: ${detail.why}${site}`;
+}
+
 /** A command of the core failed. The problem tells what the interface can say about it. */
 export class CoreError extends Error {
   override readonly name = "CoreError";
 
   constructor(readonly problem: Problem) {
-    super("detail" in problem ? `${problem.kind}: ${problem.detail}` : problem.kind);
+    super(described(problem));
   }
 }
 

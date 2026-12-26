@@ -1,5 +1,17 @@
 import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
-import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Remind, Rows } from "./job";
+import type {
+  AddedJob,
+  FoundJob,
+  LinkedJob,
+  Happened,
+  JobChange,
+  JobsView,
+  JobView,
+  Moved,
+  Progress,
+  Remind,
+  Rows,
+} from "./job";
 import type { ExtensionView } from "./extension";
 import type { FilesView } from "./files";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
@@ -41,6 +53,10 @@ export interface Backend {
   job(id: string): Promise<JobView>;
   /** Saves the text of a posting. The same text again gives the job that has it. */
   addJob(text: string): Promise<AddedJob>;
+  /** Asks the site of a link for its job. It saves nothing, and it can take half a minute. */
+  readLink(text: string): Promise<LinkedJob>;
+  /** Saves the job of a page. A job that is there already stays as it is. */
+  addFound(found: FoundJob): Promise<AddedJob>;
   /**
    * Corrects a job. All changes happen or none, and they are one step of undo.
    *

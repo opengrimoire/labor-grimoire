@@ -2,10 +2,10 @@
 
 use lg_app::{
     AddedJob, App, AppError, Change, CvText, CvView, ExtensionView, Failure, FileBytes, FileKind,
-    FilesView, Happened, Id, JobChange, JobView, JobsView, JournalChange, JournalView, Language,
-    LetterChange, LetterView, LibraryChange, LibraryView, Moved, NewAnswer, Preferences,
-    ProfileView, Progress, Received, Remind, Reply, Rows, SavedCv, SentView, Setting, SheetView,
-    Target, TodayView,
+    FilesView, FoundJob, Happened, Id, JobChange, JobView, JobsView, JournalChange, JournalView,
+    Language, LetterChange, LetterView, LibraryChange, LibraryView, LinkedJob, Moved, NewAnswer,
+    Preferences, ProfileView, Progress, Received, Remind, Reply, Rows, SavedCv, SentView, Setting,
+    SheetView, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -99,6 +99,18 @@ pub async fn job(app: State<'_, App>, id: String) -> Result<JobView, CommandErro
 #[tauri::command]
 pub async fn add_job(app: State<'_, App>, text: String) -> Result<AddedJob, CommandError> {
     Ok(app.add_job(&text).await?)
+}
+
+/// Reads the job of a link from its site. It saves nothing.
+#[tauri::command]
+pub async fn read_link(app: State<'_, App>, text: String) -> Result<LinkedJob, CommandError> {
+    Ok(app.read_link(&text).await?)
+}
+
+/// Saves the job of a page.
+#[tauri::command]
+pub async fn add_found(app: State<'_, App>, found: FoundJob) -> Result<AddedJob, CommandError> {
+    Ok(app.add_found(&found).await?)
 }
 
 /// Corrects a job. `writing` names the field where the person writes.

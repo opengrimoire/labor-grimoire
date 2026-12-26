@@ -7,8 +7,10 @@ mod window;
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use lg_app::{App, AppError, NotKept, Opener, Settings};
+use lg_sources::net::Net;
 use tauri::{AppHandle, Manager};
 
 /// A development build adds this to its identifier, so it never touches the data of the installed app.
@@ -34,6 +36,11 @@ pub fn run() -> tauri::Result<()> {
             };
             let is_kept = data.not_kept().is_none();
             let mut data = data.opening_with(Opener::of_this_system());
+            match Net::new() {
+                Ok(net) => data = data.asking(Arc::new(net)),
+                // Everything else works without it, and a link then says that no site answers.
+                Err(error) => eprintln!("No site can be asked: {error}"),
+            }
             if is_kept {
                 match extension::connector(app.handle(), &folder) {
                     Ok(connector) => {
@@ -66,6 +73,8 @@ pub fn run() -> tauri::Result<()> {
             commands::jobs,
             commands::job,
             commands::add_job,
+            commands::read_link,
+            commands::add_found,
             commands::change_job,
             commands::answer,
             commands::cv,

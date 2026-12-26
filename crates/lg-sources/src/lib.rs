@@ -43,6 +43,15 @@ pub struct Posting {
     pub text: String,
 }
 
+/// The job of a link.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Linked {
+    /// The page of the job, after the site sent the app from one address to another.
+    pub address: Address,
+    /// What the page says.
+    pub posting: Posting,
+}
+
 /// Why a link did not give a job.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum LinkError {
@@ -62,7 +71,7 @@ pub enum LinkError {
 /// # Errors
 ///
 /// Fails when the site cannot be read or when it has no job there. Pasting the text always works.
-pub async fn read_link(net: &dyn Sites, address: &Address) -> Result<Posting, LinkError> {
+pub async fn read_link(net: &dyn Sites, address: &Address) -> Result<Linked, LinkError> {
     if let Some(link) = link(address)
         && let Some(job) = &link.job
     {
@@ -73,13 +82,20 @@ pub async fn read_link(net: &dyn Sites, address: &Address) -> Result<Posting, Li
             other => other?,
         };
         return match link.board.read_job(job, &fresh.bytes) {
-            Ok(Some(posting)) => Ok(named(posting, &link.board)),
+            Ok(Some(posting)) => Ok(Linked {
+                address: address.clone(),
+                posting: named(posting, &link.board),
+            }),
             Ok(None) => Err(LinkError::Closed),
             Err(_) => Err(LinkError::NoJob),
         };
     }
     let fresh = ask(net, address.clone(), Format::Page, LARGEST_PAGE).await?;
-    page::read(&fresh).ok_or(LinkError::NoJob)
+    let posting = page::read(&fresh).ok_or(LinkError::NoJob)?;
+    Ok(Linked {
+        address: fresh.address,
+        posting,
+    })
 }
 
 async fn ask(

@@ -5,7 +5,8 @@ import { openAgain } from "./again";
 import { askCore, askTravel } from "./forms";
 import { addJobs, paste, posting } from "./postings";
 
-const field = (page: Page): Locator => page.getByRole("textbox", { name: "Paste the text of a job here" });
+const field = (page: Page): Locator =>
+  page.getByRole("textbox", { name: "Paste the text or the link of a job here" });
 const rows = (page: Page): Locator => page.getByRole("grid", { name: "Jobs" }).locator("tbody tr");
 const heading = (page: Page, name: string): Locator => page.getByRole("heading", { level: 1, name });
 
@@ -46,14 +47,78 @@ test("the text of a job that is there already opens it", async ({ page }) => {
   await expect(field(page)).toHaveValue("");
 });
 
-test("an address, and a text without a job, say what to do and stay in the field", async ({ page }) => {
+const links = (page: Page): Locator => page.getByRole("list", { name: "Links that you pasted" });
+const SITE = "https://casanube.example.mx";
+
+test("a pasted link brings its job, and the field is free while the site answers", async ({ page }) => {
+  await open(page);
+  await paste(page, "https://silent.example.com/jobs/1");
+  await expect(field(page)).toHaveValue("");
+  await expect(links(page).getByRole("listitem")).toContainText("silent.example.com/jobs/1 Reading the page");
+  await paste(page, `${SITE}/vacantes/panadera\n${SITE}/vacantes/almacen\n`);
+  await expect(rows(page)).toHaveCount(2);
+  await expect(rows(page).filter({ hasText: "Panadera o panadero" })).toContainText("Casa Nube");
+  await expect(rows(page).filter({ hasText: "Auxiliar de almacén" })).toHaveCount(1);
+  await expect(links(page).getByRole("listitem")).toHaveCount(1);
+  // The link stays while the person looks at another page.
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await links(page).getByRole("button", { name: "Take this link away" }).click();
+  await expect(links(page)).toHaveCount(0);
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(rows(page)).toHaveCount(1);
+});
+
+test("a link without a job says why, and what to do", async ({ page }) => {
+  await open(page);
+  await paste(
+    page,
+    [
+      "https://www.linkedin.com/jobs/view/1",
+      `${SITE}/entrar`,
+      `${SITE}/vacantes/ninguna`,
+      "https://busy.example.com/jobs/1",
+    ].join("\n"),
+  );
+  const items = links(page).getByRole("listitem");
+  await expect(items.nth(0)).toContainText("LinkedIn does not let apps read its pages.");
+  await expect(items.nth(1)).toContainText("The app found no job that it can read there.");
+  await expect(items.nth(2)).toContainText("This page does not exist, or the job is closed.");
+  await expect(items.nth(3)).toContainText("The site gets too many requests now.");
+  await expect(rows(page)).toHaveCount(0);
+  await expect(links(page).getByRole("button", { name: "Try again" })).toHaveCount(1);
+  const again = items.nth(3).getByRole("button", { name: "Try again" });
+  await again.focus();
+  await page.keyboard.press("Enter");
+  await expect(items.nth(3)).toContainText("The site gets too many requests now.");
+  await expect(again).toBeFocused();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+});
+
+test("a link of a job that is there already says so, and opens it", async ({ page }) => {
+  await open(page);
+  await paste(page, `${SITE}/vacantes/panadera`);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(links(page)).toHaveCount(0);
+  await paste(page, `${SITE}/vacantes/panadera`);
+  await expect(links(page)).toContainText("This job is already in your list.");
+  await links(page).getByRole("button", { name: "Open the job" }).click();
+  await expect(heading(page, "Panadera o panadero")).toBeFocused();
+  await page.getByRole("button", { name: "All jobs" }).click();
+  await expect(links(page)).toHaveCount(0);
+});
+
+test("too many links, and a text without a job, stay in the field with the reason", async ({ page }) => {
   await open(page);
   await field(page).focus();
-  await paste(page, "https://example.com/jobs/12");
-  await expect(page.getByText("This is only an address.")).toBeVisible();
-  await expect(field(page)).toHaveValue("https://example.com/jobs/12");
+  const many = Array.from({ length: 51 }, (_, at) => `${SITE}/${String(at)}`).join("\n");
+  await paste(page, many);
+  await expect(page.getByText("This has too many links at once. Paste at most 50.")).toBeVisible();
+  await expect(field(page)).toHaveValue(many);
   await field(page).fill("a".repeat(100_001));
-  await expect(page.getByText("This is only an address.")).toHaveCount(0);
+  await expect(page.getByText("This has too many links at once.")).toHaveCount(0);
   await page.getByRole("button", { name: "Add the job" }).click();
   await expect(page.getByText("This text is much longer than a job.")).toBeVisible();
   await expect(rows(page)).toHaveCount(0);

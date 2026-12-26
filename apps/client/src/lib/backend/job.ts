@@ -1,5 +1,16 @@
 import { LANGUAGES, profileView, type Language } from "./profile";
-import { array, boolean, integer, nullable, object, oneOf, string, text, type Infer } from "./schema";
+import {
+  array,
+  boolean,
+  integer,
+  nullable,
+  object,
+  oneOf,
+  string,
+  text,
+  variant,
+  type Infer,
+} from "./schema";
 
 /** Requirements that can exclude a person. They match `Condition` in `crates/lg-jobs/src/requirement.rs`. */
 export const CONDITIONS = [
@@ -139,6 +150,24 @@ export const jobView = object({
 /** Reads `AddedJob` in `crates/lg-app/src/job.rs`. */
 export const addedJob = object({ view: jobView, is_new: boolean });
 
+/** Reads `FoundJob` in `crates/lg-host/src/message.rs`. An empty text is unknown. */
+const foundJob = object({
+  address: string,
+  text: string,
+  title: string,
+  company: string,
+  place: string,
+  salary: string,
+  contract: string,
+  posted: string,
+});
+
+/** Reads `LinkedJob` in `crates/lg-app/src/link.rs`. */
+export const linkedJob = variant("kind", {
+  known: object({ kind: oneOf("known"), id: string }),
+  found: object({ kind: oneOf("found"), job: foundJob }),
+});
+
 /** Reads `Rows` in `crates/lg-app/src/application.rs`. */
 export const rows = object({ jobs: array(jobRow), ...steps });
 
@@ -162,6 +191,8 @@ export type JobView = Infer<typeof jobView>;
 export type JobRequirement = Infer<typeof requirement>;
 export type JobWarning = JobView["warnings"][number];
 export type AddedJob = Infer<typeof addedJob>;
+export type FoundJob = Infer<typeof foundJob>;
+export type LinkedJob = Infer<typeof linkedJob>;
 export type Rows = Infer<typeof rows>;
 export type Progress = Infer<typeof progress>;
 export type Moved = Infer<typeof moved>;

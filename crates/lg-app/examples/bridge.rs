@@ -6,11 +6,11 @@ use std::error::Error;
 use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use lg_app::{
     App, AppError, Browser, Change, Computer, Connector, CvFile, Dossier, Failure, FileBytes,
-    FileKind, FormData, Happened, Id, JobChange, JournalChange, Language, LetterChange,
+    FileKind, FormData, FoundJob, Happened, Id, JobChange, JournalChange, Language, LetterChange,
     LibraryChange, NewAnswer, NotKept, Opener, READ_FILE, Remind, Reply, SavedCv, Setting, Target,
     read_file,
 };
@@ -19,6 +19,10 @@ use serde_json::Value;
 use tempfile::TempDir;
 use tokio::sync::mpsc;
 use tokio::task::JoinSet;
+
+mod sites;
+
+use sites::Invented;
 
 type AnyError = Box<dyn Error + Send + Sync>;
 
@@ -65,6 +69,12 @@ enum Command {
     },
     AddJob {
         text: String,
+    },
+    ReadLink {
+        text: String,
+    },
+    AddFound {
+        found: FoundJob,
     },
     ChangeJob {
         id: String,
@@ -224,6 +234,8 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::Jobs {} => Answer::of(app.jobs().await),
         Command::Job { id } => Answer::of(app.job(&id).await),
         Command::AddJob { text } => Answer::of(app.add_job(&text).await),
+        Command::ReadLink { text } => Answer::of(app.read_link(&text).await),
+        Command::AddFound { found } => Answer::of(app.add_found(&found).await),
         Command::ChangeJob {
             id,
             changes,
@@ -304,7 +316,9 @@ async fn open(page: &Page) -> Result<(App, Option<TempDir>), AnyError> {
     }
     // A page of a browser cannot open a program, and an invented address leads nowhere.
     let app = App::sample(&dossier, page.not_kept).await?;
-    let app = app.opening_with(Opener::with(|_| Ok(None)));
+    let app = app
+        .opening_with(Opener::with(|_| Ok(None)))
+        .asking(Arc::new(Invented::read()?));
     if page.not_kept.is_some() {
         return Ok((app, None));
     }

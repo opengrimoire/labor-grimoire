@@ -10,6 +10,7 @@ import { form } from "$lib/jobs/form.svelte";
 import { journal } from "$lib/jobs/journal.svelte";
 import { sent } from "$lib/jobs/sent.svelte";
 import { letter } from "$lib/jobs/letter.svelte";
+import { reading } from "$lib/jobs/reading.svelte";
 import { jobs } from "$lib/jobs/store.svelte";
 import { profile } from "$lib/profile/store.svelte";
 import { extension } from "$lib/settings/browsers.svelte";
@@ -28,6 +29,7 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   mount(Pieces, { target });
 } else {
   jobs.start(backend);
+  reading.start(backend);
   cv.start(backend);
   files.start(backend);
   form.start(backend);

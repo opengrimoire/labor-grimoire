@@ -120,10 +120,13 @@ The page has what needs the person, in one order, and nothing else. It opens fir
 
 ## Jobs
 
-The page has one field on top, "Paste the text of a job here", and below it the table of the saved jobs, the last one first. A text that is pasted in the empty field, or on the page outside a field, is saved at once, and the person stays in the list to paste the next one.
+The page has one field on top, "Paste the text or the link of a job here", and below it the table of the saved jobs, the last one first. A text that is pasted in the empty field, or on the page outside a field, is saved at once, and the person stays in the list to paste the next one.
 
 - The text of a job that is saved already opens that job.
-- A text that cannot be saved stays in the field, with the reason under it. An address alone is not the text of a job.
+- A text that cannot be saved stays in the field, with the reason under it.
+- A text with only links, one in each line, leaves the field at once. The links stand under it until their jobs are in the table. The app asks each site once, and the person can go on.
+- A link that gives no job stays there with the reason and what to do. The app does not ask a site that forbids programs. "Try again" is there only when the reason can pass.
+- One link of a job that is saved already opens that job when the address is enough to know it. In any other case the link says that the job is in the list, and offers to open it.
 - A job without a title shows its first words in another style, so nobody takes them for a title.
 - "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
 - A row shows the state of the application, as a shape and a word. The state is a menu with only what can happen next: "Prepare", "I sent it", "They answered", how it ended, and one step back.

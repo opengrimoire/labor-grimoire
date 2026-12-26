@@ -1,0 +1,26 @@
+{
+  "links": [
+    { "kind": "known", "id": "j1" },
+    {
+      "kind": "found",
+      "job": {
+        "address": "https://casanube.example.mx/vacantes/panadera",
+        "text": "Panadera\n\nRequisitos:\n- Manejo de horno 🍞",
+        "title": "Panadera",
+        "company": "Casa Nube",
+        "place": "Puebla, México",
+        "salary": "9,500 MXN / mes",
+        "contract": "Tiempo completo",
+        "posted": "2026-12-20"
+      }
+    }
+  ],
+  "problems": [
+    { "kind": "link", "detail": { "why": "address" } },
+    { "kind": "link", "detail": { "why": "forbidden", "site": "LinkedIn" } },
+    { "kind": "link", "detail": { "why": "gone" } },
+    { "kind": "link", "detail": { "why": "unreadable" } },
+    { "kind": "link", "detail": { "why": "busy" } },
+    { "kind": "link", "detail": { "why": "unreachable" } }
+  ]
+}

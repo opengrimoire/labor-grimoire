@@ -200,7 +200,7 @@ export const en = {
     },
   },
   jobs: {
-    paste: "Paste the text of a job here",
+    paste: "Paste the text or the link of a job here",
     add: "Add the job",
     saved: "The job is saved.",
     all: "All jobs",
@@ -538,8 +538,27 @@ export const en = {
       all: "Select all",
       none: "Select none",
     },
+    links: {
+      label: "Links that you pasted",
+      reading: "Reading the page",
+      open: "Open the job",
+      again: "Try again",
+      remove: "Take this link away",
+      tooMany: (most: number): string => `This has too many links at once. Paste at most ${String(most)}.`,
+      forbidden: (site: string): string =>
+        `${site} does not let apps read its pages. Copy the text of the job there and paste it here.`,
+      ends: {
+        known: "This job is already in your list.",
+        address: "This is not the address of a public page.",
+        gone: "This page does not exist, or the job is closed.",
+        unreadable:
+          "The app found no job that it can read there. Copy the text of the job and paste it here.",
+        busy: "The site gets too many requests now. Try again later, or paste the text of the job here.",
+        unreachable: "The site did not answer. Check your connection, or paste the text of the job here.",
+        not_saved: "The app could not save this job.",
+      },
+    },
     problems: {
-      link: "This is only an address. Open the page, copy the text of the job and paste it here.",
       empty: "This has no text of a job.",
       too_long: "This text is much longer than a job. Paste only the part about the job.",
       not_saved: "The app could not save this job. The text is still here.",
