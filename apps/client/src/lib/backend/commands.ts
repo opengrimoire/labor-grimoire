@@ -3,8 +3,9 @@ import { cvText, cvView, savedCv } from "./cv";
 import { readError } from "./errors";
 import { extensionView } from "./extension";
 import { filesView } from "./files";
+import { companyOffers, findView } from "./find";
 import { libraryView, sheetView, todayView } from "./forms";
-import { addedJob, linkedJob, jobsView, jobView, moved, progress, rows } from "./job";
+import { addedJob, linkedJob, jobsView, jobView, moved, progress, rows, stepsView } from "./job";
 import { journalView } from "./journal";
 import { letterView } from "./letter";
 import { profileView, received } from "./profile";
@@ -40,6 +41,12 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     addJob: (text) => ask("add_job", addedJob, { text }),
     readLink: (text) => ask("read_link", linkedJob, { text }),
     addFound: (found) => ask("add_found", addedJob, { found }),
+    find: (filter) => ask("find", findView, { filter }),
+    searchCompanies: (text) => ask("search_companies", companyOffers, { text }),
+    follow: (board) => ask("follow", stepsView, { board }),
+    unfollow: (board) => ask("unfollow", stepsView, { board }),
+    checkCompany: (board) => ask("check_company", nothing, { board }),
+    readOpening: (board, id) => ask("read_opening", linkedJob, { board, id }),
     changeJob: (id, changes, writing) =>
       ask("change_job", jobView, { id, changes, writing: writing ?? null }),
     answer: (id, answer) => ask("answer", moved, { id, answer }),

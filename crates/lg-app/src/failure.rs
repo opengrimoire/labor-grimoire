@@ -50,6 +50,12 @@ pub enum Failure {
     /// A job does not exist, or not any more.
     #[error("the job does not exist")]
     NoJob,
+    /// The person does not follow the company, or it does not exist.
+    #[error("the company does not exist")]
+    NoCompany,
+    /// The person follows too many companies.
+    #[error("the person follows too many companies")]
+    TooManyCompanies,
 }
 
 impl From<AppError> for Failure {
@@ -79,6 +85,8 @@ impl From<AppError> for Failure {
             AppError::Posting(error) => Self::Posting(error),
             AppError::Link(problem) => Self::Link(problem),
             AppError::NoJob(_) => Self::NoJob,
+            AppError::NoCompany(_) => Self::NoCompany,
+            AppError::TooManyCompanies => Self::TooManyCompanies,
             AppError::Document(_) => Self::Document,
             AppError::Save(_) => Self::Save,
             AppError::Open(_) => Self::Open,

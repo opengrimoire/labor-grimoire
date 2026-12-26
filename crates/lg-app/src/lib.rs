@@ -4,6 +4,7 @@
 mod answers;
 mod application;
 mod browser;
+mod company;
 mod cv;
 mod cv_file;
 mod cv_view;
@@ -11,6 +12,7 @@ mod cv_view;
 mod extension;
 mod failure;
 mod file;
+mod find;
 mod folder;
 mod job;
 mod journal;
@@ -33,12 +35,14 @@ use std::sync::Arc;
 
 pub use answers::{FormData, LibraryChange, LibraryView, Reply, SheetView, Target};
 pub use application::{Happened, Remind, Rows};
+pub use company::CompanyOffer;
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
 pub use extension::{Browser, BrowserState, BrowserView, Computer, Connector, ExtensionView};
 pub use failure::Failure;
 pub use file::FileBytes;
+pub use find::{CompanyRow, FindView, JobFilter, OpeningRow};
 use jiff::ZonedDateTime;
 pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, NewAnswer, OtherJobs, Piece};
 pub use journal::JournalView;
@@ -108,6 +112,12 @@ pub enum AppError {
     /// A job does not exist, or not any more.
     #[error("there is no job `{0}`")]
     NoJob(Id),
+    /// The person does not follow a company, or it does not exist.
+    #[error("there is no company `{0}`")]
+    NoCompany(String),
+    /// The person follows too many companies.
+    #[error("the person follows too many companies")]
+    TooManyCompanies,
     /// An answer cannot be kept.
     #[error(transparent)]
     Answer(#[from] AnswerError),
@@ -156,6 +166,8 @@ impl From<&AppError> for NotKept {
             | AppError::Posting(_)
             | AppError::Link(_)
             | AppError::NoJob(_)
+            | AppError::NoCompany(_)
+            | AppError::TooManyCompanies
             | AppError::Answer(_)
             | AppError::Form(_)
             | AppError::Document(_)

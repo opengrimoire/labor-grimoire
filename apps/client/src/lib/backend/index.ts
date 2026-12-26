@@ -6,6 +6,7 @@ export type { FileProblem, LinkProblem, PostingProblem, Problem } from "./errors
 export type * from "./cv";
 export type * from "./extension";
 export type * from "./files";
+export type * from "./find";
 export type * from "./forms";
 export type * from "./job";
 export type * from "./journal";

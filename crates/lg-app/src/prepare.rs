@@ -114,10 +114,13 @@ impl Documents {
 
 /// A change without the interface.
 #[derive(Debug)]
-pub(crate) struct Finished {
-    job: Option<Id>,
-    /// The extension of the browser did it, and not the work in the background.
-    by_browser: bool,
+pub(crate) enum Finished {
+    /// The work in the background changed a job.
+    Job(Id),
+    /// The extension of the browser changed something, mostly a job.
+    Browser(Option<Id>),
+    /// The app asked the site of a company.
+    Company,
 }
 
 /// What changed without the interface.
@@ -129,6 +132,8 @@ pub struct Progress {
     pub jobs: Vec<JobRow>,
     /// The extension of the browser changed something. A job can be new then, and there are other steps to undo.
     pub from_browser: bool,
+    /// The app read the jobs of a company that the person follows, or tried it.
+    pub companies: bool,
 }
 
 /// One file that the person can attach to an application.
@@ -358,7 +363,7 @@ impl App {
     async fn prepare(&self, id: &str, report: &impl Fn(&AppError)) -> Result<(), AppError> {
         let _folder = self.folder.lock().await;
         if self.make(id, true, report).await? {
-            self.tell(Some(id), false);
+            self.tell(Finished::Job(id.to_owned()));
         }
         Ok(())
     }
@@ -518,11 +523,9 @@ impl App {
         Ok(bytes.map(|bytes| (name, bytes)))
     }
 
-    /// Lets the interface know that something changed without it: a job, or what no job names.
-    pub(crate) fn tell(&self, job: Option<&str>, by_browser: bool) {
-        let job = job.map(str::to_owned);
-        self.finished
-            .send_modify(|all| all.push(Finished { job, by_browser }));
+    /// Lets the interface know that something changed without it.
+    pub(crate) fn tell(&self, change: Finished) {
+        self.finished.send_modify(|all| all.push(change));
     }
 
     /// Waits until there are more changes than the caller knows, and gives the new ones. The first question says 0.
@@ -532,15 +535,24 @@ impl App {
     /// Fails if the jobs cannot be read.
     pub async fn progress(&self, since: usize) -> Result<Progress, AppError> {
         let mut finished = self.finished.subscribe();
-        let (number, ids, from_browser) = match finished.wait_for(|all| all.len() > since).await {
-            Ok(all) => {
-                let new = &all[since..];
-                let ids: BTreeSet<Id> = new.iter().filter_map(|one| one.job.clone()).collect();
-                (all.len(), ids, new.iter().any(|one| one.by_browser))
+        let mut number = since;
+        let mut ids = BTreeSet::new();
+        let mut from_browser = false;
+        let mut companies = false;
+        // The app has the other end, so there is always an answer.
+        if let Ok(all) = finished.wait_for(|all| all.len() > since).await {
+            number = all.len();
+            for change in &all[since..] {
+                match change {
+                    Finished::Job(id) => ids.extend([id.clone()]),
+                    Finished::Browser(id) => {
+                        from_browser = true;
+                        ids.extend(id.clone());
+                    }
+                    Finished::Company => companies = true,
+                }
             }
-            // The app has the other end, so this does not happen.
-            Err(_) => (since, BTreeSet::new(), false),
-        };
+        }
         let mut jobs = Vec::new();
         let session = self.session.lock().await;
         let answering = self.answering(&session);
@@ -553,6 +565,7 @@ impl App {
             number,
             jobs,
             from_browser,
+            companies,
         })
     }
 }

@@ -61,6 +61,7 @@ function start(...saved: JobView[]): {
         job: null as string | null,
         applications: [] as string[],
         library: false,
+        companies: false,
       }),
   };
   const store = new JobStore();
@@ -137,12 +138,13 @@ test("undo of a removal shows the list with the job, and undo of a correction op
   expect(titles(store)).toEqual(["Baker"]);
   core.undo = () => {
     saved.unshift(job("j1", "Cashier"));
-    return Promise.resolve({ view: profile, job: "j1", applications: [], library: false });
+    return Promise.resolve({ view: profile, job: "j1", applications: [], library: false, companies: false });
   };
   await store.steps.undo();
   expect(titles(store)).toEqual(["Cashier", "Baker"]);
   expect(store.opened).toBeUndefined();
-  core.undo = () => Promise.resolve({ view: profile, job: "j2", applications: [], library: false });
+  core.undo = () =>
+    Promise.resolve({ view: profile, job: "j2", applications: [], library: false, companies: false });
   await store.steps.undo();
   await vi.waitFor(() => {
     expect(store.job?.id).toBe("j2");
@@ -159,7 +161,13 @@ test("undo of a step of several applications opens no page, and shows the open j
       { ...job("j1", "Cashier"), state: "ready" },
       { ...job("j2", "Baker"), state: "ready" },
     );
-    return Promise.resolve({ view: profile, job: null, applications: ["j1", "j2"], library: false });
+    return Promise.resolve({
+      view: profile,
+      job: null,
+      applications: ["j1", "j2"],
+      library: false,
+      companies: false,
+    });
   };
   await store.steps.undo();
   expect(store.rows?.map(({ state }) => state)).toEqual(["ready", "ready"]);
@@ -201,7 +209,12 @@ test("the work in the background is asked again after an error, from where it wa
   await store.load();
   const progress = vi
     .fn<Backend["progress"]>()
-    .mockResolvedValueOnce({ number: 1, jobs: [{ ...row(job("j1")), state: "ready" }], from_browser: false })
+    .mockResolvedValueOnce({
+      number: 1,
+      jobs: [{ ...row(job("j1")), state: "ready" }],
+      from_browser: false,
+      companies: false,
+    })
     .mockRejectedValueOnce(new Error("lost"))
     .mockReturnValue(new Promise(() => undefined));
   Object.assign(core, { progress });
@@ -222,7 +235,7 @@ test("a list that came while an application was finished is read again", async (
   const old = { jobs: saved.map(row), ...possible };
   const ready = { ...job("j1"), state: "ready" } as const;
   const list = vi.fn<Backend["jobs"]>().mockImplementationOnce(async () => {
-    report({ number: 1, jobs: [row(ready)], from_browser: false });
+    report({ number: 1, jobs: [row(ready)], from_browser: false, companies: false });
     await vi.waitFor(() => {
       expect(progress).toHaveBeenCalledTimes(2);
     });
@@ -241,7 +254,7 @@ test("a job that the browser saved comes into the list, and undo knows it", asyn
   await store.load();
   const progress = vi
     .fn<Backend["progress"]>()
-    .mockResolvedValueOnce({ number: 1, jobs: [row(job("j2"))], from_browser: true })
+    .mockResolvedValueOnce({ number: 1, jobs: [row(job("j2"))], from_browser: true, companies: false })
     .mockReturnValue(new Promise(() => undefined));
   const jobs = () =>
     Promise.resolve({ jobs: [row(job("j2")), row(job("j1"))], can_undo: true, can_redo: false });

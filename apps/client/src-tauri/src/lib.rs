@@ -50,10 +50,15 @@ pub fn run() -> tauri::Result<()> {
                     Err(error) => eprintln!("No browser can be connected: {error}"),
                 }
             }
-            let (worker, host) = (data.clone(), data.clone());
+            let (worker, watcher, host) = (data.clone(), data.clone(), data.clone());
             tauri::async_runtime::spawn(async move {
                 worker
                     .work(|error| eprintln!("The work in the background: {error}"))
+                    .await;
+            });
+            tauri::async_runtime::spawn(async move {
+                watcher
+                    .watch(|error| eprintln!("The companies in the background: {error}"))
                     .await;
             });
             app.manage(data);
@@ -75,6 +80,12 @@ pub fn run() -> tauri::Result<()> {
             commands::add_job,
             commands::read_link,
             commands::add_found,
+            commands::find,
+            commands::search_companies,
+            commands::follow,
+            commands::unfollow,
+            commands::check_company,
+            commands::read_opening,
             commands::change_job,
             commands::answer,
             commands::cv,

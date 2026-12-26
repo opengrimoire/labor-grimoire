@@ -46,6 +46,8 @@ const problem = variant("kind", {
   document: object({ kind: oneOf("document") }),
   save: object({ kind: oneOf("save") }),
   no_job: object({ kind: oneOf("no_job") }),
+  no_company: object({ kind: oneOf("no_company") }),
+  too_many_companies: object({ kind: oneOf("too_many_companies") }),
   open: object({ kind: oneOf("open") }),
   window: object({ kind: oneOf("window"), detail: string }),
 });

@@ -2,12 +2,14 @@
 //! shape on one side fails on the other.
 
 use lg_app::{
-    App, Browser, BrowserState, BrowserView, Change, CvView, Dossier, ExtensionView, Failure,
-    FormData, FoundJob, Happened, JobChange, JobView, JobsView, JournalChange, Language,
-    LetterChange, LibraryChange, LinkProblem, LinkedJob, NewAnswer, Remind, Reply, Target,
+    App, Browser, BrowserState, BrowserView, Change, CompanyOffer, CompanyRow, CvView, Dossier,
+    ExtensionView, Failure, FindView, FormData, FoundJob, Happened, JobChange, JobFilter, JobView,
+    JobsView, JournalChange, Language, LetterChange, LibraryChange, LinkProblem, LinkedJob,
+    NewAnswer, OpeningRow, Remind, Reply, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
+use lg_core::opening::Trouble;
 use lg_document::image::Area;
 use lg_jobs::plan::Decision;
 use lg_jobs::warning::{Region, Sign};
@@ -38,6 +40,7 @@ const FILES_VIEW: &str = include_str!("../../../fixtures/boundary/files-view.jso
 const EXTENSION_VIEW: &str = include_str!("../../../fixtures/boundary/extension-view.json");
 const EXTENSIONS: &str = include_str!("../../../fixtures/boundary/extensions.json");
 const LINKED_JOBS: &str = include_str!("../../../fixtures/boundary/linked-jobs.json");
+const FIND_VIEW: &str = include_str!("../../../fixtures/boundary/find-view.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
 const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico. CV a rh@casanube.example.mx.\n";
 /// It asks for things that the person has, has in part and does not have.
@@ -443,6 +446,100 @@ fn the_interface_reads_what_a_link_gives_and_why_it_gives_nothing() {
     ];
     assert_eq!(
         json!({ "links": links, "problems": problems.map(Failure::Link) }),
+        expected
+    );
+}
+
+#[test]
+fn the_interface_gets_the_found_jobs_in_the_shape_that_it_knows() {
+    let expected: Value = serde_json::from_str(FIND_VIEW).expect("a file");
+    let filters: Vec<JobFilter> =
+        serde_json::from_value(expected["filters"].clone()).expect("filters");
+    assert_eq!(filters.len(), 2);
+    assert_eq!(filters[1].country.as_deref(), Some("MX"));
+    let board = "greenhouse/main/casanube";
+    let address = "https://job-boards.greenhouse.io/casanube";
+    let offer = CompanyOffer {
+        board: board.into(),
+        name: "Casa Nube".into(),
+        system: "Greenhouse",
+        address: address.into(),
+        is_followed: false,
+    };
+    let moment = |text: &str| Some(text.parse().expect("a moment"));
+    let bakery = CompanyRow {
+        board: board.into(),
+        name: "Casa Nube".into(),
+        system: "Greenhouse",
+        address: address.into(),
+        checked: moment("2026-03-10T15:00:00Z"),
+        trouble: None,
+        waits: None,
+        jobs: 2,
+        new: 1,
+    };
+    let ovens = CompanyRow {
+        board: "lever/main/hornos".into(),
+        name: "Hornos".into(),
+        system: "Lever",
+        address: "https://jobs.lever.co/hornos".into(),
+        checked: None,
+        trouble: Some(Trouble::Busy),
+        waits: moment("2026-03-10T16:00:00Z"),
+        jobs: 0,
+        new: 0,
+    };
+    let baker = OpeningRow {
+        board: board.into(),
+        id: "7".into(),
+        company: "Casa Nube".into(),
+        title: "Panadera".into(),
+        place: "Puebla, México".into(),
+        countries: ["MX".to_owned()].into(),
+        is_remote: false,
+        posted: Some("2026-03-09".parse().expect("a day")),
+        found: "2026-03-10".parse().expect("a day"),
+        closes: Some("2026-04-01".parse().expect("a day")),
+        address: "https://casanube.example.mx/vacantes?gh_jid=7".into(),
+        is_new: true,
+        is_missing: false,
+        job: Some("j1".into()),
+    };
+    let driver = OpeningRow {
+        id: "8".into(),
+        title: "Repartidor".into(),
+        place: String::new(),
+        countries: [].into(),
+        is_remote: true,
+        posted: None,
+        found: "2026-03-08".parse().expect("a day"),
+        closes: None,
+        address: "https://casanube.example.mx/vacantes?gh_jid=8".into(),
+        is_new: false,
+        is_missing: true,
+        job: None,
+        ..baker.clone()
+    };
+    let view = FindView {
+        companies: vec![bakery, ovens],
+        openings: vec![baker, driver],
+        count: 4,
+        unknown: 1,
+        countries: ["MX".to_owned(), "US".to_owned()].into(),
+    };
+    let troubles = [
+        Trouble::Unreachable,
+        Trouble::Busy,
+        Trouble::Gone,
+        Trouble::Unreadable,
+    ];
+    assert_eq!(
+        json!({
+            "filters": expected["filters"],
+            "offer": offer,
+            "view": view,
+            "troubles": troubles,
+        }),
         expected
     );
 }

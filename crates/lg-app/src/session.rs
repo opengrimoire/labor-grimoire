@@ -8,6 +8,7 @@ use lg_core::dossier::Dossier;
 use lg_core::journal::Journal;
 use lg_core::letter::Letter;
 use lg_core::life::Life;
+use lg_core::opening::Followed;
 use lg_core::profile::Id;
 use lg_core::reminder::{Interval, Reminder};
 use lg_forms::answer::Library;
@@ -29,6 +30,17 @@ pub(crate) struct Step {
     pub(crate) library: Option<Arc<Library>>,
     /// The jobs that it changed.
     pub(crate) jobs: Vec<JobStep>,
+    /// The company that the person started or stopped following.
+    pub(crate) company: Option<CompanyStep>,
+}
+
+/// The other side of one company.
+#[derive(Clone, Debug)]
+pub(crate) struct CompanyStep {
+    /// The name of its board.
+    board: String,
+    /// The company with its jobs, or nothing when the person did not follow it.
+    followed: Option<Arc<Followed>>,
 }
 
 /// The other side of one job.
@@ -77,10 +89,22 @@ impl Step {
         }
     }
 
+    pub(crate) fn company(board: String, before: Option<Followed>) -> Self {
+        Self {
+            company: Some(CompanyStep {
+                board,
+                followed: before.map(Arc::new),
+            }),
+            ..Self::default()
+        }
+    }
+
     /// Whether both changed the same things, for a person that goes on writing in the same place.
     fn has_target_of(&self, other: &Self) -> bool {
+        let board = |step: &Self| step.company.as_ref().map(|company| company.board.clone());
         self.profile.is_some() == other.profile.is_some()
             && self.library.is_some() == other.library.is_some()
+            && board(self) == board(other)
             && self.jobs.len() == other.jobs.len()
             && self
                 .jobs
@@ -100,11 +124,16 @@ impl Step {
             JobStep::Journal(id, journal) => Some(Write::Journal(id, journal)),
             JobStep::Answers(..) => None,
         });
+        let company = self.company.iter().map(|company| match &company.followed {
+            Some(followed) => Write::Followed(followed),
+            None => Write::NoCompany(&company.board),
+        });
         self.profile
             .iter()
             .map(|profile| Write::Dossier(profile))
             .chain(self.library.iter().map(|library| Write::Library(library)))
             .chain(jobs)
+            .chain(company)
             .chain(forms.iter().map(|(id, form)| Write::Form(id, form)))
             .collect()
     }
@@ -143,6 +172,8 @@ pub struct Moved {
     pub applications: Vec<Id>,
     /// The saved answers or paragraphs moved.
     pub library: bool,
+    /// The person follows a company again, or not any more.
+    pub companies: bool,
 }
 
 /// The two ways through the history.
@@ -232,8 +263,16 @@ impl App {
         let mut applications = Vec::new();
         let mut forms = Vec::new();
         let mut library = false;
+        let mut companies = false;
         if let Some(step) = session.side(way).last().cloned() {
             let mut other = Step::default();
+            if let Some(CompanyStep { board, .. }) = &step.company {
+                companies = true;
+                other.company = Some(CompanyStep {
+                    board: board.clone(),
+                    followed: self.store.company(board).await?.map(Arc::new),
+                });
+            }
             for job in &step.jobs {
                 let id = job.id().clone();
                 let now = self.store.job(&id).await?;
@@ -298,6 +337,7 @@ impl App {
             job: content,
             applications,
             library,
+            companies,
         })
     }
 }

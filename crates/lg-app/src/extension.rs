@@ -17,6 +17,7 @@ use sha2::{Digest, Sha256};
 use crate::cv::spawn;
 use crate::folder::create_private;
 use crate::open::Target;
+use crate::prepare::Finished;
 use crate::{App, AppError};
 
 /// The folder that the person loads, in the folder of the data. It has its own parent, so nobody sees the other files of
@@ -632,7 +633,7 @@ impl App {
         let today = self.now().date();
         let is_news = spawn(move || connector.see(browser, today).map_err(AppError::Save)).await?;
         if is_news {
-            self.tell(None, true);
+            self.tell(Finished::Browser(None));
         }
         Ok(())
     }

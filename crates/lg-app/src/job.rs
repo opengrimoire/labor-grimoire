@@ -542,6 +542,7 @@ impl App {
             job: Some(saved.id),
             applications: Vec::new(),
             library: false,
+            companies: false,
         })
     }
 

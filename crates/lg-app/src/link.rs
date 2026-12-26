@@ -19,7 +19,7 @@ use crate::{App, AppError};
 
 /// The open web, as the app may ask it.
 #[derive(Clone)]
-pub(crate) struct Web(Arc<dyn Sites>);
+pub(crate) struct Web(pub(crate) Arc<dyn Sites>);
 
 impl Web {
     /// No web at all.

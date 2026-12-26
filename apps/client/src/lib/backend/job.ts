@@ -82,6 +82,9 @@ const sign = oneOf(...SCAM_SIGNS, ...LIMIT_SIGNS);
 const day = text(/^\d{4}-\d{2}-\d{2}$/u, "a day");
 export const steps = { can_undo: boolean, can_redo: boolean };
 
+/** Reads `Steps` in `crates/lg-app/src/session.rs`. */
+export const stepsView = object(steps);
+
 const about = object({
   title: string,
   company: string,
@@ -172,17 +175,24 @@ export const linkedJob = variant("kind", {
 export const rows = object({ jobs: array(jobRow), ...steps });
 
 /** Reads `Progress` in `crates/lg-app/src/prepare.rs`. */
-export const progress = object({ number: integer, jobs: array(jobRow), from_browser: boolean });
+export const progress = object({
+  number: integer,
+  jobs: array(jobRow),
+  from_browser: boolean,
+  companies: boolean,
+});
 
 /**
  * Reads `Moved` in `crates/lg-app/src/session.rs`. The job is `null` when the step was one of the profile or of several
- * applications, which `applications` names. `library` says that the saved answers are other ones now.
+ * applications, which `applications` names. `library` says that the saved answers are other ones now, and `companies` that
+ * the person follows other companies.
  */
 export const moved = object({
   view: profileView,
   job: nullable(string),
   applications: array(string),
   library: boolean,
+  companies: boolean,
 });
 
 export type JobsView = Infer<typeof jobsView>;
@@ -196,6 +206,7 @@ export type LinkedJob = Infer<typeof linkedJob>;
 export type Rows = Infer<typeof rows>;
 export type Progress = Infer<typeof progress>;
 export type Moved = Infer<typeof moved>;
+export type StepsView = Infer<typeof stepsView>;
 
 /** Something that the person says about applications. It matches `Happened` in `crates/lg-app/src/application.rs`. */
 export type Happened =

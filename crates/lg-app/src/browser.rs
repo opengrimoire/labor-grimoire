@@ -31,6 +31,7 @@ use tokio::time::{sleep, timeout};
 use crate::answers::is_reusable;
 use crate::cv::spawn;
 use crate::extension::Browser;
+use crate::prepare::Finished;
 use crate::same_job::is_same_job;
 use crate::{AddedJob, App, AppError, FileKind, JobRow, Reply, SheetView, Target};
 
@@ -423,7 +424,7 @@ impl App {
                 questions,
             } => {
                 let (sheet, places) = self.read_page(&job, &page, questions).await?;
-                self.tell(Some(&job), true);
+                self.tell(Finished::Browser(Some(job.clone())));
                 serde_json::to_value(filling(sheet, places))
             }
             Ask::File {
@@ -454,7 +455,7 @@ impl App {
             }
             Ask::Forget { job, page, keys } => {
                 self.forget_page(&job, &page, &keys).await?;
-                self.tell(Some(&job), true);
+                self.tell(Finished::Browser(Some(job.clone())));
                 serde_json::to_value(())
             }
             Ask::Keep { job, key, value } => {
@@ -482,7 +483,7 @@ impl App {
     async fn save_found(&self, found: &FoundJob) -> Result<AddedJob, AppError> {
         let added = self.add_found(found).await?;
         if added.is_new {
-            self.tell(Some(&added.view.row.id), true);
+            self.tell(Finished::Browser(Some(added.view.row.id.clone())));
         }
         Ok(added)
     }
@@ -494,7 +495,7 @@ impl App {
             key,
         };
         self.reply(&[target], reply, None).await?;
-        self.tell(Some(job), true);
+        self.tell(Finished::Browser(Some(job.to_owned())));
         Ok(())
     }
 

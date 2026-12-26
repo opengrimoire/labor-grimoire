@@ -11,9 +11,11 @@ import type {
   Progress,
   Remind,
   Rows,
+  StepsView,
 } from "./job";
 import type { ExtensionView } from "./extension";
 import type { FilesView } from "./files";
+import type { CompanyOffer, FindView, JobFilter } from "./find";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
 import type { JournalChange, JournalView } from "./journal";
 import type { LetterChange, LetterView } from "./letter";
@@ -57,6 +59,18 @@ export interface Backend {
   readLink(text: string): Promise<LinkedJob>;
   /** Saves the job of a page. A job that is there already stays as it is. */
   addFound(found: FoundJob): Promise<AddedJob>;
+  /** Reads the jobs of the companies that the person follows. The person sees them now, so they are not new tomorrow. */
+  find(filter: JobFilter): Promise<FindView>;
+  /** Finds companies by their name or by a link of their jobs. It asks no site. */
+  searchCompanies(text: string): Promise<readonly CompanyOffer[]>;
+  /** Starts to follow a company. Its jobs come with {@link Backend.checkCompany}. It is one step of undo. */
+  follow(board: string): Promise<StepsView>;
+  /** Stops following a company. It is one step of undo. */
+  unfollow(board: string): Promise<StepsView>;
+  /** Asks the site of a company for its jobs. What went wrong there is in the company. It can take half a minute. */
+  checkCompany(board: string): Promise<void>;
+  /** Asks the site of a followed company for one job, as {@link Backend.readLink}. */
+  readOpening(board: string, id: string): Promise<LinkedJob>;
   /**
    * Corrects a job. All changes happen or none, and they are one step of undo.
    *

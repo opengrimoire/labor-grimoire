@@ -10,9 +10,9 @@ use std::sync::{Arc, OnceLock};
 
 use lg_app::{
     App, AppError, Browser, Change, Computer, Connector, CvFile, Dossier, Failure, FileBytes,
-    FileKind, FormData, FoundJob, Happened, Id, JobChange, JournalChange, Language, LetterChange,
-    LibraryChange, NewAnswer, NotKept, Opener, READ_FILE, Remind, Reply, SavedCv, Setting, Target,
-    read_file,
+    FileKind, FormData, FoundJob, Happened, Id, JobChange, JobFilter, JournalChange, Language,
+    LetterChange, LibraryChange, NewAnswer, NotKept, Opener, READ_FILE, Remind, Reply, SavedCv,
+    Setting, Target, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -75,6 +75,25 @@ enum Command {
     },
     AddFound {
         found: FoundJob,
+    },
+    Find {
+        filter: JobFilter,
+    },
+    SearchCompanies {
+        text: String,
+    },
+    Follow {
+        board: String,
+    },
+    Unfollow {
+        board: String,
+    },
+    CheckCompany {
+        board: String,
+    },
+    ReadOpening {
+        board: String,
+        id: String,
     },
     ChangeJob {
         id: String,
@@ -236,6 +255,12 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::AddJob { text } => Answer::of(app.add_job(&text).await),
         Command::ReadLink { text } => Answer::of(app.read_link(&text).await),
         Command::AddFound { found } => Answer::of(app.add_found(&found).await),
+        Command::Find { filter } => Answer::of(app.find(&filter).await),
+        Command::SearchCompanies { text } => Answer::of(app.search_companies(&text).await),
+        Command::Follow { board } => Answer::of(app.follow(&board).await),
+        Command::Unfollow { board } => Answer::of(app.unfollow(&board).await),
+        Command::CheckCompany { board } => Answer::of(app.check_company(&board).await),
+        Command::ReadOpening { board, id } => Answer::of(app.read_opening(&board, &id).await),
         Command::ChangeJob {
             id,
             changes,

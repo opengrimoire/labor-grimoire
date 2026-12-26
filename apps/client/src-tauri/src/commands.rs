@@ -1,11 +1,11 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
 use lg_app::{
-    AddedJob, App, AppError, Change, CvText, CvView, ExtensionView, Failure, FileBytes, FileKind,
-    FilesView, FoundJob, Happened, Id, JobChange, JobView, JobsView, JournalChange, JournalView,
-    Language, LetterChange, LetterView, LibraryChange, LibraryView, LinkedJob, Moved, NewAnswer,
-    Preferences, ProfileView, Progress, Received, Remind, Reply, Rows, SavedCv, SentView, Setting,
-    SheetView, Target, TodayView,
+    AddedJob, App, AppError, Change, CompanyOffer, CvText, CvView, ExtensionView, Failure,
+    FileBytes, FileKind, FilesView, FindView, FoundJob, Happened, Id, JobChange, JobFilter,
+    JobView, JobsView, JournalChange, JournalView, Language, LetterChange, LetterView,
+    LibraryChange, LibraryView, LinkedJob, Moved, NewAnswer, Preferences, ProfileView, Progress,
+    Received, Remind, Reply, Rows, SavedCv, SentView, Setting, SheetView, Steps, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -111,6 +111,49 @@ pub async fn read_link(app: State<'_, App>, text: String) -> Result<LinkedJob, C
 #[tauri::command]
 pub async fn add_found(app: State<'_, App>, found: FoundJob) -> Result<AddedJob, CommandError> {
     Ok(app.add_found(&found).await?)
+}
+
+/// The jobs of the companies that the person follows. The person sees them now.
+#[tauri::command]
+pub async fn find(app: State<'_, App>, filter: JobFilter) -> Result<FindView, CommandError> {
+    Ok(app.find(&filter).await?)
+}
+
+/// Companies that the person can follow, by their name or a link of their jobs. No site is asked.
+#[tauri::command]
+pub async fn search_companies(
+    app: State<'_, App>,
+    text: String,
+) -> Result<Vec<CompanyOffer>, CommandError> {
+    Ok(app.search_companies(&text).await?)
+}
+
+/// Starts to follow a company.
+#[tauri::command]
+pub async fn follow(app: State<'_, App>, board: String) -> Result<Steps, CommandError> {
+    Ok(app.follow(&board).await?)
+}
+
+/// Stops following a company.
+#[tauri::command]
+pub async fn unfollow(app: State<'_, App>, board: String) -> Result<Steps, CommandError> {
+    Ok(app.unfollow(&board).await?)
+}
+
+/// Asks the site of a company for its jobs now.
+#[tauri::command]
+pub async fn check_company(app: State<'_, App>, board: String) -> Result<(), CommandError> {
+    Ok(app.check_company(&board).await?)
+}
+
+/// Reads a job of a followed company from its site. It saves nothing.
+#[tauri::command]
+pub async fn read_opening(
+    app: State<'_, App>,
+    board: String,
+    id: String,
+) -> Result<LinkedJob, CommandError> {
+    Ok(app.read_opening(&board, &id).await?)
 }
 
 /// Corrects a job. `writing` names the field where the person writes.
