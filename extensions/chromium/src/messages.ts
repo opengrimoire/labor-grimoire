@@ -82,6 +82,8 @@ const request = variant("ask", {
   jobs: object({ ask: oneOf("jobs"), address: string }),
   /** Fills the form of a tab. */
   fill: object({ ask: oneOf("fill"), tab: integer, job: chosenJob }),
+  /** The same, as soon as the person allows the site that has the form. */
+  fill_allowed: object({ ask: oneOf("fill_allowed"), tab: integer, job: chosenJob, site: string }),
   /** Writes a proposal that the person accepts. */
   use: object({ ask: oneOf("use"), tab: integer, position: integer }),
   /** Keeps the answer that the person wrote in a field, for other forms. */
@@ -280,8 +282,9 @@ export const fillResult = variant("is", {
   filled: filledForm,
   /** The fields have what they had before the fill with this application, but not the ones with these names. */
   undone: object({ is: oneOf("undone"), job: string, left: array(string) }),
-  /** The page has no form. One of these sites has a part of it. */
-  no_form: object({ is: oneOf("no_form"), sites: array(string) }),
+  no_form: object({ is: oneOf("no_form") }),
+  /** The form is in a frame of this site, which the person has to allow first. */
+  elsewhere: object({ is: oneOf("elsewhere"), site: string }),
   too_big: object({ is: oneOf("too_big") }),
   /** The extension cannot work on the page, or the page changed. */
   unread: object({ is: oneOf("unread") }),

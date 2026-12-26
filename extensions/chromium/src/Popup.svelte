@@ -110,6 +110,7 @@
       />
       {#if view.problem}<p>{t.problems[view.problem]}</p>{/if}
       {#if view.problem === "no_form" && view.page === "unread"}<p>{t.paste}</p>{/if}
+      {#if view.site !== undefined && !view.isFilling}<p>{t.elsewhere(new URL(view.site).host)}</p>{/if}
       <p class="text-text-2">{t.sendsAtOnce}</p>
       <div>
         <Button
@@ -120,7 +121,7 @@
             void popup.fill();
           }}
         >
-          {t.fill}
+          {view.site === undefined ? t.fill : t.allow}
         </Button>
       </div>
     </div>

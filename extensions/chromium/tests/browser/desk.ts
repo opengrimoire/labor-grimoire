@@ -1,6 +1,6 @@
 import { chromium, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -78,7 +78,8 @@ export class OpenPopup {
     const { result, exceptionDetails } = await this.#send<{
       result?: { value?: unknown };
       exceptionDetails?: { exception?: { description?: string } };
-    }>("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+      // The browser counts it as a press of the person, who has to be there when an extension asks for a site.
+    }>("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true, userGesture: true });
     if (exceptionDetails) {
       const why = exceptionDetails.exception?.description ?? "no reason";
       throw new Error(`the popup cannot run ${expression}: ${why}`);
@@ -183,14 +184,16 @@ export class Desk {
    * Opens the app, installs the extension as the app does, and opens a browser with it.
    *
    * @param channel - Which Chromium it is, as Playwright names it.
+   * @param allowed - The sites that the browser allows as soon as the extension asks.
    */
-  static async open(channel: string | undefined): Promise<Desk> {
+  static async open(channel: string | undefined, allowed: readonly string[] = []): Promise<Desk> {
     const program = await buildHost();
     const desk = new Desk(await mkdtemp(path.join(tmpdir(), "lg-desk-")), program);
     try {
       await desk.openApp();
       await desk.ask("connect_browsers");
-      await desk.#openBrowser(channel);
+      if (allowed.length > 0) await desk.#openAfterAllowing(channel, allowed);
+      else await desk.#openBrowser(channel);
     } catch (error) {
       await desk.close();
       throw error;
@@ -254,6 +257,25 @@ export class Desk {
     await this.#context?.close();
     await this.closeApp();
     await rm(this.#folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+
+  /**
+   * Opens the browser with an extension that has these sites, and tells it once that it has not. No test can answer the
+   * question of the browser, and the browser does not ask about a site that the extension has.
+   */
+  async #openAfterAllowing(channel: string | undefined, sites: readonly string[]): Promise<void> {
+    const file = path.join(this.#folder, "data/extension/labor-grimoire/manifest.json");
+    const manifest = await readFile(file, "utf8");
+    await writeFile(file, JSON.stringify({ ...(JSON.parse(manifest) as object), host_permissions: sites }));
+    await this.#openBrowser(channel);
+    const [worker] = this.#context?.serviceWorkers() ?? [];
+    await worker?.evaluate(`{
+      const { contains } = chrome.permissions;
+      chrome.permissions.contains = () => {
+        chrome.permissions.contains = contains;
+        return Promise.resolve(false);
+      };
+    }`);
   }
 
   async #openBrowser(channel: string | undefined): Promise<void> {

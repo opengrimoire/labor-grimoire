@@ -246,6 +246,7 @@ The profile has the openings and closings that the person keeps, after the answe
 - A job can wait for a closed app, and the popup says so before and after. A job that was already there is not saved twice, and the popup says that too.
 - On a site that forbids programs, and on a page that the extension cannot read, the popup says how to bring the text by hand. It reads nothing from the first kind.
 - "Fill this form" is the main action on the page of a job that the app has. On another page the person chooses the application first, and nothing is chosen before. The popup says beside the button what an undo cannot take back.
+- A form can be in a frame of another site. The popup then names the site, and the browser asks the person before the extension works there. Only the known sites of forms can be asked for, one at a time, and only when the person fills.
 - After a fill, the popup shows up to four groups: filled, to confirm, open and yours. The first one is closed, because it asks for nothing. A group without fields is not there, and an open field says why it is open.
 - A press on a field moves the page to it. "Use" writes one proposal over what the page has, and never without that press.
 - An answer that the person wrote on the page stays there, unless they press "Keep". Then it helps in other forms. The popup offers it only for a question that comes back in other forms, never for those that only the person answers, and not for a salary or a date, which need more than the field says.

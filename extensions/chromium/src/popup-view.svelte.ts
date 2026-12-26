@@ -9,7 +9,7 @@ import type { Choice, Failure, FilledForm, FillResult, FoundJob, Outcome, Reques
 export const LONGEST_POSTING = 100_000;
 
 /** Why a form was not filled, or a field was not written. */
-export type Problem = Failure | Exclude<FillResult["is"], "filled" | "undone">;
+export type Problem = Failure | Exclude<FillResult["is"], "filled" | "undone" | "elsewhere"> | "not_allowed";
 
 /** What runs in a filled form: the positions of accepted proposals, or the undo. */
 type Running = number | "undo";
@@ -47,6 +47,8 @@ export type View =
       readonly chosen: Choice | undefined;
       readonly page: NoNewJob | undefined;
       readonly isFilling: boolean;
+      /** The site that has the form, when the person has to allow it first. */
+      readonly site: string | undefined;
       readonly problem: Problem | undefined;
     }
   | {
@@ -68,6 +70,8 @@ export interface Browser {
   readonly readJob: () => Promise<unknown>;
   /** Asks the worker, which has the line to the app. */
   readonly send: (request: Request) => Promise<unknown>;
+  /** Lets the browser ask the person whether the extension can work on a site. */
+  readonly allow: (site: string) => Promise<boolean>;
   /** Tells the worker that the marks on the page stay only while this popup is open. */
   readonly holdMarks: (tab: number) => void;
   /** Whether the app wrote a newer extension. */
@@ -85,7 +89,7 @@ function choosing(
   chosen: Choice | undefined,
   page?: NoNewJob,
 ): View & { readonly is: "choose" } {
-  return { is: "choose", jobs, chosen, page, isFilling: false, problem: undefined };
+  return { is: "choose", jobs, chosen, page, isFilling: false, site: undefined, problem: undefined };
 }
 
 /** The popup, from the press on the button until the job is saved or the form is filled. */
@@ -178,8 +182,28 @@ export class Popup {
     if (view.is !== "choose" || view.isFilling || !view.chosen || this.#tab === undefined) return;
     this.#view = { ...view, isFilling: true, problem: undefined };
     const { id, title, company } = view.chosen;
-    const result = await this.#change({ ask: "fill", tab: this.#tab, job: { id, title, company } });
-    this.#view = typeof result === "string" ? { ...view, problem: result } : result;
+    const job = { id, title, company };
+    const { site } = view;
+    if (site === undefined) {
+      this.#view = this.#after(view, await this.#read(fillResult, { ask: "fill", tab: this.#tab, job }));
+      return;
+    }
+    // The question of the browser can close this popup, so the worker already knows what comes after it. The browser
+    // asks only right after a press, so nothing waits before it.
+    const filled = this.#read(fillResult, { ask: "fill_allowed", tab: this.#tab, job, site });
+    const isAllowed = await this.#browser.allow(site).catch((error: unknown) => {
+      console.error(error);
+      return false;
+    });
+    this.#view = isAllowed ? this.#after(view, await filled) : { ...view, problem: "not_allowed" };
+  }
+
+  /** What the popup shows after a fill of the form of the page. */
+  #after(view: View & { readonly is: "choose" }, answer: Answer<FillResult>): View {
+    if (answer.is === "done" && answer.value.is === "elsewhere")
+      return { ...view, site: answer.value.site, problem: undefined };
+    const result = this.#changed(answer);
+    return typeof result === "string" ? { ...view, problem: result } : result;
   }
 
   /** Writes the proposal of a field, because the person accepts it. */
@@ -218,16 +242,19 @@ export class Popup {
   }
 
   /** Asks for a change of the form, and says what the page has after it or why it has not. */
-  async #change(request: Request): Promise<(View & { readonly is: "filled" | "undone" }) | Problem> {
-    const answer = await this.#read(fillResult, request);
+  async #change(request: Request): Promise<Changed> {
+    return this.#changed(await this.#read(fillResult, request));
+  }
+
+  #changed(answer: Answer<FillResult>): Changed {
     if (answer.is !== "done") return answer.is === "waits" ? "closed" : answer.why;
     return this.#shown(answer.value);
   }
 
-  #shown(result: FillResult): (View & { readonly is: "filled" | "undone" }) | Problem {
+  #shown(result: FillResult): Changed {
     if (result.is === "filled") return { is: "filled", form: result, running: [], problem: undefined };
     if (result.is === "undone") return { is: "undone", job: result.job, left: result.left };
-    return result.is;
+    return result.is === "elsewhere" ? "no_form" : result.is;
   }
 
   /** What an earlier popup left in the page, also when it still runs. */
@@ -304,3 +331,6 @@ export class Popup {
 }
 
 type Answer<T> = Exclude<Outcome, { readonly is: "done" }> | { readonly is: "done"; readonly value: T };
+
+/** What the page has after a change of its form, or why the change did not happen. */
+type Changed = (View & { readonly is: "filled" | "undone" }) | Problem;

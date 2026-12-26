@@ -32,6 +32,8 @@ const reasons: Readonly<Record<Reason, string>> = {
 const problems: Readonly<Record<Problem, string>> = {
   ...failures,
   no_form: "This page shows no form that the extension can fill.",
+  not_allowed:
+    "Without that permission, the extension cannot fill this form. The answers are in Labor Grimoire.",
   too_big: "This form is too large for the extension. Copy the answers from Labor Grimoire.",
   unread: "The page changed, or it does not let the extension work. Load the page and try again.",
 };
@@ -58,6 +60,9 @@ export const en = {
   sendsAtOnce:
     "Some pages send the email or a file to the company as soon as the field has it. Undo cannot take that back.",
   fill: "Fill this form",
+  elsewhere: (site: string): string =>
+    `The form of this page is from ${site}. The browser asks whether the extension can work there.`,
+  allow: "Allow and fill",
   working: "Working on the page.",
   groups: {
     filled: (count: number): string => `Filled: ${String(count)}`,

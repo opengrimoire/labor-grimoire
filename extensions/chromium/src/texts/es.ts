@@ -19,6 +19,8 @@ const failures: Texts["failures"] = {
 const problems: Texts["problems"] = {
   ...failures,
   no_form: "Esta página no muestra un formulario que la extensión pueda llenar.",
+  not_allowed:
+    "Sin ese permiso, la extensión no puede llenar este formulario. Las respuestas están en Labor Grimoire.",
   too_big: "Este formulario es demasiado grande para la extensión. Copia las respuestas de Labor Grimoire.",
   unread: "La página cambió, o no deja trabajar a la extensión. Vuelve a cargarla e inténtalo otra vez.",
 };
@@ -44,6 +46,9 @@ export const es: Texts = {
   sendsAtOnce:
     "Algunas páginas envían el correo o un archivo a la empresa en cuanto el campo lo tiene. Deshacer no puede evitarlo.",
   fill: "Llenar este formulario",
+  elsewhere: (site) =>
+    `El formulario de esta página es de ${site}. El navegador pregunta si la extensión puede trabajar ahí.`,
+  allow: "Permitir y llenar",
   working: "Trabajando en la página.",
   groups: {
     filled: (count) => `Llenos: ${String(count)}`,

@@ -56,6 +56,7 @@ const popup = new Popup({
   address: async () => (await tab)?.url,
   readJob,
   send: (request) => chrome.runtime.sendMessage(request),
+  allow: (site) => chrome.permissions.request({ origins: [`${site}/*`] }),
   holdMarks,
   isOld: () =>
     isOld(chrome.runtime.getManifest(), async () => {

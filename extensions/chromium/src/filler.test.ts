@@ -36,7 +36,11 @@ interface Desk {
 }
 
 /** An app and pages that answer what the test says. The pages remember, as the real ones do. */
-function deskWith(pages: Readonly<Record<string, Answers>>, app: (ask: Ask) => Outcome): Desk {
+function deskWith(
+  pages: Readonly<Record<string, Answers>>,
+  app: (ask: Ask) => Outcome,
+  closed?: string,
+): Desk {
   const asks: Ask[] = [];
   const uses: Desk["uses"] = [];
   const memory = new Map<string, unknown>();
@@ -60,10 +64,14 @@ function deskWith(pages: Readonly<Record<string, Answers>>, app: (ask: Ask) => O
       ),
     inOne: ({ document }, tool, ...input) => Promise.resolve(use(document, tool, input)),
   };
-  const filler = new Filler((ask) => {
-    asks.push(ask);
-    return Promise.resolve(app(ask));
-  }, tools);
+  const filler = new Filler(
+    (ask) => {
+      asks.push(ask);
+      return Promise.resolve(app(ask));
+    },
+    tools,
+    (sites) => Promise.resolve(sites.find((site) => site === closed)),
+  );
   return { filler, asks, uses };
 }
 
@@ -185,7 +193,12 @@ test("a page without a form, a hostile page and a failed app write nothing", asy
   const site = "https://boards.greenhouse.io";
   const open = appWith([{ key: "a", is: "open", is_reusable: true }]);
   const cases: readonly (readonly [unknown, (ask: Ask) => Outcome, Outcome])[] = [
-    [formOf([], { frames: [site] }), open, done({ is: "no_form", sites: [site] })],
+    [formOf([], { frames: ["https://ads.example"] }), open, done({ is: "no_form" })],
+    [
+      formOf([question("Name")], { frames: ["https://ads.example", site] }),
+      open,
+      done({ is: "elsewhere", site }),
+    ],
     [{ is: "too_big" }, open, done({ is: "too_big" })],
     [{ is: "form", id: "1" }, open, done({ is: "unread" })],
     [null, open, done({ is: "unread" })],
@@ -194,7 +207,7 @@ test("a page without a form, a hostile page and a failed app write nothing", asy
     [formOf([question("Name")]), appWith([]), { is: "failed", why: "unreadable" }],
   ];
   for (const [answer, app, expected] of cases) {
-    const desk = deskWith({ top: { readForm: () => answer } }, app);
+    const desk = deskWith({ top: { readForm: () => answer } }, app, site);
     expect(await desk.filler.fill(TAB, JOB)).toEqual(expected);
     expect(desk.uses.some(([, tool]) => tool === "write")).toBe(false);
   }

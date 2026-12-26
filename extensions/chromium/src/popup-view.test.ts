@@ -24,6 +24,7 @@ interface Asked {
   readonly browser: Browser;
   readonly requests: Request[];
   readonly readJob: ReturnType<typeof vi.fn>;
+  readonly allow: ReturnType<typeof vi.fn>;
   readonly holdMarks: ReturnType<typeof vi.fn>;
 }
 
@@ -36,17 +37,20 @@ function browserWith(changes: {
   /** The answers to the other requests. */
   readonly answers?: Partial<Record<Request["ask"], unknown>>;
   readonly isOld?: boolean;
+  readonly isAllowed?: boolean;
 }): Asked {
   const requests: Request[] = [];
-  const { page = PAGE, hello = HELLO, save, isOld = false, answers = {} } = changes;
+  const { page = PAGE, hello = HELLO, save, isOld = false, isAllowed = true, answers = {} } = changes;
   const address = "address" in changes ? changes.address : ADDRESS;
   const all = { hello, save_job: save, jobs: done([]), filled: done(null), ...answers };
   const readJob = vi.fn(() => (page instanceof Error ? Promise.reject(page) : Promise.resolve(page)));
+  const allow = vi.fn(() => Promise.resolve(isAllowed));
   const holdMarks = vi.fn();
   const browser: Browser = {
     tab: () => Promise.resolve(TAB),
     address: () => Promise.resolve(address),
     readJob,
+    allow,
     holdMarks,
     send: (request) => {
       requests.push(request);
@@ -54,7 +58,7 @@ function browserWith(changes: {
     },
     isOld: () => Promise.resolve(isOld),
   };
-  return { browser, requests, readJob, holdMarks };
+  return { browser, requests, readJob, allow, holdMarks };
 }
 
 async function open(asked: Asked): Promise<Popup> {
@@ -220,7 +224,7 @@ test("a page with only a form can be filled", async () => {
 
 test("a form that cannot be filled says why, and the person can try again", async () => {
   const cases = [
-    [done({ is: "no_form", sites: [] }), "no_form"],
+    [done({ is: "no_form" }), "no_form"],
     [done({ is: "too_big" }), "too_big"],
     [done({ is: "unread" }), "unread"],
     [{ is: "failed", why: "no_job" }, "no_job"],
@@ -280,4 +284,27 @@ test("two proposals can be on their way, and nothing starts after an undo", asyn
   await undo;
   expect(popup.view).toEqual({ is: "undone", job: HERE.id, left: ["Email"] });
   expect(asked.requests.filter(({ ask }) => ask === "use")).toHaveLength(2);
+});
+
+test("the browser asks for the site of a form, and only then the form is filled", async () => {
+  const site = "https://jobs.lever.co";
+  const form = filledWith({});
+  const answers = { jobs: done([HERE]), fill: done({ is: "elsewhere", site }), fill_allowed: done(form) };
+  const allowing = browserWith({ answers });
+  const popup = await open(allowing);
+  await popup.fill();
+  expect(popup.view).toMatchObject({ is: "choose", isFilling: false, site, problem: undefined });
+  expect(allowing.allow).not.toHaveBeenCalled();
+
+  const filled = popup.fill();
+  // The browser refuses a question that does not come right after the press, and the worker knows it before.
+  expect(allowing.allow).toHaveBeenCalledWith(site);
+  expect(allowing.requests.at(-1)).toMatchObject({ ask: "fill_allowed", tab: TAB, site });
+  await filled;
+  expect(popup.view).toMatchObject({ is: "filled", form });
+
+  const refusing = await open(browserWith({ answers, isAllowed: false }));
+  await refusing.fill();
+  await refusing.fill();
+  expect(refusing.view).toMatchObject({ is: "choose", isFilling: false, site, problem: "not_allowed" });
 });
