@@ -592,6 +592,43 @@ async fn states_of_applications(
         app.jobs().await.expect("the jobs").jobs,
     );
     checks.same("everything is the same after a restart", &after, &before);
+    from_a_backup(checks, &app, home, &ids[2], &ids[4]).await;
+}
+
+/// Moves everything to another computer with a backup, and makes the files of a ready application there.
+async fn from_a_backup(checks: &mut Checks, app: &App, home: &Path, sent: &str, ready: &str) {
+    let folder = home.with_file_name("elsewhere");
+    std::fs::create_dir(&folder).expect("a folder");
+    let backup = folder.join(app.backup_name());
+    app.save_backup(&backup).await.expect("a backup");
+    let other = open(&folder.join("home")).await;
+    let view = other.choose_backup(&backup).await.expect("a backup");
+    let before = app.jobs().await.expect("the jobs").jobs;
+    checks.same(
+        "a backup says whose it is and how many jobs it has",
+        &(view.name.as_str(), view.jobs),
+        &(person().person.name.as_str(), before.len()),
+    );
+    other.restore().await.expect("everything");
+    checks.same(
+        "another computer has everything after a restore, also what was sent",
+        &(
+            other.profile().await.dossier,
+            other.jobs().await.expect("the jobs").jobs,
+            other.sent(sent).await.expect("what was sent"),
+        ),
+        &(
+            app.profile().await.dossier,
+            before,
+            app.sent(sent).await.expect("what was sent"),
+        ),
+    );
+    let made = other.files(ready, |error| panic!("{error}")).await;
+    checks.same(
+        "the files of a ready application are made again there",
+        &made.expect("the files").files.len(),
+        &2,
+    );
 }
 
 /// The answer of a model that this test wrote, as a person pastes it.
