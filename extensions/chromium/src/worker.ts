@@ -11,11 +11,7 @@ const sites = new FormSites({
   sites: array(string)(chrome.runtime.getManifest().optional_host_permissions, "optional_host_permissions"),
   has: (site) => chrome.permissions.contains({ origins: [site] }),
 });
-const filler = new Filler(
-  (ask) => app.ask(ask),
-  browserPages,
-  (all) => sites.closed(all),
-);
+const filler = new Filler((ask) => app.ask(ask), browserPages, sites);
 
 /** Says hello with the name of the browser, which only the worker looks for. */
 function greet(): Promise<Outcome> {

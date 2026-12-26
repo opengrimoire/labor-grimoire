@@ -1,5 +1,11 @@
 import { childrenOf } from "./form/tree";
 
+/** Letters without a shape. Some change the order of the words around them, so a label could look like another one. */
+const UNSEEN = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/gu;
+
+/** The words of a text in one line, without letters that nobody sees. */
+export const oneLine = (text: string): string => text.replaceAll(UNSEEN, "").replaceAll(/\s+/gu, " ").trim();
+
 /** Elements of a page that one text can have. A page with more is not one job. */
 const MOST_NODES = 100_000;
 /** How deep the elements can be. A browser stops at 512 when it reads a page, but a script can go deeper. */

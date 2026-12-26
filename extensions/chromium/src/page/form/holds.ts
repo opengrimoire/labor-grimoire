@@ -1,5 +1,5 @@
 import type { PageAnswer, Question, Written } from "../../messages";
-import { drawnWords } from "../text";
+import { drawnWords, oneLine } from "../text";
 import type { Field } from "./read";
 import { isSeen } from "./sight";
 import { childrenOf, named, parentsOf } from "./tree";
@@ -17,7 +17,6 @@ const FIELDS = "input:not([type=hidden], [aria-hidden=true]), select, textarea";
 /** The digits that make two phones the same, because a page can write the prefix of the country in its own way. */
 const PHONE_DIGITS = 7;
 
-const oneLine = (text: string): string => text.replaceAll(/\s+/gu, " ").trim();
 /** Two texts are the same when only spaces, case or accents are different. */
 const plain = (text: string): string =>
   oneLine(text).normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();

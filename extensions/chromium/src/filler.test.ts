@@ -22,6 +22,8 @@ const formOf = (questions: readonly Question[], changes: object = {}): unknown =
   questions,
   docx: [],
   frames: [],
+  hidden_frames: [],
+  is_inside: false,
   ...changes,
 });
 const done = (value: unknown): Outcome => ({ is: "done", value });
@@ -70,7 +72,10 @@ function deskWith(
       return Promise.resolve(app(ask));
     },
     tools,
-    (sites) => Promise.resolve(sites.find((site) => site === closed)),
+    {
+      closed: (sites) => Promise.resolve(sites.find((site) => site === closed)),
+      systemOf: (site) => new URL(site).hostname.split(".").slice(-2).join("."),
+    },
   );
   return { filler, asks, uses };
 }

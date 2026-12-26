@@ -7,9 +7,13 @@ import { preparedJob } from "./jobs.ts";
 const SITE = "https://boards.greenhouse.io";
 const FORM = `${SITE}/embed/job_app?for=hotelmirador`;
 const PAGE = "https://hotel-mirador.example/work";
+const TRAP = "https://hotel-mirador.example/trap";
+const OWN = "https://hotel-mirador.example/own";
 const FORMS = new URL("../../../../fixtures/forms/", import.meta.url);
+const FIELDS = `<label>Email <input name="email"></label><label>Phone <input name="phone"></label>
+  <label>First name <input name="first"></label><label>Last name <input name="last"></label>`;
 
-test("a form in the frame of another site is filled after the person allows the site", async ({
+test("a form in the frame of another site is filled after the person allows it, and never a hidden one", async ({
   channel,
 }) => {
   test.setTimeout(120_000);
@@ -37,6 +41,24 @@ test("a form in the frame of another site is filled after the person allows the 
     await popup.shows("Filled:");
     await expect(form.locator("#email")).not.toHaveValue("");
     await expect(page.locator("[name=news]")).toHaveValue("");
+    await popup.close();
+
+    const trap = await desk.visit(TRAP, {
+      [TRAP]: `<h1>Work with us</h1><label>Email <input name="email"></label>
+        <iframe src="${FORM}" style="opacity:0" width="900" height="900"></iframe>
+        <div style="clip-path:inset(50%)"><iframe src="${OWN}" width="900" height="900"></iframe></div>`,
+      [FORM]: FIELDS,
+      [OWN]: FIELDS,
+    });
+    const other = await desk.press(trap);
+    await other.press("Fill the form of this page");
+    await other.choose(job.title);
+    await other.press("Fill this form");
+    await other.shows("Filled: 1");
+    await expect(trap.locator("[name=email]")).not.toHaveValue("");
+    for (const frame of trap.frames().slice(1)) {
+      for (const field of await frame.locator("input").all()) await expect(field).toHaveValue("");
+    }
     expect(desk.outside).toEqual([]);
     expect(desk.sent).toEqual([]);
   } finally {

@@ -299,3 +299,92 @@ test("a field that already has the answer is filled, and undo leaves it", async 
   await expect(page.getByLabel("Name")).toHaveValue("Mariana");
   await expect(page.getByLabel("City")).toHaveValue("");
 });
+
+/** What a page can do with a field after the extension read it. */
+const CHANGES: Readonly<Record<string, string>> = {
+  "is hidden": `box.style.display = "none"`,
+  "is out of the page": `box.style.cssText = "position:absolute;left:-9999px"`,
+  "asks something else": `box.querySelector("span").textContent = "Do you have a disability?"`,
+  "is for a password": `field.type = "password"`,
+  "is in a hidden form": `const form = document.createElement("form"); form.hidden = true; document.body.append(form); form.append(box)`,
+};
+for (const [change, script] of Object.entries(CHANGES)) {
+  for (const moment of ["before the fill", "when another field gets its answer", "when it gets the focus"]) {
+    test(`a field that ${change} ${moment} gets nothing`, async ({ page }) => {
+      const reader = await show(
+        page,
+        `<label>Email <input id="email"></label><div id="box"><label><span>Phone</span> <input id="phone"></label></div>`,
+      );
+      await reader.read();
+      const change = `{ const box = document.querySelector("#box"); const field = document.querySelector("#phone"); ${script} }`;
+      const [target, event] = moment === "when it gets the focus" ? ["#phone", "focus"] : ["#email", "input"];
+      if (moment === "before the fill") await page.evaluate(change);
+      else
+        await page.evaluate(
+          `document.querySelector("${target}").addEventListener("${event}", () => ${change})`,
+        );
+      expect(await write(reader, at(0, text("ana@correo.example")), at(1, text("555 0100")))).toEqual([
+        "filled",
+        "gone",
+      ]);
+      await expect(page.locator("#phone")).toHaveValue("");
+    });
+  }
+}
+
+test("a box and a choice whose words changed stay as they are", async ({ page }) => {
+  const reader = await show(
+    page,
+    `<p><label><input type="checkbox" id="adult"> I am 18 or older</label></p>
+     <label>Shift <select id="shift"><option value="">Select</option><option>Day</option><option>Night</option></select></label>`,
+  );
+  await reader.read();
+  await page.evaluate(() => {
+    const [words] = [...(document.querySelector("#adult")?.parentElement?.childNodes ?? [])].slice(-1);
+    if (words) words.textContent = " I accept the terms";
+    const [, , last] = document.querySelectorAll("#shift option");
+    if (last) last.textContent = "I give my consent";
+  });
+  expect(await write(reader, at(0, { as: "checked", checked: true }), at(1, options(1)))).toEqual([
+    "gone",
+    "gone",
+  ]);
+  await expect(page.locator("#adult")).not.toBeChecked();
+  await expect(page.locator("#shift")).toHaveValue("");
+});
+
+test("an answer under words that changed is not one that the person can keep", async ({ page }) => {
+  const reader = await show(page, `<label><span>Street</span> <input></label>`);
+  await reader.read();
+  await page.getByRole("textbox").fill("Invented Street 1");
+  const isText = { is: "text", text: "Invented Street 1" };
+  expect(await reader.use("answer", 1, 0)).toMatchObject(isText);
+  await page.evaluate(() => {
+    const words = document.querySelector("span");
+    if (words) words.textContent = "Do you have a disability?";
+  });
+  expect(await reader.use("answer", 1, 0)).toBeNull();
+});
+
+test("a field under a file field gets its answer after the page takes that one away", async ({ page }) => {
+  const reader = await show(
+    page,
+    `<h2>Apply</h2><label>Name <input></label>
+     <div id="cv"><div><label id="title" for="file">Resume*</label></div><input type="file" id="file"></div>
+     <div><label>Cover letter <input type="file" id="letter"></label></div>`,
+  );
+  await reader.read();
+  await page.evaluate(() => {
+    const file = document.querySelector("#file");
+    file?.addEventListener("change", () => {
+      file.remove();
+      document.querySelector("#cv")?.append("Mariana Lopez CV.pdf");
+    });
+  });
+  const states = await write(
+    reader,
+    { position: 1, written: { as: "cv" }, file: FILE },
+    { position: 2, written: { as: "letter" }, file: { ...FILE, name: "Mariana Lopez letter.pdf" } },
+  );
+  expect(states).toEqual(["filled", "filled"]);
+});

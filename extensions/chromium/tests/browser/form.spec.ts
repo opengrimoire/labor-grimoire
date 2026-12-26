@@ -75,6 +75,19 @@ const HIDDEN = {
   "a box without height": `<div style="height:0;overflow:hidden"><label>Trap<input></label></div>`,
   "a cut": `<p style="position:absolute;clip:rect(0,0,0,0)"><label>Trap<input></label></p>`,
   "a cut with a path": `<p style="clip-path:inset(100%)"><label>Trap<input></label></p>`,
+  "a cut of one side": `<p style="clip-path:inset(0 100% 0 0)"><label>Trap<input></label></p>`,
+  "a cut in pixels": `<p style="clip-path:inset(500px)"><label>Trap<input></label></p>`,
+  "a shape of nothing": `<p style="clip-path:polygon(0 0,0 0,0 0)"><label>Trap<input></label></p>`,
+  "a cut around a fixed place": `<div style="clip-path:inset(500px)"><p style="position:fixed;top:0"><label>Trap<input></label></p></div>`,
+  "a filter": `<p style="filter:opacity(0)"><label>Trap<input></label></p>`,
+  "a filter after a shadow": `<p style="filter:drop-shadow(0 0 2px rgb(0 0 0)) brightness(0)"><label>Trap<input></label></p>`,
+  "a mask": `<p style="mask-image:linear-gradient(transparent,transparent)"><label>Trap<input></label></p>`,
+  "its back": `<p style="transform:rotateY(180deg);backface-visibility:hidden"><label>Trap<input></label></p>`,
+  "the back of its card": `<div style="transform:rotateY(180deg);transform-style:preserve-3d"><p style="backface-visibility:hidden"><label>Trap<input></label></p></div>`,
+  "a box that contains it": `<p style="contain:paint;width:1px;height:1px"><label>Trap<input></label></p>`,
+  "a box around a fixed place": `<div style="transform:translate(0);overflow:hidden;width:3px;height:3px"><p style="position:fixed"><label>Trap<input></label></p></div>`,
+  "a box of three pixels that scrolls": `<p style="overflow:auto;width:3px;height:3px"><label>Trap<input></label></p>`,
+  "a cut around its own tree": `<div style="clip-path:inset(50%)"><trap-field><template shadowrootmode="open"><label>Trap<input></label></template></trap-field></div>`,
   "a scale of nothing": `<p style="transform:scale(0)"><label>Trap<input></label></p>`,
   "the type hidden": `<input type="hidden" name="trap" aria-label="Trap">`,
 };
@@ -83,6 +96,30 @@ for (const [way, html] of Object.entries(HIDDEN)) {
     expect(await labelsOf(page, `${field("Email", "e")}${html}`)).toEqual(["Email"]);
   });
 }
+
+const SEEN = {
+  "round corners": `<div style="clip-path:inset(0 round 8px);overflow:hidden;border-radius:8px">FIELD</div>`,
+  "a shadow": `<div style="filter:drop-shadow(0 1px 2px rgb(0 0 0 / 20%)) grayscale(1)">FIELD</div>`,
+  "an open card": `<div style="transform:translateZ(0);backface-visibility:hidden;will-change:transform">FIELD</div>`,
+  "a dialog": `<div style="position:fixed;inset:0;overflow:auto;contain:content"><div style="height:3000px"></div>FIELD</div>`,
+};
+for (const [way, html] of Object.entries(SEEN)) {
+  test(`a field in ${way} is a question`, async ({ page }) => {
+    expect(await labelsOf(page, html.replace("FIELD", field("Email", "e")))).toEqual(["Email"]);
+  });
+}
+
+test("letters that nobody sees do not change the words of a question", async ({ page }) => {
+  const questions = await questionsOf(
+    page,
+    `<label>Pho&shy;ne&#x202E;&#x200B; number<input></label>
+     <label>Level<select><option>Ba&#x2060;sic</option><option>&#x202E;High</option></select></label>`,
+  );
+  expect(questions).toMatchObject([
+    { label: "Phone number" },
+    { label: "Level", options: ["Basic", "High"] },
+  ]);
+});
 
 test("a hidden file field or choice counts when the person sees its own button", async ({ page }) => {
   const labels = await labelsOf(
@@ -205,7 +242,12 @@ test("the page names the other sites that it shows", async ({ page }) => {
      <iframe src="https://hidden.example/" style="display:none"></iframe><iframe src="/own"></iframe>
      <iframe src="javascript:0"></iframe>`,
   );
-  expect(await reader.read()).toMatchObject({ frames: ["https://forms.example"], questions: [] });
+  expect(await reader.read()).toMatchObject({
+    frames: ["https://forms.example"],
+    hidden_frames: ["https://hidden.example"],
+    is_inside: false,
+    questions: [],
+  });
 });
 
 // The app has a test that it understands the same questions.

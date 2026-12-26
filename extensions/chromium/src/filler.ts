@@ -1,4 +1,5 @@
 import type { Schema } from "$lib/backend/schema";
+import type { FormSites } from "./form-sites";
 import {
   fieldStates,
   filledForm,
@@ -19,6 +20,7 @@ import {
   type Writing,
 } from "./messages";
 import type { Found, Pages, Place } from "./pages";
+import { seenForms } from "./seen-forms";
 
 type Form = PageForm & { readonly is: "form" };
 type FileKind = keyof typeof FILE_TYPES;
@@ -59,17 +61,17 @@ export class Filler {
   readonly #ask: (ask: Ask) => Promise<Outcome>;
   readonly #pages: Pages;
   /** Finds the first of these sites that has forms and that the person did not allow yet. */
-  readonly #closed: (sites: readonly string[]) => Promise<string | undefined>;
+  readonly #sites: Pick<FormSites, "closed" | "systemOf">;
   readonly #running = new Map<number, Promise<Outcome>>();
 
   constructor(
     ask: (ask: Ask) => Promise<Outcome>,
     pages: Pages,
-    closed: (sites: readonly string[]) => Promise<string | undefined>,
+    sites: Pick<FormSites, "closed" | "systemOf">,
   ) {
     this.#ask = ask;
     this.#pages = pages;
-    this.#closed = closed;
+    this.#sites = sites;
   }
 
   /** Reads the form of a tab and writes the answers that are ready. */
@@ -230,14 +232,15 @@ export class Filler {
       }
     });
     if (read.length === 0) return { is: "unread" };
-    const forms = read.flatMap(({ place, form }) => (form.is === "form" ? [{ place, form }] : []));
+    const whole = read.flatMap(({ place, form }) => (form.is === "form" ? [{ place, form }] : []));
+    const forms = seenForms(whole, (site) => this.#sites.systemOf(site));
     // The page can have a small form of its own, such as one for news, around the frame with the application.
-    const site = await this.#closed(forms.flatMap(({ form }) => form.frames));
+    const site = await this.#sites.closed(forms.flatMap(({ form }) => form.frames));
     if (site !== undefined) return { is: "elsewhere", site };
     const most = Math.max(0, ...forms.map(({ form }) => form.questions.length));
     const best = forms.find(({ form }) => form.questions.length === most);
     if (best && most > 0) return best;
-    if (forms.length < read.length) return { is: "too_big" };
+    if (whole.length < read.length) return { is: "too_big" };
     return { is: "no_form" };
   }
 

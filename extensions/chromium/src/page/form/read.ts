@@ -1,7 +1,7 @@
 import type { PageForm, Question } from "../../messages";
-import { drawnWords } from "../text";
+import { drawnWords, oneLine } from "../text";
 import { answerButtons, controlsOf, elementsOf, isChoice, type Control, type Controls } from "./controls";
-import { isSeen } from "./sight";
+import { isInside, isPageSeen, isSeen } from "./sight";
 import { childrenOf, closest, named } from "./tree";
 import { choiceText, wordsOf } from "./words";
 
@@ -85,7 +85,7 @@ function sections(root: Element, { all, count }: Controls): Map<Element, string>
     // Before the first question, a page writes about the job.
     if (titles.size === 0) return;
     if (text !== "" && text.length <= LONGEST_TITLE && !text.includes("\n") && !text.startsWith("*"))
-      title = text;
+      title = oneLine(text);
   };
   const visit = (element: Element): void => {
     if (firsts.has(element)) titles.set(element, [heading, title].filter((text) => text !== "").join(": "));
@@ -95,15 +95,13 @@ function sections(root: Element, { all, count }: Controls): Map<Element, string>
     const before = title;
     for (const child of childrenOf(element)) {
       if (child instanceof Text) {
-        if (isShared) take(child.data.replaceAll(/\s+/gu, " ").trim());
+        if (isShared) take(oneLine(child.data));
         continue;
       }
       if (!(child instanceof Element)) continue;
       if (child.matches(HEADINGS)) {
         // The first title of a page is the name of the job.
-        heading = child.matches("h1")
-          ? ""
-          : drawnWords(child).replaceAll(/\s+/gu, " ").slice(0, LONGEST_TITLE);
+        heading = child.matches("h1") ? "" : oneLine(drawnWords(child)).slice(0, LONGEST_TITLE);
         title = "";
       } else if (count(child) > 0 || child.querySelector(HEADINGS)) {
         visit(child);
@@ -149,11 +147,9 @@ function takesOnlyWord({ way, elements: [first] }: Control): boolean {
   return /\.docx|wordprocessingml/u.test(accepted) && !/pdf|\*\/\*|application\/\*/u.test(accepted);
 }
 
-/** The sites of the frames that a person sees, because a form can be in one. */
-function framesOf(elements: readonly Element[]): string[] {
-  const sites = elements
-    .filter((element) => element instanceof HTMLIFrameElement)
-    .filter(isSeen)
+/** The other sites that some frames show. */
+function sitesOf(frames: readonly HTMLIFrameElement[]): string[] {
+  const sites = frames
     .map((frame) => URL.parse(frame.src, document.baseURI))
     .filter((address) => address !== null)
     .filter((address) => ["http:", "https:"].includes(address.protocol) && address.origin !== location.origin)
@@ -167,8 +163,17 @@ function framesOf(elements: readonly Element[]): string[] {
  */
 export function readForm(id: number): Reading {
   const elements = elementsOf(document.documentElement);
+  const page = `${location.origin}${location.pathname}`;
+  const about = { is: "form", id, page, is_inside: isInside() } as const;
+  if (!isPageSeen()) {
+    return { form: { ...about, questions: [], docx: [], frames: [], hidden_frames: [] }, fields: [] };
+  }
+  // A form can be in a frame.
+  const all = elements.filter((element) => element instanceof HTMLIFrameElement);
+  const seen = new Set(all.filter(isSeen));
+  const frames = sitesOf([...seen]);
+  const hidden_frames = sitesOf(all.filter((frame) => !seen.has(frame)));
   const found = controlsOf(elements);
-  const frames = framesOf(elements);
   const controls = ofApplication(found.all);
   if (controls.length > MOST_QUESTIONS) return { form: { is: "too_big" }, fields: [] };
   const titles = sections(document.documentElement, found);
@@ -194,7 +199,7 @@ export function readForm(id: number): Reading {
         section: titles.get(control.elements[0]) ?? "",
         label: words.label,
         description: words.description,
-        options: options.map(({ text }) => text.replaceAll(/\s+/gu, " ")),
+        options: options.map(({ text }) => oneLine(text)),
         input: inputOf(control, options.length),
         is_required: !saysIt || words.isMarked || isDemanded,
         is_cut: isCut,
@@ -204,6 +209,5 @@ export function readForm(id: number): Reading {
   const questions = fields.map(({ question }) => question);
   if (JSON.stringify(questions).length > MOST_LETTERS) return { form: { is: "too_big" }, fields: [] };
   const docx = fields.flatMap(({ control }, position) => (takesOnlyWord(control) ? [position] : []));
-  const page = `${location.origin}${location.pathname}`;
-  return { form: { is: "form", id, page, questions, docx, frames }, fields };
+  return { form: { ...about, questions, docx, frames, hidden_frames }, fields };
 }

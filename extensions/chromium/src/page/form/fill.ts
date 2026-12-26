@@ -1,7 +1,9 @@
 import type { FieldState, PageAnswer, PageForm, Writing } from "../../messages";
+import { oneLine } from "../text";
 import * as act from "./act";
 import { answerIn, holds, isEmpty, seenPart, showsFile } from "./holds";
 import { listOptions, readForm, type Field, type Reading } from "./read";
+import { isStillThere, type Moment } from "./same";
 import { isSeen } from "./sight";
 
 /** Milliseconds that a list of the page gets to open, and all the lists of one reading together. */
@@ -37,7 +39,7 @@ async function until<T>(find: () => T | undefined, time: number): Promise<T | un
   }
 }
 
-const wordsOf = (element: Element): string => element.textContent.replaceAll(/\s+/gu, " ").trim();
+const wordsOf = (element: Element): string => oneLine(element.textContent);
 const isTextField = (element: Element): element is HTMLInputElement | HTMLTextAreaElement =>
   element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
 
@@ -63,6 +65,13 @@ type Former =
 interface Written {
   readonly former: Former;
   readonly writing: Writing;
+}
+
+/** The page hid a field, or asks for something else there, after the extension read it. */
+class OtherField extends Error {
+  constructor() {
+    super("the field is not the one that the extension read");
+  }
 }
 
 /** Tells whether the page shows the file of an answer. */
@@ -180,10 +189,11 @@ export class OpenForm {
     return isEmpty(field) ? "empty" : "has_value";
   }
 
-  /** Reads what the person wrote in a field. */
+  /** Reads what the person wrote in a field that still asks the same. */
   answer(position: number): PageAnswer | null {
     const field = this.#field(position);
-    return field && !this.#written.has(position) && !isEmpty(field) ? (answerIn(field) ?? null) : null;
+    if (!field || this.#written.has(position) || isEmpty(field) || !this.#isStill(field, "new")) return null;
+    return answerIn(field) ?? null;
   }
 
   /** Brings back what the fields had. It returns those that the person has to look at. */
@@ -251,6 +261,17 @@ export class OpenForm {
     return found;
   }
 
+  /** Reads the page anew, and tells whether the person still sees this field with the same question. */
+  #isStill(field: Field, moment: Moment): boolean {
+    return isStillThere(field, this.#reading, readForm(this.#id), moment);
+  }
+
+  #checkOf(field: Field, moment: Moment): act.Check {
+    return () => {
+      if (!this.#isStill(field, moment)) throw new OtherField();
+    };
+  }
+
   async #writeOne(writing: Writing, isChosen: boolean): Promise<FieldState> {
     const { position } = writing;
     const field = this.#field(position);
@@ -274,10 +295,10 @@ export class OpenForm {
         return "not_kept";
       }
     } catch (error) {
-      // The page has something around the field that a click could press.
       console.info(error);
       if (!before) this.#written.delete(position);
-      return "by_hand";
+      // Without a change of the page, it has something around the field that a click could press.
+      return error instanceof OtherField ? "gone" : "by_hand";
     }
     this.#unmark(position);
     const part = seenPart(field);
@@ -289,83 +310,101 @@ export class OpenForm {
   async #put(field: Field, { written, file }: Writing): Promise<boolean> {
     const { way, elements } = field.control;
     const [first] = elements;
+    const check = this.#checkOf(field, "new");
     switch (written.as) {
       case "cv":
       case "letter": {
         if (way !== "file" || !(first instanceof HTMLInputElement) || !file) return false;
         const bytes = Uint8Array.from(atob(file.data), (letter) => letter.charCodeAt(0));
-        act.attach(first, new File([bytes], file.name, { type: file.type }));
+        act.attach(first, new File([bytes], file.name, { type: file.type }), check);
         return true;
       }
       case "checked":
         if (way !== "choices" || elements.length !== 1 || !(first instanceof HTMLInputElement)) return false;
-        act.turn(first, written.checked);
+        act.turn(first, written.checked, check);
         return true;
       case "text":
         if (!isTextField(first)) return false;
         if (way === "list") {
-          const isFound = await this.#choose(first, () => listOptions(first), written.text);
+          const isFound = await this.#choose(field, first, () => listOptions(first), written.text);
           // Some lists ask their server only when they open, and typed words alone find nothing.
-          return isFound || this.#takeFromList(first, written.text);
+          return isFound || this.#takeFromList(first, written.text, check);
         }
         if (way !== "text" || (first.maxLength >= 0 && written.text.length > first.maxLength)) return false;
         for (const { field: known, options } of SUGGESTING) {
           if (!first.matches(known)) continue;
-          return this.#choose(first, () => [...document.querySelectorAll(options)], written.text);
+          return this.#choose(field, first, () => [...document.querySelectorAll(options)], written.text);
         }
-        act.writeText(first, written.text);
+        act.writeText(first, written.text, check);
         return true;
       case "options":
-        return this.#putOptions(field, written.options);
+        return this.#putOptions(field, written.options, check);
     }
   }
 
-  async #putOptions({ control, options, question }: Field, chosen: readonly number[]): Promise<boolean> {
+  async #putOptions(field: Field, chosen: readonly number[], check: act.Check): Promise<boolean> {
+    const { control, options, question } = field;
     const [first] = control.elements;
     if (control.way === "list") {
       const words = chosen.length === 1 && chosen[0] !== undefined ? question.options[chosen[0]] : undefined;
-      return words !== undefined && this.#takeFromList(first, words);
+      return words !== undefined && this.#takeFromList(first, words, check);
     }
     const wanted = chosen.map((position) => options[position]);
     if (first instanceof HTMLSelectElement) {
       const found = wanted.filter((one) => one instanceof HTMLOptionElement);
       if (found.length !== chosen.length || (found.length > 1 && !first.multiple)) return false;
-      act.chooseIn(first, found);
+      act.chooseIn(first, found, check);
       return true;
     }
     const boxes = options.filter((one) => one instanceof HTMLInputElement);
     if (boxes.length !== options.length || wanted.includes(undefined)) return false;
-    for (const box of boxes)
-      if (box.type === "checkbox" || wanted.includes(box)) act.turn(box, wanted.includes(box));
+    const turnedOn: HTMLInputElement[] = [];
+    try {
+      for (const box of boxes) {
+        const isOn = wanted.includes(box);
+        const isNew = isOn && !box.checked && box.type === "checkbox";
+        if (box.type === "checkbox" || isOn) act.turn(box, isOn, check);
+        if (isNew) turnedOn.push(box);
+      }
+    } catch (error) {
+      // A part of an answer is not an answer.
+      for (const box of turnedOn) act.turnOff(box);
+      throw error;
+    }
     return true;
   }
 
   /** Opens a list and takes the option with these words. */
-  async #takeFromList(field: HTMLElement, words: string): Promise<boolean> {
+  async #takeFromList(field: HTMLElement, words: string, check: act.Check): Promise<boolean> {
     await this.#open(field);
     const option = await until(() => only(listOptions(field).filter(isSeen), words), OPEN_BY_KEY);
-    if (option) act.take(option, field);
-    await pause(BLINK);
-    act.leave(field);
+    try {
+      if (option) act.take(option, field, check);
+    } finally {
+      await pause(BLINK);
+      act.leave(field);
+    }
     return option !== undefined;
   }
 
   /** Writes a text and takes the option with the same words. Without one, the field is empty again. */
   async #choose(
-    field: HTMLInputElement | HTMLTextAreaElement,
+    field: Field,
+    input: HTMLInputElement | HTMLTextAreaElement,
     options: () => readonly Element[],
     text: string,
   ): Promise<boolean> {
     let isChosen = false;
-    act.writeForOptions(field, text);
+    act.writeForOptions(input, text, this.#checkOf(field, "new"));
     try {
       const option = await until(() => only(options(), text), OPEN);
-      if (option) act.take(option, field);
+      // The input has the same words already, so its option says nothing new.
+      if (option) act.take(option, input, this.#checkOf(field, "open"));
       isChosen = option !== undefined;
     } finally {
-      if (!isChosen) act.writeForOptions(field, "");
+      if (!isChosen) act.empty(input);
       await pause(BLINK);
-      act.complete(field);
+      act.complete(input);
     }
     return isChosen;
   }
@@ -392,27 +431,33 @@ export class OpenForm {
     if (former.is === "same") return true;
     if (former.is === "lost") return false;
     if (former.is === "text") {
-      if (isTextField(first)) act.writeText(first, former.text);
+      if (isTextField(first)) act.bringBack(first, former.text);
       return isTextField(first) && first.value === former.text;
     }
     if (former.is === "chosen") {
-      if (first instanceof HTMLSelectElement) {
-        act.chooseIn(
-          first,
-          former.elements.filter((one) => one instanceof HTMLOptionElement),
-        );
-        return true;
+      const check = this.#checkOf(field, "back");
+      try {
+        if (first instanceof HTMLSelectElement) {
+          act.chooseIn(
+            first,
+            former.elements.filter((one) => one instanceof HTMLOptionElement),
+            check,
+          );
+          return true;
+        }
+        const boxes = elements.filter((one) => one instanceof HTMLInputElement);
+        const wasOn = (box: HTMLInputElement): boolean => former.elements.includes(box);
+        for (const box of boxes) if (box.type === "checkbox" && !wasOn(box)) act.turnOff(box);
+        for (const box of boxes) if (wasOn(box)) act.turn(box, true, check);
+        // Nobody can turn off a radio button, also not the person.
+        return boxes.every((box) => box.checked === wasOn(box));
+      } catch (error) {
+        console.info(error);
+        return false;
       }
-      const boxes = elements.filter((one) => one instanceof HTMLInputElement);
-      for (const box of boxes) {
-        const isOn = former.elements.includes(box);
-        if (box.type === "checkbox" || isOn) act.turn(box, isOn);
-      }
-      // Nobody can turn off a radio button, also not the person.
-      return boxes.every((box) => box.checked === former.elements.includes(box));
     }
     if (way === "file" && first instanceof HTMLInputElement) {
-      act.attach(first, undefined);
+      act.detach(first);
       await pause(SETTLE);
       return file === undefined || !showsFile(file.name);
     }

@@ -19,6 +19,13 @@
   const id = $props.id();
   const groups = $derived(groupsOf(form));
 
+  /** The most letters of a name in the line with all of them. */
+  const LONGEST_NAME = 60;
+  const nameOf = ({ label }: Row): string => {
+    if (label === "") return t.unnamed;
+    return label.length > LONGEST_NAME ? `${label.slice(0, LONGEST_NAME).trimEnd()}…` : label;
+  };
+
   /** The filled fields need nothing, so the person opens them to check them. */
   let showsFilled = $state(false);
 </script>
@@ -90,6 +97,8 @@
         <ul class="mt-1">
           {#each groups[group] as row (row.position)}{@render line(group, row)}{/each}
         </ul>
+      {:else}
+        <p class="mt-1 text-note break-words text-text-2">{groups[group].map(nameOf).join(" · ")}</p>
       {/if}
     </section>
   {/if}

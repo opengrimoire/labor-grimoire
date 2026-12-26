@@ -170,6 +170,10 @@ export const pageForm = variant("is", {
     docx: array(integer),
     /** Other sites with a part of this page. The form can be in one of them. */
     frames: array(string),
+    /** Other sites with a part of this page that nobody can see. */
+    hidden_frames: array(string),
+    /** Whether this page is part of one of another site, which alone knows if it shows this one. */
+    is_inside: boolean,
   }),
   too_big: object({ is: oneOf("too_big") }),
 });

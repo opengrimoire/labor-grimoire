@@ -1,4 +1,4 @@
-import { drawnWords } from "../text";
+import { drawnWords, oneLine } from "../text";
 import { answerButtons, isChoice, type Control, type Controls } from "./controls";
 import { isSeen } from "./sight";
 import { closest, named, parentOf, parentsOf } from "./tree";
@@ -14,8 +14,8 @@ export interface Words {
 const MARKS = /^[\s*✱＊]+|[\s*✱＊:]+$/gu;
 const REQUIRED = /[*✱＊]\s*$|\((?:required|obligatorio|requerido)\)\s*$/iu;
 
-const oneLine = (text: string): string => text.replaceAll(/\s+/gu, " ").trim();
-const withoutMarks = (text: string): string => oneLine(text).replaceAll(MARKS, "");
+/** One line of text without the marks of a required field. */
+export const withoutMarks = (text: string): string => oneLine(text).replaceAll(MARKS, "");
 
 /** The words of an element that names a control, and whether a person sees them. */
 interface Name {

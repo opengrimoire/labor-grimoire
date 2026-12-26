@@ -132,6 +132,7 @@ test("an answer from a page helps in the form of another job", async ({ desk }) 
   await expect(page.getByRole("radiogroup").getByRole("radio", { checked: true })).toHaveCount(0);
   await next.press("Use the answer for: Do you have a forklift license?");
   await expect(page.locator("#CA_1_1")).toBeChecked();
-  // Its row closes with the other filled ones. Other questions can still wait for the person.
-  await expect.poll(() => next.text()).not.toContain("Do you have a forklift license?");
+  // Its row closes with the other filled ones, and only its name stays. Other questions can still wait.
+  await expect.poll(() => next.text()).toMatch(/Filled: \d+\n+[^\n]*Do you have a forklift license\?/u);
+  await expect(next.press("Use the answer for: Do you have a forklift license?")).rejects.toThrow();
 });

@@ -25,6 +25,11 @@ export class FormSites {
     return this.#permissions.sites.includes(site + ALL_PAGES);
   }
 
+  /** Names the system of a site of forms, such as "greenhouse.io". Any other site is its own system. */
+  systemOf(site: string): string {
+    return this.isKnown(site) ? new URL(site).hostname.split(".").slice(-2).join(".") : site;
+  }
+
   /** Returns the first site of forms that the extension cannot read yet. */
   async closed(sites: readonly string[]): Promise<string | undefined> {
     for (const site of sites) {

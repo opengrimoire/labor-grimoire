@@ -16,6 +16,7 @@ const USED = new Set(
   [
     "assignedSlot parentElement getRootNode matches closest contains compareDocumentPosition querySelector",
     "querySelectorAll getAttribute hasAttribute getBoundingClientRect checkVisibility tagName textContent",
+    "ownerDocument defaultView nodeType offsetWidth offsetHeight",
     "clientWidth clientHeight scrollWidth scrollHeight scrollLeft scrollTop",
     "documentElement body baseURI scrollingElement getElementById",
   ].flatMap((names) => names.split(" ")),
@@ -48,7 +49,10 @@ export function parentOf(element: Element): Element | undefined {
   if (element.assignedSlot) return element.assignedSlot;
   if (element.parentElement) return element.parentElement;
   const root = element.getRootNode();
-  return root instanceof ShadowRoot ? root.host : undefined;
+  // The element can be in the page around this one, which has another `ShadowRoot`.
+  return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE && "host" in root
+    ? (root as ShadowRoot).host
+    : undefined;
 }
 
 /** The elements around another one, from the nearest. */

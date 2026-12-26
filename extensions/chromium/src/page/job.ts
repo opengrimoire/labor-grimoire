@@ -1,6 +1,6 @@
 import type { PageJob } from "../messages";
 import { readPosting } from "./posting";
-import { drawnText, plainText } from "./text";
+import { drawnText, oneLine, plainText } from "./text";
 
 /** Letters of a text that can be a whole posting. Less is a title or a message of the page. */
 const ENOUGH = 300;
@@ -28,8 +28,10 @@ const letters = (text: string): string =>
 
 /** The first title of the page that a person sees. */
 function headingOf(): string {
-  const titles = [...document.querySelectorAll("h1")].slice(0, MOST_PARTS).map((title) => drawnText(title));
-  const title = titles.find((text) => text !== "")?.replaceAll(/\s+/gu, " ") ?? "";
+  const titles = [...document.querySelectorAll("h1")]
+    .slice(0, MOST_PARTS)
+    .map((title) => oneLine(drawnText(title)));
+  const title = titles.find((text) => text !== "") ?? "";
   return title.length > LONGEST_TITLE ? "" : title;
 }
 

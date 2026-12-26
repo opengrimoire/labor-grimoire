@@ -11,6 +11,14 @@ const TEXT_FIELDS = "input, textarea";
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
+/**
+ * Throws when a field is not the one that the answer is for. A page can change a field at any event, also at its focus,
+ * so this runs right before the answer, with nothing of the page in between.
+ */
+export type Check = () => void;
+/** For an empty text and for what the field had before, which say nothing new to the page. */
+const nothingNew: Check = () => undefined;
+
 /** Refuses a click that could press something of the page. */
 function refuseActions(target: Element, others: string): void {
   if (closest(target, `${ACTIONS}, ${others}`))
@@ -61,25 +69,38 @@ function type(element: TextField, text: string): void {
 }
 
 /** Writes a text over what the field has. */
-export function writeText(element: TextField, text: string): void {
+export function writeText(element: TextField, text: string, check: Check): void {
   enter(element);
+  check();
   type(element, text);
   changed(element);
   leave(element);
 }
 
 /** Writes in a field that offers options for the letters, and stays there. */
-export function writeForOptions(element: TextField, text: string): void {
+export function writeForOptions(element: TextField, text: string, check: Check): void {
   enter(element);
+  check();
   type(element, text);
   // Some pages look for options only after a key.
   const key = text.at(-1) ?? "";
   if (/^[\p{L}\p{N}]$/u.test(key)) pressKey(element, key);
 }
 
+/** Takes out the letters that found no option, and stays there. */
+export function empty(element: TextField): void {
+  writeForOptions(element, "", nothingNew);
+}
+
+/** Brings back the text that the field had. */
+export function bringBack(element: TextField, text: string): void {
+  writeText(element, text, nothingNew);
+}
+
 /** Chooses options of a list of the browser. */
-export function chooseIn(list: HTMLSelectElement, chosen: readonly HTMLOptionElement[]): void {
+export function chooseIn(list: HTMLSelectElement, chosen: readonly HTMLOptionElement[], check: Check): void {
   enter(list);
+  check();
   if (list.multiple) for (const option of list.options) option.selected = chosen.includes(option);
   else list.selectedIndex = chosen[0]?.index ?? -1;
   tell(list, new Event("input", { bubbles: true, composed: true }));
@@ -88,22 +109,38 @@ export function chooseIn(list: HTMLSelectElement, chosen: readonly HTMLOptionEle
 }
 
 /** Turns a radio button or a checkbox on or off. A radio button never turns off by itself. */
-export function turn(box: HTMLInputElement, isOn: boolean): void {
+export function turn(box: HTMLInputElement, isOn: boolean, check: Check): void {
   if (box.checked === isOn) return;
   if (box.type !== "checkbox" && !(box.type === "radio" && isOn)) throw new Error("this is not a choice");
   for (const parent of parentsOf(box)) {
     if (parent.matches(ACTIONS)) throw new Error("a click here would press something of the page");
   }
+  check();
   box.click();
 }
 
-/** Attaches a file, or takes it out. */
-export function attach(field: HTMLInputElement, file: File | undefined): void {
-  const data = new DataTransfer();
-  if (file) data.items.add(file);
-  field.files = data.files;
+/** Turns off a checkbox that the extension turned on. */
+export function turnOff(box: HTMLInputElement): void {
+  turn(box, false, nothingNew);
+}
+
+function setFiles(field: HTMLInputElement, files: FileList): void {
+  field.files = files;
   tell(field, new Event("input", { bubbles: true, composed: true }));
   changed(field);
+}
+
+/** Attaches a file. */
+export function attach(field: HTMLInputElement, file: File, check: Check): void {
+  const data = new DataTransfer();
+  data.items.add(file);
+  check();
+  setFiles(field, data.files);
+}
+
+/** Takes the file out of a field. */
+export function detach(field: HTMLInputElement): void {
+  setFiles(field, new DataTransfer().files);
 }
 
 /** Asks a field to open its list, as the keyboard does. */
@@ -122,7 +159,7 @@ export function openByMouse(field: HTMLElement): void {
 }
 
 /** Takes an option of the list of a field. */
-export function take(option: Element, field: HTMLElement): void {
+export function take(option: Element, field: HTMLElement, check: Check): void {
   refuseActions(option, TEXT_FIELDS);
   // A label passes a click to its field, and a page can write any field there.
   for (const part of [option, ...parentsOf(option)]) {
@@ -130,6 +167,7 @@ export function take(option: Element, field: HTMLElement): void {
       throw new Error("a click here would press something of the page");
     }
   }
+  check();
   pressWithMouse(option);
 }
 
