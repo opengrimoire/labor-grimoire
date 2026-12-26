@@ -1,4 +1,5 @@
 import {
+  array,
   boolean,
   integer,
   object,
@@ -93,3 +94,32 @@ export const saved = object({
   /** The job was not there before. */
   is_new: boolean,
 });
+
+/** How a field is answered. It matches `Input` in `crates/lg-forms/src/kind.rs`. */
+export const INPUTS = ["text", "long_text", "choice", "choices", "checkbox", "date", "file"] as const;
+
+/** A question of a form. It matches `Question` in `crates/lg-forms/src/kind.rs`. */
+export const question = object({
+  section: string,
+  label: string,
+  description: string,
+  options: array(string),
+  input: oneOf(...INPUTS),
+  is_required: boolean,
+  is_cut: boolean,
+});
+export type Question = Infer<typeof question>;
+
+/** The form that a page shows. It is what the script in the page answers. */
+export const pageForm = variant("is", {
+  form: object({
+    is: oneOf("form"),
+    /** The number of this reading. Only the last one can be filled. */
+    id: integer,
+    questions: array(question),
+    /** Other sites with a part of this page. The form can be in one of them. */
+    frames: array(string),
+  }),
+  too_big: object({ is: oneOf("too_big") }),
+});
+export type PageForm = Infer<typeof pageForm>;

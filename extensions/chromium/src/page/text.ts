@@ -1,3 +1,5 @@
+import { childrenOf } from "./form/tree";
+
 /** Elements of a page that one text can have. A page with more is not one job. */
 const MOST_NODES = 100_000;
 /** How deep the elements can be. A browser stops at 512 when it reads a page, but a script can go deeper. */
@@ -103,23 +105,18 @@ function drawn(element: Element): Shape {
 /** Tells how a browser would draw an element without styles. */
 const plain = (element: Element): Shape => (BLOCKS.has(nameOf(element)) ? "block" : "inline");
 
-/** The children that a person sees, which can be in the own tree of an element. */
-function childrenOf(element: Element): Iterable<Node> {
-  if (element.shadowRoot) return element.shadowRoot.childNodes;
-  if (element instanceof HTMLSlotElement) {
-    const given = element.assignedNodes();
-    if (given.length > 0) return given;
-  }
-  return element.childNodes;
-}
+/** Tells which parts a text leaves out. */
+type Skip = (part: Node) => boolean;
+const NOTHING: Skip = () => false;
 
-function read(root: Element, shapeOf: (element: Element) => Shape): string {
+function read(root: Element, shapeOf: (element: Element) => Shape, skip: Skip): string {
   const lines = new Lines();
   let nodes = 0;
   const visit = (node: Node, depth: number, isShown: boolean): void => {
     nodes += 1;
     // A text without its end would look whole.
     if (nodes > MOST_NODES || depth > DEEPEST) throw new Error("the page is too big for one job");
+    if (skip(node)) return;
     if (node instanceof Text) {
       if (isShown) lines.write(node.data);
       return;
@@ -148,13 +145,18 @@ function read(root: Element, shapeOf: (element: Element) => Shape): string {
   return lines.text();
 }
 
-/** The text of a part of the page that a person sees, without its menus and without what somebody typed. */
-export const drawnText = (root: Element): string => read(root, drawn);
+/**
+ * The text of a part of the page that a person sees, without its menus and without what somebody typed. It leaves out
+ * the parts that `skip` names.
+ */
+export const drawnText = (root: Element, skip: Skip = NOTHING): string => read(root, drawn, skip);
 
 const MARKUP = /<\/?(?:p|div|ul|ol|li|br|h[1-6]|strong|b|span)\b[^>]*>/iu;
 
 /** The text of HTML that a page has as data. Its scripts and pictures do nothing. Some pages write the marks twice. */
 export function plainText(html: string): string {
-  const once = read(new DOMParser().parseFromString(html, "text/html").body, plain);
-  return MARKUP.test(once) ? read(new DOMParser().parseFromString(once, "text/html").body, plain) : once;
+  const once = read(new DOMParser().parseFromString(html, "text/html").body, plain, NOTHING);
+  return MARKUP.test(once)
+    ? read(new DOMParser().parseFromString(once, "text/html").body, plain, NOTHING)
+    : once;
 }

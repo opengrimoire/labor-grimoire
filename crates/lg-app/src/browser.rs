@@ -16,7 +16,7 @@ use lg_core::text::comparable_address;
 use lg_document::model::Kind;
 use lg_forms::answer::{Value, Written};
 use lg_forms::form::MOST_QUESTIONS;
-use lg_forms::kind::{Question, Yours};
+use lg_forms::kind::{Asks, Input, Question, Yours, read_form};
 use lg_forms::plan::{Field, State};
 use lg_host::{
     Answer, Door, Failure, FoundJob, Outcome, Request, Visit, VisitError, Visitor, frame, waiting,
@@ -59,6 +59,11 @@ enum Ask {
     Jobs {
         /// The address of the page.
         address: String,
+    },
+    /// Which lists of a page the extension has to open to read their options. It keeps nothing.
+    Lists {
+        /// The questions, in their order.
+        questions: Vec<Question>,
     },
     /// Takes the questions of a page, and says what goes in each field.
     Plan {
@@ -147,6 +152,13 @@ impl Choice {
             company: about.company,
         }
     }
+}
+
+/// The lists of a page that the extension has to open.
+#[derive(Serialize)]
+struct Lists {
+    /// The positions of their questions.
+    open: Vec<usize>,
 }
 
 /// What goes in the fields of a page, in the order of its questions.
@@ -388,6 +400,12 @@ impl App {
                 })
             }
             Ask::Jobs { address } => serde_json::to_value(self.choices(&address).await?),
+            Ask::Lists { questions } => {
+                if questions.len() > MOST_QUESTIONS {
+                    return Err(Refusal::Why(Failure::Refused));
+                }
+                serde_json::to_value(lists_to_open(&questions))
+            }
             Ask::Plan {
                 job,
                 page,
@@ -482,6 +500,23 @@ impl App {
         choices.truncate(MOST_JOBS);
         Ok(choices)
     }
+}
+
+/// Finds the lists without options that belong to a question that the app knows. A page can notice that a list opens, so
+/// the others stay closed.
+fn lists_to_open(questions: &[Question]) -> Lists {
+    let open = questions
+        .iter()
+        .zip(read_form(questions))
+        .enumerate()
+        .filter(|(_, (question, asks))| {
+            matches!(question.input, Input::Choice | Input::Choices)
+                && question.options.is_empty()
+                && matches!(asks, Asks::Known(_) | Asks::FollowUp)
+        })
+        .map(|(position, _)| position)
+        .collect();
+    Lists { open }
 }
 
 fn filling(sheet: SheetView, places: Range<usize>) -> Filling {
@@ -692,6 +727,27 @@ mod tests {
         assert!(progress.from_browser);
         let view = open.app.extension().await.expect("a view").expect("a view");
         assert!(matches!(view.browsers[0].state, BrowserState::Seen { .. }));
+    }
+
+    #[tokio::test]
+    async fn only_the_lists_of_questions_that_the_app_knows_may_be_opened() {
+        let open = Open::new(&[]).await;
+        let list = |label: &str| json!({ "label": label, "input": "choice" });
+        let questions = json!([
+            list("Country"),
+            list("Gender"),
+            list("Favorite spoon"),
+            { "label": "Email" },
+            { "label": "Do you need sponsorship?", "input": "choice", "options": ["Yes", "No"] },
+            list("How did you hear about this job?"),
+        ]);
+        let ask = json!({ "ask": "lists", "questions": questions });
+        assert_eq!(open.done(ask).await, json!({ "open": [0, 5] }));
+        assert!(open.app.jobs().await.expect("the jobs").jobs.is_empty());
+
+        let many = vec![list("Country"); MOST_QUESTIONS + 1];
+        let ask = json!({ "ask": "lists", "questions": many });
+        assert_eq!(open.failed(ask).await, Failure::Refused);
     }
 
     #[tokio::test]

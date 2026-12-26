@@ -266,3 +266,44 @@ fn the_title_above_a_field_says_whose_it_is() {
         Asks::Yours(Yours::Age)
     );
 }
+
+/// The questions as the extension reads them from the pages in `fixtures/forms`. A test of the extension proves that.
+#[test]
+fn the_questions_that_the_extension_reads_are_known() {
+    let text = include_str!("../../../fixtures/forms/questions.json");
+    let pages: BTreeMap<String, Vec<Question>> = serde_json::from_str(text).expect("the pages");
+    let asks = |page: &str| -> Vec<Asks> { read_form(&pages[page]) };
+    assert_eq!(
+        asks("ashby.html"),
+        [
+            Asks::Known(Kind::FullName),
+            Asks::Known(Kind::Email),
+            Asks::Known(Kind::CvFile),
+            Asks::Known(Kind::Phone),
+            Asks::Known(Kind::Linkedin),
+            Asks::Known(Kind::AboutYou),
+            Asks::Known(Kind::HeardFrom),
+            Asks::Known(Kind::LanguageLevel),
+            Asks::Known(Kind::WorkPermission),
+            Asks::Yours(Yours::Gender),
+        ]
+    );
+    assert_eq!(
+        asks("workable.html"),
+        [
+            Asks::Known(Kind::FirstName),
+            Asks::Known(Kind::LastName),
+            Asks::Known(Kind::Email),
+            Asks::Unknown,
+            Asks::Known(Kind::Phone),
+            Asks::Known(Kind::StreetAddress),
+            Asks::Unknown,
+            Asks::Unknown,
+            Asks::Known(Kind::CvFile),
+            Asks::Known(Kind::LetterFile),
+            Asks::Known(Kind::License),
+            Asks::Known(Kind::ExpectedSalary),
+            Asks::Yours(Yours::Consent),
+        ]
+    );
+}

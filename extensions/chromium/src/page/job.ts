@@ -12,7 +12,7 @@ const LONGEST_TITLE = 300;
 /** The part of the page with the job, or the whole page when no part has enough text. */
 function mainText(): string {
   for (const parts of ['[itemtype$="/JobPosting"]', "main, [role=main], article"]) {
-    const texts = [...document.querySelectorAll(parts)].slice(0, MOST_PARTS).map(drawnText);
+    const texts = [...document.querySelectorAll(parts)].slice(0, MOST_PARTS).map((part) => drawnText(part));
     const longest = texts.reduce((best, text) => (text.length > best.length ? text : best), "");
     if (longest.length >= ENOUGH) return longest;
   }
@@ -28,7 +28,7 @@ const letters = (text: string): string =>
 
 /** The first title of the page that a person sees. */
 function headingOf(): string {
-  const titles = [...document.querySelectorAll("h1")].slice(0, MOST_PARTS).map(drawnText);
+  const titles = [...document.querySelectorAll("h1")].slice(0, MOST_PARTS).map((title) => drawnText(title));
   const title = titles.find((text) => text !== "")?.replaceAll(/\s+/gu, " ") ?? "";
   return title.length > LONGEST_TITLE ? "" : title;
 }
