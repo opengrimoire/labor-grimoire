@@ -82,6 +82,7 @@ pub fn run() -> tauri::Result<()> {
             commands::add_found,
             commands::find,
             commands::search_companies,
+            commands::local_companies,
             commands::follow,
             commands::unfollow,
             commands::check_company,

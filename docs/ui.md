@@ -146,6 +146,7 @@ The page has one field on top, "Paste the text or the link of a job here", and b
 The page has two parts, "Your companies" and "Remote jobs". One sentence on top says that most local jobs are not here, and leads to the field where the person pastes them.
 
 - The field for a company takes a name or a link to its jobs. The names come from a list on the device, so writing there asks no site.
+- While the field is empty, one press shows the companies that had jobs in the country of the person, by name. The day of that list is under it, because the jobs can have changed. A search puts those companies first, and says it beside their name.
 - A company that the person follows is read at once, and later on its own. The field is then free for the next one.
 - "Not read yet", "No open jobs" and a site that did not answer are different texts. After a failure the jobs of the last list stay, with the day of that list.
 - A press on a company shows only its jobs. Its menu can check it now, open its page and stop following it.

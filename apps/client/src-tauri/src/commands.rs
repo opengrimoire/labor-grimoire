@@ -4,9 +4,9 @@ use lg_app::{
     AddedJob, App, AppError, Change, CompanyOffer, CvText, CvView, ExtensionView, Failure,
     FileBytes, FileKind, FilesView, FindView, FoundJob, Happened, Id, JobChange, JobFilter,
     JobView, JobsView, JournalChange, JournalView, Language, LetterChange, LetterView,
-    LibraryChange, LibraryView, LinkedJob, Moved, NewAnswer, Preferences, ProfileView, Progress,
-    Received, Remind, RemoteSearch, RemoteView, Reply, Rows, SavedCv, SentView, Setting, SheetView,
-    Steps, Target, TodayView,
+    LibraryChange, LibraryView, LinkedJob, LocalCompanies, Moved, NewAnswer, Preferences,
+    ProfileView, Progress, Received, Remind, RemoteSearch, RemoteView, Reply, Rows, SavedCv,
+    SentView, Setting, SheetView, Steps, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -125,8 +125,19 @@ pub async fn find(app: State<'_, App>, filter: JobFilter) -> Result<FindView, Co
 pub async fn search_companies(
     app: State<'_, App>,
     text: String,
+    country: Option<String>,
 ) -> Result<Vec<CompanyOffer>, CommandError> {
-    Ok(app.search_companies(&text).await?)
+    Ok(app.search_companies(&text, country.as_deref()).await?)
+}
+
+/// Companies that had open jobs in a country. No site is asked.
+#[tauri::command]
+pub async fn local_companies(
+    app: State<'_, App>,
+    country: String,
+    most: usize,
+) -> Result<LocalCompanies, CommandError> {
+    Ok(app.local_companies(&country, most).await?)
 }
 
 /// Starts to follow a company.

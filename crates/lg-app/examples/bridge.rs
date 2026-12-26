@@ -81,6 +81,11 @@ enum Command {
     },
     SearchCompanies {
         text: String,
+        country: Option<String>,
+    },
+    LocalCompanies {
+        country: String,
+        most: usize,
     },
     Follow {
         board: String,
@@ -262,7 +267,12 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::ReadLink { text } => Answer::of(app.read_link(&text).await),
         Command::AddFound { found } => Answer::of(app.add_found(&found).await),
         Command::Find { filter } => Answer::of(app.find(&filter).await),
-        Command::SearchCompanies { text } => Answer::of(app.search_companies(&text).await),
+        Command::SearchCompanies { text, country } => {
+            Answer::of(app.search_companies(&text, country.as_deref()).await)
+        }
+        Command::LocalCompanies { country, most } => {
+            Answer::of(app.local_companies(&country, most).await)
+        }
         Command::Follow { board } => Answer::of(app.follow(&board).await),
         Command::Unfollow { board } => Answer::of(app.unfollow(&board).await),
         Command::CheckCompany { board } => Answer::of(app.check_company(&board).await),

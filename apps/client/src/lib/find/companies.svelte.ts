@@ -5,12 +5,15 @@ import {
   type FindView,
   type JobFilter,
   type LinkedJob,
+  type LocalCompanies,
   type OpeningRow,
 } from "$lib/backend";
 import { steps as shared, type Steps } from "$lib/app/steps.svelte";
 
 /** Jobs that the page has at first, and how many more each time. */
 const MOST = 200;
+/** The same for the companies of a country. */
+const MOST_LOCAL = 40;
 
 /** What the person chose. Without a country of their own, it is the one where they live. */
 export type Chosen = Omit<JobFilter, "most" | "country"> & { readonly country?: string | null };
@@ -31,6 +34,8 @@ export class CompanyStore {
   offers = $state.raw<readonly CompanyOffer[]>([]);
   /** No company has the typed words, and they are no link that the app can follow. */
   hasNoOffers = $state(false);
+  /** The companies with jobs in the country of the person, when they want to see them. */
+  local = $state.raw<LocalCompanies>();
   readonly steps: Steps;
   readonly #home: () => string | null;
   #most = MOST;
@@ -47,6 +52,11 @@ export class CompanyStore {
 
   start(backend: Backend): void {
     this.#backend = backend;
+  }
+
+  /** The country where the person lives, if they say it. */
+  get home(): string | null {
+    return this.#home();
   }
 
   /** The country of the filter. */
@@ -106,7 +116,7 @@ export class CompanyStore {
     this.isFull = false;
     try {
       const isEmpty = text.trim() === "";
-      const offers = isEmpty ? [] : await this.#core.searchCompanies(text);
+      const offers = isEmpty ? [] : await this.#core.searchCompanies(text, this.home);
       if (searched !== this.#searched) return;
       this.offers = offers;
       this.hasNoOffers = !isEmpty && offers.length === 0;
@@ -116,6 +126,22 @@ export class CompanyStore {
       this.offers = [];
       this.hasNoOffers = false;
     }
+  }
+
+  /** Shows the first companies with jobs in the country of the person, or some more of them. It asks no site. */
+  async showLocal(): Promise<void> {
+    const { home } = this;
+    if (home === null) return;
+    const most = (this.local?.companies.length ?? 0) + MOST_LOCAL;
+    try {
+      this.local = await this.#core.localCompanies(home, most);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  hideLocal(): void {
+    this.local = undefined;
   }
 
   /**

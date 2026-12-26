@@ -4,6 +4,7 @@ import REMOTE from "../../../../../fixtures/boundary/remote-view.json";
 import {
   companyOffers,
   findView,
+  localCompanies,
   remoteView,
   SITE_TROUBLES,
   type JobFilter,
@@ -13,6 +14,7 @@ import {
 it("the interface reads the found jobs and the companies as the core writes them", () => {
   expect(findView(FIND.view, "view")).toEqual(FIND.view);
   expect(companyOffers([FIND.offer], "offers")).toEqual([FIND.offer]);
+  expect(localCompanies(FIND.local, "local")).toEqual(FIND.local);
   expect(SITE_TROUBLES).toEqual(FIND.troubles);
 });
 

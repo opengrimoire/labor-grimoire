@@ -5,7 +5,8 @@ use lg_app::{
     App, Browser, BrowserState, BrowserView, Change, CompanyOffer, CompanyRow, CvView, Dossier,
     ExtensionView, Failure, FindView, FormData, FoundJob, Happened, JobChange, JobFilter, JobView,
     JobsView, JournalChange, Language, LetterChange, LibraryChange, LinkProblem, LinkedJob,
-    NewAnswer, OpeningRow, Remind, RemoteRow, RemoteSearch, RemoteView, Reply, Target,
+    LocalCompanies, NewAnswer, OpeningRow, Remind, RemoteRow, RemoteSearch, RemoteView, Reply,
+    Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -466,6 +467,12 @@ fn the_interface_gets_the_found_jobs_in_the_shape_that_it_knows() {
         system: "Greenhouse",
         address: address.into(),
         is_followed: false,
+        is_local: true,
+    };
+    let local = LocalCompanies {
+        seen: "2026-03-01",
+        count: 12,
+        companies: vec![offer.clone()],
     };
     let moment = |text: &str| Some(text.parse().expect("a moment"));
     let bakery = CompanyRow {
@@ -538,6 +545,7 @@ fn the_interface_gets_the_found_jobs_in_the_shape_that_it_knows() {
         json!({
             "filters": expected["filters"],
             "offer": offer,
+            "local": local,
             "view": view,
             "troubles": troubles,
         }),

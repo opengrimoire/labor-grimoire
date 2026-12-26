@@ -11,7 +11,10 @@ const moment = text(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/u, "a moment");
 const company = { board: string, name: string, system: string, address: string };
 
 /** Reads a list of `CompanyOffer` in `crates/lg-app/src/company.rs`. */
-export const companyOffers = array(object({ ...company, is_followed: boolean }));
+export const companyOffers = array(object({ ...company, is_followed: boolean, is_local: boolean }));
+
+/** Reads `LocalCompanies` in `crates/lg-app/src/company.rs`. */
+export const localCompanies = object({ seen: day, count: integer, companies: companyOffers });
 
 /** Reads `FindView` in `crates/lg-app/src/find.rs`. */
 export const findView = object({
@@ -49,6 +52,7 @@ export const findView = object({
 });
 
 export type CompanyOffer = Infer<typeof companyOffers>[number];
+export type LocalCompanies = Infer<typeof localCompanies>;
 export type FindView = Infer<typeof findView>;
 export type CompanyRow = FindView["companies"][number];
 export type OpeningRow = FindView["openings"][number];

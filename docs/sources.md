@@ -56,6 +56,8 @@ The app asks only when the person presses "Search". A job that the person saves 
 
 `crates/lg-sources/data/companies.tsv` has the names and boards of about 28,000 companies, so the person can find one without a request. It comes from the employer registry of career-ops, under CC BY 4.0. The page "Find" shows the credit, and [the notice](../crates/lg-sources/data/NOTICE.md) has all of it. `node scripts/build-companies.ts <folder>` makes the file again from a copy of the registry.
 
+`crates/lg-sources/data/countries.tsv` has the countries where a company had open jobs, and the day. It has no jobs. It comes from one slow pass over the public lists of SmartRecruiters and Greenhouse, at one request in a second. A company that is not there can still have jobs in the country. To make it again, run `cargo run -p lg-sources --example countries -- <system>/ <file>` for each system, and then `node scripts/build-countries.ts <day> <files>`.
+
 ## Left out
 
 - **Get on Board:** its terms forbid to reproduce its content, and they do not say that the public interface is an exception. It stays out until they answer.

@@ -168,3 +168,29 @@ test("a search that its site refuses speaks about the search, and can be asked a
   await expect(page.getByText("The site did not give its jobs. Try again later.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
+
+test("the companies with jobs in the country of the person are one press away", async ({ page }) => {
+  await open(page);
+  const show = page.getByRole("button", { name: "Companies that had jobs in Mexico" });
+  await show.click();
+  const here = page.getByRole("list", { name: "Companies that had jobs in Mexico" });
+  await expect(here.getByRole("listitem")).toHaveCount(40);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(here.getByRole("listitem")).toHaveCount(80);
+  const second = here.getByRole("listitem").nth(1);
+  await second.getByRole("button").click();
+  await expect(second).toContainText("You follow it");
+  await expect(second).toBeFocused();
+  // A name in the field is another question, and the list comes back when the field is empty.
+  await field(page).fill("bosch");
+  await expect(here).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Companies with this name" })).toContainText(
+    "had jobs in Mexico",
+  );
+  await field(page).fill("");
+  await expect(here).toBeVisible();
+  await show.click();
+  await expect(here).toHaveCount(0);
+});

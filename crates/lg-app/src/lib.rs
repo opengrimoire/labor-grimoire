@@ -36,7 +36,7 @@ use std::sync::Arc;
 
 pub use answers::{FormData, LibraryChange, LibraryView, Reply, SheetView, Target};
 pub use application::{Happened, Remind, Rows};
-pub use company::CompanyOffer;
+pub use company::{CompanyOffer, LocalCompanies};
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};

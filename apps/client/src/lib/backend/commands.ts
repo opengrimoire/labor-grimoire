@@ -3,7 +3,7 @@ import { cvText, cvView, savedCv } from "./cv";
 import { readError } from "./errors";
 import { extensionView } from "./extension";
 import { filesView } from "./files";
-import { companyOffers, findView, remoteView } from "./find";
+import { companyOffers, findView, localCompanies, remoteView } from "./find";
 import { libraryView, sheetView, todayView } from "./forms";
 import { addedJob, linkedJob, jobsView, jobView, moved, progress, rows, stepsView } from "./job";
 import { journalView } from "./journal";
@@ -42,7 +42,8 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     readLink: (text) => ask("read_link", linkedJob, { text }),
     addFound: (found) => ask("add_found", addedJob, { found }),
     find: (filter) => ask("find", findView, { filter }),
-    searchCompanies: (text) => ask("search_companies", companyOffers, { text }),
+    searchCompanies: (text, country) => ask("search_companies", companyOffers, { text, country }),
+    localCompanies: (country, most) => ask("local_companies", localCompanies, { country, most }),
     follow: (board) => ask("follow", stepsView, { board }),
     unfollow: (board) => ask("unfollow", stepsView, { board }),
     checkCompany: (board) => ask("check_company", nothing, { board }),

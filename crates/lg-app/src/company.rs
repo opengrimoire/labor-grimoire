@@ -38,6 +38,19 @@ pub struct CompanyOffer {
     pub address: String,
     /// The person follows it already.
     pub is_followed: bool,
+    /// It had open jobs in the country of the question when the list of the app was made.
+    pub is_local: bool,
+}
+
+/// The companies that had open jobs in one country.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct LocalCompanies {
+    /// The day when their sites said so, such as `2026-12-26`.
+    pub seen: &'static str,
+    /// How many there are.
+    pub count: usize,
+    /// The first ones, by their name.
+    pub companies: Vec<CompanyOffer>,
 }
 
 /// Whether a company has this board. Sites do not look at the case of a name.
@@ -80,36 +93,68 @@ async fn ask(sites: &dyn Sites, board: &Board, company: &Company, asker: Asker) 
     }
 }
 
+/// What the page shows of a company, with the ones that the person follows already.
+fn offer(
+    board: &Board,
+    name: String,
+    is_local: bool,
+    followed: &[Company],
+) -> Option<CompanyOffer> {
+    let key = board.key();
+    Some(CompanyOffer {
+        is_followed: followed.iter().any(|one| is_board(one, &key)),
+        system: board.system().title(),
+        address: board.home().ok()?.as_str().to_owned(),
+        board: key,
+        name,
+        is_local,
+    })
+}
+
 impl App {
-    /// The companies with a name or a link of their jobs. Nothing is asked from the internet.
+    /// The companies with a name or a link of their jobs. Those with jobs in the country come first among the names
+    /// that fit as well. Nothing is asked from the internet.
     ///
     /// # Errors
     ///
     /// Fails if the followed companies cannot be read.
-    pub async fn search_companies(&self, text: &str) -> Result<Vec<CompanyOffer>, AppError> {
+    pub async fn search_companies(
+        &self,
+        text: &str,
+        country: Option<&str>,
+    ) -> Result<Vec<CompanyOffer>, AppError> {
         let followed = self.store.companies().await?;
-        let found: Vec<(Board, String)> = if let Some(board) = board_of(text) {
+        if let Some(board) = board_of(text) {
             let name = companies::name_of(&board).map_or_else(|| name_from(&board), str::to_owned);
-            vec![(board, name)]
-        } else {
-            companies::search(text, MOST_OFFERS)
-                .into_iter()
-                .map(|found| (found.board, found.name.to_owned()))
-                .collect()
-        };
-        Ok(found
+            return Ok(offer(&board, name, false, &followed).into_iter().collect());
+        }
+        Ok(companies::search(text, country, MOST_OFFERS)
             .into_iter()
-            .filter_map(|(board, name)| {
-                let key = board.key();
-                Some(CompanyOffer {
-                    is_followed: followed.iter().any(|one| is_board(one, &key)),
-                    system: board.system().title(),
-                    address: board.home().ok()?.as_str().to_owned(),
-                    board: key,
-                    name,
-                })
-            })
+            .filter_map(|one| offer(&one.board, one.name.to_owned(), one.is_local, &followed))
             .collect())
+    }
+
+    /// The first companies, by name, that had open jobs in a country. Nothing is asked from the internet.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the followed companies cannot be read.
+    pub async fn local_companies(
+        &self,
+        country: &str,
+        most: usize,
+    ) -> Result<LocalCompanies, AppError> {
+        let followed = self.store.companies().await?;
+        let found = companies::in_country(country);
+        Ok(LocalCompanies {
+            seen: companies::seen(),
+            count: found.len(),
+            companies: found
+                .into_iter()
+                .take(most)
+                .filter_map(|one| offer(&one.board, one.name.to_owned(), one.is_local, &followed))
+                .collect(),
+        })
     }
 
     /// Starts to follow a company. Its jobs come with [`App::check_company`]. It is one step of undo.
@@ -509,18 +554,45 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
+    async fn the_companies_of_a_country_come_by_name_with_the_day_of_the_list() {
+        let (app, site) = app(Site::default()).await;
+        let here = app.local_companies("MX", 3).await.expect("companies");
+        assert_eq!(here.companies.len(), 3);
+        assert!(here.count > 100 && here.seen.starts_with("202"));
+        assert!(
+            here.companies
+                .iter()
+                .all(|one| one.is_local && !one.is_followed)
+        );
+        let board = &here.companies[1].board;
+        app.follow(board).await.expect("a company");
+        let again = app.local_companies("MX", 3).await.expect("companies");
+        let followed: Vec<_> = again.companies.iter().map(|one| one.is_followed).collect();
+        assert_eq!(followed, [false, true, false]);
+        let name = &here.companies[0].name;
+        let found = app.search_companies(name, Some("MX")).await.expect("one");
+        assert!(found[0].is_local, "{found:?}");
+        let none = app.local_companies("", 3).await.expect("no company");
+        assert_eq!((none.count, none.companies), (0, vec![]));
+        assert_eq!(site.marks().len(), 0);
+    }
+
+    #[tokio::test]
     async fn a_company_is_found_by_its_name_or_by_a_link() {
         let (app, site) = following().await;
         let link = "https://job-boards.greenhouse.io/casanube/jobs/1";
-        let offers = app.search_companies(link).await.expect("companies");
+        let offers = app.search_companies(link, None).await.expect("companies");
         assert_eq!(offers.len(), 1);
         assert!(offers[0].is_followed);
         assert_eq!(
             (offers[0].name.as_str(), offers[0].system),
             ("casanube", "Greenhouse")
         );
-        assert_eq!(app.search_companies("  ").await.expect("none"), []);
-        let some = app.search_companies("gitlab").await.expect("companies");
+        assert_eq!(app.search_companies("  ", None).await.expect("none"), []);
+        let some = app
+            .search_companies("gitlab", None)
+            .await
+            .expect("companies");
         assert!(
             some.iter()
                 .any(|one| one.name.contains("GitLab") && !one.is_followed)

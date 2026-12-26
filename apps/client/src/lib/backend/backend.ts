@@ -15,7 +15,7 @@ import type {
 } from "./job";
 import type { ExtensionView } from "./extension";
 import type { FilesView } from "./files";
-import type { CompanyOffer, FindView, JobFilter, RemoteSearch, RemoteView } from "./find";
+import type { CompanyOffer, FindView, JobFilter, LocalCompanies, RemoteSearch, RemoteView } from "./find";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
 import type { JournalChange, JournalView } from "./journal";
 import type { LetterChange, LetterView } from "./letter";
@@ -61,8 +61,13 @@ export interface Backend {
   addFound(found: FoundJob): Promise<AddedJob>;
   /** Reads the jobs of the companies that the person follows. The person sees them now, so they are not new tomorrow. */
   find(filter: JobFilter): Promise<FindView>;
-  /** Finds companies by their name or by a link of their jobs. It asks no site. */
-  searchCompanies(text: string): Promise<readonly CompanyOffer[]>;
+  /**
+   * Finds companies by their name or by a link of their jobs. Those with jobs in the country come first. It asks no
+   * site.
+   */
+  searchCompanies(text: string, country: string | null): Promise<readonly CompanyOffer[]>;
+  /** The first companies, by name, that had open jobs in a country. It asks no site. */
+  localCompanies(country: string, most: number): Promise<LocalCompanies>;
   /** Starts to follow a company. Its jobs come with {@link Backend.checkCompany}. It is one step of undo. */
   follow(board: string): Promise<StepsView>;
   /** Stops following a company. It is one step of undo. */

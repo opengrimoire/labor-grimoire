@@ -24,7 +24,22 @@
     "name": "Casa Nube",
     "system": "Greenhouse",
     "address": "https://job-boards.greenhouse.io/casanube",
-    "is_followed": false
+    "is_followed": false,
+    "is_local": true
+  },
+  "local": {
+    "seen": "2026-03-01",
+    "count": 12,
+    "companies": [
+      {
+        "board": "greenhouse/main/casanube",
+        "name": "Casa Nube",
+        "system": "Greenhouse",
+        "address": "https://job-boards.greenhouse.io/casanube",
+        "is_followed": false,
+        "is_local": true
+      }
+    ]
   },
   "view": {
     "companies": [
