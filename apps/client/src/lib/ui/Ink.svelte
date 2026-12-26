@@ -123,7 +123,7 @@
 </script>
 
 <!-- The invisible copy gives the field the size of its text, without measuring it. -->
-<span class={["inline-grid max-w-full min-w-0 align-top", multiline && "min-h-32 w-full"]}>
+<span class={["inline-grid max-w-full min-w-0 align-top", multiline && "w-full"]}>
   <span
     class="invisible col-start-1 row-start-1 min-w-0 wrap-anywhere whitespace-pre-wrap"
     aria-hidden="true"

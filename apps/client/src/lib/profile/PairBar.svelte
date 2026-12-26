@@ -25,17 +25,21 @@
   ]);
 </script>
 
-{#snippet translate(language: Language)}
+<!-- In a narrow column the button goes under the name, and its words stay together. -->
+{#snippet nameOf(language: Language)}
   {const facts = $derived(preferences.help ? pair.lacking(language) : [])}
-  {#if facts.length > 0}
-    <Button
-      kind="quiet"
-      aria-label="{words.t.help.ask.translate}: {t.languages[language]}"
-      onclick={() => void help.ask({ task: "translate", language, facts }, words.language)}
-    >
-      {words.t.help.ask.translate}
-    </Button>
-  {/if}
+  <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 whitespace-nowrap">
+    <span class="font-semibold">{t.languages[language]}</span>
+    {#if facts.length > 0}
+      <Button
+        kind="quiet"
+        aria-label="{words.t.help.ask.translate}: {t.languages[language]}"
+        onclick={() => void help.ask({ task: "translate", language, facts }, words.language)}
+      >
+        {words.t.help.ask.translate}
+      </Button>
+    {/if}
+  </div>
 {/snippet}
 
 <!-- The names stand above the columns of the lines, so the space at both sides is the same. -->
@@ -44,8 +48,7 @@
     class="pointer-events-auto mb-3 grid gap-x-6 border-b border-rule bg-surface pr-6 pb-1 pl-2.5 @min-[28rem]/cell:grid-cols-2"
   >
     <div class="flex min-w-0 items-center justify-between gap-2">
-      <span class="font-semibold">{t.languages[first]}</span>
-      {@render translate(first)}
+      {@render nameOf(first)}
       {#if options.length > 1}
         <Select
           label={t.show}
@@ -60,8 +63,7 @@
       {/if}
     </div>
     <div class="flex min-w-0 items-center justify-between gap-2 text-text-2">
-      <span class="font-semibold">{t.languages[second]}</span>
-      {@render translate(second)}
+      {@render nameOf(second)}
       <IconButton
         label={t.close}
         icon="close"

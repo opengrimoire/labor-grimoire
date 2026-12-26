@@ -87,7 +87,7 @@
     {/if}
     <section aria-label={t.notes} class="grid gap-1">
       <h2 class="font-semibold">{t.notes}</h2>
-      <div class="border border-rule bg-surface px-4 py-3">
+      <div class="grid min-h-38 grid-cols-1 border border-rule bg-surface px-4 py-3">
         <Ink
           name="notes"
           label={t.notes}

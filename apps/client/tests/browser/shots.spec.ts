@@ -4,6 +4,17 @@ import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
 import { askCore, prepareJobs, receiveForm } from "./forms";
+import {
+  showAnswer,
+  showLetter,
+  showReading,
+  showRequirement,
+  showRewording,
+  showServer,
+  showServerForm,
+  showTranslation,
+  showWindow,
+} from "./helping";
 import { addJobs, LONG_JOB, paste, posting, RISKY } from "./postings";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
@@ -48,6 +59,18 @@ const LANGUAGES = [
   ["en", "en-US"],
   ["es", "es-MX"],
 ] as const;
+/** The pictures of the help from an AI. */
+const HELP = {
+  key: showServerForm,
+  server: showServer,
+  window: showWindow,
+  reword: showRewording,
+  letter: showLetter,
+  answer: showAnswer,
+  requirement: showRequirement,
+  translate: showTranslation,
+  reading: showReading,
+};
 
 interface Look {
   readonly width: number;
@@ -428,6 +451,15 @@ for (const width of WIDTHS) {
       }));
 
     test(`drafts ${look}`, ({ browser }) => shoot(browser, `drafts-${look}`, { width, theme }, openDrafts));
+
+    for (const [language, locale] of LANGUAGES) {
+      for (const [name, prepare] of Object.entries(HELP)) {
+        test(`help ${name} ${look} ${language}`, ({ browser }) =>
+          shoot(browser, `help-${name}-${look}-${language}`, { width, theme, locale }, (page) =>
+            prepare(page, language),
+          ));
+      }
+    }
 
     test(`pieces ${look}`, ({ browser }) =>
       shoot(browser, `pieces-${look}`, { width, theme }, (page) => page.goto("/#pieces")));
