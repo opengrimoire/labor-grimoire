@@ -1,7 +1,14 @@
 import { expect, test, vi } from "vitest";
 import JOB from "../../../../../fixtures/boundary/job-view.json";
 import PROFILE from "../../../../../fixtures/boundary/profile-view.json";
-import { CoreError, type Backend, type JobRow, type JobView, type Problem } from "$lib/backend";
+import {
+  CoreError,
+  type Backend,
+  type JobRow,
+  type JobView,
+  type Problem,
+  type Progress,
+} from "$lib/backend";
 import { jobView } from "$lib/backend/job";
 import { profileView } from "$lib/backend/profile";
 import { JobStore } from "./store.svelte";
@@ -194,7 +201,7 @@ test("the work in the background is asked again after an error, from where it wa
   await store.load();
   const progress = vi
     .fn<Backend["progress"]>()
-    .mockResolvedValueOnce({ number: 1, jobs: [{ ...row(job("j1")), state: "ready" }] })
+    .mockResolvedValueOnce({ number: 1, jobs: [{ ...row(job("j1")), state: "ready" }], from_browser: false })
     .mockRejectedValueOnce(new Error("lost"))
     .mockReturnValue(new Promise(() => undefined));
   Object.assign(core, { progress });
@@ -207,7 +214,7 @@ test("the work in the background is asked again after an error, from where it wa
 
 test("a list that came while an application was finished is read again", async () => {
   const { store, core, saved } = start({ ...job("j1"), state: "preparing" });
-  let report: (progress: { number: number; jobs: JobRow[] }) => void = () => undefined;
+  let report: (progress: Progress) => void = () => undefined;
   const progress = vi
     .fn<Backend["progress"]>()
     .mockReturnValueOnce(new Promise((resolve) => (report = resolve)))
@@ -215,7 +222,7 @@ test("a list that came while an application was finished is read again", async (
   const old = { jobs: saved.map(row), ...possible };
   const ready = { ...job("j1"), state: "ready" } as const;
   const list = vi.fn<Backend["jobs"]>().mockImplementationOnce(async () => {
-    report({ number: 1, jobs: [row(ready)] });
+    report({ number: 1, jobs: [row(ready)], from_browser: false });
     await vi.waitFor(() => {
       expect(progress).toHaveBeenCalledTimes(2);
     });
@@ -227,6 +234,24 @@ test("a list that came while an application was finished is read again", async (
   await store.load();
   expect(list).toHaveBeenCalledTimes(2);
   expect(store.rows?.map(({ state }) => state)).toEqual(["ready"]);
+});
+
+test("a job that the browser saved comes into the list, and undo knows it", async () => {
+  const { store, core } = start(job("j1"));
+  await store.load();
+  const progress = vi
+    .fn<Backend["progress"]>()
+    .mockResolvedValueOnce({ number: 1, jobs: [row(job("j2"))], from_browser: true })
+    .mockReturnValue(new Promise(() => undefined));
+  const jobs = () =>
+    Promise.resolve({ jobs: [row(job("j2")), row(job("j1"))], can_undo: true, can_redo: false });
+  Object.assign(core, { progress, jobs });
+  void store.watch(0);
+  await vi.waitFor(() => {
+    expect(store.rows?.map(({ id }) => id)).toEqual(["j2", "j1"]);
+  });
+  expect(store.steps.canUndo).toBe(true);
+  expect(store.visits).toBe(1);
 });
 
 test("a review goes through its applications in order, and stops at the ends", async () => {

@@ -371,12 +371,26 @@ impl App {
     ///
     /// Fails if the text cannot be a posting or the job cannot be stored.
     pub async fn add_job(&self, text: &str) -> Result<AddedJob, AppError> {
+        self.add_with(text, Vec::new()).await
+    }
+
+    /// [`App::add_job`], with fields that the text does not say or says worse. One that is not possible is left out.
+    pub(crate) async fn add_with(
+        &self,
+        text: &str,
+        fields: Vec<JobChange>,
+    ) -> Result<AddedJob, AppError> {
         let posting = posting(text)?;
         let now = self.now();
         let today = now.date();
         // A long text takes a moment, so it happens before the others have to wait.
         let (posting, job) = spawn(move || {
-            let job = Job::read(&posting, today);
+            let mut job = Job::read(&posting, today);
+            for field in fields {
+                if let Ok(next) = job.changed(&posting, &[field], |_, _| BTreeSet::new()) {
+                    job = next;
+                }
+            }
             Ok::<_, AppError>((posting, job))
         })
         .await?;

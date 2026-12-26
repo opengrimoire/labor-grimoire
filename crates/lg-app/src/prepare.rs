@@ -112,13 +112,23 @@ impl Documents {
     }
 }
 
-/// Applications that the app finished.
+/// A job that changed without the interface.
+#[derive(Debug)]
+pub(crate) struct Finished {
+    job: Id,
+    /// The extension of the browser did it, and not the work in the background.
+    by_browser: bool,
+}
+
+/// What changed without the interface.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Progress {
-    /// How many there were since the app started. The next question names it.
+    /// How many changes there were since the app started. The next question names it.
     pub number: usize,
-    /// The jobs that are new since the last question.
+    /// The jobs that changed since the last question.
     pub jobs: Vec<JobRow>,
+    /// The extension of the browser changed something. A job can be new then, and there are other steps to undo.
+    pub from_browser: bool,
 }
 
 /// One file that the person can attach to an application.
@@ -348,7 +358,7 @@ impl App {
     async fn prepare(&self, id: &str, report: &impl Fn(&AppError)) -> Result<(), AppError> {
         let _folder = self.folder.lock().await;
         if self.make(id, true, report).await? {
-            self.finished.send_modify(|ids| ids.push(id.to_owned()));
+            self.tell(id, false);
         }
         Ok(())
     }
@@ -481,18 +491,55 @@ impl App {
         Ok(view)
     }
 
-    /// Waits until more applications are finished than the caller knows, and gives the new ones. The first question
-    /// says 0.
+    /// One file of an application as [`App::files`] gives it, with its name and its bytes.
+    pub(crate) async fn file(
+        &self,
+        id: &str,
+        document: Kind,
+        kind: FileKind,
+        report: impl Fn(&AppError),
+    ) -> Result<Option<(String, Vec<u8>)>, AppError> {
+        let _folder = self.folder.lock().await;
+        let files = self.files_now(id, &report).await?.files;
+        let is_asked = |file: &ReadyFile| file.document == document && file.kind == kind;
+        let Some(name) = files.into_iter().find(is_asked).map(|file| file.name) else {
+            return Ok(None);
+        };
+        let bytes = match self.sent_copy(&self.saved_job(id).await?.life).await? {
+            Some(copy) => {
+                let mut files = copy.files.into_iter();
+                files.find(|file| file.name == name).map(|file| file.bytes)
+            }
+            None => {
+                let path = self.documents.of(id).join(&name);
+                Some(spawn(move || std::fs::read(path).map_err(AppError::Save)).await?)
+            }
+        };
+        Ok(bytes.map(|bytes| (name, bytes)))
+    }
+
+    /// Lets the interface know that a job changed without it.
+    pub(crate) fn tell(&self, id: &str, by_browser: bool) {
+        let job = id.to_owned();
+        self.finished
+            .send_modify(|all| all.push(Finished { job, by_browser }));
+    }
+
+    /// Waits until there are more changes than the caller knows, and gives the new ones. The first question says 0.
     ///
     /// # Errors
     ///
     /// Fails if the jobs cannot be read.
     pub async fn progress(&self, since: usize) -> Result<Progress, AppError> {
         let mut finished = self.finished.subscribe();
-        let (number, ids) = match finished.wait_for(|ids| ids.len() > since).await {
-            Ok(ids) => (ids.len(), ids[since..].iter().cloned().collect()),
+        let (number, ids, from_browser) = match finished.wait_for(|all| all.len() > since).await {
+            Ok(all) => {
+                let new = &all[since..];
+                let ids: BTreeSet<Id> = new.iter().map(|one| one.job.clone()).collect();
+                (all.len(), ids, new.iter().any(|one| one.by_browser))
+            }
             // The app has the other end, so this does not happen.
-            Err(_) => (since, BTreeSet::new()),
+            Err(_) => (since, BTreeSet::new(), false),
         };
         let mut jobs = Vec::new();
         let session = self.session.lock().await;
@@ -502,7 +549,11 @@ impl App {
                 jobs.push(self.row_of(&answering, &saved));
             }
         }
-        Ok(Progress { number, jobs })
+        Ok(Progress {
+            number,
+            jobs,
+            from_browser,
+        })
     }
 }
 

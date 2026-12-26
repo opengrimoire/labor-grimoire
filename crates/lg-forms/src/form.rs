@@ -1,7 +1,8 @@
 //! The form of one application: its questions, and what the person answered there.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
+use std::ops::Range;
 
 use lg_core::country;
 use lg_core::language::Language;
@@ -23,6 +24,8 @@ const LONGEST_SECTION: usize = 300;
 const LONGEST_LABEL: usize = 2_000;
 const LONGEST_HELP: usize = 5_000;
 const LONGEST_OPTION: usize = 500;
+/// The most letters of the name of a page. An address can be long.
+const LONGEST_NAME: usize = 2_000;
 /// The bytes of a hash that name a question.
 const KEY_BYTES: usize = 12;
 
@@ -74,10 +77,22 @@ pub struct Answers {
 pub struct Form {
     /// Where the questions come from.
     pub source: Source,
-    /// The questions that were read. The usual ones are not here, because the app has them.
+    /// The questions of a service. The usual ones are not here, because the app has them.
     pub questions: Vec<Question>,
+    /// The questions that pages show, in the order in which the person came to them.
+    pub pages: Vec<Page>,
     /// What the person said.
     pub answers: Answers,
+}
+
+/// A page, a step or a frame of a form.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Page {
+    /// Its address, or another name that the reader of the page gives.
+    pub name: String,
+    /// Its questions.
+    pub questions: Vec<Question>,
 }
 
 /// A form cannot be read.
@@ -103,8 +118,8 @@ pub struct Asked {
 }
 
 impl Form {
-    /// Takes the questions that a page or a service sends. They are hostile, so each text has a limit. The answers that
-    /// the person gave stay, and each one goes to the same question of the new form.
+    /// Takes all questions that a service sends. They are hostile, so each text has a limit. The answers that the person
+    /// gave stay, and each one goes to the same question of the new form.
     ///
     /// # Errors
     ///
@@ -114,8 +129,56 @@ impl Form {
             return Err(FormError::TooMany);
         }
         self.questions = questions.into_iter().map(limited).collect();
+        self.pages.clear();
         self.source = source;
         Ok(())
+    }
+
+    /// Takes the questions of one page, with the same limits and care, and gives their places in the whole form. The
+    /// other pages stay. The steps of a form can share one address, so a page takes the place of the last one with its
+    /// name only when both have a question in common.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the form then has too many questions. It is as before.
+    pub fn read_page(
+        &mut self,
+        name: &str,
+        questions: Vec<Question>,
+    ) -> Result<Range<usize>, FormError> {
+        if questions.len() > MOST_QUESTIONS {
+            return Err(FormError::TooMany);
+        }
+        if questions.is_empty() {
+            return Ok(0..0);
+        }
+        let page = Page {
+            name: name.chars().take(LONGEST_NAME).collect(),
+            questions: questions.into_iter().map(limited).collect(),
+        };
+        let own: HashSet<String> = page.questions.iter().map(same_question).collect();
+        let mut pages = self.pages.clone();
+        let place = pages.iter().position(|other| {
+            other.name == page.name
+                && other
+                    .questions
+                    .iter()
+                    .any(|question| own.contains(&same_question(question)))
+        });
+        let place = place.unwrap_or(pages.len());
+        let end = pages.len().min(place + 1);
+        pages.splice(place..end, [page]);
+        let lengths = pages.iter().map(|page| page.questions.len());
+        if lengths.clone().sum::<usize>() > MOST_QUESTIONS {
+            return Err(FormError::TooMany);
+        }
+        let start = lengths.take(place).sum();
+        let range = start..start + pages[place].questions.len();
+        self.pages = pages;
+        // The page is what the person fills, so it wins over what a service said.
+        self.questions.clear();
+        self.source = Source::Page;
+        Ok(range)
     }
 
     /// The questions with what each one asks. `abroad` is the country of the job when the person lives in another one,
@@ -125,7 +188,8 @@ impl Form {
         if self.source == Source::Usual {
             ask(usual(language, abroad))
         } else {
-            ask(self.questions.clone())
+            let pages = self.pages.iter().flat_map(|page| &page.questions);
+            ask(self.questions.iter().chain(pages).cloned().collect())
         }
     }
 }
@@ -329,8 +393,7 @@ mod tests {
             follow_up,
             "Do you have your own car?",
         ];
-        form.replace(Source::Page, labels.map(question).to_vec())
-            .unwrap();
+        form.read_page("", labels.map(question).to_vec()).unwrap();
         let keys: std::collections::BTreeSet<String> = form
             .asked(Language::En, None)
             .into_iter()
@@ -347,14 +410,48 @@ mod tests {
             description: format!("{} bank account", "a ".repeat(LONGEST_HELP)),
             ..phone.clone()
         };
-        form.replace(Source::Page, vec![phone.clone(), long])
-            .unwrap();
+        form.read_page("", vec![phone.clone(), long]).unwrap();
         let asked = form.asked(Language::En, None);
         assert_eq!(asked[0].asks, Asks::Known(Kind::Phone));
         assert_eq!(asked[1].asks, Asks::Unknown);
+        let many = vec![phone; MOST_QUESTIONS + 1];
+        let too_many = FormError::TooMany;
         assert_eq!(
-            form.replace(Source::Page, vec![phone; MOST_QUESTIONS + 1]),
-            Err(FormError::TooMany)
+            form.replace(Source::Greenhouse, many.clone()),
+            Err(too_many)
         );
+        assert_eq!(form.read_page("", many), Err(too_many));
+    }
+
+    #[test]
+    fn the_pages_of_a_form_join() {
+        let mut form = Form::default();
+        form.replace(Source::Greenhouse, vec![question("Phone")])
+            .unwrap();
+        let mut read = |name, labels: &[&'static str]| {
+            let questions = labels.iter().map(|label| question(label)).collect();
+            let places = form.read_page(name, questions).unwrap();
+            let asked = form.asked(Language::En, None);
+            let labels: Vec<_> = asked.into_iter().map(|one| one.question.label).collect();
+            (places, labels.join(", "))
+        };
+        let all = |places, labels: &str| (places, labels.to_owned());
+        assert_eq!(read("a", &["Email", "City"]), all(0..2, "Email, City"));
+        // The next step has the same address.
+        assert_eq!(read("a", &["Salary"]), all(2..3, "Email, City, Salary"));
+        assert_eq!(
+            read("b", &["Email"]),
+            all(3..4, "Email, City, Salary, Email")
+        );
+        // A question that appears after an answer.
+        assert_eq!(
+            read("a", &["Email", "Visa"]),
+            all(0..2, "Email, Visa, Salary, Email")
+        );
+        assert_eq!(read("b", &[]), all(0..0, "Email, Visa, Salary, Email"));
+        let many = vec![question("Phone"); MOST_QUESTIONS - 3];
+        let before = form.clone();
+        assert_eq!(form.read_page("c", many), Err(FormError::TooMany));
+        assert_eq!(form, before);
     }
 }

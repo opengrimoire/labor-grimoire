@@ -3,16 +3,18 @@
 
 mod answers;
 mod application;
+mod browser;
 mod cv;
 mod cv_file;
 mod cv_view;
-mod door;
+
 mod failure;
 mod file;
 mod folder;
 mod job;
 mod journal;
 mod letter;
+mod lock;
 mod open;
 mod prepare;
 mod profile;
@@ -31,8 +33,6 @@ pub use application::{Happened, Remind, Rows};
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
-use door::Lock;
-pub use door::{Door, knock};
 pub use failure::Failure;
 pub use file::FileBytes;
 use jiff::ZonedDateTime;
@@ -51,10 +51,12 @@ pub use lg_core::profile::Id;
 use lg_document::DocumentError;
 use lg_forms::answer::AnswerError;
 use lg_forms::form::FormError;
+pub use lg_host::knock;
 pub use lg_import::ImportError;
 pub use lg_jobs::job::{JobChange, PostingError};
 pub use lg_store::{SentAnswer, Setting, Settings, StoreError, Theme, WindowSize};
 use lg_store::{Store, Write};
+use lock::Lock;
 pub use open::Opener;
 pub use prepare::{FilesView, Progress, ReadyFile};
 pub use profile::{ProfileView, Received};
@@ -67,7 +69,7 @@ use thiserror::Error;
 pub use today::{TodayView, Waiting};
 use tokio::sync::{Mutex, Notify, watch};
 
-use crate::prepare::Documents;
+use crate::prepare::{Documents, Finished};
 use crate::session::Session;
 
 /// Name of the database in the folder of the app.
@@ -184,8 +186,8 @@ pub struct App {
     opener: Arc<Opener>,
     /// Something can wait for the work in the background.
     wake: Arc<Notify>,
-    /// The jobs that this work finished, one after another.
-    finished: Arc<watch::Sender<Vec<Id>>>,
+    /// What changed without the interface, one after another.
+    finished: Arc<watch::Sender<Vec<Finished>>>,
     /// A moment that never passes, for tests and invented data. Without it the clock of the system counts.
     moment: Option<ZonedDateTime>,
     /// It is free again when the last copy of the app is gone.
@@ -200,7 +202,7 @@ impl App {
     /// Fails if the folder or the database cannot be used, or if another app uses it now. The data then stays as it was.
     pub async fn open(folder: &Path) -> Result<Self, AppError> {
         let lock = folder::create_private(folder)
-            .and_then(|()| door::lock(folder))
+            .and_then(|()| lock::lock(folder))
             .map_err(|error| AppError::Folder(folder.to_owned(), error))?
             .ok_or(AppError::AlreadyOpen)?;
         let store = Store::open(&folder.join(DATABASE)).await?;

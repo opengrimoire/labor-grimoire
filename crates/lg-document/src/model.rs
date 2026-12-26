@@ -6,7 +6,7 @@ use lg_core::design::Design;
 use lg_core::language::Language;
 use lg_core::profile::Id;
 use lg_core::text::is_invisible;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
@@ -107,7 +107,7 @@ pub struct Section {
 }
 
 /// What a document is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     /// A CV.

@@ -22,6 +22,7 @@ lg-app = { path = "crates/lg-app" }
 lg-core = { path = "crates/lg-core" }
 lg-document = { path = "crates/lg-document" }
 lg-forms = { path = "crates/lg-forms" }
+lg-host = { path = "crates/lg-host" }
 lg-import = { path = "crates/lg-import" }
 lg-jobs = { path = "crates/lg-jobs" }
 lg-match = { path = "crates/lg-match" }

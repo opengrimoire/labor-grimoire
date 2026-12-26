@@ -2647,6 +2647,7 @@ dependencies = [
  "lg-core",
  "lg-document",
  "lg-forms",
+ "lg-host",
  "lg-import",
  "lg-jobs",
  "lg-match",
@@ -2655,6 +2656,7 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
@@ -2703,6 +2705,20 @@ dependencies = [
  "sha2",
  "thiserror 2.0.21",
  "toml 1.2.3+spec-1.1.0",
+]
+
+[[package]]
+name = "lg-host"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "getrandom 0.4.4",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]

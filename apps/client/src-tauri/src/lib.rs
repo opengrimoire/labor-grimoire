@@ -4,10 +4,10 @@ mod commands;
 mod save;
 mod window;
 
-use std::io;
+use std::error::Error;
 use std::path::{Path, PathBuf};
 
-use lg_app::{App, AppError, Door, NotKept, Opener, Settings};
+use lg_app::{App, AppError, NotKept, Opener, Settings};
 use tauri::{AppHandle, Manager};
 
 /// A development build adds this to its identifier, so it never touches the data of the installed app.
@@ -33,7 +33,7 @@ pub fn run() -> tauri::Result<()> {
             };
             let is_kept = data.not_kept().is_none();
             let data = data.opening_with(Opener::of_this_system());
-            let worker = data.clone();
+            let (worker, host) = (data.clone(), data.clone());
             tauri::async_runtime::spawn(async move {
                 worker
                     .work(|error| eprintln!("The work in the background: {error}"))
@@ -43,7 +43,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(save::LastFolder::default());
             window::create(app.handle(), settings.theme, settings.window)?;
             if is_kept {
-                tauri::async_runtime::spawn(answer(app.handle().clone(), folder));
+                tauri::async_runtime::spawn(answer(app.handle().clone(), host, folder));
             }
             Ok(())
         })
@@ -112,20 +112,16 @@ async fn open(folder: &Path) -> Result<Option<(App, Settings)>, AppError> {
     }
 }
 
-/// Shows the window each time that somebody starts the app again. Without a door, only this does not work.
-async fn answer(app: AppHandle, folder: PathBuf) {
-    let result = async {
-        let mut door = Door::open(&folder)?;
-        loop {
-            door.knocked().await?;
-            if let Err(error) = window::raise(&app) {
-                eprintln!("The window cannot be shown: {error}");
-            }
+/// Answers a second start and the extension of the browser. Without a door, only these two do not work.
+async fn answer(app: AppHandle, data: App, folder: PathBuf) {
+    let show = move || {
+        if let Err(error) = window::raise(&app) {
+            eprintln!("The window cannot be shown: {error}");
         }
     };
-    let result: io::Result<()> = result.await;
-    if let Err(error) = result {
-        eprintln!("A second start cannot show this window: {error}");
+    let report = |error: &dyn Error| eprintln!("A visitor of the app: {error}");
+    if let Err(error) = data.open_door(&folder, show, report).await {
+        eprintln!("Neither a second start nor the browser can reach this app: {error}");
     }
 }
 

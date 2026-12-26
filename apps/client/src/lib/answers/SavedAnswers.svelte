@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { Answer, SavedAnswer } from "$lib/backend";
+  import { jobs } from "$lib/jobs/store.svelte";
   import { countryName } from "$lib/profile/countries";
   import { profile } from "$lib/profile/store.svelte";
   import { words } from "$lib/texts/index.svelte";
@@ -15,8 +16,9 @@
   /** The questions are in the language of the interface, and for the country where the person lives. */
   const readFor = $derived([words.language, profile.view?.dossier.profile.person.country ?? ""].join(" "));
 
+  // The extension of the browser can save an answer too.
   $effect(() => {
-    if (readFor === "") return;
+    if (readFor === "" || jobs.visits < 0) return;
     untrack(() => void library.load());
   });
 

@@ -143,7 +143,7 @@ export const addedJob = object({ view: jobView, is_new: boolean });
 export const rows = object({ jobs: array(jobRow), ...steps });
 
 /** Reads `Progress` in `crates/lg-app/src/prepare.rs`. */
-export const progress = object({ number: integer, jobs: array(jobRow) });
+export const progress = object({ number: integer, jobs: array(jobRow), from_browser: boolean });
 
 /**
  * Reads `Moved` in `crates/lg-app/src/session.rs`. The job is `null` when the step was one of the profile or of several

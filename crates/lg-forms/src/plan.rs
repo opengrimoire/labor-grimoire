@@ -583,7 +583,6 @@ impl Reading<'_> {
 mod tests {
     use super::*;
     use crate::answer::{Basis, Period};
-    use crate::form::Source;
     use lg_core::language::Words;
     use lg_core::profile::{Link, Profile};
 
@@ -627,7 +626,7 @@ mod tests {
 
     fn form(questions: Vec<Question>) -> Form {
         let mut form = Form::default();
-        form.replace(Source::Page, questions).unwrap();
+        form.read_page("", questions).unwrap();
         form
     }
 

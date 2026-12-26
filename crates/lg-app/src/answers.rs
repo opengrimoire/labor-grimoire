@@ -1,6 +1,7 @@
 //! The forms of the applications and the answers that the person saved.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::sync::Arc;
 
 use jiff::civil::Date;
@@ -11,7 +12,7 @@ use lg_core::letter::{Letter, Paragraph, Place};
 use lg_core::profile::{Confirmed, Id};
 use lg_core::reminder::Interval;
 use lg_forms::answer::{AnswerError, Library, Saved, Value, Written};
-use lg_forms::form::{Answers, Asked, Form, Given, Source};
+use lg_forms::form::{Answers, Asked, Form, FormError, Given, Source};
 use lg_forms::greenhouse;
 use lg_forms::kind::{Asks, Kind, Question, Reuse};
 use lg_forms::plan::{Field, From, Proposal, Scope, Sources, State, part_of, plan};
@@ -639,13 +640,36 @@ impl App {
             FormData::Greenhouse { json } => (Source::Greenhouse, greenhouse::read(&json)?),
             FormData::Page { questions } => (Source::Page, questions),
         };
+        let read = self.read_form(id, |form| form.replace(source, questions));
+        read.await.map(|(view, ())| view)
+    }
+
+    /// Takes the questions of one page of a form that has several, and also gives their places in the whole form.
+    pub(crate) async fn read_page(
+        &self,
+        id: &str,
+        name: &str,
+        questions: Vec<Question>,
+    ) -> Result<(SheetView, Range<usize>), AppError> {
+        self.read_form(id, |form| form.read_page(name, questions))
+            .await
+    }
+
+    async fn read_form<T>(
+        &self,
+        id: &str,
+        read: impl FnOnce(&mut Form) -> Result<T, FormError> + Send,
+    ) -> Result<(SheetView, T), AppError> {
         let session = self.session.lock().await;
         let mut saved = self.saved_job(id).await?;
-        saved.form.replace(source, questions)?;
-        self.store
-            .write(&[Write::Form(&saved.id, &saved.form)])
-            .await?;
-        Ok(self.sheet_view(&session, &saved))
+        let last = saved.form.clone();
+        let read = read(&mut saved.form)?;
+        if saved.form != last {
+            self.store
+                .write(&[Write::Form(&saved.id, &saved.form)])
+                .await?;
+        }
+        Ok((self.sheet_view(&session, &saved), read))
     }
 
     /// The names of the jobs that wait for an answer.

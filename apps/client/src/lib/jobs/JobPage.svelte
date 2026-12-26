@@ -145,10 +145,11 @@
     if (hasNotes) untrack(() => void journal.show(id));
   });
 
-  // A letter that changed is an answer too, so the questions are read each time that the person comes back to them.
+  // A letter that changed is an answer too, so the questions are read each time that the person comes back to them. The
+  // extension of the browser changes them as well.
   $effect(() => {
     const { id } = job;
-    if (paper === "form" && !isSent && looks.profile) untrack(() => void form.show(id));
+    if (jobs.visits >= 0 && paper === "form" && !isSent && looks.profile) untrack(() => void form.show(id));
   });
 
   const standing = $derived(job.state);

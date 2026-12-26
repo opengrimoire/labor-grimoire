@@ -16,15 +16,17 @@ jiff = { workspace = true, features = ["std", "tz-system", "tzdb-bundle-platform
 lg-core.workspace = true
 lg-document.workspace = true
 lg-forms.workspace = true
+lg-host.workspace = true
 lg-import.workspace = true
 lg-jobs.workspace = true
 lg-match.workspace = true
 lg-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["io-util", "net", "process"] }
+tokio = { workspace = true, features = ["process"] }
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
