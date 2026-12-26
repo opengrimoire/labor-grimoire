@@ -23,12 +23,19 @@
     anthropic: "https://api.anthropic.com",
   };
   const ABOUT_ADDRESS = ["address", "not_safe", "not_found", "unreadable", "unreachable"];
-  const ABOUT_KEY = ["no_key", "key"];
+  const ABOUT_KEY = ["no_key", "key", "key_gone", "key_locked"];
 
   let dialect = $state<Dialect>(untrack(() => server?.dialect ?? "compatible"));
   let address = $state(untrack(() => server?.address ?? ""));
   let key = $state("");
 
+  const isKept = $derived(
+    store.view.state !== "key_missing" &&
+      server !== undefined &&
+      server.key !== "none" &&
+      server.dialect === dialect &&
+      server.address === address.trim(),
+  );
   const trouble = $derived(store.trouble && sayServer(t, store.trouble));
   const place = $derived.by(() => {
     const why = typeof store.trouble === "object" ? store.trouble.why : "";
@@ -62,7 +69,7 @@
   <TextField
     label={t.key}
     type="password"
-    note={t.keyNote}
+    note={isKept ? t.keyKept : t.keyNote}
     error={place === "key" ? trouble : undefined}
     bind:value={key}
   />

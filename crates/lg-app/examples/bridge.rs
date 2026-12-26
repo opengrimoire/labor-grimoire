@@ -228,6 +228,7 @@ enum Command {
     SendHelp {
         id: String,
         address: String,
+        model: String,
     },
     StopHelp {
         id: String,
@@ -389,7 +390,9 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::ServerModels {} => Answer::of(app.server_models().await),
         Command::ChooseModel { id } => Answer::of(app.choose_model(&id).await),
         Command::DisconnectServer {} => Answer::of(app.disconnect_server().await),
-        Command::SendHelp { id, address } => Answer::of(app.send_help(&id, &address).await),
+        Command::SendHelp { id, address, model } => {
+            Answer::of(app.send_help(&id, &address, &model).await)
+        }
         Command::StopHelp { id } => {
             app.stop_help(&id).await;
             Answer::of(Ok(()))

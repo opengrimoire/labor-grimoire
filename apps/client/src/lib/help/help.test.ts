@@ -116,7 +116,7 @@ test("a sending ends with proposals, with a reason, or with nothing when the per
   await store.ask(REWORD, "en");
   const seen: unknown[] = [];
   for (let count = ends.length; count > 0; count -= 1) {
-    await store.send("https://models.example/v1");
+    await store.send("https://models.example/v1", "good");
     const { request } = store;
     seen.push(request?.refusal ?? request?.trouble);
   }

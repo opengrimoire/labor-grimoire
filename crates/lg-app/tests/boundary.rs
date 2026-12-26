@@ -667,6 +667,7 @@ fn the_interface_can_ask_for_help_and_reads_every_proposal_and_problem() {
         HelpProblem::OtherRequest,
         HelpProblem::WrongForm,
         HelpProblem::Nothing,
+        HelpProblem::NotEnough,
     ];
     let view = json!({
         "asks": asks,

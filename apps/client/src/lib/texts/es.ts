@@ -727,7 +727,7 @@ export const es: Texts = {
       answer: "Hacer un borrador de la respuesta",
     },
     copyThis:
-      "Copia este texto al chat que usas. No lleva tu nombre, tu correo, tu teléfono ni tu dirección.",
+      "Copia este texto al chat que usas. La aplicación quitó tu nombre, tu correo, tu teléfono, tus enlaces y lo que parece una dirección o un número de identificación. Léelo antes de compartirlo.",
     cut: "Es largo, así que el texto solo lleva la primera parte.",
     text: "Texto para el chat",
     copy: "Copiar",
@@ -738,7 +738,7 @@ export const es: Texts = {
     read: "Leer la respuesta",
     close: "Cerrar",
     sendThis: (host: string, model: string): string =>
-      `La aplicación envía este texto a ${host}, para el modelo ${model}. No lleva tu nombre, tu correo, tu teléfono ni tu dirección.`,
+      `La aplicación envía este texto a ${host}, para el modelo ${model}. Quitó tu nombre, tu correo, tu teléfono, tus enlaces y lo que parece una dirección o un número de identificación. Léelo antes de enviarlo.`,
     sendTo: (host: string): string => `Enviar a ${host}`,
     sending: "El modelo está escribiendo. Puede tardar unos minutos.",
     stop: "Detener",
@@ -754,6 +754,7 @@ export const es: Texts = {
       addressNote: "Ollama en esta computadora: http://localhost:11434",
       key: "Clave",
       keyNote: "Déjala vacía si el servicio no la necesita.",
+      keyKept: "Déjala vacía para conservar la clave que ya tiene la aplicación.",
       connect: "Conectar",
       cancel: "Cancelar",
       connected: (host: string): string => `Conectada a ${host}.`,
@@ -772,7 +773,7 @@ export const es: Texts = {
         "El sistema no borró la clave anterior. Busca “org.opengrimoire.labor” en sus contraseñas y bórrala ahí.",
       problems: {
         no_server: "La aplicación ya no está conectada a este servicio. Conéctala otra vez en Ajustes.",
-        no_model: "Primero elige un modelo.",
+        no_model: "Este modelo ya no es el elegido. Elige un modelo en Ajustes.",
         key_gone: "La clave ya no está en esta computadora. Escríbela otra vez en Ajustes.",
         key_locked: "El sistema no entrega la clave. Desbloquea sus contraseñas e inténtalo otra vez.",
         stopped: "Lo detuviste.",
@@ -813,6 +814,8 @@ export const es: Texts = {
         "Esta es la respuesta a otra solicitud. Copia el texto otra vez y pega la respuesta que recibas.",
       wrong_form: "La respuesta no tiene la forma que pide el texto. Pide al chat que la siga.",
       nothing: "La respuesta no trae nada nuevo que usar.",
+      not_enough:
+        "Los datos de tu perfil no bastan para responder esto. Agrega a tu perfil lo que falta o escribe tú la respuesta.",
       failed: "No funcionó. Inténtalo otra vez.",
     },
     ready: (count: number): string => (count === 1 ? "Hay 1 propuesta." : `Hay ${String(count)} propuestas.`),

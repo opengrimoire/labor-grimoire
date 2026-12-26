@@ -1,6 +1,7 @@
 //! The server of a model that the person chose, and the way to send it a request.
 
 use std::fmt;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as Now, PoisonError};
 
 use lg_sources::net::model::{
@@ -20,7 +21,7 @@ pub enum ServerProblem {
     /// The person chose no server, or another one than the window says.
     #[error("there is no such server")]
     NoServer,
-    /// The person chose no model, or one that the server does not have.
+    /// The person chose no model, another one than the window says, or one that the server does not have.
     #[error("there is no such model")]
     NoModel,
     /// The key is not on this device any more.
@@ -161,6 +162,8 @@ pub(crate) struct Servers {
     keys: Keys,
     /// Who changes the server. The row and the key then always belong together.
     turn: Arc<Mutex<()>>,
+    /// How many times a server came or went, so a slow connection does not undo what the person did meanwhile.
+    changes: Arc<AtomicU64>,
     listed: Arc<Now<Listed>>,
 }
 
@@ -171,6 +174,7 @@ impl Servers {
             models: Arc::new(NoModels),
             keys: Keys::default(),
             turn: Arc::default(),
+            changes: Arc::default(),
             listed: Arc::default(),
         }
     }
@@ -249,50 +253,84 @@ impl App {
         Ok(self.servers.view(self.chosen().await?))
     }
 
-    /// Connects a server in the place of the one before it, when it says which models it has.
+    /// Connects a server in the place of the one before it, when it says which models it has. Without a new key, the same
+    /// server keeps the key that it has.
     ///
     /// # Errors
     ///
-    /// Fails if the help is off, if the server gives no list, or if the database cannot be written. The server before
-    /// it then stays.
+    /// Fails if the help is off, if the server gives no list, if another change came meanwhile, or if the database cannot
+    /// be written. The server before it then stays, with its key.
     pub async fn connect_server(&self, new: NewServer) -> Result<ServerStep, AppError> {
         self.is_helping().await?;
         let address = ServerAddress::read(&new.address)?;
-        let key = match new.key.trim() {
+        let typed = match new.key.trim() {
             "" => None,
             key => Some(Key::read(key)?),
         };
-        let server = Server {
-            dialect: new.dialect,
-            address,
-            key,
+        let changes = self.servers.changes.load(Ordering::SeqCst);
+        let is_same = |chosen: &Chosen| chosen.address == address && chosen.dialect == new.dialect;
+        let kept = match typed {
+            Some(_) => None,
+            None => self.chosen().await?.filter(is_same),
+        };
+        let is_kept = kept.is_some();
+        let server = match kept {
+            Some(chosen) => self.with_key(chosen).await?.0,
+            None => Server {
+                dialect: new.dialect,
+                address: address.clone(),
+                key: typed,
+            },
         };
         let models = self.servers.models.list(&server).await?;
 
         let _turn = self.servers.turn.lock().await;
+        self.is_helping().await?;
+        if self.servers.changes.load(Ordering::SeqCst) != changes {
+            return Err(ServerProblem::Stopped.into());
+        }
         let before = self.chosen().await?;
         // With only a new key, the model stays.
         let model = before
             .as_ref()
-            .filter(|before| before.address == server.address && before.dialect == server.dialect)
+            .filter(|before| is_same(before))
             .and_then(|before| before.model.clone())
             .filter(|model| models.iter().any(|other| other.id == model.id));
-        let before = before.map_or(KeyPlace::None, |before| before.key);
+        let old_place = before.as_ref().map_or(KeyPlace::None, |before| before.key);
+        let keys = &self.servers.keys;
+        let mut old = None;
         let place = match server.key {
-            Some(key) => self.servers.keys.keep(&server.address, key).await,
+            _ if is_kept => old_place,
+            Some(key) => {
+                if let Some(Chosen { key, address, .. }) = before {
+                    // A key that the system does not give cannot come back, and the person has a new one.
+                    let read = keys.read(key, &address).await.unwrap_or_default();
+                    old = read.map(|key| (address, key));
+                }
+                keys.keep(&address, key).await
+            }
             None => KeyPlace::None,
         };
         let chosen = Chosen {
             dialect: server.dialect,
-            address: server.address,
+            address,
             key: place,
             model,
         };
-        self.store.save_server(Some(&chosen.stored())).await?;
+        if let Err(problem) = self.store.save_server(Some(&chosen.stored())).await {
+            if !is_kept {
+                keys.put_back(place, old_place, old).await;
+            }
+            return Err(problem.into());
+        }
+        self.servers.changes.fetch_add(1, Ordering::SeqCst);
         // A key in the system took the place of the one before it.
-        let is_key_left = before == KeyPlace::System
+        let is_key_left = old_place == KeyPlace::System
             && place != KeyPlace::System
-            && self.servers.keys.clear_system().await.is_err();
+            && keys.clear_system().await.is_err();
+        if place == KeyPlace::None {
+            keys.forget();
+        }
         self.servers
             .set_list(Some((chosen.address.clone(), models)));
         self.session.lock().await.helps.stop_all();
@@ -350,6 +388,7 @@ impl App {
         let _turn = self.servers.turn.lock().await;
         let before = self.chosen().await?;
         self.store.save_server::<Stored>(None).await?;
+        self.servers.changes.fetch_add(1, Ordering::SeqCst);
         self.servers.set_list(None);
         self.session.lock().await.helps.stop_all();
         let place = before.map_or(KeyPlace::None, |before| before.key);
@@ -360,18 +399,23 @@ impl App {
     }
 
     /// Sends the text of a request, exactly as [`App::ask_help`] gave it, and reads the answer. Everything else goes on
-    /// meanwhile. The address is the one that the person read before.
+    /// meanwhile. The address and the model are the ones that the person read before.
     ///
     /// # Errors
     ///
     /// Fails if the request is gone, if the server does not help, if the person stops it, or if the answer cannot be
     /// read. The request then stays, so the person can copy it or send it again.
-    pub async fn send_help(&self, id: &str, address: &str) -> Result<Vec<Proposal>, AppError> {
+    pub async fn send_help(
+        &self,
+        id: &str,
+        address: &str,
+        model: &str,
+    ) -> Result<Vec<Proposal>, AppError> {
         let (text, mut stopped) = self.session.lock().await.helps.send(id)?;
         let said = tokio::select! {
             // A stop also ends the connection, because it drops the work.
             _ = &mut stopped => Err(ServerProblem::Stopped.into()),
-            said = self.ask_server(&text, address) => said,
+            said = self.ask_server(&text, address, model) => said,
         };
         {
             let mut session = self.session.lock().await;
@@ -398,13 +442,16 @@ impl App {
         &self,
         text: &str,
         address: &str,
+        model: &str,
     ) -> Result<lg_sources::net::model::Said, AppError> {
         let chosen = self.chosen().await?;
         let chosen = chosen.filter(|chosen| chosen.address.as_str() == address);
         let chosen = chosen.ok_or(ServerProblem::NoServer)?;
-        let (server, model) = self.with_key(chosen).await?;
-        let model = model.ok_or(ServerProblem::NoModel)?;
-        Ok(self.servers.models.ask(&server, &model, text).await?)
+        let (server, chosen) = self.with_key(chosen).await?;
+        let chosen = chosen
+            .filter(|chosen| chosen.id == model)
+            .ok_or(ServerProblem::NoModel)?;
+        Ok(self.servers.models.ask(&server, &chosen, text).await?)
     }
 
     async fn with_key(&self, chosen: Chosen) -> Result<(Server, Option<Model>), AppError> {

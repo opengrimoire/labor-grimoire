@@ -719,7 +719,8 @@ export const en = {
       letter: "Draft the letter",
       answer: "Draft the answer",
     },
-    copyThis: "Copy this text to the chat that you use. Your name, email, phone and address are not in it.",
+    copyThis:
+      "Copy this text to the chat that you use. The app took out your name, email, phone and links, and what looks like an address or an ID number. Read it before you share it.",
     cut: "It is long, so the text has only the first part.",
     text: "Text for the chat",
     copy: "Copy",
@@ -730,7 +731,7 @@ export const en = {
     read: "Read the answer",
     close: "Close",
     sendThis: (host: string, model: string): string =>
-      `The app sends this text to ${host}, for the model ${model}. Your name, email, phone and address are not in it.`,
+      `The app sends this text to ${host}, for the model ${model}. It took out your name, email, phone and links, and what looks like an address or an ID number. Read it before you send it.`,
     sendTo: (host: string): string => `Send to ${host}`,
     sending: "The model is writing. It can take some minutes.",
     stop: "Stop",
@@ -746,6 +747,7 @@ export const en = {
       addressNote: "Ollama on this computer: http://localhost:11434",
       key: "Key",
       keyNote: "Leave it empty if the service needs none.",
+      keyKept: "Leave it empty to keep the key that the app has.",
       connect: "Connect",
       cancel: "Cancel",
       connected: (host: string): string => `Connected to ${host}.`,
@@ -765,7 +767,7 @@ export const en = {
         "The system did not delete the old key. Look for “org.opengrimoire.labor” in its passwords, and delete it there.",
       problems: {
         no_server: "The app is not connected to this service any more. Connect it again in Settings.",
-        no_model: "Choose a model first.",
+        no_model: "This model is not the chosen one now. Choose a model in Settings.",
         key_gone: "The key is not on this computer any more. Write it again in Settings.",
         key_locked: "The system does not give the key. Unlock its passwords, and try again.",
         stopped: "You stopped it.",
@@ -805,6 +807,8 @@ export const en = {
       other_request: "This answers another request. Copy the text again, and paste the answer to it.",
       wrong_form: "The answer does not have the form that the text asks for. Ask the chat to follow it.",
       nothing: "The answer has nothing new to use.",
+      not_enough:
+        "The facts of your profile are not enough to answer this. Add what is missing to your profile, or write the answer yourself.",
       failed: "That did not work. Try again.",
     },
     ready: (count: number): string =>

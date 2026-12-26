@@ -226,7 +226,10 @@ async fn a_server_is_connected_and_gets_exactly_the_text_that_the_person_saw() {
     );
 
     let help = ask(&app).await;
-    let proposals = app.send_help(&help.id, ADDRESS).await.expect("proposals");
+    let proposals = app
+        .send_help(&help.id, ADDRESS, "large")
+        .await
+        .expect("proposals");
     assert_eq!(proposals.len(), 1);
     let last = models.got().pop();
     assert_eq!(
@@ -283,19 +286,19 @@ async fn a_sending_stops_and_the_request_stays() {
         app.profile().await;
         app.stop_help(&help.id).await;
     };
-    let (sent, ()) = tokio::join!(app.send_help(&help.id, ADDRESS), stop);
+    let (sent, ()) = tokio::join!(app.send_help(&help.id, ADDRESS, "small"), stop);
     assert_eq!(problem(sent), ServerProblem::Stopped);
 
     // A second sending takes the place of the first one, and turning the help off ends each one.
     let second = async {
         begun(3).await;
-        app.send_help(&help.id, ADDRESS).await
+        app.send_help(&help.id, ADDRESS, "small").await
     };
     let off = async {
         begun(4).await;
         app.save_setting(Setting::Help(false)).await
     };
-    let (first, second, off) = tokio::join!(app.send_help(&help.id, ADDRESS), second, off);
+    let (first, second, off) = tokio::join!(app.send_help(&help.id, ADDRESS, "small"), second, off);
     assert_eq!(problem(first), ServerProblem::Stopped);
     assert_eq!(problem(second), ServerProblem::Stopped);
     assert!(off.is_ok());
@@ -306,10 +309,12 @@ async fn a_text_goes_only_to_the_server_that_the_person_read() {
     let models = False::new(better, 1);
     let app = ready(Arc::clone(&models)).await;
     let help = ask(&app).await;
-    let other = app.send_help(&help.id, "https://other.example/v1").await;
+    let other = app
+        .send_help(&help.id, "https://other.example/v1", "small")
+        .await;
     assert_eq!(problem(other), ServerProblem::NoServer);
     app.disconnect_server().await.expect("no server");
-    let gone = app.send_help(&help.id, ADDRESS).await;
+    let gone = app.send_help(&help.id, ADDRESS, "small").await;
     assert_eq!(problem(gone), ServerProblem::NoServer);
     assert_eq!(models.got().len(), 1, "only the list");
 }
@@ -329,7 +334,7 @@ async fn an_answer_that_cannot_be_read_says_why() {
     .await;
     let help = ask(&app).await;
     assert!(
-        app.send_help(&help.id, ADDRESS).await.is_ok(),
+        app.send_help(&help.id, ADDRESS, "small").await.is_ok(),
         "the guess is wrong"
     );
     for (is_question_cut, say) in [
@@ -351,7 +356,7 @@ async fn an_answer_that_cannot_be_read_says_why() {
     ] {
         let app = ready(False::new(say, 1)).await;
         let help = ask(&app).await;
-        match app.send_help(&help.id, ADDRESS).await {
+        match app.send_help(&help.id, ADDRESS, "small").await {
             Err(AppError::Server(ServerProblem::QuestionCut)) => assert!(is_question_cut),
             Err(AppError::Help(HelpProblem::NoObject)) => assert!(!is_question_cut),
             other => panic!("another answer: {other:?}"),
@@ -377,7 +382,7 @@ async fn the_system_keeps_the_key_for_one_address() {
     let help = ask(&app).await;
 
     drawer.lock(true);
-    let locked = app.send_help(&help.id, ADDRESS).await;
+    let locked = app.send_help(&help.id, ADDRESS, "small").await;
     assert_eq!(problem(locked), ServerProblem::KeyLocked);
     drawer.lock(false);
     let other = r#"{"address":"https://other.example/v1","key":"invented-other"}"#;
@@ -386,10 +391,10 @@ async fn the_system_keeps_the_key_for_one_address() {
         .lock()
         .expect("a secret")
         .replace(other.to_owned());
-    let gone = app.send_help(&help.id, ADDRESS).await;
+    let gone = app.send_help(&help.id, ADDRESS, "small").await;
     assert_eq!(problem(gone), ServerProblem::KeyGone);
     *drawer.secret.lock().expect("a secret") = own;
-    assert!(app.send_help(&help.id, ADDRESS).await.is_ok());
+    assert!(app.send_help(&help.id, ADDRESS, "small").await.is_ok());
 
     // A server without a key does not leave the old one behind.
     let step = app.connect_server(new("http://localhost:11434", "")).await;
@@ -486,4 +491,110 @@ async fn a_new_key_for_the_same_server_keeps_the_model() {
         .await
         .expect("a server");
     assert_eq!(now(&app).await, "no_model");
+}
+
+#[tokio::test]
+async fn the_same_server_keeps_its_key_when_the_field_is_empty() {
+    let models = False::new(better, 1);
+    let drawer = Arc::new(Drawer::default());
+    let stored = app(Arc::clone(&models))
+        .await
+        .storing_keys_in(Arc::clone(&drawer) as _);
+    for app in [app(Arc::clone(&models)).await, stored] {
+        for key in [KEY, ""] {
+            app.connect_server(new(ADDRESS, key))
+                .await
+                .expect("a server");
+            app.choose_model("small").await.expect("a model");
+            let asked = models.got().pop().expect("a list");
+            assert_eq!(asked.1.as_deref(), Some(KEY));
+            assert_eq!(now(&app).await, "ready");
+        }
+    }
+    assert!(drawer.secret().is_some_and(|secret| secret.contains(KEY)));
+
+    // Another server gets no key that is not its own.
+    let app = ready(Arc::clone(&models)).await;
+    app.connect_server(new("https://other.example/v1", ""))
+        .await
+        .expect("a server");
+    assert_eq!(models.got().pop().expect("a list").1, None);
+    let again = app.connect_server(new(ADDRESS, "")).await;
+    let ServerView::NoModel { server } = again.expect("a server").server else {
+        panic!("another state");
+    };
+    assert_eq!(server.key, KeyPlace::None);
+}
+
+/// A server that lists its models only when the test lets it.
+struct Waiting {
+    inner: Arc<False>,
+    begun: Semaphore,
+    go: Semaphore,
+}
+
+impl Models for Waiting {
+    fn list<'a>(&'a self, server: &'a Server) -> Later<'a, Result<Vec<Model>, ModelError>> {
+        Box::pin(async move {
+            self.begun.add_permits(1);
+            self.go.acquire().await.expect("a turn").forget();
+            self.inner.list(server).await
+        })
+    }
+
+    fn ask<'a>(
+        &'a self,
+        server: &'a Server,
+        model: &'a Model,
+        text: &'a str,
+    ) -> Later<'a, Result<Said, ModelError>> {
+        self.inner.ask(server, model, text)
+    }
+}
+
+#[tokio::test]
+async fn a_slow_connection_does_not_undo_what_the_person_did_meanwhile() {
+    let models = Arc::new(Waiting {
+        inner: False::new(better, 0),
+        begun: Semaphore::new(0),
+        go: Semaphore::new(1),
+    });
+    let app = app(False::new(better, 0))
+        .await
+        .asking_models(Arc::clone(&models) as _);
+    app.connect_server(new(ADDRESS, KEY))
+        .await
+        .expect("a server");
+    models.begun.acquire().await.expect("a turn").forget();
+
+    let gone = async {
+        models.begun.acquire().await.expect("a turn").forget();
+        app.disconnect_server().await.expect("no server");
+        models.go.add_permits(1);
+    };
+    let (step, ()) = tokio::join!(app.connect_server(new(ADDRESS, "")), gone);
+    assert_eq!(problem(step), ServerProblem::Stopped);
+    assert_eq!(now(&app).await, "none");
+
+    let off = async {
+        models.begun.acquire().await.expect("a turn").forget();
+        let off = app.save_setting(Setting::Help(false)).await;
+        off.expect("a switch");
+        models.go.add_permits(1);
+    };
+    let (step, ()) = tokio::join!(app.connect_server(new(ADDRESS, KEY)), off);
+    assert!(matches!(step, Err(AppError::Help(HelpProblem::Off))));
+    assert_eq!(now(&app).await, "none");
+}
+
+#[tokio::test]
+async fn a_text_goes_only_to_the_model_that_the_person_read() {
+    let models = False::new(better, 1);
+    let app = ready(Arc::clone(&models)).await;
+    let help = ask(&app).await;
+    app.choose_model("large").await.expect("a model");
+    let other = app.send_help(&help.id, ADDRESS, "small").await;
+    assert_eq!(problem(other), ServerProblem::NoModel);
+    assert_eq!(models.got().len(), 1, "only the list");
+    assert!(app.send_help(&help.id, ADDRESS, "large").await.is_ok());
 }

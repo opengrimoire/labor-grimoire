@@ -102,9 +102,9 @@
       {#if answer !== ""}
         <Button kind="main" pending={isPending} onclick={() => void read(answer)}>{t.read}</Button>
       {:else if ready}
-        {const { host, address } = $derived(ready.server)}
-        <Button kind="main" pending={request.isSending} onclick={() => void help.send(address)}>
-          {t.sendTo(host)}
+        {const { server: to, model } = $derived(ready)}
+        <Button kind="main" pending={request.isSending} onclick={() => void help.send(to.address, model.id)}>
+          {t.sendTo(to.host)}
         </Button>
       {/if}
     {/if}

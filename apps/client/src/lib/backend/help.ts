@@ -25,6 +25,7 @@ export const HELP_PROBLEMS = [
   "other_request",
   "wrong_form",
   "nothing",
+  "not_enough",
 ] as const;
 export type HelpProblem = (typeof HELP_PROBLEMS)[number];
 

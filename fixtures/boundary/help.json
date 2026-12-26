@@ -69,6 +69,7 @@
     { "kind": "help", "detail": "unfinished" },
     { "kind": "help", "detail": "other_request" },
     { "kind": "help", "detail": "wrong_form" },
-    { "kind": "help", "detail": "nothing" }
+    { "kind": "help", "detail": "nothing" },
+    { "kind": "help", "detail": "not_enough" }
   ]
 }

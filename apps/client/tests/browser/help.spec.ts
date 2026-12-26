@@ -210,6 +210,37 @@ test("a drafted opening of the letter stands under its part until the person use
   await expect.poll(texts).toContain("I like tools that are easy to use.");
 });
 
+test("what the person writes after a proposal stays", async ({ page }) => {
+  await openJob(page);
+  await button(page, "Cover letter").click();
+  await button(page, "Draft with an AI").click();
+  const { code } = await asked(page);
+  await answer(page, code, {
+    parts: [{ part: "opening", text: "I like tools that are easy to use.", facts: [1] }],
+  });
+  const offer = offers(page, "letter");
+  const opening = page
+    .getByRole("group", { name: "Cover letter", exact: true })
+    .getByRole("textbox", { name: "Who you are" });
+  await expect(offer).toBeVisible();
+  await opening.fill("I wrote this myself.");
+  await opening.blur();
+  await button(offer, "Use").click();
+  await expect(offer.getByText("This changed after you asked. Ask again.")).toBeVisible();
+  await expect(opening).toHaveValue("I wrote this myself.");
+});
+
+test("a model that has too few facts says what to do", async ({ page }) => {
+  await openJob(page, true);
+  await button(page, "Answers").click();
+  const questions = page.getByRole("group", { name: "Questions of the form" });
+  await questions.getByRole("button", { name: /: Why do you want to work here\?$/u }).click();
+  await page.getByRole("menuitem", { name: "Draft with an AI" }).click();
+  const { code } = await asked(page);
+  await answer(page, code, { text: "", facts: [] });
+  await expect(dialog(page).getByText(/facts of your profile are not enough/u)).toBeVisible();
+});
+
 test("only an open question gets a draft, and it stands under its answer", async ({ page }) => {
   await openJob(page, true);
   await button(page, "Answers").click();

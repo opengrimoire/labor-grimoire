@@ -71,6 +71,13 @@ test("a server is connected in the settings, and its key does not come back", as
   );
   await button(settings(page), "Cancel").click();
 
+  // With an empty field, the same server keeps its key and its model.
+  await button(settings(page), "Change the key").click();
+  await expect(settings(page).getByText("Leave it empty to keep the key that the app has.")).toBeVisible();
+  await button(settings(page), "Connect").click();
+  await expect(settings(page).getByText("Connected to models.example.")).toBeVisible();
+  await expect(settings(page).getByRole("combobox", { name: "Model" })).toContainText("Good");
+
   // The page of now has no list, and the model is still there.
   await button(page, "Profile").click();
   await button(page, "Settings").click();

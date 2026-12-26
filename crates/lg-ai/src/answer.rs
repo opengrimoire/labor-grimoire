@@ -46,6 +46,9 @@ pub enum Unread {
     /// It has the right form and proposes nothing that fits.
     #[error("the answer proposes nothing")]
     Nothing,
+    /// The model says that the facts do not answer the question.
+    #[error("the facts do not answer the question")]
+    NotEnough,
 }
 
 /// A text that a model proposes, with the facts that it names.
@@ -150,6 +153,10 @@ pub(crate) fn read(answer: &str, request: &Request) -> Result<Drafts, Unread> {
         Task::Letter => letter(form(object)?, request),
         Task::Answer => {
             let open: Open = form(object)?;
+            // The request asks for an empty text when the facts are not enough.
+            if open.text.trim().is_empty() {
+                return Err(Unread::NotEnough);
+            }
             let text = text(&open.text, request).ok_or(Unread::Nothing)?;
             Ok(Drafts::Answer(Draft {
                 text,

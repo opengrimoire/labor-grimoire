@@ -191,8 +191,9 @@ export interface Backend {
    * Sends a request to the server, and reads the answer. It can take minutes.
    *
    * @param address - The server that the person sees. The core sends nothing to another one.
+   * @param model - The model that the person sees, by its id. The core asks no other one.
    */
-  sendHelp(id: string, address: string): Promise<readonly HelpProposal[]>;
+  sendHelp(id: string, address: string, model: string): Promise<readonly HelpProposal[]>;
   /** Stops the sending of a request. The request stays. */
   stopHelp(id: string): Promise<void>;
   /** Saves a table of all jobs for a spreadsheet, as `saveCv` does. It gives the name of the file. */

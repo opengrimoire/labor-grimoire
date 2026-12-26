@@ -148,8 +148,9 @@ export class HelpStore {
    * Sends the text to the server of a model, and reads its answer. It ends as `read` does.
    *
    * @param address - The server that the person sees in the window.
+   * @param model - The model that the person sees in the window, by its id.
    */
-  async send(address: string): Promise<void> {
+  async send(address: string, model: string): Promise<void> {
     const { request } = this;
     if (!request?.help || request.isSending) return;
     const { ask, help } = request;
@@ -158,7 +159,7 @@ export class HelpStore {
     };
     this.request = { ask, help, trouble: undefined, isSending: true, refusal: undefined };
     try {
-      const found = await this.#core.sendHelp(help.id, address);
+      const found = await this.#core.sendHelp(help.id, address, model);
       if (this.request.help !== help) return;
       if (found.length === 0) show("no_answer");
       else this.#offer(ask, help, found);
@@ -173,7 +174,7 @@ export class HelpStore {
       }
       console.error(error);
       // What is wrong with the request itself has its own sentence. The rest is about the words of the model.
-      const isAboutRequest = trouble === "off" || trouble === "gone" || trouble === "old";
+      const isAboutRequest = ["off", "gone", "old", "not_enough"].includes(trouble);
       if (isAboutRequest) show(undefined, trouble);
       else show("no_answer");
     }

@@ -93,7 +93,7 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     serverModels: () => ask("server_models", models),
     chooseModel: (id) => ask("choose_model", serverView, { id }),
     disconnectServer: () => ask("disconnect_server", serverStep),
-    sendHelp: (id, address) => ask("send_help", proposals, { id, address }),
+    sendHelp: (id, address, model) => ask("send_help", proposals, { id, address, model }),
     stopHelp: (id) => ask("stop_help", nothing, { id }),
     saveTable: (language, title) => ask("save_table", nullable(string), { language, title }),
     removeJob: (id) => ask("remove_job", jobsView, { id }),

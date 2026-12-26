@@ -556,8 +556,9 @@ pub async fn send_help(
     app: State<'_, App>,
     id: String,
     address: String,
+    model: String,
 ) -> Result<Vec<Proposal>, CommandError> {
-    Ok(app.send_help(&id, &address).await?)
+    Ok(app.send_help(&id, &address, &model).await?)
 }
 
 /// Stops the sending of a request. The request stays.

@@ -18,7 +18,7 @@ use lg_core::letter::{LetterChange, Place};
 use lg_core::profile::{Confirmed, FactKind, Id, Person, Profile};
 use lg_core::text::words;
 use lg_forms::answer::Value;
-use lg_forms::kind::{Asks, Input as FieldInput, Kind};
+use lg_forms::kind::{Asks, Input as FieldInput, Kind, Question};
 use lg_forms::plan::{Field, State};
 use lg_import::arranged;
 use lg_jobs::job::JobChange;
@@ -31,7 +31,7 @@ use tokio::sync::oneshot;
 use crate::answers::{Application, Reply, Target};
 use crate::cv::spawn;
 use crate::session::Session;
-use crate::{App, AppError, Moved, ProfileView, new_id};
+use crate::{App, AppError, Moved, PartFrom, ProfileView, new_id};
 
 /// The most requests that wait for an answer. An older one is forgotten.
 const MOST_REQUESTS: usize = 20;
@@ -231,6 +231,9 @@ pub enum HelpProblem {
     /// The answer proposes nothing that can be used.
     #[error("the answer proposes nothing")]
     Nothing,
+    /// The model says that the facts do not answer the question.
+    #[error("the facts do not answer the question")]
+    NotEnough,
 }
 
 impl HelpProblem {
@@ -243,7 +246,8 @@ impl HelpProblem {
             | Self::Unfinished
             | Self::OtherRequest
             | Self::WrongForm
-            | Self::Nothing => true,
+            | Self::Nothing
+            | Self::NotEnough => true,
             Self::Off | Self::Gone | Self::Old | Self::NoFacts | Self::NotForHelp => false,
         }
     }
@@ -259,6 +263,7 @@ impl From<Unread> for HelpProblem {
             Unread::OtherRequest => Self::OtherRequest,
             Unread::WrongForm => Self::WrongForm,
             Unread::Nothing => Self::Nothing,
+            Unread::NotEnough => Self::NotEnough,
         }
     }
 }
@@ -360,6 +365,8 @@ enum Offer {
         named: Vec<usize>,
         /// The facts that the person added for it.
         added: Vec<Id>,
+        /// What its place said when the person got it.
+        before: String,
     },
     Quote(Quote),
     Cv(Arrangement),
@@ -373,10 +380,28 @@ enum To {
     Answer(String),
 }
 
+/// The place of a line.
+struct Spotted {
+    spot: Spot,
+    /// What it says now.
+    says: String,
+    /// Whether the person wrote it. The app can write the usual words again.
+    is_own: bool,
+}
+
+/// Whether a text says something that only the person decides to tell.
+fn is_personal(text: &str, language: Language, evidence: &Evidence<'_>) -> bool {
+    let text: String = text.chars().take(LONGEST_TEXT).collect();
+    let mut found = marks(&text, language, evidence).into_iter();
+    found.any(|mark| mark.kind == MarkKind::Personal)
+}
+
 impl Held {
     fn line(&self, index: usize) -> Result<(&To, &[usize], &[Id]), AppError> {
         match self.offers.get(index) {
-            Some(Offer::Line { to, named, added }) => Ok((to, named, added)),
+            Some(Offer::Line {
+                to, named, added, ..
+            }) => Ok((to, named, added)),
             _ => Err(ChangeError::Unfit.into()),
         }
     }
@@ -464,6 +489,28 @@ fn is_for_help(field: &Field) -> bool {
         Asks::Known(Kind::Experience | Kind::Education) => question.input == FieldInput::LongText,
         _ => false,
     }
+}
+
+/// How many letters the question allows, when it says so, as in "150 words at most".
+fn limit_of(question: &Question) -> Option<usize> {
+    /// A word of English or Spanish with its space has about so many letters.
+    const LETTERS: usize = 5;
+    let limits = [&question.label, &question.description]
+        .into_iter()
+        .filter_map(|text| {
+            let list = words(text);
+            list.windows(2).find_map(|pair| {
+                let count: usize = pair[0].plain.replace([',', '.'], "").parse().ok()?;
+                match pair[1].plain.as_str() {
+                    "characters" | "character" | "chars" | "caracteres" | "letras" | "letters" => {
+                        Some(count)
+                    }
+                    "words" | "palabras" => count.checked_mul(LETTERS),
+                    _ => None,
+                }
+            })
+        });
+    limits.filter(|&limit| limit > 0).min()
 }
 
 /// What the answer to a question says now.
@@ -608,7 +655,8 @@ impl App {
                     return Err(HelpProblem::NotForHelp.into());
                 }
                 question.clone_from(&field.asked.question.label);
-                let input = Input::Answer(&question, None, &facts, about(saved));
+                let limit = limit_of(&field.asked.question);
+                let input = Input::Answer(&question, limit, &facts, about(saved));
                 Request::new(code, &input, languages, hidden)
             }
             (_, None) => return Err(ChangeError::Unfit.into()),
@@ -678,6 +726,7 @@ impl App {
                 to,
                 named: draft.facts,
                 added: Vec::new(),
+                before: String::new(),
             };
             (offer, draft.text)
         };
@@ -712,7 +761,12 @@ impl App {
                 .proposal_of(&session, &held, index, text, saved.as_ref())
                 .await?
             {
-                Some(proposal) => proposals.push(proposal),
+                Some(proposal) => {
+                    if let Some(Offer::Line { before, .. }) = held.offers.last_mut() {
+                        before.clone_from(&proposal.before);
+                    }
+                    proposals.push(proposal);
+                }
                 // The person has it already, so it takes no number.
                 None => {
                     held.offers.pop();
@@ -801,37 +855,62 @@ impl App {
             Some(Offer::Line { to, named, .. }) => (to, named),
         };
         let now = self.compared(session, saved);
-        let (spot, before) = match (to, saved) {
-            (To::Fact(id), _) => {
-                let spot = Spot::Fact {
-                    id: id.clone(),
-                    language: held.language,
-                };
-                (spot, words_of(&now.profile, id, held.language))
-            }
-            (To::Letter(place), Some(saved)) => {
-                let view = self.letter_view(session, saved).await?;
-                let part = view.parts.into_iter().find(|part| part.place == *place);
-                let before = part.map(|part| part.text).unwrap_or_default();
-                (Spot::Letter { place: *place }, before)
-            }
-            (To::Answer(key), Some(saved)) => {
-                let field = self.question_of(session, held, saved, key)?;
-                (Spot::Answer { key: key.clone() }, answer_of(&field))
-            }
-            (_, None) => return Ok(None),
+        let Some(Spotted { spot, says, .. }) = self.place_of(session, held, to, saved).await?
+        else {
+            return Ok(None);
         };
-        if before == after {
+        if says == after {
             return Ok(None);
         }
         let facts = named.iter().filter_map(|at| held.known.get(*at));
         Ok(Some(Proposal {
             spot,
-            before,
+            before: says,
             marks: held.marks(index, &after, &now)?,
             after,
             facts: facts.map(|fact| fact.id.clone()).collect(),
         }))
+    }
+
+    /// The place of a line and what it says now, when the job still has it.
+    async fn place_of(
+        &self,
+        session: &Session,
+        held: &Held,
+        to: &To,
+        saved: Option<&SavedJob>,
+    ) -> Result<Option<Spotted>, AppError> {
+        let place = match (to, saved) {
+            (To::Fact(id), _) => Spotted {
+                spot: Spot::Fact {
+                    id: id.clone(),
+                    language: held.language,
+                },
+                says: words_of(&session.profile.profile.confirmed(), id, held.language),
+                is_own: true,
+            },
+            (To::Letter(place), Some(saved)) => {
+                let view = self.letter_view(session, saved).await?;
+                let part = view.parts.into_iter().find(|part| part.place == *place);
+                Spotted {
+                    spot: Spot::Letter { place: *place },
+                    is_own: part
+                        .as_ref()
+                        .is_some_and(|part| matches!(part.from, PartFrom::Here)),
+                    says: part.map(|part| part.text).unwrap_or_default(),
+                }
+            }
+            (To::Answer(key), Some(saved)) => {
+                let field = self.question_of(session, held, saved, key)?;
+                Spotted {
+                    spot: Spot::Answer { key: key.clone() },
+                    says: answer_of(&field),
+                    is_own: true,
+                }
+            }
+            (_, None) => return Ok(None),
+        };
+        Ok(Some(place))
     }
 
     /// The question of a request, when the form still has it with the same words.
@@ -912,7 +991,15 @@ impl App {
                     .await?;
                 job = Some(saved.id.clone());
             }
-            (Offer::Line { to, .. }, saved) => {
+            (Offer::Line { to, before, .. }, saved) => {
+                let place = self
+                    .place_of(&session, &held, to, saved.as_deref())
+                    .await?
+                    .ok_or(ChangeError::Unfit)?;
+                // The person wrote other words there after the proposal, and it did not show them.
+                if place.is_own && place.says != *before && place.says != text {
+                    return Err(HelpProblem::Old.into());
+                }
                 let now = self.compared(&session, saved.as_deref());
                 let marks = held.marks(index, text, &now)?;
                 if !marks.is_empty() {
@@ -941,7 +1028,6 @@ impl App {
                         applications.push(saved.id.clone());
                     }
                     (To::Answer(key), Some(saved)) => {
-                        self.question_of(&session, &held, saved, key)?;
                         let target = Target {
                             job: saved.id.clone(),
                             key: key.clone(),
@@ -991,9 +1077,18 @@ impl App {
         let mut session = self.session.lock().await;
         let mut held = session.helps.get(id)?.clone();
         let saved = self.job_of(&held).await?;
-        let marks = held.marks(index, text, &self.compared(&session, saved.as_ref()))?;
+        let now = self.compared(&session, saved.as_ref());
+        let mut found = held.marks(index, text, &now)?.into_iter();
+        let alone = Evidence {
+            sources: Vec::new(),
+            is_cited: false,
+            posting: None,
+            today: now.today,
+        };
         // A consent or the private life of a person is no fact for a CV.
-        if marks.iter().any(|mark| mark.kind == MarkKind::Personal) {
+        let is_private = found.any(|mark| mark.kind == MarkKind::Personal)
+            || is_personal(&truth.text, held.language, &alone);
+        if is_private {
             return Err(ChangeError::Unfit.into());
         }
         let new = new_id('f')?;
@@ -1375,6 +1470,109 @@ mod tests {
         // The same place has another question now.
         form(&app, &job, "¿Qué te motiva?", FieldInput::LongText).await;
         assert!(app.use_help(&help.id, 0, text).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn newer_words_of_the_person_stay() {
+        let app = app().await;
+        let job = job(&app).await;
+        let write = async |text: &str| {
+            let change = LetterChange::Write {
+                place: Place::Opening,
+                text: text.to_owned(),
+            };
+            app.change_letter(&job, change, None).await
+        };
+        let help = ask(&app, HelpAsk::Letter { job: job.clone() }).await;
+        let opening = "Soy enfermera y me interesa el puesto de Enfermera general.";
+        let parts = format!(r#""parts":[{{"part":"opening","text":"{opening}","facts":[]}}]"#);
+        read(&app, &help, &answer(&help, &parts)).await;
+        write("Lo escribí yo.").await.expect("a letter");
+        let refused = app.use_help(&help.id, 0, opening).await;
+        assert_eq!(problem(refused), HelpProblem::Old);
+        // After another look at the answer, the person sees both.
+        let proposals = read(&app, &help, &answer(&help, &parts)).await;
+        assert_eq!(proposals[0].before, "Lo escribí yo.");
+        let step = app.use_help(&help.id, 0, opening).await.expect("a step");
+        assert!(step.moved.is_some());
+
+        let key = form(&app, &job, WHY, FieldInput::LongText).await;
+        let question = HelpAsk::Answer {
+            job: job.clone(),
+            key: key.clone(),
+        };
+        let help = ask(&app, question).await;
+        let text = "Me interesa porque trabajo en medicina interna.";
+        let rest = format!(r#""text":"{text}","facts":[]"#);
+        read(&app, &help, &answer(&help, &rest)).await;
+        let target = Target {
+            job: job.clone(),
+            key,
+        };
+        let own = Reply::Write {
+            value: Value::Text {
+                text: "Lo escribí yo.".to_owned(),
+            },
+            here: true,
+        };
+        app.reply(&[target], &own, None).await.expect("an answer");
+        let refused = app.use_help(&help.id, 0, text).await;
+        assert_eq!(problem(refused), HelpProblem::Old);
+        let sheet = app.sheet(&job).await.expect("the answers");
+        assert_eq!(answer_of(&sheet.fields[0]), "Lo escribí yo.");
+    }
+
+    #[tokio::test]
+    async fn a_private_matter_never_becomes_a_fact_through_the_help() {
+        let app = app().await;
+        let job = job(&app).await;
+        let help = reword(&app, &job, &["f4"]).await;
+        let line = "Elaboro el rol mensual de guardias en Excel y Kronos.";
+        read(&app, &help, &lines(&help, &[(1, line)])).await;
+        let before = app.profile().await;
+        for text in ["Kronos, y estoy casada", "Tengo 34 años y uso Kronos"] {
+            let truth = NewTruth {
+                entry: None,
+                fact: FactKind::Skill,
+                text: text.to_owned(),
+            };
+            let refused = app.affirm_help(&help.id, 0, line, truth).await;
+            assert!(
+                matches!(refused, Err(AppError::Change(ChangeError::Unfit))),
+                "{text}"
+            );
+        }
+        assert_eq!(before.dossier.profile, app.profile().await.dossier.profile);
+    }
+
+    #[tokio::test]
+    async fn a_model_can_say_that_the_facts_are_not_enough() {
+        let app = app().await;
+        let job = job(&app).await;
+        let key = form(&app, &job, WHY, FieldInput::LongText).await;
+        let help = ask(&app, HelpAsk::Answer { job, key }).await;
+        let empty = answer(&help, r#""text":" ","facts":[]"#);
+        let refused = app.read_help(&help.id, &empty).await;
+        assert_eq!(problem(refused), HelpProblem::NotEnough);
+    }
+
+    #[test]
+    fn a_question_can_say_how_long_its_answer_is() {
+        let question = |label: &str, description: &str| Question {
+            label: label.to_owned(),
+            description: description.to_owned(),
+            ..Question::default()
+        };
+        for (label, description, limit) in [
+            ("Why us? (max 300 characters)", "", Some(300)),
+            ("¿Por qué?", "Máximo 1,500 caracteres.", Some(1_500)),
+            ("Why us?", "In 50 words or less", Some(250)),
+            ("Why us, in 100 words?", "At most 400 letters", Some(400)),
+            ("Tell us about 3 projects", "", None),
+            ("Why? 0 words", "", None),
+        ] {
+            assert_eq!(limit_of(&question(label, description)), limit, "{label}");
+        }
     }
 
     #[tokio::test]
