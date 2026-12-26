@@ -11,8 +11,10 @@ use std::process::ExitCode;
 use common::{confirm_everything, details, empty_home, one_profile, people, reader};
 use jiff::civil::date;
 use jiff::tz::TimeZone;
-use lg_app::{App, FileKind, FormData, Happened, LetterChange, Moved, PartFrom, Reply, Waiting};
-use lg_core::dossier::Dossier;
+use lg_app::{
+    App, Change, FileKind, FormData, Happened, LetterChange, Moved, PartFrom, Reply, Waiting,
+};
+use lg_core::dossier::{Detail, Dossier};
 use lg_core::language::Language;
 use lg_core::letter::Place;
 use lg_core::life::{Outcome, Shown};
@@ -464,6 +466,74 @@ async fn run(checks: &mut Checks, home: &Path) {
     states_of_applications(checks, app, work, home, &ids).await;
 }
 
+/// Looks at what was sent, at the days to ask again and at the table of all jobs. The last job with a letter was sent,
+/// and nobody answered.
+async fn follow_up(checks: &mut Checks, app: &App, ids: &[Id]) {
+    let id = &ids[REASONS[1].0];
+    let sent = app.sent(id).await.expect("what was sent");
+    let (cv, letter) = (sent.cv.as_deref(), sent.letter.as_deref());
+    let has_reason = letter.is_some_and(|letter| letter.contains(REASONS[1].1));
+    checks.same(
+        "the copy of a sent application has 4 files, the CV and the letter",
+        &(
+            sent.files.len(),
+            cv.is_some_and(|cv| !cv.is_empty()),
+            has_reason,
+        ),
+        &(4, true, true),
+    );
+    let change = Change::WriteDetail {
+        detail: Detail::Phone,
+        text: "+52 55 5555 0199".to_owned(),
+    };
+    app.change(&[change], None).await.expect("a new phone");
+    checks.same(
+        "what was sent stays the same after a change of the profile",
+        &app.sent(id).await.expect("what was sent"),
+        &sent,
+    );
+
+    let jobs = app.jobs().await.expect("the jobs").jobs;
+    let next = |id: &Id| {
+        jobs.iter()
+            .find(|row| row.id == *id)
+            .and_then(|row| row.next)
+    };
+    checks.same(
+        "only an application without an answer has a day to ask again",
+        &ids.iter().map(next).collect::<Vec<_>>(),
+        &vec![
+            None,
+            None,
+            Some(date(2026, 3, 9)),
+            Some(date(2026, 3, 9)),
+            None,
+            None,
+        ],
+    );
+
+    let table = app.table(Language::Es).await.expect("a table");
+    let mut reader = csv::Reader::from_reader(table.bytes.as_slice());
+    let states: Vec<String> = reader
+        .records()
+        .map(|row| row.expect("a row")[5].to_owned())
+        .collect();
+    checks.same(
+        "the table for a spreadsheet has the 6 jobs with their states",
+        &states,
+        &[
+            "Lista",
+            "Lista",
+            "Enviada",
+            "Enviada",
+            "En contacto",
+            "Dijeron que no",
+        ]
+        .map(str::to_owned)
+        .to_vec(),
+    );
+}
+
 /// Sends some applications, closes the app, and opens it again.
 async fn states_of_applications(
     checks: &mut Checks,
@@ -503,6 +573,8 @@ async fn states_of_applications(
         &(applications.len(), undone),
         &(1, Shown::Talking),
     );
+
+    follow_up(checks, &app, ids).await;
 
     let before = (
         app.profile().await.dossier,
