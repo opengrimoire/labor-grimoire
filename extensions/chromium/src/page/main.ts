@@ -41,6 +41,7 @@ const tools: PageTools = {
   openLists: (id, positions) => alone(() => formOf(id).openLists(positions)),
   write: (id, writings, isChosen) => alone(() => formOf(id).write(writings, isChosen)),
   states: (id, positions) => positions.map((position) => formOf(id).state(position)),
+  answer: (id, position) => formOf(id).answer(position),
   undo: (id) => alone(() => formOf(id).undo()),
   goTo: (id, position) => formOf(id).goTo(position),
   unmark: (id) => {

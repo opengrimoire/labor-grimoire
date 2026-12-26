@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { groupsOf, isGone } from "./groups";
 import type { FilledField, FilledForm } from "./messages";
 
-type Shape = Pick<FilledField, "is" | "state">;
+type Shape = Pick<FilledField, "is" | "state"> & Partial<FilledField>;
 
 function formOf(...fields: readonly Shape[]): FilledForm {
   return {
@@ -16,6 +16,7 @@ function formOf(...fields: readonly Shape[]): FilledForm {
       group: "",
       written: null,
       text: "",
+      reuse: "no",
       ...field,
     })),
   };
@@ -51,4 +52,14 @@ test("a form is gone only when the page has none of its fields", () => {
   expect(isGone(formOf(gone, yours, { is: "ready", state: "no_file" }))).toBe(true);
   expect(isGone(formOf(gone, { is: "open", state: "empty" }))).toBe(false);
   expect(isGone(formOf(yours))).toBe(false);
+});
+
+test("only an answer that other forms can use is offered for them", () => {
+  const reasonOf = (state: FilledField["state"], reuse: FilledField["reuse"]): string | undefined =>
+    groupsOf(formOf({ is: "open", state, reuse })).open[0]?.reason;
+  expect(reasonOf("empty", "possible")).toBeUndefined();
+  expect(reasonOf("has_value", "possible")).toBe("reusable");
+  expect(reasonOf("has_value", "no")).toBe("answered");
+  expect(reasonOf("has_value", "kept")).toBe("kept");
+  expect(reasonOf("gone", "possible")).toBe("gone");
 });

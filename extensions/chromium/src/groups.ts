@@ -10,6 +10,10 @@ export type Reason =
   | "has_value"
   /** The person answered it on the page. */
   | "answered"
+  /** The person answered it on the page, and other forms can use the answer. */
+  | "reusable"
+  /** The app has the answer for other forms. */
+  | "kept"
   | "not_kept"
   | "by_hand"
   | "gone"
@@ -26,12 +30,14 @@ export interface Row {
   readonly reason: Reason | undefined;
 }
 
-function placeOf({ is, state }: FilledField): readonly [Group, Reason | undefined] {
+function placeOf({ is, state, reuse }: FilledField): readonly [Group, Reason | undefined] {
   if (is === "yours") return ["yours", undefined];
   if (is === "unknown") return ["open", "unknown"];
   if (is === "open") {
     if (state === "gone") return ["open", "gone"];
-    return ["open", state === "has_value" ? "answered" : undefined];
+    if (reuse === "kept") return ["open", "kept"];
+    if (state !== "has_value") return ["open", undefined];
+    return ["open", reuse === "possible" ? "reusable" : "answered"];
   }
   switch (state) {
     case "filled":

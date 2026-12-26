@@ -183,7 +183,7 @@ test("a file that is not ready leaves only its field empty", async () => {
 
 test("a page without a form, a hostile page and a failed app write nothing", async () => {
   const site = "https://boards.greenhouse.io";
-  const open = appWith([{ key: "a", is: "open" }]);
+  const open = appWith([{ key: "a", is: "open", is_reusable: true }]);
   const cases: readonly (readonly [unknown, (ask: Ask) => Outcome, Outcome])[] = [
     [formOf([], { frames: [site] }), open, done({ is: "no_form", sites: [site] })],
     [{ is: "too_big" }, open, done({ is: "too_big" })],
@@ -217,4 +217,42 @@ test("a popup that opens again sees the last fill, and an undo ends it", async (
   expect(await desk.filler.undo(TAB)).toEqual(done({ is: "undone", job: JOB.id, left: ["Phone"] }));
   expect(await desk.filler.filled(TAB)).toEqual(done(null));
   expect(await desk.filler.undo(TAB)).toEqual(done({ is: "unread" }));
+});
+
+test("only an answer that the app wants leaves the page, and only when the person keeps it", async () => {
+  const questions = [question("Travel"), question("Spoon"), question("Gender"), question("Name")];
+  const page = {
+    readForm: () => formOf(questions),
+    states: (_: number, positions: readonly number[]) => positions.map(() => "has_value"),
+    answer: (_: number, position: number) => (position === 0 ? { is: "text", text: "Two days" } : null),
+  };
+  const desk = deskWith(
+    { top: page },
+    appWith([
+      { key: "a", is: "open", is_reusable: true },
+      { key: "b", is: "open", is_reusable: false },
+      { key: "c", is: "yours", group: "gender" },
+      { key: "d", is: "open", is_reusable: true },
+    ]),
+  );
+  await desk.filler.fill(TAB, JOB);
+  const read = (): number[] => desk.uses.flatMap(([, tool, , at]) => (tool === "answer" ? [Number(at)] : []));
+  expect(read()).toEqual([]);
+
+  const refused = { is: "failed", why: "refused" };
+  expect(await desk.filler.keep(TAB, 1)).toEqual(refused);
+  expect(await desk.filler.keep(TAB, 2)).toEqual(refused);
+  expect(await desk.filler.keep(TAB, 9)).toEqual(refused);
+  expect(read()).toEqual([]);
+  // The page has nothing that can be an answer.
+  expect(await desk.filler.keep(TAB, 3)).toEqual(refused);
+
+  const kept = await desk.filler.keep(TAB, 0);
+  expect(kept).toMatchObject({ value: { fields: [{ text: "Two days", reuse: "kept" }, {}, {}, {}] } });
+  const value = { is: "text", text: "Two days" };
+  expect(desk.asks.filter(({ ask }) => ask === "keep")).toEqual([
+    { ask: "keep", job: JOB.id, key: "a", value },
+  ]);
+  // The second press has nothing left to keep.
+  expect(await desk.filler.keep(TAB, 0)).toEqual(refused);
 });

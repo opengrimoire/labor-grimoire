@@ -1,6 +1,6 @@
-import type { FieldState, PageForm, Writing } from "../../messages";
+import type { FieldState, PageAnswer, PageForm, Writing } from "../../messages";
 import * as act from "./act";
-import { holds, isEmpty, seenPart, showsFile } from "./holds";
+import { answerIn, holds, isEmpty, seenPart, showsFile } from "./holds";
 import { listOptions, readForm, type Field, type Reading } from "./read";
 import { isSeen } from "./sight";
 
@@ -178,6 +178,12 @@ export class OpenForm {
     }
     if (field.control.way === "none") return "by_hand";
     return isEmpty(field) ? "empty" : "has_value";
+  }
+
+  /** Reads what the person wrote in a field. */
+  answer(position: number): PageAnswer | null {
+    const field = this.#field(position);
+    return field && !this.#written.has(position) && !isEmpty(field) ? (answerIn(field) ?? null) : null;
   }
 
   /** Brings back what the fields had. It returns those that the person has to look at. */

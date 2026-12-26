@@ -84,6 +84,8 @@ const request = variant("ask", {
   fill: object({ ask: oneOf("fill"), tab: integer, job: chosenJob }),
   /** Writes a proposal that the person accepts. */
   use: object({ ask: oneOf("use"), tab: integer, position: integer }),
+  /** Keeps the answer that the person wrote in a field, for other forms. */
+  keep: object({ ask: oneOf("keep"), tab: integer, position: integer }),
   undo: object({ ask: oneOf("undo"), tab: integer }),
   /** What the last fill left in a tab. */
   filled: object({ ask: oneOf("filled"), tab: integer }),
@@ -118,7 +120,13 @@ export type Ask =
       readonly revision: string | null;
       readonly part: number;
     }
-  | { readonly ask: "accept"; readonly job: string; readonly key: string };
+  | { readonly ask: "accept"; readonly job: string; readonly key: string }
+  | {
+      readonly ask: "keep";
+      readonly job: string;
+      readonly key: string;
+      readonly value: PageAnswer;
+    };
 
 /** An application that a form can belong to. It matches `Choice` in `crates/lg-app/src/browser.rs`. */
 const choice = object({ id: string, title: string, company: string, is_here: boolean });
@@ -175,6 +183,17 @@ const written = variant("as", {
 });
 export type Written = Infer<typeof written>;
 
+/** What a person wrote in a field. It matches a part of `Value` in `crates/lg-forms/src/answer.rs`. */
+const pageAnswer = variant("is", {
+  text: object({ is: oneOf("text"), text: string }),
+  /** The words of the options. */
+  options: object({ is: oneOf("options"), options: array(string) }),
+  checked: object({ is: oneOf("checked"), checked: boolean }),
+});
+export type PageAnswer = Infer<typeof pageAnswer>;
+/** Nothing when the extension cannot tell what the field has. */
+export const maybeAnswer = nullable(pageAnswer);
+
 /** The lists of a page that have to open. It matches `Lists` in `crates/lg-app/src/browser.rs`. */
 export const lists = object({ open: array(integer) });
 
@@ -184,7 +203,7 @@ export const filling = object({
     variant("is", {
       ready: object({ key: string, is: oneOf("ready"), written, text: string }),
       look: object({ key: string, is: oneOf("look"), written, text: string }),
-      open: object({ key: string, is: oneOf("open") }),
+      open: object({ key: string, is: oneOf("open"), is_reusable: boolean }),
       yours: object({ key: string, is: oneOf("yours"), group: string }),
       unknown: object({ key: string, is: oneOf("unknown") }),
     }),
@@ -238,6 +257,8 @@ const filledField = object({
   written: nullable(written),
   /** The answer as the person reads it. */
   text: string,
+  /** Whether other forms can use what the person writes there, and whether they already do. */
+  reuse: oneOf("no", "possible", "kept"),
   /** How the field is. It is nothing for a field that the extension does not look at. */
   state: nullable(oneOf(...FIELD_STATES, "no_file")),
 });

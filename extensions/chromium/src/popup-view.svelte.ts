@@ -187,6 +187,11 @@ export class Popup {
     await this.#run(position, (tab) => ({ ask: "use", tab, position }));
   }
 
+  /** Keeps the answer that the person wrote in a field, for other forms. */
+  async keep(position: number): Promise<void> {
+    await this.#run(position, (tab) => ({ ask: "keep", tab, position }));
+  }
+
   /** Brings back what the fields had. */
   async undo(): Promise<void> {
     await this.#run("undo", (tab) => ({ ask: "undo", tab }));

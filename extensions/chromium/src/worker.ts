@@ -24,6 +24,8 @@ function answerTo(request: Request): Promise<Outcome> {
       return filler.fill(request.tab, request.job);
     case "use":
       return filler.use(request.tab, request.position);
+    case "keep":
+      return filler.keep(request.tab, request.position);
     case "undo":
       return filler.undo(request.tab);
     case "filled":

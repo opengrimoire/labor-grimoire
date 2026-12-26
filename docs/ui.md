@@ -248,6 +248,7 @@ The profile has the openings and closings that the person keeps, after the answe
 - "Fill this form" is the main action on the page of a job that the app has. On another page the person chooses the application first, and nothing is chosen before. The popup says beside the button what an undo cannot take back.
 - After a fill, the popup shows up to four groups: filled, to confirm, open and yours. The first one is closed, because it asks for nothing. A group without fields is not there, and an open field says why it is open.
 - A press on a field moves the page to it. "Use" writes one proposal over what the page has, and never without that press.
+- An answer that the person wrote on the page stays there, unless they press "Keep". Then it helps in other forms. The popup offers it only for a question that comes back in other forms, never for those that only the person answers, and not for a salary or a date, which need more than the field says.
 - On the page, a filled field has only a thin line. It goes away when the person changes the field or closes the popup. A popup that opens again shows the last fill of the page.
 
 ## Two languages

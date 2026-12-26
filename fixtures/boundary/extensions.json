@@ -66,7 +66,25 @@
       "revision": "abc",
       "part": 1
     },
-    { "ask": "accept", "job": "018f3a1c-0000-7000-8000-000000000001", "key": "k1" }
+    { "ask": "accept", "job": "018f3a1c-0000-7000-8000-000000000001", "key": "k1" },
+    {
+      "ask": "keep",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "key": "k6",
+      "value": { "is": "text", "text": "Two days a month" }
+    },
+    {
+      "ask": "keep",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "key": "k6",
+      "value": { "is": "options", "options": ["Yes"] }
+    },
+    {
+      "ask": "keep",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "key": "k6",
+      "value": { "is": "checked", "checked": true }
+    }
   ],
   "saved": {
     "job": {
@@ -85,7 +103,7 @@
       { "key": "k3", "is": "look", "written": { "as": "checked", "checked": true }, "text": "" },
       { "key": "k4", "is": "ready", "written": { "as": "cv" }, "text": "" },
       { "key": "k5", "is": "ready", "written": { "as": "letter" }, "text": "" },
-      { "key": "k6", "is": "open" },
+      { "key": "k6", "is": "open", "is_reusable": true },
       { "key": "k7", "is": "yours", "group": "marital_status" },
       { "key": "k8", "is": "unknown" }
     ]

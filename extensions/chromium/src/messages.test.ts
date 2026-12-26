@@ -32,6 +32,9 @@ test("the extension and the app know the same messages", () => {
     { ask: "file", job: JOB, document: "cv", kind: "pdf", revision: null, part: 0 },
     { ask: "file", job: JOB, document: "letter", kind: "docx", revision: "abc", part: 1 },
     { ask: "accept", job: JOB, key: "k1" },
+    { ask: "keep", job: JOB, key: "k6", value: { is: "text", text: "Two days a month" } },
+    { ask: "keep", job: JOB, key: "k6", value: { is: "options", options: ["Yes"] } },
+    { ask: "keep", job: JOB, key: "k6", value: { is: "checked", checked: true } },
   ];
   expect([shared.asks[0], shared.asks[1], first, second, ...others]).toEqual(asks);
   expect(saved(shared.saved, "saved")).toEqual(shared.saved);

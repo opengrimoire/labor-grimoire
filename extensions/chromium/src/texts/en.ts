@@ -20,6 +20,8 @@ const failures: Readonly<Record<Failure, string>> = {
 const reasons: Readonly<Record<Reason, string>> = {
   has_value: "The field has something else.",
   answered: "Answered on the page.",
+  reusable: "Answered on the page. It can help in other forms.",
+  kept: "Answered on the page, and kept for other forms.",
   not_kept: "The page did not take the answer.",
   by_hand: "Answer it on the page.",
   gone: "The page does not show it any more.",
@@ -65,6 +67,8 @@ export const en = {
   },
   use: "Use",
   useFor: (label: string): string => `Use the answer for: ${label}`,
+  keep: "Keep",
+  keepFor: (label: string): string => `Keep for other forms the answer for: ${label}`,
   unnamed: "A field without a name",
   reasons,
   undo: "Undo",

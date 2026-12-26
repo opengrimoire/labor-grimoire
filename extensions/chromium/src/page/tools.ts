@@ -1,4 +1,4 @@
-import type { FieldState, PageForm, PageJob, Writing } from "../messages";
+import type { FieldState, PageAnswer, PageForm, PageJob, Writing } from "../messages";
 
 /** What the extension can do inside a page. The scripts of the page cannot reach it. */
 export interface PageTools {
@@ -17,6 +17,8 @@ export interface PageTools {
   ) => Promise<readonly FieldState[]>;
   /** Says how fields are, and never what is in them. */
   readonly states: (form: number, positions: readonly number[]) => readonly FieldState[];
+  /** Reads the answer of the only field that the person chose to keep. */
+  readonly answer: (form: number, position: number) => PageAnswer | null;
   /** Brings back what the fields had, and returns those that did not come back. */
   readonly undo: (form: number) => Promise<readonly number[]>;
   readonly goTo: (form: number, position: number) => boolean;

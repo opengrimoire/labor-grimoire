@@ -12,9 +12,10 @@
     running: readonly unknown[];
     ongo: (position: number) => void;
     onuse: (position: number) => void;
+    onkeep: (position: number) => void;
   }
 
-  const { t, form, running, ongo, onuse }: Props = $props();
+  const { t, form, running, ongo, onuse, onkeep }: Props = $props();
   const id = $props.id();
   const groups = $derived(groupsOf(form));
 
@@ -49,6 +50,18 @@
           }}
         >
           {t.use}
+        </Button>
+      </span>
+    {:else if row.reason === "reusable"}
+      <span class="shrink-0 py-0.5">
+        <Button
+          aria-label={t.keepFor(row.label)}
+          pending={running.includes(row.position)}
+          onclick={() => {
+            onkeep(row.position);
+          }}
+        >
+          {t.keep}
         </Button>
       </span>
     {/if}

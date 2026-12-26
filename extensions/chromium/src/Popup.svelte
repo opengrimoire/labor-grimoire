@@ -139,6 +139,9 @@
       onuse={(position: number) => {
         void popup.use(position);
       }}
+      onkeep={(position: number) => {
+        void popup.keep(position);
+      }}
     />
     {#if view.problem}<p class="mt-3">{t.problems[view.problem]}</p>{/if}
     <div class="mt-3 flex flex-wrap gap-2 border-t border-rule pt-3">

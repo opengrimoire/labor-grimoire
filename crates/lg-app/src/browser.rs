@@ -30,6 +30,7 @@ use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use tokio::time::timeout;
 
+use crate::answers::is_reusable;
 use crate::cv::spawn;
 use crate::extension::Browser;
 use crate::{AddedJob, App, AppError, FileKind, JobRow, Reply, SheetView, Target};
@@ -95,23 +96,15 @@ enum Ask {
         /// The key of the question.
         key: String,
     },
-    /// The person wants to keep answers that they wrote in the page.
+    /// The person wants to use the answer that they wrote in the page in other forms too.
     Keep {
         /// The application.
         job: Id,
-        /// The answers, for this and for later forms.
-        answers: Vec<NewAnswer>,
+        /// The key of the question.
+        key: String,
+        /// The answer.
+        value: Value,
     },
-}
-
-/// An answer that the person wrote in the page.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct NewAnswer {
-    /// The key of the question.
-    key: String,
-    /// What they answered.
-    value: Value,
 }
 
 /// The app, for the extension.
@@ -184,7 +177,10 @@ enum Fill {
     /// It goes in the field when the person accepts it.
     Look { written: Written, text: String },
     /// The person has to answer.
-    Open,
+    Open {
+        /// Other forms can use the answer that the person writes in the page.
+        is_reusable: bool,
+    },
     /// Only the person answers it.
     Yours { group: Yours },
     /// The app does not know what it asks.
@@ -193,6 +189,7 @@ enum Fill {
 
 impl From<Field> for Place {
     fn from(field: Field) -> Self {
+        let is_reusable = is_reusable(&field);
         let fill = match field.state {
             State::Ready { proposal } => Fill::Ready {
                 written: proposal.written,
@@ -202,7 +199,7 @@ impl From<Field> for Place {
                 written: proposal.written,
                 text: proposal.text,
             },
-            State::Open { .. } => Fill::Open,
+            State::Open { .. } => Fill::Open { is_reusable },
             State::Yours { group } => Fill::Yours { group },
             State::Unknown => Fill::Unknown,
         };
@@ -432,14 +429,21 @@ impl App {
                 self.reply_there(&job, key, &Reply::Accept).await?;
                 serde_json::to_value(())
             }
-            Ask::Keep { job, answers } => {
-                if answers.len() > MOST_QUESTIONS {
+            Ask::Keep { job, key, value } => {
+                let is_plain = matches!(
+                    value,
+                    Value::Text { .. } | Value::Options { .. } | Value::Checked { .. }
+                );
+                let sheet = self.sheet(&job).await?;
+                let field = sheet.fields.iter().find(|field| field.asked.key == key);
+                let is_open = field.is_some_and(|field| {
+                    matches!(field.state, State::Open { .. }) && is_reusable(field)
+                });
+                if !is_plain || !is_open {
                     return Err(Refusal::Why(Failure::Refused));
                 }
-                for NewAnswer { key, value } in answers {
-                    let reply = Reply::Write { value, here: false };
-                    self.reply_there(&job, key, &reply).await?;
-                }
+                let reply = Reply::Write { value, here: false };
+                self.reply_there(&job, key, &reply).await?;
                 serde_json::to_value(())
             }
         };
@@ -721,7 +725,7 @@ mod tests {
             look(written("", Written::Checked { checked: true })),
             ready(written("", Written::Cv)),
             ready(written("", Written::Letter)),
-            Fill::Open,
+            Fill::Open { is_reusable: true },
             Fill::Yours {
                 group: Yours::MaritalStatus,
             },
@@ -890,19 +894,60 @@ mod tests {
         assert_ne!(second[0]["is"], "ready");
         let sheet = open.app.sheet(job.as_str().expect("a name")).await;
         assert_eq!(sheet.expect("the form").fields.len(), 3);
+    }
 
-        let keep = |key: &Json| {
-            let value = json!({ "is": "text", "text": "Wood" });
-            json!({ "ask": "keep", "job": job, "answers": [{ "key": key, "value": value }] })
-        };
+    #[tokio::test]
+    async fn an_answer_from_a_page_goes_in_other_forms_when_it_says_everything() {
+        let open = Open::new(&[]).await;
+        let first = open.save().await;
+        let other = POSTING.replace("Cocinera", "Panadera");
+        let other = open
+            .app
+            .add_job(&other)
+            .await
+            .expect("another job")
+            .view
+            .row;
+        let labels = [
+            "Are you willing to travel?",
+            "Expected salary",
+            "Gender",
+            "Email",
+            "Favorite spoon",
+        ];
+        let questions: Vec<Json> = labels
+            .iter()
+            .map(|label| json!({ "label": label, "input": "text" }))
+            .collect();
+        let plan =
+            |job: &Json| json!({ "ask": "plan", "job": job, "page": "1", "questions": questions });
+        let value = json!({ "is": "text", "text": "Two days a month" });
+        let keep = |key: &Json, value: &Json| json!({ "ask": "keep", "job": first, "key": key, "value": value });
+
+        let fields = open.done(plan(&first)).await["fields"].clone();
+        let is: Vec<&Json> = (0..labels.len()).map(|at| &fields[at]["is"]).collect();
+        assert_eq!(is, ["open", "open", "yours", "ready", "unknown"]);
+        assert_eq!(fields[0]["is_reusable"], true);
+        assert_eq!(fields[1]["is_reusable"], false, "a number is not a salary");
+        for at in 1..labels.len() {
+            let refused = open.failed(keep(&fields[at]["key"], &value)).await;
+            assert_eq!(refused, Failure::Refused, "{}", labels[at]);
+        }
+        let salary = json!({ "is": "notice", "days": 3 });
+        let refused = open.failed(keep(&fields[0]["key"], &salary)).await;
         assert_eq!(
-            open.failed(keep(&first[1]["key"])).await,
+            refused,
             Failure::Refused,
-            "nobody keeps an answer that only the person gives"
+            "a page gives only what a field has"
         );
-        open.done(keep(&second[0]["key"])).await;
-        let again = open.done(plan("2", &["Favorite spoon"])).await;
-        assert_eq!(again["fields"][0]["text"], "Wood");
+
+        open.done(keep(&fields[0]["key"], &value)).await;
+        // In another application the person looks at it first.
+        for (job, is) in [(first.clone(), "ready"), (json!(other.id), "look")] {
+            let again = open.done(plan(&job)).await;
+            assert_eq!(again["fields"][0]["is"], is);
+            assert_eq!(again["fields"][0]["text"], "Two days a month");
+        }
     }
 
     #[tokio::test]

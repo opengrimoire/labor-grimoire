@@ -5,6 +5,7 @@ import {
   filling,
   positions as positionsOf,
   lists,
+  maybeAnswer,
   pageForm,
   part,
   type Ask,
@@ -71,6 +72,11 @@ export class Filler {
   /** Writes a proposal that the person accepted, and tells the app. */
   use(tab: number, position: number): Promise<Outcome> {
     return this.#alone(tab, () => this.#use(tab, position));
+  }
+
+  /** Gives the app the answer that the person wrote in a field, for other forms. */
+  keep(tab: number, position: number): Promise<Outcome> {
+    return this.#alone(tab, () => this.#keepAnswer(tab, position));
   }
 
   /** Brings back what the fields had. */
@@ -149,6 +155,7 @@ export class Filler {
         group: field.is === "yours" ? field.group : "",
         written: proposal?.written ?? null,
         text: proposal?.text ?? "",
+        reuse: field.is === "open" && field.is_reusable ? "possible" : "no",
         state: null,
       };
     });
@@ -171,6 +178,21 @@ export class Filler {
     if (isFilled && field.is === "look")
       await this.#from((value) => value, { ask: "accept", job: form.job.id, key: field.key });
     return kept;
+  }
+
+  async #keepAnswer(tab: number, position: number): Promise<FillResult> {
+    const { place, form } = await this.#last(tab);
+    const field = form.fields[position];
+    // What the app does not want never leaves the page, not even to the worker.
+    if (field?.is !== "open" || field.reuse !== "possible") throw new Refused("refused");
+    const value = maybeAnswer(await this.#pages.inOne(place, "answer", form.form, position), "answer");
+    if (!value) throw new Refused("refused");
+    await this.#from((done) => done, { ask: "keep", job: form.job.id, key: field.key, value });
+    const text = value.is === "text" ? value.text : value.is === "options" ? value.options.join(", ") : "";
+    const fields = form.fields.map((one, index) =>
+      index === position ? { ...one, text, reuse: "kept" as const } : one,
+    );
+    return this.#keep(place, { ...form, fields });
   }
 
   async #undo(tab: number): Promise<FillResult> {

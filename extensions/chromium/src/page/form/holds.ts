@@ -1,4 +1,4 @@
-import type { Question, Written } from "../../messages";
+import type { PageAnswer, Question, Written } from "../../messages";
 import { drawnText } from "../text";
 import type { Field } from "./read";
 import { isSeen } from "./sight";
@@ -11,6 +11,8 @@ import { childrenOf, named, parentsOf } from "./tree";
 
 /** A list of the page has no taller field than this, in pixels. More is a part with other things. */
 const TALLEST_FIELD = 120;
+/** The most letters of an answer in the app. It matches `LONGEST_ANSWER` in `crates/lg-forms/src/answer.rs`. */
+const LONGEST_ANSWER = 10_000;
 const FIELDS = "input:not([type=hidden], [aria-hidden=true]), select, textarea";
 /** The digits that make two phones the same, because a page can write the prefix of the country in its own way. */
 const PHONE_DIGITS = 7;
@@ -115,17 +117,43 @@ export function holds({ control, options, question }: Field, written: Written, f
   }
   const chosen = written.options;
   if (way === "list") return chosen.length === 1 && showsChoice(first, textOf(question, chosen[0]));
-  return options.every((option, position) => {
-    const isOn =
-      option instanceof HTMLOptionElement
-        ? option.selected
-        : option instanceof HTMLInputElement && option.checked;
-    return isOn === chosen.includes(position);
-  });
+  return options.every((option, position) => isOn(option) === chosen.includes(position));
 }
 
 const textOf = (question: Question, position: number | undefined): string =>
   (position === undefined ? undefined : question.options[position]) ?? "";
+
+/** Tells whether an option of the page is chosen. */
+const isOn = (option: Element): boolean =>
+  option instanceof HTMLOptionElement
+    ? option.selected
+    : option instanceof HTMLInputElement && option.checked;
+
+/**
+ * Reads what the person wrote in a field that they chose to keep. It gives nothing when the field is of another kind, or
+ * when it does not show exactly one of its options.
+ */
+export function answerIn({ control, options, question }: Field): PageAnswer | undefined {
+  const { way, elements } = control;
+  const [first] = elements;
+  if (way === "text") {
+    if (!(first instanceof HTMLInputElement || first instanceof HTMLTextAreaElement)) return undefined;
+    const text = first.value.trim();
+    return text === "" || text.length > LONGEST_ANSWER ? undefined : { is: "text", text };
+  }
+  if (question.input === "checkbox") {
+    return first instanceof HTMLInputElement ? { is: "checked", checked: first.checked } : undefined;
+  }
+  const chosen =
+    way === "list"
+      ? question.options.filter((option) => showsChoice(first, option))
+      : question.options.filter((_, position) => {
+          const option = options[position];
+          return option !== undefined && isOn(option);
+        });
+  const isClear = way === "list" ? chosen.length === 1 : chosen.length > 0;
+  return isClear ? { is: "options", options: chosen } : undefined;
+}
 
 /** Tells whether an element is the drawn box of one field. */
 const hasLine = (element: Element): boolean =>

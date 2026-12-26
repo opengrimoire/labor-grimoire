@@ -5,6 +5,8 @@ import { expect, test } from "./fixtures.ts";
 import { formPage, preparedJob, type PreparedJob } from "./jobs.ts";
 
 const FILL = "Fill this form";
+const OTHER_JOB =
+  "Baker\n\nCompany: Roble Bakery\nLocation: Austin, Texas\n\nRequirements\n- Two years of experience with sourdough\n- Work on weekends\n";
 
 /** Keeps a picture of the popup when somebody wants to look at it. */
 async function picture(popup: OpenPopup, name: string): Promise<void> {
@@ -103,4 +105,34 @@ test("a page without a form says so", async ({ desk }) => {
   const shown = await popup.shows("This page shows no form that the extension can fill.");
   expect(shown).toContain("paste it in Labor Grimoire");
   await picture(popup, "no-form");
+});
+
+test("an answer from a page helps in the form of another job", async ({ desk }) => {
+  const { page, job } = await openForm(desk);
+  const other = await desk.ask("add_job", { text: OTHER_JOB });
+  expect(other).toMatchObject({ view: { about: { title: "Baker" } } });
+  const popup = await startFill(desk, page, job);
+  await popup.shows("Filled:");
+  await popup.close();
+
+  const yes = page.getByRole("radiogroup").getByText("Yes", { exact: true });
+  await yes.click();
+  await page.getByLabel(/salary expectations/u).fill("25000");
+  const again = await desk.press(page);
+  await again.shows("It can help in other forms.");
+  await picture(again, "keep");
+  await expect(
+    again.press("Keep for other forms the answer for: What are your salary expectations for this position?"),
+  ).rejects.toThrow();
+  await again.press("Keep for other forms the answer for: Do you have a forklift license?");
+  await again.shows("Answered on the page, and kept for other forms.");
+  await picture(again, "kept");
+
+  await page.reload();
+  const next = await startFill(desk, page, { ...job, title: "Baker" });
+  await next.shows("To confirm");
+  await expect(page.getByRole("radiogroup").getByRole("radio", { checked: true })).toHaveCount(0);
+  await next.press("Use the answer for: Do you have a forklift license?");
+  await expect.poll(() => next.text()).not.toContain("To confirm");
+  await expect(page.locator("#CA_1_1")).toBeChecked();
 });

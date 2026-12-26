@@ -14,7 +14,7 @@ use lg_core::reminder::Interval;
 use lg_forms::answer::{AnswerError, Library, Saved, Value, Written};
 use lg_forms::form::{Answers, Asked, Form, FormError, Given, Source};
 use lg_forms::greenhouse;
-use lg_forms::kind::{Asks, Kind, Question, Reuse};
+use lg_forms::kind::{Asks, Input, Kind, Question, Reuse};
 use lg_forms::plan::{Field, From, Proposal, Scope, Sources, State, part_of, plan};
 use lg_jobs::job::{About, Asked as AskedFor};
 use lg_jobs::plan::Plan;
@@ -455,6 +455,23 @@ pub(crate) fn shared(field: &Field) -> Option<(Kind, Option<&str>)> {
         Asks::Known(kind) if kind.is_shared() => Some((kind, field.scope.country()?)),
         _ => None,
     }
+}
+
+/// Tells whether an answer from a page can go in other forms. A page gives only a text or a choice, so the answers that
+/// need more, such as the currency and the period of a salary, come from the app.
+pub(crate) fn is_reusable(field: &Field) -> bool {
+    let is_plain = !matches!(field.asked.question.input, Input::Date | Input::File);
+    is_plain
+        && shared(field).is_some_and(|(kind, _)| {
+            !matches!(
+                kind,
+                Kind::CvFile
+                    | Kind::LetterFile
+                    | Kind::StartDate
+                    | Kind::ExpectedSalary
+                    | Kind::CurrentSalary
+            )
+        })
 }
 
 /// The answer that a proposal stands for, for a form that has the same question again.
