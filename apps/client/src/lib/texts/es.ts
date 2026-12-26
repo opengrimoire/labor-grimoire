@@ -654,6 +654,7 @@ export const es: Texts = {
       others: (count: string): string => `${count} más`,
       again: "Intentar de nuevo",
       failed: "La app no pudo buscar.",
+      refused: "El sitio no dio sus vacantes. Intenta más tarde.",
       credit: "Vacantes de",
     },
     credit: {

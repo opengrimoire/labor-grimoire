@@ -646,6 +646,7 @@ export const en = {
       others: (count: string): string => `${count} more`,
       again: "Try again",
       failed: "The app could not search.",
+      refused: "The site did not give its jobs. Try again later.",
       credit: "Jobs from",
     },
     credit: {

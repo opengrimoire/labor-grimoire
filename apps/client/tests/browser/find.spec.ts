@@ -159,3 +159,12 @@ test("each job shows one link to its source at any width", async ({ page }) => {
     await expect(rows(page).first().getByRole("link", { name: "Lever" })).toHaveCount(1);
   }
 });
+
+test("a search that its site refuses speaks about the search, and can be asked again", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Remote jobs" }).click();
+  await page.getByRole("searchbox").fill("nada");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByText("The site did not give its jobs. Try again later.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+});

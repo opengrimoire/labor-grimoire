@@ -14,7 +14,7 @@
   import SaveJob from "./SaveJob.svelte";
   import { opener } from "./saving.svelte";
   import { remote } from "./shared.svelte";
-  import { problemText, REMOTE_SOURCE } from "./sources";
+  import { REMOTE_SOURCE, searchProblemText } from "./sources";
 
   const t = $derived(words.t.find);
   const { now } = $derived(remote);
@@ -71,9 +71,7 @@
   {:else if now.is === "refused"}
     <div class="flex flex-wrap items-center gap-2">
       <span class="text-caution"><Icon name="caution" /></span>
-      <p class="max-w-prose">
-        {now.problem.why === "failed" ? t.search.failed : problemText(t, now.problem)}
-      </p>
+      <p class="max-w-prose">{searchProblemText(t, now.problem)}</p>
       <Button onclick={() => void remote.more()}>{t.search.again}</Button>
     </div>
   {/if}

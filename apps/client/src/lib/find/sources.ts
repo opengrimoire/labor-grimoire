@@ -13,7 +13,16 @@ export const COMPANY_SOURCE = {
   licenseAddress: "https://creativecommons.org/licenses/by/4.0/",
 };
 
-/** What the page says when a site did not give what the person wanted. */
+/** What the page says when a site did not give the job that the person wanted. */
 export function problemText(t: Texts["find"], problem: SaveProblem | LinkProblem): string {
   return problem.why === "forbidden" ? t.forbidden(problem.site) : t.ends[problem.why];
+}
+
+/** What the page says when a search gave no answer. The other reasons speak about one job. */
+export function searchProblemText(
+  t: Texts["find"],
+  { why }: LinkProblem | { readonly why: "failed" },
+): string {
+  if (why === "failed") return t.search.failed;
+  return why === "busy" || why === "unreachable" ? t.ends[why] : t.search.refused;
 }
