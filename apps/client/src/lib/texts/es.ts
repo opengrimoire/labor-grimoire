@@ -595,6 +595,38 @@ export const es: Texts = {
     themes: { system: "Sistema", light: "Claro", dark: "Oscuro" },
     language: "Idioma",
     languages: { es: "Español", en: "English" },
+    extension: {
+      title: "Extensión del navegador",
+      about: "Guarda la vacante que lees en el navegador y llena su formulario. Siempre la envías tú.",
+      add: "Preparar la extensión",
+      connect: "Conectar los navegadores",
+      show: "Mostrar en la carpeta",
+      again: "Cargarla de nuevo",
+      none: "La app no encontró Chrome, Chromium, Brave ni Edge. Abre uno de ellos una vez y regresa.",
+      states: {
+        apart: "El sistema lo separa de otros programas, así que no puede llegar a la app.",
+        found: "Sin conectar",
+        failed: "La app no pudo conectarlo.",
+        ready: "Carga la extensión en este navegador.",
+      },
+      seen: (day) => `Conectado. Último uso: ${day}`,
+      steps: {
+        open: "Copia esta dirección y ábrela en el navegador.",
+        mode: "Activa “Modo de desarrollador”, arriba a la derecha.",
+        load: "Presiona “Cargar extensión sin empaquetar” y elige esta carpeta. También puedes arrastrarla a la página.",
+      },
+      copy: "Copiar",
+      copied: "Copiado",
+      copyAddress: (address) => `Copiar ${address}`,
+      copyFolder: "Copiar la carpeta",
+      uncopied: "La app no pudo copiarlo. Selecciona el texto y cópialo.",
+      problems: {
+        unread: "La app no pudo buscar los navegadores.",
+        unwritten:
+          "La app no pudo escribir la extensión. Revisa que el disco tenga espacio e inténtalo de nuevo.",
+        unshown: "La app no pudo mostrar la carpeta. Copia su dirección.",
+      },
+    },
   },
   closing: {
     title: "¿Cerrar sin guardar todo?",

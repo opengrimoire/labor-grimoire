@@ -128,6 +128,17 @@ for (const width of WIDTHS) {
       test(`start ${look} ${language}`, ({ browser }) =>
         shoot(browser, `start-${look}-${language}`, { width, theme, locale }, (page) => page.goto("/")));
 
+      test(`settings ${look} ${language}`, ({ browser }) =>
+        shoot(browser, `settings-${look}-${language}`, { width, theme, locale }, async (page) => {
+          await page.goto("/");
+          await page.getByRole("navigation").or(page.getByRole("button")).first().waitFor();
+          const menu = page.getByRole("button", { name: /^(Menu|Menú)$/u });
+          if (await menu.isVisible()) await menu.click();
+          await page.getByRole("button", { name: /^(Settings|Ajustes)$/u }).click();
+          await page.getByRole("button", { name: /^(Prepare the|Preparar la) exten/u }).click();
+          await page.getByText("brave://extensions").waitFor();
+        }));
+
       test(`review ${look} ${language}`, ({ browser }) =>
         shoot(browser, `review-${look}-${language}`, { width, theme, locale }, async (page) => {
           await openReview(page);

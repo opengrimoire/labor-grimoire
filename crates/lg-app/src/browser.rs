@@ -31,6 +31,7 @@ use tokio::task::JoinSet;
 use tokio::time::timeout;
 
 use crate::cv::spawn;
+use crate::extension::Browser;
 use crate::{AddedJob, App, AppError, FileKind, JobRow, Reply, SheetView, Target};
 
 /// Visitors at the same time. The others wait at the door.
@@ -47,7 +48,11 @@ const PART: usize = 600_000;
 #[serde(tag = "ask", rename_all = "snake_case", deny_unknown_fields)]
 enum Ask {
     /// Whether the app is there.
-    Hello {},
+    Hello {
+        /// Which browser it is, when the app has a name for it.
+        #[serde(default)]
+        browser: Option<Browser>,
+    },
     /// Saves the job of a page.
     SaveJob(FoundJob),
     /// The applications that a form can belong to.
@@ -367,9 +372,14 @@ impl App {
     ) -> Result<Json, Refusal> {
         let ask = serde_json::from_value(ask).map_err(|_| Refusal::Why(Failure::Unreadable))?;
         let value = match ask {
-            Ask::Hello {} => serde_json::to_value(Hello {
-                app: env!("CARGO_PKG_VERSION"),
-            }),
+            Ask::Hello { browser } => {
+                if let Some(browser) = browser {
+                    self.see_extension(browser).await?;
+                }
+                serde_json::to_value(Hello {
+                    app: env!("CARGO_PKG_VERSION"),
+                })
+            }
             Ask::SaveJob(job) => {
                 let added = self.save_found(&job).await?;
                 serde_json::to_value(Saved {
@@ -384,7 +394,7 @@ impl App {
                 questions,
             } => {
                 let (sheet, places) = self.read_page(&job, &page, questions).await?;
-                self.tell(&job, true);
+                self.tell(Some(&job), true);
                 serde_json::to_value(filling(sheet, places))
             }
             Ask::File {
@@ -444,7 +454,7 @@ impl App {
         }
         let added = self.add_with(&found.text, changes).await?;
         if added.is_new {
-            self.tell(&added.view.row.id, true);
+            self.tell(Some(&added.view.row.id), true);
         }
         Ok(added)
     }
@@ -456,7 +466,7 @@ impl App {
             key,
         };
         self.reply(&[target], reply, None).await?;
-        self.tell(job, true);
+        self.tell(Some(job), true);
         Ok(())
     }
 
@@ -510,7 +520,8 @@ mod tests {
     use tokio::task::AbortHandle;
 
     use super::*;
-    use crate::Happened;
+    use crate::extension::tests::{FILES, Home};
+    use crate::{BrowserState, Happened};
 
     const POSTING: &str = "Cocinera\nUbicación: Puebla, México\n\nRequisitos:\n- Cocina\n";
     const PAGE: &str = "https://jobs.example.com/casa-nube/42";
@@ -543,7 +554,10 @@ mod tests {
                 profile,
                 ..Dossier::default()
             };
-            let app = App::sample(&dossier, None).await.expect("an app");
+            Self::of(App::sample(&dossier, None).await.expect("an app"), waiting).await
+        }
+
+        async fn of(app: App, waiting: &[FoundJob]) -> Self {
             let data = tempfile::tempdir().expect("a folder");
             for job in waiting {
                 leave(data.path(), job).expect("a job that waits");
@@ -630,6 +644,38 @@ mod tests {
         let ask = json!({ "ask": "plan", "job": "j-gone", "page": "", "questions": [] });
         assert_eq!(open.failed(ask).await, Failure::NoJob);
         assert!(EXTENSION.origin().starts_with("chrome-extension://"));
+    }
+
+    #[test]
+    fn the_app_understands_everything_that_the_extension_asks() {
+        let file = include_str!("../../../fixtures/boundary/extensions.json");
+        let file: serde_json::Value = serde_json::from_str(file).expect("a file");
+        let asks = file["asks"].as_array().expect("a list");
+        assert!(!asks.is_empty());
+        for ask in asks {
+            assert!(serde_json::from_value::<Ask>(ask.clone()).is_ok(), "{ask}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_browser_that_speaks_is_shown_as_connected() {
+        let home = Home::new(&[Browser::Chromium]);
+        let app = App::sample(&Dossier::default(), None)
+            .await
+            .expect("an app");
+        let app = app.connecting_with(home.connector(FILES));
+        app.connect_browsers().await.expect("a connection");
+        let open = Open::of(app, &[]).await;
+
+        let hello = json!({ "ask": "hello", "browser": "netscape" });
+        assert_eq!(open.failed(hello).await, Failure::Unreadable);
+        open.done(json!({ "ask": "hello", "browser": "chromium" }))
+            .await;
+        let progress = timeout(LONGEST_MESSAGE, open.app.progress(0)).await;
+        let progress = progress.expect("in time").expect("the news");
+        assert!(progress.from_browser);
+        let view = open.app.extension().await.expect("a view").expect("a view");
+        assert!(matches!(view.browsers[0].state, BrowserState::Seen { .. }));
     }
 
     #[tokio::test]

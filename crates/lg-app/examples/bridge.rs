@@ -4,16 +4,19 @@
 
 use std::error::Error;
 use std::io::{self, BufRead};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::OnceLock;
 
 use lg_app::{
-    App, AppError, Change, CvFile, Dossier, Failure, FileBytes, FileKind, FormData, Happened, Id,
-    JobChange, JournalChange, Language, LetterChange, LibraryChange, NewAnswer, NotKept, Opener,
-    READ_FILE, Remind, Reply, SavedCv, Setting, Target, read_file,
+    App, AppError, Browser, Change, Computer, Connector, CvFile, Dossier, Failure, FileBytes,
+    FileKind, FormData, Happened, Id, JobChange, JournalChange, Language, LetterChange,
+    LibraryChange, NewAnswer, NotKept, Opener, READ_FILE, Remind, Reply, SavedCv, Setting, Target,
+    read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tempfile::TempDir;
 use tokio::sync::mpsc;
 use tokio::task::JoinSet;
 
@@ -23,6 +26,9 @@ type AnyError = Box<dyn Error + Send + Sync>;
 const MOST_PAGES: usize = 32;
 /// The invented people.
 const PEOPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/people");
+
+/// An extension with nothing in it.
+const EXTENSION: &[(&str, &[u8])] = &[("manifest.json", br#"{"name": "Labor Grimoire"}"#)];
 
 #[derive(Deserialize)]
 struct Request {
@@ -93,6 +99,9 @@ enum Command {
     Files {
         id: String,
     },
+    Extension {},
+    ConnectBrowsers {},
+    ShowExtension {},
     ShowFiles {
         id: String,
     },
@@ -231,6 +240,9 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::ShowFiles { id } => Answer::of(app.show_files(&id, report).await),
         Command::OpenAddress { id } => Answer::of(app.open_address(&id).await),
         Command::Progress { since } => Answer::of(app.progress(since).await),
+        Command::Extension {} => Answer::of(app.extension().await),
+        Command::ConnectBrowsers {} => Answer::of(app.connect_browsers().await),
+        Command::ShowExtension {} => Answer::of(app.show_extension().await),
         Command::Sheet { id } => Answer::of(app.sheet(&id).await),
         Command::Reply {
             targets,
@@ -277,7 +289,8 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
     }
 }
 
-async fn open(page: &Page) -> Result<App, AnyError> {
+/// Opens the app of a page, with the folder of its invented browsers.
+async fn open(page: &Page) -> Result<(App, Option<TempDir>), AnyError> {
     let mut dossier = Dossier::default();
     if let Some(person) = &page.person {
         if !person
@@ -291,7 +304,83 @@ async fn open(page: &Page) -> Result<App, AnyError> {
     }
     // A page of a browser cannot open a program, and an invented address leads nowhere.
     let app = App::sample(&dossier, page.not_kept).await?;
-    Ok(app.opening_with(Opener::with(|_| Ok(None))))
+    let app = app.opening_with(Opener::with(|_| Ok(None)));
+    if page.not_kept.is_some() {
+        return Ok((app, None));
+    }
+    if let Some(desk) = DESK.get() {
+        return Ok((app.connecting_with(desk.connector()?), None));
+    }
+    let folder = tempfile::tempdir()?;
+    let app = app.connecting_with(connector(folder.path())?);
+    Ok((app, Some(folder)))
+}
+
+/// Connects invented browsers with an invented program, all of them inside of a folder.
+fn connector(folder: &Path) -> io::Result<Connector> {
+    let computer = Computer::invented(folder);
+    for browser in [Browser::Chrome, Browser::Brave] {
+        computer.invent(browser)?;
+    }
+    let program = folder.join("program");
+    std::fs::write(&program, "")?;
+    let data = folder.join("data");
+    Ok(Connector::new(EXTENSION, program, data, computer))
+}
+
+/// A real extension and a real program for a real browser, instead of the invented ones. The program gets them as
+/// `--desk <folder> <extension> <program>`, and then it has only one page.
+struct Desk {
+    /// Where the browsers keep their settings, and the app its data.
+    folder: PathBuf,
+    files: Vec<(&'static str, &'static [u8])>,
+    program: PathBuf,
+}
+
+static DESK: OnceLock<Desk> = OnceLock::new();
+
+impl Desk {
+    fn read(mut arguments: impl Iterator<Item = String>) -> Result<Self, AnyError> {
+        let mut next = || arguments.next().ok_or("the desk needs three paths");
+        let (folder, extension, program) = (next()?, next()?, next()?);
+        let mut files = Vec::new();
+        read_files(Path::new(&extension), "", &mut files)?;
+        Ok(Self {
+            folder: folder.into(),
+            files,
+            program: program.into(),
+        })
+    }
+
+    fn data(&self) -> PathBuf {
+        self.folder.join("data")
+    }
+
+    fn connector(&'static self) -> io::Result<Connector> {
+        let computer = Computer::invented(&self.folder);
+        computer.invent(Browser::Chromium)?;
+        let program = self.program.clone();
+        Ok(Connector::new(&self.files, program, self.data(), computer))
+    }
+}
+
+/// Reads the files below a folder. The app has them for its whole life, and so does this program.
+fn read_files(
+    folder: &Path,
+    before: &str,
+    files: &mut Vec<(&'static str, &'static [u8])>,
+) -> Result<(), AnyError> {
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = format!("{before}{}", name.to_str().ok_or("a strange name")?);
+        if entry.file_type()?.is_dir() {
+            read_files(&entry.path(), &format!("{name}/"), files)?;
+        } else {
+            files.push((name.leak(), std::fs::read(entry.path())?.leak()));
+        }
+    }
+    Ok(())
 }
 
 /// A page that is open. Its work ends with it.
@@ -299,6 +388,8 @@ struct Open {
     id: String,
     app: App,
     work: JoinSet<()>,
+    /// Its invented browsers. The folder goes away with the page.
+    _folder: Option<TempDir>,
 }
 
 /// Finds the app of a page, or opens it.
@@ -306,11 +397,24 @@ async fn find<'a>(pages: &'a mut Vec<Open>, page: &Page) -> Result<&'a mut Open,
     let place = if let Some(place) = pages.iter().position(|open| open.id == page.id) {
         place
     } else {
-        let app = open(page).await?;
+        if DESK.get().is_some() && !pages.is_empty() {
+            return Err("a desk has one page".into());
+        }
+        let (app, folder) = open(page).await?;
         if pages.len() == MOST_PAGES {
             pages.remove(0);
         }
         let mut work = JoinSet::new();
+        if let Some(desk) = DESK.get() {
+            let app = app.clone();
+            work.spawn(async move {
+                let data = desk.data();
+                let end = app.open_door(&data, || (), |error| eprintln!("{error}"));
+                if let Err(error) = end.await {
+                    eprintln!("The door is closed: {error}");
+                }
+            });
+        }
         let worker = app.clone();
         work.spawn(async move {
             worker.work(report).await;
@@ -318,6 +422,7 @@ async fn find<'a>(pages: &'a mut Vec<Open>, page: &Page) -> Result<&'a mut Open,
         pages.push(Open {
             id: page.id.clone(),
             app,
+            _folder: folder,
             work,
         });
         pages.len() - 1
@@ -381,13 +486,18 @@ async fn serve() -> io::Result<()> {
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     // The core starts this program again to read a file.
-    if std::env::args()
-        .nth(1)
-        .is_some_and(|argument| argument == READ_FILE)
-    {
-        return read_file();
-    }
-    match serve().await {
+    let mut arguments = std::env::args().skip(1);
+    let desk = match arguments.next().as_deref() {
+        Some(READ_FILE) => return read_file(),
+        Some("--desk") => Desk::read(arguments).map(|desk| drop(DESK.set(desk))),
+        Some(other) => Err(format!("`{other}` is not known").into()),
+        None => Ok(()),
+    };
+    let served = match desk {
+        Ok(()) => serve().await.map_err(AnyError::from),
+        Err(error) => Err(error),
+    };
+    match served {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("The core of the browser stopped: {error}");

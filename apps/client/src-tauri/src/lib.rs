@@ -1,6 +1,7 @@
 //! Thin Tauri layer over the crates of Labor Grimoire.
 
 mod commands;
+mod extension;
 mod save;
 mod window;
 
@@ -32,7 +33,16 @@ pub fn run() -> tauri::Result<()> {
                 return Ok(());
             };
             let is_kept = data.not_kept().is_none();
-            let data = data.opening_with(Opener::of_this_system());
+            let mut data = data.opening_with(Opener::of_this_system());
+            if is_kept {
+                match extension::connector(app.handle(), &folder) {
+                    Ok(connector) => {
+                        data = data.connecting_with(connector);
+                        tauri::async_runtime::spawn(extension::refresh(data.clone()));
+                    }
+                    Err(error) => eprintln!("No browser can be connected: {error}"),
+                }
+            }
             let (worker, host) = (data.clone(), data.clone());
             tauri::async_runtime::spawn(async move {
                 worker
@@ -67,6 +77,9 @@ pub fn run() -> tauri::Result<()> {
             commands::files,
             commands::show_files,
             commands::open_address,
+            commands::extension,
+            commands::connect_browsers,
+            commands::show_extension,
             commands::sheet,
             commands::reply,
             commands::choose_country,

@@ -235,6 +235,14 @@ After a file comes in, its text stands beside the profile. From a window of 992 
 
 The profile has the openings and closings that the person keeps, after the answers for forms. Each one can have a text in both languages. A correction reaches every letter that uses it and was not sent. A new text waits when the person looks at another page, and the window asks before it closes without it.
 
+## Browser extension
+
+- It is a part of the settings. One line for each browser that the person used says what is left to do there. A browser is connected only after its extension spoke with the app, with the last day, because the app cannot see more.
+- The steps use the exact words of the browser. Each address and the folder have their own button to copy, because a page cannot open them.
+- A browser that the system keeps apart from other programs says so, and has no steps.
+- While the app keeps nothing, the part is not there. The message about the data is on every page.
+- The popup of the extension is 340 px wide, with the same tokens and font. It shows one thing and one main action.
+
 ## Two languages
 
 A profile has one or two languages. "Languages" in the toolbar adds the second one, chooses which one the page shows first, and stops writing in one. A text of a language that the person stops using is not lost.

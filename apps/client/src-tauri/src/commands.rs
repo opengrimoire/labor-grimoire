@@ -1,10 +1,11 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
 use lg_app::{
-    AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, FilesView,
-    Happened, Id, JobChange, JobView, JobsView, JournalChange, JournalView, Language, LetterChange,
-    LetterView, LibraryChange, LibraryView, Moved, NewAnswer, Preferences, ProfileView, Progress,
-    Received, Remind, Reply, Rows, SavedCv, SentView, Setting, SheetView, Target, TodayView,
+    AddedJob, App, AppError, Change, CvText, CvView, ExtensionView, Failure, FileBytes, FileKind,
+    FilesView, Happened, Id, JobChange, JobView, JobsView, JournalChange, JournalView, Language,
+    LetterChange, LetterView, LibraryChange, LibraryView, Moved, NewAnswer, Preferences,
+    ProfileView, Progress, Received, Remind, Reply, Rows, SavedCv, SentView, Setting, SheetView,
+    Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -193,6 +194,24 @@ pub async fn show_files(app: State<'_, App>, id: String) -> Result<FilesView, Co
 #[tauri::command]
 pub async fn open_address(app: State<'_, App>, id: String) -> Result<(), CommandError> {
     Ok(app.open_address(&id).await?)
+}
+
+/// Reads which browsers the extension reaches.
+#[tauri::command]
+pub async fn extension(app: State<'_, App>) -> Result<Option<ExtensionView>, CommandError> {
+    Ok(app.extension().await?)
+}
+
+/// Writes the extension, and connects the browsers with the app.
+#[tauri::command]
+pub async fn connect_browsers(app: State<'_, App>) -> Result<Option<ExtensionView>, CommandError> {
+    Ok(app.connect_browsers().await?)
+}
+
+/// Shows the folder of the extension.
+#[tauri::command]
+pub async fn show_extension(app: State<'_, App>) -> Result<(), CommandError> {
+    Ok(app.show_extension().await?)
 }
 
 /// Reads the form of an application.

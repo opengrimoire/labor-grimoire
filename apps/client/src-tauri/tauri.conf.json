@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "pnpm dev:app",
     "devUrl": "http://localhost:1450",
-    "beforeBuildCommand": "pnpm build",
+    "beforeBuildCommand": "pnpm build:app",
     "frontendDist": "../dist"
   },
   "app": {

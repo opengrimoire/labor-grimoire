@@ -8,7 +8,8 @@ import {
   type Setting,
   type Theme,
 } from "$lib/backend";
-import { systemLanguage, words } from "$lib/texts/index.svelte";
+import { words } from "$lib/texts/index.svelte";
+import { systemLanguage } from "$lib/texts/language";
 
 /** The choices of the user. They have an effect at once, and the core keeps them. */
 class Preferences {

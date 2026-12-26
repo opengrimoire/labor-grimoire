@@ -112,10 +112,10 @@ impl Documents {
     }
 }
 
-/// A job that changed without the interface.
+/// A change without the interface.
 #[derive(Debug)]
 pub(crate) struct Finished {
-    job: Id,
+    job: Option<Id>,
     /// The extension of the browser did it, and not the work in the background.
     by_browser: bool,
 }
@@ -358,7 +358,7 @@ impl App {
     async fn prepare(&self, id: &str, report: &impl Fn(&AppError)) -> Result<(), AppError> {
         let _folder = self.folder.lock().await;
         if self.make(id, true, report).await? {
-            self.tell(id, false);
+            self.tell(Some(id), false);
         }
         Ok(())
     }
@@ -518,9 +518,9 @@ impl App {
         Ok(bytes.map(|bytes| (name, bytes)))
     }
 
-    /// Lets the interface know that a job changed without it.
-    pub(crate) fn tell(&self, id: &str, by_browser: bool) {
-        let job = id.to_owned();
+    /// Lets the interface know that something changed without it: a job, or what no job names.
+    pub(crate) fn tell(&self, job: Option<&str>, by_browser: bool) {
+        let job = job.map(str::to_owned);
         self.finished
             .send_modify(|all| all.push(Finished { job, by_browser }));
     }
@@ -535,7 +535,7 @@ impl App {
         let (number, ids, from_browser) = match finished.wait_for(|all| all.len() > since).await {
             Ok(all) => {
                 let new = &all[since..];
-                let ids: BTreeSet<Id> = new.iter().map(|one| one.job.clone()).collect();
+                let ids: BTreeSet<Id> = new.iter().filter_map(|one| one.job.clone()).collect();
                 (all.len(), ids, new.iter().any(|one| one.by_browser))
             }
             // The app has the other end, so this does not happen.

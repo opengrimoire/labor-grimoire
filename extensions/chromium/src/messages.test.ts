@@ -1,0 +1,23 @@
+import { expect, test } from "vitest";
+import shared from "../../../fixtures/boundary/extensions.json" with { type: "json" };
+import { HOSTS } from "./app-line";
+import { answer, BROWSERS, FAILURES, hello, VERSION, type Ask } from "./messages";
+
+test("the extension and the app know the same messages", () => {
+  const asks: readonly Ask[] = [
+    { ask: "hello", browser: null },
+    { ask: "hello", browser: "brave" },
+  ];
+  expect(shared.asks).toEqual(asks);
+  expect(shared.version).toBe(VERSION);
+  expect(shared.browsers).toEqual(BROWSERS);
+  const answers = shared.answers.map((one) => answer(one, "answer").result);
+  expect(answers.flatMap((one) => (one.is === "failed" ? [one.why] : []))).toEqual(FAILURES);
+  expect(answers.flatMap((one) => (one.is === "done" ? [hello(one.value, "hello")] : []))).toEqual([
+    { app: "0.1.0" },
+  ]);
+});
+
+test("each extension starts the program of its own app", () => {
+  expect(shared.hosts).toEqual(HOSTS);
+});

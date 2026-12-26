@@ -6,8 +6,9 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "vite dev --mode sample",
-    "dev:app": "vite dev",
+    "dev:app": "pnpm --dir ../../extensions/chromium build && node scripts/build-host.ts --debug && vite dev",
     "build": "vite build",
+    "build:app": "pnpm --dir ../.. run build:web && node scripts/build-host.ts",
     "tauri": "tauri",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",

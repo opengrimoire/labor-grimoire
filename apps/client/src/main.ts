@@ -12,6 +12,7 @@ import { sent } from "$lib/jobs/sent.svelte";
 import { letter } from "$lib/jobs/letter.svelte";
 import { jobs } from "$lib/jobs/store.svelte";
 import { profile } from "$lib/profile/store.svelte";
+import { extension } from "$lib/settings/extension.svelte";
 import { today } from "$lib/today/store.svelte";
 import App from "./App.svelte";
 import "./app.css";
@@ -35,6 +36,7 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   letter.start(backend);
   library.start(backend);
   today.start(backend);
+  extension.start(backend);
   // The first page depends on both.
   await Promise.all([profile.load(backend), jobs.load()]);
   void today.load();

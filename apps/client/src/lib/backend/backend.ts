@@ -1,5 +1,6 @@
 import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
 import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Remind, Rows } from "./job";
+import type { ExtensionView } from "./extension";
 import type { FilesView } from "./files";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
 import type { JournalChange, JournalView } from "./journal";
@@ -79,6 +80,12 @@ export interface Backend {
   showFiles(id: string): Promise<FilesView>;
   /** Opens the address where the person applies, with the program of the system. */
   openAddress(id: string): Promise<void>;
+  /** Reads which browsers the extension reaches. There is nothing when the app keeps nothing. */
+  extension(): Promise<ExtensionView | null>;
+  /** Writes the folder of the extension, and connects the browsers with the app. */
+  connectBrowsers(): Promise<ExtensionView | null>;
+  /** Shows the folder of the extension in the program of the system. */
+  showExtension(): Promise<void>;
   /** Reads the form of an application. */
   sheet(id: string): Promise<SheetView>;
   /**

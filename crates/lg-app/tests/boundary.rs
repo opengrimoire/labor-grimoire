@@ -2,8 +2,9 @@
 //! shape on one side fails on the other.
 
 use lg_app::{
-    App, Change, CvView, Dossier, FormData, Happened, JobChange, JobView, JobsView, JournalChange,
-    Language, LetterChange, LibraryChange, NewAnswer, Remind, Reply, Target,
+    App, Browser, BrowserState, BrowserView, Change, CvView, Dossier, ExtensionView, FormData,
+    Happened, JobChange, JobView, JobsView, JournalChange, Language, LetterChange, LibraryChange,
+    NewAnswer, Remind, Reply, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -34,6 +35,8 @@ const LIBRARY_CHANGES: &str = include_str!("../../../fixtures/boundary/library-c
 const LETTER_VIEW: &str = include_str!("../../../fixtures/boundary/letter-view.json");
 const LETTER_CHANGES: &str = include_str!("../../../fixtures/boundary/letter-changes.json");
 const FILES_VIEW: &str = include_str!("../../../fixtures/boundary/files-view.json");
+const EXTENSION_VIEW: &str = include_str!("../../../fixtures/boundary/extension-view.json");
+const EXTENSIONS: &str = include_str!("../../../fixtures/boundary/extensions.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
 const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico. CV a rh@casanube.example.mx.\n";
 /// It asks for things that the person has, has in part and does not have.
@@ -366,4 +369,53 @@ async fn the_interface_gets_the_questions_in_the_shape_that_it_knows() {
         let expected: Value = serde_json::from_str(expected).expect("a view");
         assert_eq!(view, expected, "the view is now {view}");
     }
+}
+
+#[test]
+fn the_interface_gets_the_browsers_in_the_shape_that_it_knows() {
+    let expected: Value = serde_json::from_str(EXTENSION_VIEW).expect("a view");
+    let of = |browser, state| BrowserView { browser, state };
+    let view = ExtensionView {
+        folder: Some("/home/ana/.local/share/labor/extension/labor-grimoire".into()),
+        browsers: vec![
+            of(
+                Browser::Chrome,
+                BrowserState::Seen {
+                    on: "2026-03-10".parse().expect("a day"),
+                },
+            ),
+            of(Browser::Chromium, BrowserState::Apart),
+            of(Browser::Brave, BrowserState::Ready),
+            of(Browser::Edge, BrowserState::Failed),
+            of(Browser::Edge, BrowserState::Found),
+        ],
+    };
+    assert_eq!(serde_json::to_value(view).expect("a value"), expected);
+}
+
+#[test]
+fn the_extension_knows_the_hosts_the_browsers_and_every_answer() {
+    let expected: Value = serde_json::from_str(EXTENSIONS).expect("a file");
+    assert_eq!(expected["version"], lg_host::VERSION);
+    let [released, developed] = [lg_host::RELEASE, lg_host::DEVELOPMENT];
+    assert_eq!(
+        expected["hosts"],
+        json!({ released.id: released.host, developed.id: developed.host })
+    );
+    let browsers = [
+        Browser::Chrome,
+        Browser::Chromium,
+        Browser::Brave,
+        Browser::Edge,
+    ];
+    assert_eq!(
+        expected["browsers"],
+        serde_json::to_value(browsers).expect("names")
+    );
+    let answers: Vec<lg_host::Answer> =
+        serde_json::from_value(expected["answers"].clone()).expect("answers");
+    assert_eq!(
+        serde_json::to_value(answers).expect("a value"),
+        expected["answers"]
+    );
 }

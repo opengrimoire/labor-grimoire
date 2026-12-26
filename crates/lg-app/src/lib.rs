@@ -8,6 +8,7 @@ mod cv;
 mod cv_file;
 mod cv_view;
 
+mod extension;
 mod failure;
 mod file;
 mod folder;
@@ -33,6 +34,7 @@ pub use application::{Happened, Remind, Rows};
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
+pub use extension::{Browser, BrowserState, BrowserView, Computer, Connector, ExtensionView};
 pub use failure::Failure;
 pub use file::FileBytes;
 use jiff::ZonedDateTime;
@@ -184,6 +186,8 @@ pub struct App {
     folder: Arc<Mutex<()>>,
     /// Shows folders and addresses. Only the desktop app has one that does it.
     opener: Arc<Opener>,
+    /// Connects the browsers. Only the desktop app and the tests of it have one.
+    connector: Option<Arc<Connector>>,
     /// Something can wait for the work in the background.
     wake: Arc<Notify>,
     /// What changed without the interface, one after another.
@@ -247,6 +251,7 @@ impl App {
             documents: Arc::new(documents),
             folder: Arc::default(),
             opener: Arc::new(Opener::none()),
+            connector: None,
             wake: Arc::default(),
             finished: Arc::new(watch::Sender::new(Vec::new())),
             moment: None,

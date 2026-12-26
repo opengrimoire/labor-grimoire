@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "hosts": {
+    "ealnlpemfgclpecmdibgicdjbhmlinlg": "org.opengrimoire.labor.dev",
+    "hielopmahgdlfagipdpkackfmadioiim": "org.opengrimoire.labor"
+  },
+  "browsers": ["chrome", "chromium", "brave", "edge"],
+  "asks": [
+    { "ask": "hello", "browser": null },
+    { "ask": "hello", "browser": "brave" }
+  ],
+  "answers": [
+    { "version": 1, "id": 1, "result": { "is": "done", "value": { "app": "0.1.0" } } },
+    { "version": 1, "id": 2, "result": { "is": "waits" } },
+    { "version": 1, "id": 3, "result": { "is": "failed", "why": "closed" } },
+    { "version": 1, "id": 4, "result": { "is": "failed", "why": "old_app" } },
+    { "version": 1, "id": 5, "result": { "is": "failed", "why": "old_extension" } },
+    { "version": 1, "id": 6, "result": { "is": "failed", "why": "unreadable" } },
+    { "version": 1, "id": 7, "result": { "is": "failed", "why": "too_large" } },
+    { "version": 1, "id": 8, "result": { "is": "failed", "why": "not_kept" } },
+    { "version": 1, "id": 9, "result": { "is": "failed", "why": "refused" } },
+    { "version": 1, "id": 10, "result": { "is": "failed", "why": "not_ready" } },
+    { "version": 1, "id": 11, "result": { "is": "failed", "why": "no_job" } },
+    { "version": 1, "id": 12, "result": { "is": "failed", "why": "changed" } },
+    { "version": 1, "id": 13, "result": { "is": "failed", "why": "full" } }
+  ]
+}

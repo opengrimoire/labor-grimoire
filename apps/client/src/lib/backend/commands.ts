@@ -1,6 +1,7 @@
 import type { Backend, Send } from "./backend";
 import { cvText, cvView, savedCv } from "./cv";
 import { readError } from "./errors";
+import { extensionView } from "./extension";
 import { filesView } from "./files";
 import { libraryView, sheetView, todayView } from "./forms";
 import { addedJob, jobsView, jobView, moved, progress, rows } from "./job";
@@ -49,6 +50,9 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     files: (id) => ask("files", filesView, { id }),
     showFiles: (id) => ask("show_files", filesView, { id }),
     openAddress: (id) => ask("open_address", nothing, { id }),
+    extension: () => ask("extension", nullable(extensionView), {}),
+    connectBrowsers: () => ask("connect_browsers", nullable(extensionView), {}),
+    showExtension: () => ask("show_extension", nothing, {}),
     sheet: (id) => ask("sheet", sheetView, { id }),
     reply: (targets, reply, writing) => ask("reply", rows, { targets, reply, writing: writing ?? null }),
     chooseCountry: (id, country) => ask("choose_country", sheetView, { id, country }),

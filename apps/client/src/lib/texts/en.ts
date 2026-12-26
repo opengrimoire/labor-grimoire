@@ -589,6 +589,38 @@ export const en = {
     themes: { system: "System", light: "Light", dark: "Dark" },
     language: "Language",
     languages: { es: "Español", en: "English" },
+    extension: {
+      title: "Browser extension",
+      about:
+        "It saves the job that you read in the browser, and fills its form. You always send it yourself.",
+      add: "Prepare the extension",
+      connect: "Connect the browsers",
+      show: "Show in the folder",
+      again: "Load it again",
+      none: "The app found no Chrome, Chromium, Brave or Edge. Open one of them once, and come back.",
+      states: {
+        apart: "The system keeps it apart from other programs, so it cannot reach the app.",
+        found: "Not connected",
+        failed: "The app could not connect it.",
+        ready: "Load the extension in this browser.",
+      },
+      seen: (day: string): string => `Connected. Last used on ${day}`,
+      steps: {
+        open: "Copy this address, and open it in the browser.",
+        mode: "Turn on “Developer mode”, at the top right.",
+        load: "Press “Load unpacked”, and choose this folder. You can also drag the folder to the page.",
+      },
+      copy: "Copy",
+      copied: "Copied",
+      copyAddress: (address: string): string => `Copy ${address}`,
+      copyFolder: "Copy the folder",
+      uncopied: "The app could not copy it. Select the text and copy it.",
+      problems: {
+        unread: "The app could not look for the browsers.",
+        unwritten: "The app could not write the extension. Check that the disk has space, and try again.",
+        unshown: "The app could not show the folder. Copy its address instead.",
+      },
+    },
   },
   closing: {
     title: "Close without saving everything?",

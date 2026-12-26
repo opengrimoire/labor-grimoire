@@ -1,0 +1,28 @@
+@import "tailwindcss" source(none);
+@import "$lib/styles/fonts.css";
+@import "$lib/styles/tokens.css";
+@source ".";
+@source "../../../apps/client/src/lib/ui";
+
+@layer base {
+  html {
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    line-height: var(--text-body--line-height);
+  }
+
+  body {
+    width: 340px;
+    font-size: var(--text-body);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 1px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}

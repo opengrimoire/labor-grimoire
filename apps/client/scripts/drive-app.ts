@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, constants, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -8,7 +8,8 @@ import { setTimeout as wait } from "node:timers/promises";
 /**
  * Operates the real app on a virtual display: a CV that is dropped on the window, one typed text that is still there
  * after the app ends at once, a job that is pasted with the keyboard and the page of its CV, a second start while the
- * app is open, an answer that the clipboard takes to another field, a change of the language and a screenshot.
+ * app is open, an answer that the clipboard takes to another field, a change of the language, the extension with its
+ * registration in an invented Chrome, and a screenshot.
  *
  * Usage: `node drive-app.ts <app> [output.png]`. It needs `xvfb-run`, and the WebKit driver of the installed
  * WebKitGTK in `WEBKIT_DRIVER`. The app starts from an empty home.
@@ -49,6 +50,13 @@ const APPLY = "[data-question]";
 /** An answer that is ready, which is one with a button to copy it. */
 const COPY = "[role=group] li [data-question] > button";
 const COPIED = `return document.querySelector("${COPY}").parentElement.querySelector("button > span:last-child").textContent;`;
+
+/** The folder that Chrome makes for its person, inside the home, and a file that it writes there when it starts. */
+const CHROME = ".config/google-chrome";
+const STARTED = "Local State";
+/** The button that connects the browsers, and the folder that the person loads in one, which is the last step. */
+const CONNECT = "section[aria-labelledby=extension-title] button";
+const FOLDER = "section[aria-labelledby=extension-title] ol > li:last-child code";
 
 /** Name of the field with the identifier of an element, as WebDriver defines it. */
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
@@ -139,6 +147,22 @@ async function photograph(ask: Visit["ask"], output: string): Promise<void> {
   console.log(output);
 }
 
+/** Connects the invented Chrome of this home, and reads what a real one would read. */
+async function connect(home: string, { find, ask }: Visit): Promise<void> {
+  await ask("POST", `${await patiently(() => find(CONNECT))}/click`, {});
+  const folder = text(await ask("GET", `${await patiently(() => find(FOLDER))}/text`));
+  await access(path.join(folder, "manifest.json"));
+  const hosts = path.join(home, CHROME, "NativeMessagingHosts");
+  const [registration, ...others] = await readdir(hosts);
+  if (registration === undefined || others.length > 0)
+    throw new Error("Chrome does not have one registration");
+  const host: unknown = JSON.parse(await readFile(path.join(hosts, registration), "utf8"));
+  const program = text(field(host, "path"));
+  await access(program, constants.X_OK);
+  // The name starts with the digest of the program.
+  expectSame("program that Chrome starts", path.basename(program).replace(/^[0-9a-f]+-/u, ""), "labor-host");
+}
+
 async function drive(home: string, app: string, output: string): Promise<void> {
   await patiently(() => request("GET", "/status"));
   await visit(app, async ({ find, ask }) => {
@@ -186,6 +210,7 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     }
     const language = await ask("GET", `${await find("html")}/attribute/lang`);
     expectSame("language after a click", text(language), "es");
+    await connect(home, { find, ask });
     await ask("POST", "/execute/async", { script: PAINTED, args: [] });
     await photograph(ask, output);
   });
@@ -227,6 +252,8 @@ async function startAgain(home: string, app: string): Promise<void> {
 const [app, output = path.join(CACHE, "shots/app.png")] = process.argv.slice(2);
 if (app === undefined) throw new Error("the path of the app is missing");
 const home = await mkdtemp(path.join(tmpdir(), "lg-drive-"));
+await mkdir(path.join(home, CHROME), { recursive: true });
+await writeFile(path.join(home, CHROME, STARTED), "{}");
 const driver = start(home, DRIVER, ["--host=127.0.0.1", `--port=${String(PORT)}`]);
 try {
   await drive(home, path.resolve(app), output);

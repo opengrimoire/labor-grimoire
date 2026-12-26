@@ -82,7 +82,7 @@ All through `pnpm run`, from the root. Run `pnpm install` and then `setup` once 
 - `test:rust`, `test:web`, `test:browser`, or `test` for all of them.
 - `check:format`, `check:rules`, `check:lint`, `check:types`, `check:licenses`, `check:audit`.
 - `validate`: everything that a pull request needs.
-- `build`: the interface and all crates.
+- `build`: the interface, the extension and all crates. `build:web` leaves the crates out.
 - `shots`: screenshots of each page in both languages and themes, outside the repository.
 - `scenario`: one invented person from an empty home to sent applications, with one line for each check.
 - `drive:app`: operates a built app on a virtual display, with one click and one typed text.

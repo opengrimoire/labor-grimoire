@@ -3,19 +3,18 @@
   import ClosingQuestion from "$lib/app/ClosingQuestion.svelte";
   import { preferences } from "$lib/app/preferences.svelte";
   import { steps } from "$lib/app/steps.svelte";
-  import { LANGUAGES, THEMES, type Language, type Theme } from "$lib/backend";
   import JobsPage from "$lib/jobs/JobsPage.svelte";
   import { jobs } from "$lib/jobs/store.svelte";
   import FileDrop from "$lib/profile/FileDrop.svelte";
   import ProfilePage from "$lib/profile/ProfilePage.svelte";
   import StartPage from "$lib/profile/StartPage.svelte";
   import { profile } from "$lib/profile/store.svelte";
+  import SettingsPage from "$lib/settings/SettingsPage.svelte";
   import { words } from "$lib/texts/index.svelte";
   import { today } from "$lib/today/store.svelte";
   import TodayPage from "$lib/today/TodayPage.svelte";
   import Frame from "$lib/ui/Frame.svelte";
   import Icon from "$lib/ui/Icon.svelte";
-  import Select from "$lib/ui/Select.svelte";
 
   type Page = "today" | "jobs" | "profile" | "settings";
   // Without a job, nothing can wait for the person, and the profile is the first thing to do.
@@ -84,23 +83,7 @@
     {:else if page === "profile"}
       <ProfilePage />
     {:else}
-      <div class="p-8">
-        <h1 class="mb-6 text-title font-semibold">{words.t.navigation.settings}</h1>
-        <div class="grid w-56 gap-4">
-          <Select
-            label={words.t.settings.theme}
-            options={THEMES.map((value) => ({ value, label: words.t.settings.themes[value] }))}
-            value={preferences.theme}
-            onselect={(theme: Theme) => void preferences.chooseTheme(theme)}
-          />
-          <Select
-            label={words.t.settings.language}
-            options={LANGUAGES.map((value) => ({ value, label: words.t.settings.languages[value] }))}
-            value={words.language}
-            onselect={(language: Language) => void preferences.chooseLanguage(language)}
-          />
-        </div>
-      </div>
+      <SettingsPage />
     {/if}
   </div>
 </Frame>
