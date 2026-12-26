@@ -2,6 +2,7 @@ import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
 import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Remind, Rows } from "./job";
 import type { FilesView } from "./files";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
+import type { JournalChange, JournalView } from "./journal";
 import type { LetterChange, LetterView } from "./letter";
 import type { Change, Language, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
@@ -97,6 +98,10 @@ export interface Backend {
    * @param writing - Name of the field where the person writes, as in `change`.
    */
   changeLibrary(change: LibraryChange, language: Language, writing?: string): Promise<LibraryView>;
+  /** Reads the notes and the contacts of an application. */
+  journal(id: string): Promise<JournalView>;
+  /** Changes the notes or the contacts. It is one step of undo. `writing` is as in `changeLetter`. */
+  changeJournal(id: string, change: JournalChange, writing?: string): Promise<JournalView>;
   /** Reads the letter of an application, or the one that the app proposes. */
   letter(id: string): Promise<LetterView>;
   /**

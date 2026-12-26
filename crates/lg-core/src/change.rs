@@ -228,13 +228,13 @@ pub enum ChangeError {
     #[error("`{0}` is not a free name")]
     Name(Id),
     /// A text is longer than the limit.
-    #[error("the text has more than {LONGEST_TEXT} letters")]
+    #[error("the text is too long")]
     TooLong,
     /// A new fact or introduction has no text.
     #[error("the text is empty")]
     Empty,
     /// The dossier has more things than the limit.
-    #[error("the profile has too many facts")]
+    #[error("there are too many of these things")]
     TooMany,
     /// The change does not fit the thing that it is for.
     #[error("the change does not fit this thing")]

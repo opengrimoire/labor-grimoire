@@ -2,9 +2,9 @@
 
 use lg_app::{
     AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, FilesView,
-    Happened, Id, JobChange, JobView, JobsView, Language, LetterChange, LetterView, LibraryChange,
-    LibraryView, Moved, NewAnswer, Preferences, ProfileView, Progress, Received, Remind, Reply,
-    Rows, SavedCv, Setting, SheetView, Target, TodayView,
+    Happened, Id, JobChange, JobView, JobsView, JournalChange, JournalView, Language, LetterChange,
+    LetterView, LibraryChange, LibraryView, Moved, NewAnswer, Preferences, ProfileView, Progress,
+    Received, Remind, Reply, Rows, SavedCv, Setting, SheetView, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -245,6 +245,23 @@ pub async fn change_library(
     Ok(app
         .change_library(change, language, writing.as_deref())
         .await?)
+}
+
+/// Reads the notes and the contacts of an application.
+#[tauri::command]
+pub async fn journal(app: State<'_, App>, id: String) -> Result<JournalView, CommandError> {
+    Ok(app.journal(&id).await?)
+}
+
+/// Changes the notes or the contacts of an application. `writing` names the field where the person writes.
+#[tauri::command]
+pub async fn change_journal(
+    app: State<'_, App>,
+    id: String,
+    change: JournalChange,
+    writing: Option<String>,
+) -> Result<JournalView, CommandError> {
+    Ok(app.change_journal(&id, change, writing.as_deref()).await?)
 }
 
 /// Reads the letter of an application, or the one that the app proposes.

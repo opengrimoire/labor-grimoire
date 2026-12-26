@@ -7,6 +7,7 @@ use std::sync::Arc;
 use jiff::Timestamp;
 use jiff::civil::Date;
 use lg_core::change::{Change, ChangeError};
+use lg_core::journal::Journal;
 use lg_core::language::Language;
 use lg_core::letter::Letter;
 use lg_core::life::{Action, Closed, Failed, Life, Shown, Stage};
@@ -400,6 +401,7 @@ impl App {
             posting: posting.into(),
             life: Life::default(),
             reminder: Reminder::default(),
+            journal: Journal::default(),
             files: None,
             form: Form::default(),
             letter: Letter::default(),

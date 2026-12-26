@@ -9,8 +9,8 @@ use std::process::ExitCode;
 
 use lg_app::{
     App, AppError, Change, CvFile, Dossier, Failure, FileBytes, FileKind, FormData, Happened, Id,
-    JobChange, Language, LetterChange, LibraryChange, NewAnswer, NotKept, Opener, READ_FILE,
-    Remind, Reply, SavedCv, Setting, Target, read_file,
+    JobChange, JournalChange, Language, LetterChange, LibraryChange, NewAnswer, NotKept, Opener,
+    READ_FILE, Remind, Reply, SavedCv, Setting, Target, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -121,6 +121,14 @@ enum Command {
     ChangeLibrary {
         change: LibraryChange,
         language: Language,
+        writing: Option<String>,
+    },
+    Journal {
+        id: String,
+    },
+    ChangeJournal {
+        id: String,
+        change: JournalChange,
         writing: Option<String>,
     },
     Letter {
@@ -234,6 +242,12 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
             app.change_library(change, language, writing.as_deref())
                 .await,
         ),
+        Command::Journal { id } => Answer::of(app.journal(&id).await),
+        Command::ChangeJournal {
+            id,
+            change,
+            writing,
+        } => Answer::of(app.change_journal(&id, change, writing.as_deref()).await),
         Command::Letter { id } => Answer::of(app.letter(&id).await),
         Command::ChangeLetter {
             id,

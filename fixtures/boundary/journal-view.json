@@ -1,0 +1,14 @@
+{
+  "notes": "Preguntar por el turno.\nLlamar el lunes.",
+  "contacts": [
+    {
+      "id": "c1",
+      "name": "Rosa Nieto",
+      "role": "Recursos humanos",
+      "email": "rosa@example.com",
+      "phone": "222 555 0100"
+    }
+  ],
+  "can_undo": true,
+  "can_redo": false
+}

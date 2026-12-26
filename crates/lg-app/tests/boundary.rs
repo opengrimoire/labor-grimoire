@@ -2,8 +2,8 @@
 //! shape on one side fails on the other.
 
 use lg_app::{
-    App, Change, CvView, Dossier, FormData, Happened, JobChange, JobView, JobsView, Language,
-    LetterChange, LibraryChange, NewAnswer, Remind, Reply, Target,
+    App, Change, CvView, Dossier, FormData, Happened, JobChange, JobView, JobsView, JournalChange,
+    Language, LetterChange, LibraryChange, NewAnswer, Remind, Reply, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -22,6 +22,8 @@ const ANSWERS: &str = include_str!("../../../fixtures/boundary/new-answers.json"
 const SIGNS: &str = include_str!("../../../fixtures/boundary/signs.json");
 const HAPPENED: &str = include_str!("../../../fixtures/boundary/happened.json");
 const REMINDS: &str = include_str!("../../../fixtures/boundary/reminds.json");
+const JOURNAL_VIEW: &str = include_str!("../../../fixtures/boundary/journal-view.json");
+const JOURNAL_CHANGES: &str = include_str!("../../../fixtures/boundary/journal-changes.json");
 const LIFE: &str = include_str!("../../../fixtures/boundary/life.json");
 const SHEET_VIEW: &str = include_str!("../../../fixtures/boundary/sheet-view.json");
 const TODAY_VIEW: &str = include_str!("../../../fixtures/boundary/today-view.json");
@@ -220,6 +222,28 @@ fn the_interface_can_ask_for_every_change_of_a_letter() {
     let expected: Value = serde_json::from_str(LETTER_CHANGES).expect("a list");
     let read: Vec<LetterChange> = serde_json::from_str(LETTER_CHANGES).expect("the changes");
     assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
+}
+
+#[tokio::test]
+async fn the_interface_can_ask_for_every_change_of_the_notes_and_reads_them() {
+    let expected: Value = serde_json::from_str(JOURNAL_CHANGES).expect("a list");
+    let mut changes: Vec<JournalChange> = serde_json::from_str(JOURNAL_CHANGES).expect("changes");
+    assert_eq!(serde_json::to_value(&changes).expect("a list"), expected);
+
+    // The last change takes the contact away again.
+    changes.pop();
+    let app = App::sample(&Dossier::default(), None)
+        .await
+        .expect("an app");
+    let id = app.add_job(POSTING).await.expect("a job").view.row.id;
+    for change in changes {
+        app.change_journal(&id, change, None)
+            .await
+            .expect("a change");
+    }
+    let view = serde_json::to_value(app.journal(&id).await.expect("the notes")).expect("a view");
+    let expected: Value = serde_json::from_str(JOURNAL_VIEW).expect("a view");
+    assert_eq!(view, expected, "the view is now {view:#}");
 }
 
 /// The questions of a page, one for each thing that can happen with a field.

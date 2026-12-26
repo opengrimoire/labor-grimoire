@@ -1,6 +1,7 @@
 //! Everything that a step of the person stores.
 
 use lg_core::dossier::Dossier;
+use lg_core::journal::Journal;
 use lg_core::letter::Letter;
 use lg_core::life::Life;
 use lg_core::profile::Id;
@@ -11,7 +12,8 @@ use lg_forms::form::Form;
 use crate::copy::{Copy, write_copy};
 use crate::dossier::write_dossier;
 use crate::job::{
-    SavedJob, delete_job, write_form, write_job, write_letter, write_life, write_reminder,
+    SavedJob, delete_job, write_form, write_job, write_journal, write_letter, write_life,
+    write_reminder,
 };
 use crate::library::write_library;
 use crate::{Store, StoreError};
@@ -33,6 +35,8 @@ pub enum Write<'a> {
     Letter(&'a Id, &'a Letter),
     /// When the app reminds the person of the application to a job.
     Reminder(&'a Id, Reminder),
+    /// The notes and the contacts of the application to a job.
+    Journal(&'a Id, &'a Journal),
     /// A copy of what was sent. It has a name that no other copy has.
     Copy(&'a Copy),
     /// Deletes a job with its posting and its application. Without the job nothing happens.
@@ -57,6 +61,9 @@ impl Store {
                 Write::Letter(id, letter) => write_letter(&mut transaction, id, letter).await?,
                 Write::Reminder(id, reminder) => {
                     write_reminder(&mut transaction, id, *reminder).await?;
+                }
+                Write::Journal(id, journal) => {
+                    write_journal(&mut transaction, id, journal).await?;
                 }
                 Write::Copy(copy) => write_copy(&mut transaction, copy).await?,
                 Write::NoJob(id) => delete_job(&mut transaction, id).await?,

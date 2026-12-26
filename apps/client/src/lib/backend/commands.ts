@@ -4,6 +4,7 @@ import { readError } from "./errors";
 import { filesView } from "./files";
 import { libraryView, sheetView, todayView } from "./forms";
 import { addedJob, jobsView, jobView, moved, progress, rows } from "./job";
+import { journalView } from "./journal";
 import { letterView } from "./letter";
 import { profileView, received } from "./profile";
 import { nothing, nullable, type Schema } from "./schema";
@@ -54,6 +55,9 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     library: (language) => ask("library", libraryView, { language }),
     changeLibrary: (change, language, writing) =>
       ask("change_library", libraryView, { change, language, writing: writing ?? null }),
+    journal: (id) => ask("journal", journalView, { id }),
+    changeJournal: (id, change, writing) =>
+      ask("change_journal", journalView, { id, change, writing: writing ?? null }),
     letter: (id) => ask("letter", letterView, { id }),
     changeLetter: (id, change, writing) =>
       ask("change_letter", letterView, { id, change, writing: writing ?? null }),

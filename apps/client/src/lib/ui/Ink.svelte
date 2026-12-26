@@ -22,12 +22,19 @@
     name?: string;
     /** The words that a note points to. */
     marked?: boolean;
+    /** The most letters. */
+    longest?: number;
+    /** The text can have several lines. Enter then begins a line, and `onenter` does not run. */
+    multiline?: boolean;
     onenter?: () => void;
     /** The person pressed Backspace in an empty field. */
     onerase?: () => void;
     /** The person left the field, and its text was empty or not. */
     onleave?: (text: string) => void;
   }
+
+  /** Letters that the core accepts in most texts. It matches `LONGEST_TEXT` in `crates/lg-core/src/change.rs`. */
+  const LONGEST = 4000;
 
   const {
     label,
@@ -39,6 +46,8 @@
     turn = 0,
     name,
     marked = false,
+    longest = LONGEST,
+    multiline = false,
     onenter,
     onerase,
     onleave,
@@ -46,8 +55,6 @@
 
   /** A pause that begins a new step of undo, in milliseconds. */
   const PAUSE = 1500;
-  /** Letters that the core accepts in one text. It matches `LONGEST_TEXT` in `crates/lg-core/src/change.rs`. */
-  const LONGEST = 4000;
 
   const id = $props.id();
   let draft = $state.raw<{ readonly text: string; readonly turn: number }>();
@@ -71,7 +78,7 @@
 
   function oninput(event: Event & { currentTarget: HTMLTextAreaElement }): void {
     const field = event.currentTarget;
-    if (/[\r\n]/u.test(field.value)) {
+    if (!multiline && /[\r\n]/u.test(field.value)) {
       // A pasted text can have several lines. A line of the page has one.
       const caret = field.selectionStart;
       field.value = field.value.replaceAll(/[\r\n]/gu, " ");
@@ -86,7 +93,7 @@
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.isComposing) return;
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !multiline) {
       event.preventDefault();
       if (!event.repeat) onenter?.();
     } else if (event.key === "Backspace" && shown === "" && onerase && !event.repeat) {
@@ -111,7 +118,7 @@
 </script>
 
 <!-- The invisible copy gives the field the size of its text, without measuring it. -->
-<span class="inline-grid max-w-full min-w-0 align-top">
+<span class={["inline-grid max-w-full min-w-0 align-top", multiline && "min-h-32 w-full"]}>
   <span
     class="invisible col-start-1 row-start-1 min-w-0 wrap-anywhere whitespace-pre-wrap"
     aria-hidden="true"
@@ -126,7 +133,7 @@
     ]}
     rows="1"
     cols="1"
-    maxlength={LONGEST}
+    maxlength={longest}
     {lang}
     aria-label={label}
     data-ink={name ?? ""}

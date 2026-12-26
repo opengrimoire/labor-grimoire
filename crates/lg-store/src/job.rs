@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use jiff::Timestamp;
+use lg_core::journal::Journal;
 use lg_core::letter::Letter;
 use lg_core::life::Life;
 use lg_core::profile::Id;
@@ -38,6 +39,8 @@ pub struct SavedJob {
     pub files: Option<Files>,
     /// The form with the answers of the person. [`Write::Job`] stores it only for a new job, and [`Write::Form`] changes it.
     pub form: Form,
+    /// The notes and the contacts. As with the form, [`Write::Journal`] changes them.
+    pub journal: Journal,
     /// The letter. As with the form, [`Write::Letter`] changes it.
     pub letter: Letter,
 }
@@ -142,6 +145,7 @@ struct Row {
     files: Option<String>,
     form: Option<String>,
     letter: Option<String>,
+    journal: Option<String>,
     requirements: String,
     plan: String,
     posting: String,
@@ -206,6 +210,7 @@ impl Row {
                 .transpose()?,
             form: read(self.form.as_deref())?,
             letter: read(self.letter.as_deref())?,
+            journal: read(self.journal.as_deref())?,
         })
     }
 }
@@ -233,7 +238,7 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn job(&self, id: &str) -> Result<Option<SavedJob>, StoreError> {
         let row: Option<Row> = sqlx::query_as(
-            "SELECT id, added, opening, about, life, reminder, files, form, letter, requirements, plan, posting \
+            "SELECT id, added, opening, about, life, reminder, files, form, letter, journal, requirements, plan, posting \
              FROM jobs JOIN applications ON job = id WHERE id = ?1",
         )
         .bind(id)
@@ -368,7 +373,7 @@ pub(crate) async fn write_job(
         .map(serde_json::to_string)
         .transpose()?;
     sqlx::query(
-        "INSERT INTO applications (job, life, files, form, letter, reminder) VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
+        "INSERT INTO applications (job, life, files, form, letter, reminder, journal) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) \
          ON CONFLICT (job) DO NOTHING",
     )
     .bind(&saved.id)
@@ -377,6 +382,7 @@ pub(crate) async fn write_job(
     .bind(text(&saved.form)?)
     .bind(text(&saved.letter)?)
     .bind(text(&saved.reminder)?)
+    .bind(text(&saved.journal)?)
     .execute(database)
     .await?;
     Ok(())
@@ -434,6 +440,19 @@ pub(crate) async fn write_reminder(
     Ok(())
 }
 
+pub(crate) async fn write_journal(
+    database: &mut SqliteConnection,
+    id: &str,
+    journal: &Journal,
+) -> Result<(), StoreError> {
+    sqlx::query("UPDATE applications SET journal = ?2 WHERE job = ?1")
+        .bind(id)
+        .bind(text(journal)?)
+        .execute(database)
+        .await?;
+    Ok(())
+}
+
 /// Without the job nothing happens. Its application goes with it.
 pub(crate) async fn delete_job(
     database: &mut SqliteConnection,
@@ -451,6 +470,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use jiff::civil::date;
+    use lg_core::journal::JournalChange;
     use lg_core::language::{Language, Words};
     use lg_core::letter::{Paragraph, Part, Place};
     use lg_core::life::{Closed, Event, Outcome, Sending, Stage};
@@ -471,6 +491,7 @@ mod tests {
             job: Job::read(posting, date(2026, 3, 10)),
             life: Life::default(),
             reminder: Reminder::default(),
+            journal: Journal::default(),
             files: None,
             form: Form::default(),
             letter: Letter::default(),
@@ -591,6 +612,11 @@ mod tests {
             },
         );
         saved.letter.facts = Some(vec!["f1".to_owned()]);
+        saved.journal = Journal::default()
+            .changed(JournalChange::WriteNotes {
+                text: "Preguntar por el horario.".to_owned(),
+            })
+            .expect("a note");
         saved.reminder = Reminder::On {
             day: date(2026, 4, 2),
         };
@@ -624,6 +650,7 @@ mod tests {
                 Write::Form(&saved.id, &saved.form),
                 Write::Letter(&saved.id, &saved.letter),
                 Write::Reminder(&saved.id, saved.reminder),
+                Write::Journal(&saved.id, &saved.journal),
                 Write::Library(&library),
             ])
             .await

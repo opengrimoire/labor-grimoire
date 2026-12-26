@@ -14,9 +14,11 @@
   import { form } from "./form.svelte";
   import FormBar from "./FormBar.svelte";
   import FormSheet from "./FormSheet.svelte";
+  import { journal } from "./journal.svelte";
   import { letter } from "./letter.svelte";
   import LetterBar from "./LetterBar.svelte";
   import LetterSheet from "./LetterSheet.svelte";
+  import NotesSheet from "./NotesSheet.svelte";
   import Sheet from "./Sheet.svelte";
   import Posting from "./Posting.svelte";
   import { jobs, type PaperName, type Way } from "./store.svelte";
@@ -31,7 +33,7 @@
   const t = $derived(words.t.jobs);
   const links = new Links(() => cv.view);
 
-  const PAPERS: readonly PaperName[] = ["cv", "letter", "form"];
+  const PAPERS: readonly PaperName[] = ["cv", "letter", "form", "notes"];
   /** What the person came for. */
   const first = untrack(() => jobs.paper);
 
@@ -42,6 +44,7 @@
   /** The person looked at these, so each one stays where it was behind another one. */
   let hasLetter = $state(first === "letter");
   let hasForm = $state(first === "form");
+  let hasNotes = $state(first === "notes");
   let posting = $state<Posting>();
   let root = $state<HTMLElement>();
 
@@ -80,11 +83,13 @@
     side = "paper";
     if (next === "letter") hasLetter = true;
     if (next === "form") hasForm = true;
+    if (next === "notes") hasNotes = true;
   }
 
   onDestroy(() => {
     letter.close();
     form.close();
+    journal.close();
   });
 
   /** Shows a requirement of a line. A narrow window goes to the job for it. */
@@ -106,6 +111,11 @@
   $effect(() => {
     const { id } = job;
     if (hasLetter && looks.profile) untrack(() => void letter.show(id));
+  });
+
+  $effect(() => {
+    const { id } = job;
+    if (hasNotes) untrack(() => void journal.show(id));
   });
 
   // A letter that changed is an answer too, so the questions are read each time that the person comes back to them.
@@ -218,6 +228,15 @@
       </div>
     {/if}
   </div>
+  <div role="alert">
+    {#if journal.isUnread}
+      <div class="flex flex-wrap items-center gap-2 border-t border-rule px-8 py-2">
+        <span class="text-caution"><Icon name="caution" /></span>
+        <p class="max-w-prose">{t.notes.unread}</p>
+        <Button onclick={() => void journal.show(job.id)}>{words.t.steps.again}</Button>
+      </div>
+    {/if}
+  </div>
   <!-- In a narrow window both sides are in the same place, so each one keeps where it was. -->
   <div
     class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 min-[75rem]:grid-cols-[minmax(0,1fr)_clamp(26rem,40%,42rem)]"
@@ -252,6 +271,13 @@
             {/if}
           </div>
         {/if}
+        {#if hasNotes}
+          <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "notes" && "invisible"]}>
+            {#if journal.view}
+              <NotesSheet {job} view={journal.view} />
+            {/if}
+          </div>
+        {/if}
         {#if hasForm}
           <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "form" && "invisible"]}>
             {#if form.view}
@@ -280,7 +306,7 @@
     {/if}
   {:else if paper === "letter"}
     {#if letter.view}<LetterBar job={job.id} view={letter.view} />{/if}
-  {:else if cv.view}
+  {:else if paper === "cv" && cv.view}
     <JobBar paper={{ job: job.id, is: "cv" }} revision={cv.view.revision} />
   {/if}
 </div>

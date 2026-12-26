@@ -197,6 +197,16 @@ The answers serve every site and every browser, because the person takes each on
 - The country of the job is a choice only when an answer depends on it and the app does not know it, or when the person chose it.
 - The bar at the bottom says how many questions need the person. Its main button is "Prepare" for a saved job, and after that it opens the form or the email. "I sent it" stands beside it, and is the main button when nothing waits and the job has no address. In a review, the main button after that is "Next application".
 
+### The notes
+
+The notes belong to one application, and the app puts nothing from them in a document or a form.
+
+- An application that waits for an answer has the day to follow up on top. The person can choose another day, or none.
+- The notes are one text with as many lines as the person wants.
+- Below them are the contacts, up to 20. Each one has a name, a role, an email and a phone, and all of them can be empty.
+- Enter goes to the next field of a contact, and from the last field to the next contact.
+- A contact goes away without a question, because undo brings it back.
+
 ## Original beside the draft
 
 After a file comes in, its text stands beside the profile. From a window of 992 px it is at the right, and below that at the bottom. It is the text that the app read, and not a picture of the file, so the person sees exactly what the app worked with.

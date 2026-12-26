@@ -5,6 +5,7 @@ use std::mem::discriminant;
 use std::sync::Arc;
 
 use lg_core::dossier::Dossier;
+use lg_core::journal::Journal;
 use lg_core::letter::Letter;
 use lg_core::life::Life;
 use lg_core::profile::Id;
@@ -43,6 +44,8 @@ pub(crate) enum JobStep {
     Letter(Id, Letter),
     /// When the app reminds the person of it.
     Reminder(Id, Reminder),
+    /// Its notes and contacts.
+    Journal(Id, Journal),
 }
 
 impl JobStep {
@@ -56,7 +59,8 @@ impl JobStep {
             | Self::Life(id, _)
             | Self::Answers(id, _)
             | Self::Letter(id, _)
-            | Self::Reminder(id, _) => id,
+            | Self::Reminder(id, _)
+            | Self::Journal(id, _) => id,
         }
     }
 }
@@ -93,6 +97,7 @@ impl Step {
             JobStep::Life(id, life) => Some(Write::Life(id, life)),
             JobStep::Letter(id, letter) => Some(Write::Letter(id, letter)),
             JobStep::Reminder(id, reminder) => Some(Write::Reminder(id, *reminder)),
+            JobStep::Journal(id, journal) => Some(Write::Journal(id, journal)),
             JobStep::Answers(..) => None,
         });
         self.profile
@@ -251,6 +256,11 @@ impl App {
                         let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;
                         applications.push(id.clone());
                         JobStep::Reminder(id, now.reminder)
+                    }
+                    JobStep::Journal(..) => {
+                        let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;
+                        applications.push(id.clone());
+                        JobStep::Journal(id, now.journal)
                     }
                     JobStep::Answers(_, answers) => {
                         let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;

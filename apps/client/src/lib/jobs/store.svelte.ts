@@ -20,7 +20,7 @@ export type Added = "new" | "known" | PostingProblem | "not_saved";
 export type AddressResult = "saved" | "refused" | "not_saved";
 
 /** What can stand beside a job. */
-export type PaperName = "cv" | "letter" | "form";
+export type PaperName = "cv" | "letter" | "form" | "notes";
 
 /** How a job opens. */
 export interface Opening {

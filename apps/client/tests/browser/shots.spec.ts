@@ -19,6 +19,19 @@ const JOBS = [
   "alicia-mendoza-2",
   "mariana-lopez-2",
 ];
+/** What a person writes down about an application. */
+const NOTES = [
+  {
+    change: "write_notes",
+    text: "Preguntar por el turno de la tarde.\nLa entrevista es en la oficina del centro.",
+  },
+  { change: "add_contact", id: "c1" },
+  { change: "write_contact", id: "c1", field: "name", text: "Rosa Nieto" },
+  { change: "write_contact", id: "c1", field: "role", text: "Recursos humanos" },
+  { change: "write_contact", id: "c1", field: "email", text: "rosa.nieto@example.com" },
+  { change: "add_contact", id: "c2" },
+] as const;
+
 /** A person, a job that fits this person, and the language of the interface. */
 const APPLICATIONS = [
   ["ben-carter", "ben-carter-1", "en-US"],
@@ -248,6 +261,24 @@ for (const width of WIDTHS) {
         await page.getByRole("button", { name: "Respuestas", exact: true }).click();
         await page.getByRole("button", { name: "Preparar", exact: true }).click();
         await page.getByRole("button", { name: "Mostrar en la carpeta" }).waitFor({ timeout: 25_000 });
+      }));
+
+    test(`notes ${look}`, ({ browser }) =>
+      shoot(browser, `notes-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=mariana-lopez`);
+        await addJobs(page, id, [posting("mariana-lopez-2")]);
+        const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: readonly { id: string }[] };
+        const [job] = jobs;
+        if (!job) throw new Error("there is no job");
+        await askCore(page, id, "happen", { ids: [job.id], happened: { event: "send", on: null } });
+        for (const change of NOTES)
+          await askCore(page, id, "change_journal", { id: job.id, change, writing: null });
+        await openList(page);
+        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.locator("[data-page] img").first().waitFor({ state: "attached" });
+        await page.getByRole("button", { name: "Notas", exact: true }).click();
+        await page.getByRole("textbox", { name: "Notas", exact: true }).waitFor();
       }));
 
     test(`files ${look}`, ({ browser }) =>
