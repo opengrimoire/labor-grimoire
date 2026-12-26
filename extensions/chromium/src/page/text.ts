@@ -35,8 +35,14 @@ const APART = new Set("P H1 H2 H3 H4 H5 H6 UL OL TABLE SECTION".split(" "));
 /** The text as lines, with the space between them as a page has it. */
 class Lines {
   readonly #lines: string[] = [];
+  readonly #itemMark: string;
   #line = "";
   #mark = "";
+
+  /** `itemMark` goes before each item of a list. */
+  constructor(itemMark: string) {
+    this.#itemMark = itemMark;
+  }
 
   write(text: string): void {
     this.#line += text.replaceAll(/\s+/gu, " ");
@@ -61,7 +67,7 @@ class Lines {
   /** Starts an item of a list. */
   item(): void {
     this.end();
-    this.#mark = "- ";
+    this.#mark = this.#itemMark;
   }
 
   /** Leaves one empty line. */
@@ -108,9 +114,15 @@ const plain = (element: Element): Shape => (BLOCKS.has(nameOf(element)) ? "block
 /** Tells which parts a text leaves out. */
 type Skip = (part: Node) => boolean;
 const NOTHING: Skip = () => false;
+const ITEM = "- ";
 
-function read(root: Element, shapeOf: (element: Element) => Shape, skip: Skip): string {
-  const lines = new Lines();
+function read(
+  root: Element,
+  shapeOf: (element: Element) => Shape,
+  skip: Skip = NOTHING,
+  itemMark = ITEM,
+): string {
+  const lines = new Lines(itemMark);
   let nodes = 0;
   const visit = (node: Node, depth: number, isShown: boolean): void => {
     nodes += 1;
@@ -146,17 +158,18 @@ function read(root: Element, shapeOf: (element: Element) => Shape, skip: Skip): 
 }
 
 /**
- * The text of a part of the page that a person sees, without its menus and without what somebody typed. It leaves out
- * the parts that `skip` names.
+ * The text of a part of the page that a person sees, without its menus and without what somebody typed. Each item of a
+ * list starts with a mark.
  */
-export const drawnText = (root: Element, skip: Skip = NOTHING): string => read(root, drawn, skip);
+export const drawnText = (root: Element): string => read(root, drawn);
+
+/** The same text without the marks of a list, for the words of a form. It leaves out the parts that `skip` names. */
+export const drawnWords = (root: Element, skip?: Skip): string => read(root, drawn, skip, "");
 
 const MARKUP = /<\/?(?:p|div|ul|ol|li|br|h[1-6]|strong|b|span)\b[^>]*>/iu;
 
 /** The text of HTML that a page has as data. Its scripts and pictures do nothing. Some pages write the marks twice. */
 export function plainText(html: string): string {
-  const once = read(new DOMParser().parseFromString(html, "text/html").body, plain, NOTHING);
-  return MARKUP.test(once)
-    ? read(new DOMParser().parseFromString(once, "text/html").body, plain, NOTHING)
-    : once;
+  const once = read(new DOMParser().parseFromString(html, "text/html").body, plain);
+  return MARKUP.test(once) ? read(new DOMParser().parseFromString(once, "text/html").body, plain) : once;
 }

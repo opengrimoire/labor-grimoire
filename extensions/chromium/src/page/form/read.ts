@@ -1,5 +1,5 @@
 import type { PageForm, Question } from "../../messages";
-import { drawnText } from "../text";
+import { drawnWords } from "../text";
 import { answerButtons, controlsOf, elementsOf, isChoice, type Control, type Controls } from "./controls";
 import { isSeen } from "./sight";
 import { childrenOf, closest, named } from "./tree";
@@ -103,12 +103,12 @@ function sections(root: Element, { all, count }: Controls): Map<Element, string>
         // The first title of a page is the name of the job.
         heading = child.matches("h1")
           ? ""
-          : drawnText(child).replaceAll(/\s+/gu, " ").slice(0, LONGEST_TITLE);
+          : drawnWords(child).replaceAll(/\s+/gu, " ").slice(0, LONGEST_TITLE);
         title = "";
       } else if (count(child) > 0 || child.querySelector(HEADINGS)) {
         visit(child);
       } else if (isShared && !child.matches(NO_TITLE) && !child.querySelector(NO_TITLE)) {
-        take(drawnText(child));
+        take(drawnWords(child));
       }
     }
     title = before;

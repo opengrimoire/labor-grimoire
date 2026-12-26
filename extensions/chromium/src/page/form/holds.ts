@@ -1,5 +1,5 @@
 import type { PageAnswer, Question, Written } from "../../messages";
-import { drawnText } from "../text";
+import { drawnWords } from "../text";
 import type { Field } from "./read";
 import { isSeen } from "./sight";
 import { childrenOf, named, parentsOf } from "./tree";
@@ -99,7 +99,7 @@ function showsChoice(field: HTMLElement, option: string): boolean {
 /** Tells whether the page shows the name of a file, because many pages take the file and empty the field. */
 export function showsFile(name: string): boolean {
   const stem = name.replace(/\.[a-z]+$/iu, "");
-  return drawnText(document.body).includes(stem);
+  return drawnWords(document.body).includes(stem);
 }
 
 /** Tells whether a field has what the extension wrote. */

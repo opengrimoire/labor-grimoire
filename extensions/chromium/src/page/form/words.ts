@@ -1,4 +1,4 @@
-import { drawnText } from "../text";
+import { drawnWords } from "../text";
 import { answerButtons, isChoice, type Control, type Controls } from "./controls";
 import { isSeen } from "./sight";
 import { closest, named, parentOf, parentsOf } from "./tree";
@@ -31,7 +31,7 @@ const NOBODY: Name = { text: "", isShown: false, isMarked: false };
  */
 function textBeside(element: Element, control: Control): string {
   const isOpen = control.way === "text" || control.way === "select" || control.way === "choices";
-  return drawnText(
+  return drawnWords(
     element,
     (part) => !isOpen && part !== element && control.elements.some((one) => part.contains(one)),
   );
@@ -86,7 +86,7 @@ function nearText(control: Control, count: Controls["count"], side: "before" | "
     const from = inner;
     inner = parent;
     if (!control.elements.every((element) => parent.contains(element))) continue;
-    const raw = drawnText(
+    const raw = drawnWords(
       parent,
       (part) => part === from || labels.has(part) || (from.compareDocumentPosition(part) & place) !== 0,
     );
@@ -112,12 +112,12 @@ export function choiceText(element: HTMLElement, control: Control): string {
   const alone: Control = { way: control.way, elements: [element] };
   const own = ownName(element, alone);
   if (own.text !== "") return own.text;
-  const drawn = oneLine(drawnText(element));
+  const drawn = oneLine(drawnWords(element));
   if (drawn !== "") return drawn;
   // Only this choice, and not the question around all of them.
   const parent = parentOf(element);
   return parent && control.elements.every((one) => one === element || !parent.contains(one))
-    ? oneLine(drawnText(parent))
+    ? oneLine(drawnWords(parent))
     : "";
 }
 
