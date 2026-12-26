@@ -4,9 +4,9 @@
   import { saving } from "./saving.svelte";
   import { problemText } from "./sources";
 
-  /** The page of a job that perhaps could not be saved. */
-  const { address }: { address: string } = $props();
-  const state = $derived(saving.of(address));
+  /** The name in its list of a job that perhaps could not be saved. */
+  const { of }: { of: string } = $props();
+  const state = $derived(saving.of(of));
 </script>
 
 <span role="status" class="block empty:hidden">

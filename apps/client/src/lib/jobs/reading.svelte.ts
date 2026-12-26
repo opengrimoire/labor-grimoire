@@ -88,8 +88,11 @@ export class Reading {
         return;
       } else end = { why: "known", id: linked.id };
     } catch (error) {
-      if (!(error instanceof CoreError)) throw error;
-      end = error.problem.kind === "link" ? error.problem.detail : { why: "not_saved" };
+      if (error instanceof CoreError && error.problem.kind === "link") end = error.problem.detail;
+      else {
+        console.error(error);
+        end = { why: "not_saved" };
+      }
     }
     this.heard = { name, end };
     this.links = this.links.flatMap((one) => {

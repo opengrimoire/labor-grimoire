@@ -1,9 +1,11 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { Backend, FindView, JobFilter, RemoteRow, RemoteSearch, RemoteView } from "$lib/backend";
 import { CoreError } from "$lib/backend";
 import { Steps } from "$lib/app/steps.svelte";
+import { JobStore } from "$lib/jobs/store.svelte";
 import { CompanyStore } from "./companies.svelte";
 import { RemoteStore } from "./remote.svelte";
+import { SavingStore } from "./saving.svelte";
 
 const BOARD = "lever/casa-nube";
 const company = {
@@ -141,4 +143,57 @@ test("the next part follows the shown answer, asks again after a failure and rep
   ]);
   expect(store.jobs.map(({ title }) => title)).toEqual(["a", "b", "c"]);
   expect(store.now).toEqual({ is: "answered", isLast: true });
+});
+
+test("a new search takes the place of a part that is still on its way", async () => {
+  const open: PromiseWithResolvers<RemoteView>[] = [];
+  const store = new RemoteStore(() => "MX");
+  store.start({
+    searchRemote: () => {
+      const request = Promise.withResolvers<RemoteView>();
+      open.push(request);
+      return request.promise;
+    },
+  } as unknown as Backend);
+  store.words = "soporte";
+  const first = store.search();
+  open[0]?.resolve({ jobs: [job("a")], is_last: false });
+  await first;
+  const more = store.more();
+  store.words = "ventas";
+  const next = store.search();
+  // The same search again asks nothing.
+  await store.search();
+  open[1]?.resolve({ jobs: [job("b")], is_last: false });
+  await more;
+  expect(store.now).toEqual({ is: "asking" });
+  open[2]?.resolve({ jobs: [job("c")], is_last: true });
+  await next;
+  expect(open.length).toBe(3);
+  expect(store.jobs.map(({ title }) => title)).toEqual(["c"]);
+});
+
+test("the case of a board in a link does not matter", async () => {
+  const checked: string[] = [];
+  const store = start({
+    follow: () => Promise.resolve({ can_undo: true, can_redo: false }),
+    find: () => Promise.resolve(view({ companies: [company] })),
+    checkCompany: (board) => {
+      checked.push(board);
+      return Promise.resolve();
+    },
+  });
+  expect(await store.follow("lever/Casa-Nube")).toBe(true);
+  expect(store.isFollowed("lever/Casa-Nube")).toBe(true);
+  expect(checked).toEqual([BOARD]);
+});
+
+test("two rows with the same page are saved apart, and an unexpected error does not leave one waiting", async () => {
+  const saving = new SavingStore(new JobStore());
+  const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await saving.save(`${BOARD} 1`, () => Promise.reject(new Error("a strange answer")));
+  expect(saving.of(`${BOARD} 1`)).toEqual({ is: "refused", problem: { why: "not_saved" } });
+  expect(saving.of(`${BOARD} 2`)).toBeUndefined();
+  expect(quiet).toHaveBeenCalledOnce();
+  quiet.mockRestore();
 });

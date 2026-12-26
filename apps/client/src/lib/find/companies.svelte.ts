@@ -2,6 +2,7 @@ import {
   CoreError,
   type Backend,
   type CompanyOffer,
+  type CompanyRow,
   type FindView,
   type JobFilter,
   type LinkedJob,
@@ -161,14 +162,21 @@ export class CompanyStore {
       }
     });
     await this.load();
-    if (!this.isFollowed(board)) return false;
-    void this.check(board);
+    const followed = this.#rowOf(board);
+    if (!followed) return false;
+    void this.check(followed.board);
     return true;
   }
 
   /** Whether the person follows the company of a board, as the last view says. */
   isFollowed(board: string): boolean {
-    return this.view?.companies.some((company) => company.board === board) ?? false;
+    return this.#rowOf(board) !== undefined;
+  }
+
+  /** Sites do not look at the case of the name of a board, so a link can write it in another way. */
+  #rowOf(board: string): CompanyRow | undefined {
+    const name = board.toLowerCase();
+    return this.view?.companies.find((company) => company.board.toLowerCase() === name);
   }
 
   /** Stops following a company. Undo brings it back with its jobs. */

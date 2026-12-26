@@ -25,8 +25,9 @@
   const changes = $derived(steps.changes + jobs.companies);
 
   $effect(() => {
-    // Below 0 there is nothing. The page reads the number, so each new one starts this again.
-    if (jobs.opened !== undefined || changes < 0) return;
+    // Below 0 there is nothing. The page reads the number, so each new one starts this again. The core remembers that
+    // the person saw the jobs that it gives, so it is asked only when they show.
+    if (jobs.opened !== undefined || part.shown !== "companies" || changes < 0) return;
     untrack(() => void companies.load());
   });
 

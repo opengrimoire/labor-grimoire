@@ -147,7 +147,7 @@
               </span>
             {/if}
             {#if row.is_missing}<span class="block text-note text-text-2">{t.missing}</span>{/if}
-            <Refused address={row.address} />
+            <Refused of={keyOf(row)} />
           {:else if column === "company"}
             <span class="line-clamp-2 min-w-24 break-words @3xl:min-w-36">{row.company}</span>
           {:else if column === "place"}
@@ -159,7 +159,7 @@
           {:else}
             <SaveJob
               title={row.title}
-              address={row.address}
+              of={keyOf(row)}
               known={row.job}
               read={() => companies.read(row)}
               {isReachable}

@@ -7,8 +7,8 @@
 
   interface Props {
     title: string;
-    /** The page of the job. */
-    address: string;
+    /** The name of the row in its list. */
+    of: string;
     /** The saved job, when the core knows one. */
     known: string | null;
     /** Reads the job from its site. */
@@ -17,10 +17,10 @@
     isReachable: boolean;
   }
 
-  const { title, address, known, read, isReachable }: Props = $props();
+  const { title, of, known, read, isReachable }: Props = $props();
   const t = $derived(words.t.find);
-  const saved = $derived(saving.jobOf(address, known));
-  const isSaving = $derived(saving.of(address)?.is === "saving");
+  const saved = $derived(saving.jobOf(of, known));
+  const isSaving = $derived(saving.of(of)?.is === "saving");
 </script>
 
 <!-- One button for both, so the keyboard stays on it when the job is saved. -->
@@ -30,7 +30,7 @@
   pending={isSaving}
   aria-label={saved === undefined ? t.saveJob(title) : t.openJob(title)}
   onclick={() => {
-    if (saved === undefined) void saving.save(address, read);
+    if (saved === undefined) void saving.save(of, read);
     else void jobs.open(saved);
   }}
 >

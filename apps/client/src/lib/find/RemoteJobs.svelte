@@ -104,7 +104,7 @@
           <span class="block text-note break-words text-text-2 @md:hidden">{row.company}</span>
           <span class="block text-note text-text-2">{openText(row)}</span>
           <span class="block text-note break-words text-text-2 @3xl:hidden">{row.salary}</span>
-          <Refused address={row.address} />
+          <Refused of={row.address} />
         {:else if column === "company"}
           <span class="line-clamp-2 min-w-24 break-words @3xl:min-w-36">{row.company}</span>
         {:else if column === "salary"}
@@ -118,7 +118,7 @@
         {:else}
           <SaveJob
             title={row.title}
-            address={row.address}
+            of={row.address}
             known={row.job}
             read={() => remote.read(row)}
             {isReachable}

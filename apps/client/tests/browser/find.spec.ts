@@ -194,3 +194,31 @@ test("the companies with jobs in the country of the person are one press away", 
   await show.click();
   await expect(here).toHaveCount(0);
 });
+
+test("a link that writes the name of a board in another way finds the same company", async ({ page }) => {
+  await open(page);
+  await follow(page, BOARD);
+  await expect(followed(page)).toContainText("4 jobs");
+  await field(page).fill("https://jobs.lever.co/Casa-Nube");
+  await expect(page.getByText("You follow it", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Follow / })).toHaveCount(0);
+});
+
+test("the jobs of the companies count as seen only when they show", async ({ page }) => {
+  await open(page);
+  await follow(page, BOARD);
+  await expect(followed(page)).toContainText("4 jobs");
+  await page.getByRole("button", { name: "Remote jobs" }).click();
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()?.includes('"command":"find"') === true) asked.push(request.url());
+  });
+  // Leaving the page and coming back starts it again.
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Where you would work" })).toBeVisible();
+  expect(asked).toEqual([]);
+  await page.getByRole("button", { name: "Your companies" }).click();
+  await expect(rows(page)).toHaveCount(2);
+  expect(asked.length).toBeGreaterThan(0);
+});

@@ -198,7 +198,8 @@ fn opening_row(
 }
 
 impl App {
-    /// The jobs of the companies that the person follows. The person sees them now, so they are not new tomorrow.
+    /// The jobs of the companies that the person follows. The person sees them now, so they are not new tomorrow. A
+    /// search for words or for one company shows only a part, so what it leaves out stays new.
     ///
     /// # Errors
     ///
@@ -207,7 +208,15 @@ impl App {
         let now = self.now();
         let _session = self.session.lock().await;
         let mut all = self.store.followed().await?;
-        let changed: Vec<bool> = all.iter_mut().map(|one| one.look(&now)).collect();
+        let is_search = !comparable(&filter.words).is_empty();
+        let is_seen = |board: &str| {
+            let is_this = filter.board.as_deref().is_none_or(|only| only == board);
+            is_this && !is_search
+        };
+        let changed: Vec<bool> = all
+            .iter_mut()
+            .map(|one| is_seen(&one.company.board) && one.look(&now))
+            .collect();
         let writes: Vec<Write<'_>> = all
             .iter()
             .zip(changed)

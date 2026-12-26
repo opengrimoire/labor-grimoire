@@ -64,11 +64,6 @@ fn board_of(text: &str) -> Option<Board> {
     Some(link(&Address::read(&address).ok()?)?.board)
 }
 
-/// The name of a company that is not in the list, from its board.
-fn name_from(board: &Board) -> String {
-    board.name().replace(['-', '_'], " ")
-}
-
 fn failed(error: &ListError) -> Answer {
     let (trouble, until) = match error {
         ListError::Site(Refusal::NotFound) => (Trouble::Gone, None),
@@ -125,7 +120,7 @@ impl App {
     ) -> Result<Vec<CompanyOffer>, AppError> {
         let followed = self.store.companies().await?;
         if let Some(board) = board_of(text) {
-            let name = companies::name_of(&board).map_or_else(|| name_from(&board), str::to_owned);
+            let name = companies::name_of(&board).map_or_else(|| board.words(), str::to_owned);
             return Ok(offer(&board, name, false, &followed).into_iter().collect());
         }
         Ok(companies::search(text, country, MOST_OFFERS)
@@ -172,7 +167,7 @@ impl App {
         if followed.len() >= MOST_FOLLOWED {
             return Err(AppError::TooManyCompanies);
         }
-        let name = companies::name_of(&good).map_or_else(|| name_from(&good), str::to_owned);
+        let name = companies::name_of(&good).map_or_else(|| good.words(), str::to_owned);
         let company = Company::new(good.key(), name, self.now().timestamp());
         self.store.write(&[Write::Company(&company)]).await?;
         session.remember(Step::company(company.board, None), None);
@@ -425,6 +420,29 @@ pub(crate) mod tests {
         let view = see(&later).await;
         assert_eq!((view.companies[0].jobs, view.companies[0].new), (3, 0));
         assert_eq!(view.companies[0].checked, Some(later.now().timestamp()));
+    }
+
+    #[tokio::test]
+    async fn a_search_leaves_what_it_does_not_show_as_new() {
+        let (app, site) = following().await;
+        site.say(Ok(Some((jobs(&[1, 2, 3]), "two"))));
+        let tomorrow = app.clone().at(at("2026-12-02T08:00"));
+        tomorrow.check_due().await.expect("a list");
+        for (words, board) in [("nothing like this", None), ("", Some("lever/main/otra"))] {
+            let part = JobFilter {
+                words: words.into(),
+                board: board.map(Into::into),
+                most: 100,
+                ..JobFilter::default()
+            };
+            tomorrow.find(&part).await.expect("a part of the jobs");
+        }
+
+        site.say(Ok(None));
+        let later = app.clone().at(at("2026-12-03T08:00"));
+        assert_eq!(see(&later).await.companies[0].new, 1);
+        let last = app.clone().at(at("2026-12-04T08:00"));
+        assert_eq!(see(&last).await.companies[0].new, 0);
     }
 
     #[tokio::test]

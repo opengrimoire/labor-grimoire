@@ -13,7 +13,7 @@ export type Saving =
 
 /** Saves jobs of the lists of "Find". Each one is read from its site first, and the person can go on meanwhile. */
 export class SavingStore {
-  /** By the address of the page of the job. */
+  /** By the name of the row in its list. Two jobs can have the same page. */
   #all = $state.raw<Readonly<Record<string, Saving>>>({});
   readonly #jobs: JobStore;
 
@@ -21,8 +21,8 @@ export class SavingStore {
     this.#jobs = jobs;
   }
 
-  of(address: string): Saving | undefined {
-    return this.#all[address];
+  of(row: string): Saving | undefined {
+    return this.#all[row];
   }
 
   /**
@@ -30,8 +30,8 @@ export class SavingStore {
    *
    * @param known - The job that the core knew when it gave the row.
    */
-  jobOf(address: string, known: string | null): string | undefined {
-    const saving = this.of(address);
+  jobOf(row: string, known: string | null): string | undefined {
+    const saving = this.of(row);
     const id = saving?.is === "saved" ? saving.id : known;
     return id !== null && this.#jobs.row(id) ? id : undefined;
   }
@@ -42,10 +42,10 @@ export class SavingStore {
   }
 
   /** Reads a job from its site and saves it. */
-  async save(address: string, read: () => Promise<LinkedJob>): Promise<void> {
-    if (this.of(address)?.is === "saving") return;
-    this.#set(address, { is: "saving" });
-    this.#set(address, await this.#save(read));
+  async save(row: string, read: () => Promise<LinkedJob>): Promise<void> {
+    if (this.of(row)?.is === "saving") return;
+    this.#set(row, { is: "saving" });
+    this.#set(row, await this.#save(read));
   }
 
   async #save(read: () => Promise<LinkedJob>): Promise<Saving> {
@@ -56,15 +56,16 @@ export class SavingStore {
       if (typeof added === "string") return { is: "refused", problem: { why: added } };
       return { is: "saved", id: added.id };
     } catch (error) {
-      if (!(error instanceof CoreError)) throw error;
-      if (error.problem.kind === "link") return { is: "refused", problem: error.problem.detail };
+      if (error instanceof CoreError && error.problem.kind === "link") {
+        return { is: "refused", problem: error.problem.detail };
+      }
       console.error(error);
       return { is: "refused", problem: { why: "not_saved" } };
     }
   }
 
-  #set(address: string, saving: Saving): void {
-    this.#all = { ...this.#all, [address]: saving };
+  #set(row: string, saving: Saving): void {
+    this.#all = { ...this.#all, [row]: saving };
   }
 }
 

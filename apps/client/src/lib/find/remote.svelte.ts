@@ -42,11 +42,14 @@ export class RemoteStore {
     return this.chosen === undefined ? this.#home() : this.chosen;
   }
 
-  /** Asks for the newest jobs with these words. */
+  /** Asks for the newest jobs with these words. The search that the site did not answer yet does not count any more. */
   async search(): Promise<void> {
-    if (this.now.is === "asking") return;
+    const { words, country, asked } = this;
+    // The same search is on its way.
+    if (this.now.is === "asking" && asked?.page === 1 && asked.words === words && asked.country === country)
+      return;
     this.jobs = [];
-    await this.#ask({ words: this.words, country: this.country, page: 1 });
+    await this.#ask({ words, country, page: 1 });
   }
 
   /** Asks for the next part, or again for the one that did not come. */
@@ -64,13 +67,16 @@ export class RemoteStore {
   async #ask(search: RemoteSearch): Promise<void> {
     this.asked = search;
     this.now = { is: "asking" };
+    const isOld = (): boolean => this.asked !== search;
     try {
       const { jobs, is_last } = await this.#core.searchRemote(search);
+      if (isOld()) return;
       // A job that came to the site meanwhile moves the others to the next part.
       const there = this.jobs.map(({ address }) => address);
       this.jobs = [...this.jobs, ...jobs.filter(({ address }) => !there.includes(address))];
       this.now = { is: "answered", isLast: is_last };
     } catch (error) {
+      if (isOld()) return;
       if (error instanceof CoreError && error.problem.kind === "link") {
         this.now = { is: "refused", problem: error.problem.detail };
       } else {
