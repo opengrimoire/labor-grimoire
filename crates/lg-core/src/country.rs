@@ -1,6 +1,7 @@
 //! Names of the countries. Answers to forms need them in every language of the documents.
 //!
-//! `countries.json` has the names of the Unicode CLDR 48 (Unicode License v3), and a few more that people write.
+//! `countries.json` has the names of the Unicode CLDR 48, and a few more that people write. The license of the data is in
+//! `LICENSE-UNICODE`, and `docs/credits.md` has the credit.
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::LazyLock;
