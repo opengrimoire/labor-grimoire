@@ -42,7 +42,7 @@
 </script>
 
 <form
-  class="grid gap-2"
+  class="grid grid-cols-1 gap-2"
   onsubmit={(event) => {
     event.preventDefault();
     void remote.search();
@@ -78,7 +78,7 @@
 </div>
 
 {#if remote.jobs.length > 0}
-  <div class="grid gap-3">
+  <div class="grid grid-cols-1 gap-3">
     <p class="text-text-2">
       {t.search.credit}
       <PageLink address={REMOTE_SOURCE.address} text={REMOTE_SOURCE.name} />

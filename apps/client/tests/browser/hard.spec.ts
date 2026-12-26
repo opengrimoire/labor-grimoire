@@ -11,15 +11,41 @@ async function openTwoLanguages(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: "Only one language" })).toBeVisible();
 }
 
+/** Goes to a page. A large text leaves no space for the navigation, which is then behind a button. */
+async function goTo(page: Page, name: RegExp): Promise<void> {
+  const link = page.getByRole("button", { name });
+  const menu = page.getByRole("button", { name: /^(Menu|Menú)$/u });
+  await expect(link.or(menu).first()).toBeVisible();
+  if (!(await link.isVisible())) await menu.click();
+  await link.click();
+}
+
 async function openJobs(page: Page): Promise<void> {
   const id = randomUUID();
   await page.goto(`/?person=ben-carter&page=${id}`);
   await addJobs(page, id, [posting("ben-carter-1"), LONG_JOB]);
-  // A large text leaves no space for the navigation, which is then behind a button.
-  const jobs = page.getByRole("button", { name: /^(Jobs|Vacantes)$/u });
-  if (!(await jobs.isVisible())) await page.getByRole("button", { name: /^(Menu|Menú)$/u }).click();
-  await jobs.click();
+  await goTo(page, /^(Jobs|Vacantes)$/u);
   await expect(page.getByRole("row")).toHaveCount(3);
+}
+
+async function openCompanies(page: Page): Promise<void> {
+  await page.goto(`/?person=alicia-mendoza&page=${randomUUID()}`);
+  await goTo(page, /^(Find|Buscar)$/u);
+  await page.getByRole("searchbox").first().fill("https://jobs.lever.co/casa-nube");
+  await page.getByRole("button", { name: /^(Follow|Seguir) /u }).click();
+  await expect(page.getByRole("grid")).toBeVisible();
+}
+
+async function openRemote(page: Page): Promise<void> {
+  await page.goto(`/?person=alicia-mendoza&page=${randomUUID()}`);
+  await goTo(page, /^(Find|Buscar)$/u);
+  await page.getByRole("button", { name: /^(Remote jobs|Vacantes remotas)$/u }).click();
+  await page.getByRole("searchbox").fill("soporte");
+  await page
+    .getByRole("button", { name: /^(Search|Buscar)$/u })
+    .last()
+    .click();
+  await expect(page.getByRole("grid")).toBeVisible();
 }
 
 /** The list with the bar of the selected jobs. */
@@ -44,6 +70,8 @@ const CASES: readonly (readonly [string, (page: Page) => Promise<unknown>])[] = 
   ["a profile with two languages side by side", openTwoLanguages],
   ["a list with a very long job", openSelected],
   ["an application to a very long job", openLongJob],
+  ["the jobs of a company", openCompanies],
+  ["a search of remote jobs", openRemote],
 ];
 
 /** The elements whose text goes out of the window or out of their own box. */
@@ -60,6 +88,23 @@ function cutElements(page: Page): Promise<string[]> {
   );
 }
 
+/** The children that are wider than the grid around them, and so take the margin of the page. */
+function wideChildren(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("main .grid")].flatMap((grid) => {
+      const edge =
+        grid.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(grid).paddingRight);
+      return [...grid.children]
+        .filter((child) => {
+          const { right, width } = child.getBoundingClientRect();
+          const margin = Number.parseFloat(getComputedStyle(child).marginRight);
+          return width > 1 && right + margin > edge + 1;
+        })
+        .map((child) => `${child.tagName} ${child.className} in ${grid.className}`);
+    }),
+  );
+}
+
 /** Opens a hard case in windows of three widths, with text of the usual size and twice as large. */
 function checkCase(name: string, open: (page: Page) => Promise<unknown>): void {
   for (const isLarge of [false, true]) {
@@ -69,6 +114,7 @@ function checkCase(name: string, open: (page: Page) => Promise<unknown>): void {
       for (const width of [1440, 1024, 640]) {
         await page.setViewportSize({ width, height: 900 });
         expect(await cutElements(page), String(width)).toEqual([]);
+        expect(await wideChildren(page), String(width)).toEqual([]);
         const { violations } = await new AxeBuilder({ page }).analyze();
         const serious = violations.filter(({ impact }) => impact === "serious" || impact === "critical");
         expect(serious, String(width)).toEqual([]);
@@ -84,4 +130,6 @@ test.describe("in Spanish", () => {
   test.use({ locale: "es-MX" });
   checkCase("a list with a very long job", openSelected);
   checkCase("an application to a very long job", openLongJob);
+  checkCase("the jobs of a company", openCompanies);
+  checkCase("a search of remote jobs", openRemote);
 });

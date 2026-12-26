@@ -65,7 +65,7 @@
 </script>
 
 {#if view && view.companies.some(({ checked }) => checked !== null)}
-  <div class="grid gap-3">
+  <div class="grid grid-cols-1 gap-3">
     <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
       <div class="w-72 max-w-full">
         <TextField

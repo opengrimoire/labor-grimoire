@@ -48,7 +48,7 @@
 {#if jobs.isUnread || jobs.opened !== undefined}
   <OpenedJob back={words.t.navigation.find} />
 {:else}
-  <div bind:this={page} class="grid flex-1 content-start gap-6 p-8">
+  <div bind:this={page} class="grid flex-1 grid-cols-1 content-start gap-6 p-8">
     <div class="grid gap-2">
       <div class="flex items-center gap-1">
         <h1 tabindex="-1" class="mr-3 text-title font-semibold">{words.t.navigation.find}</h1>
