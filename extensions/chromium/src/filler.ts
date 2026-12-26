@@ -91,12 +91,13 @@ export class Filler {
     });
   }
 
-  /** Takes the marks away. */
-  unmark(tab: number): Promise<Outcome> {
-    return this.#answer(async () => {
-      const { place, form } = await this.#last(tab);
-      await this.#pages.inOne(place, "unmark", form.form);
-      return null;
+  /** Takes the marks away after everything that runs in the tab, unless the person looks at it again. */
+  async leave(tab: number, isBack: () => boolean): Promise<void> {
+    for (let last = this.#running.get(tab); last; last = this.#running.get(tab)) await last;
+    if (isBack()) return;
+    await this.#answer(async () => {
+      const last = await this.#find(tab);
+      if (last) await this.#pages.inOne(last.place, "unmark", last.form.form);
     });
   }
 
@@ -176,7 +177,11 @@ export class Filler {
     const { place, form } = await this.#last(tab);
     const left = positionsOf(await this.#pages.inOne(place, "undo", form.form), "left");
     await this.#pages.inOne(place, "remember", form.form, "");
-    return { is: "undone", left: left.map((position) => form.fields[position]?.label ?? "") };
+    return {
+      is: "undone",
+      job: form.job.id,
+      left: left.map((position) => form.fields[position]?.label ?? ""),
+    };
   }
 
   async #look(tab: number): Promise<FilledForm | null> {

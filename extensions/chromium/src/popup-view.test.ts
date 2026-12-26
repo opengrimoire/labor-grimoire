@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import shared from "../../../fixtures/boundary/extensions.json" with { type: "json" };
-import type { Request } from "./messages";
+import type { FilledField, FilledForm, Request } from "./messages";
 import { LONGEST_POSTING, Popup, type Browser } from "./popup-view.svelte";
 
 const ADDRESS = "https://jobs.bakery.example/jobs/12";
@@ -14,11 +14,17 @@ const PAGE = {
   posted: "",
 };
 const HELLO = { is: "done", value: { app: "0.1.0" } };
+const TAB = 7;
+
+function done(value: unknown): unknown {
+  return { is: "done", value };
+}
 
 interface Asked {
   readonly browser: Browser;
   readonly requests: Request[];
   readonly readJob: ReturnType<typeof vi.fn>;
+  readonly holdMarks: ReturnType<typeof vi.fn>;
 }
 
 /** A browser on the page of a job, with an app that answers. */
@@ -27,22 +33,28 @@ function browserWith(changes: {
   readonly page?: unknown;
   readonly hello?: unknown;
   readonly save?: unknown;
+  /** The answers to the other requests. */
+  readonly answers?: Partial<Record<Request["ask"], unknown>>;
   readonly isOld?: boolean;
 }): Asked {
   const requests: Request[] = [];
-  const { page = PAGE, hello = HELLO, save, isOld = false } = changes;
+  const { page = PAGE, hello = HELLO, save, isOld = false, answers = {} } = changes;
   const address = "address" in changes ? changes.address : ADDRESS;
+  const all = { hello, save_job: save, jobs: done([]), filled: done(null), ...answers };
   const readJob = vi.fn(() => (page instanceof Error ? Promise.reject(page) : Promise.resolve(page)));
+  const holdMarks = vi.fn();
   const browser: Browser = {
+    tab: () => Promise.resolve(TAB),
     address: () => Promise.resolve(address),
     readJob,
+    holdMarks,
     send: (request) => {
       requests.push(request);
-      return Promise.resolve(request.ask === "hello" ? hello : save);
+      return Promise.resolve(all[request.ask]);
     },
     isOld: () => Promise.resolve(isOld),
   };
-  return { browser, requests, readJob };
+  return { browser, requests, readJob, holdMarks };
 }
 
 async function open(asked: Asked): Promise<Popup> {
@@ -65,14 +77,14 @@ test("the person saves what they see, with their changes", async () => {
   const popup = await open(asked);
   expect(popup.view).toMatchObject({ is: "found", willWait: false, job: { ...PAGE, address: ADDRESS } });
   await popup.save(" Head baker, nights ", "Roble Bakery");
-  expect(asked.requests[1]).toEqual({
+  expect(asked.requests.at(-1)).toEqual({
     ask: "save_job",
     ...PAGE,
     address: ADDRESS,
     title: "Head baker, nights",
     company: "Roble Bakery",
   });
-  expect(popup.view).toEqual({ is: "saved", title: "Head baker", isNew: true });
+  expect(popup.view).toEqual({ is: "saved", job: shared.saved.job, isNew: true });
   expect(asked.readJob).toHaveBeenCalledOnce();
 });
 
@@ -106,7 +118,7 @@ test("two presses save one job", async () => {
   const popup = await open(asked);
   await Promise.all([popup.save("Head baker", ""), popup.save("Head baker", "")]);
   await popup.save("Head baker", "");
-  expect(asked.requests.map(({ ask }) => ask)).toEqual(["hello", "save_job"]);
+  expect(asked.requests.map(({ ask }) => ask)).toEqual(["hello", "filled", "jobs", "save_job"]);
 });
 
 test("nothing is read on a site that forbids programs", async () => {
@@ -148,4 +160,123 @@ test("a posting is measured as the app does, and is never cut", async () => {
     is: "failed",
     why: "too_large",
   });
+});
+
+const HERE = { ...shared.saved.job, is_here: true };
+const OTHER = { id: "018f3a1c-0000-7000-8000-000000000002", title: "Cashier", company: "", is_here: false };
+
+function filledWith(...fields: readonly Partial<FilledField>[]): FilledForm {
+  return {
+    is: "filled",
+    form: 1,
+    job: { id: HERE.id, title: HERE.title, company: HERE.company },
+    docx: [],
+    fields: fields.map((field, position) => ({
+      key: String(position),
+      label: "Email",
+      is: "ready",
+      group: "",
+      written: { as: "text", text: "ana@example.com" },
+      text: "ana@example.com",
+      state: "filled",
+      ...field,
+    })),
+  };
+}
+
+test("a page of a job that the app has offers to fill its form", async () => {
+  const form = filledWith({});
+  const asked = browserWith({ answers: { jobs: done([HERE, OTHER]), fill: done(form) } });
+  const popup = await open(asked);
+  expect(popup.view).toMatchObject({ is: "choose", chosen: HERE, page: "known" });
+  expect(asked.readJob).not.toHaveBeenCalled();
+  await Promise.all([popup.fill(), popup.fill()]);
+  expect(asked.requests.filter(({ ask }) => ask === "fill")).toEqual([
+    { ask: "fill", tab: TAB, job: form.job },
+  ]);
+  expect(popup.view).toMatchObject({ is: "filled", form });
+});
+
+test("nobody guesses the application when the page does not tell it", async () => {
+  const twice = [HERE, { ...OTHER, is_here: true }];
+  for (const jobs of [[OTHER], twice]) {
+    const asked = browserWith({ answers: { jobs: done(jobs) } });
+    const popup = await open(asked);
+    expect(popup.view).toMatchObject({ is: "found", jobs });
+    await popup.toForm();
+    expect(popup.view).toMatchObject({ is: "choose", chosen: undefined });
+    await popup.fill();
+    expect(asked.requests.some(({ ask }) => ask === "fill")).toBe(false);
+  }
+});
+
+test("a page with only a form can be filled", async () => {
+  const popup = await open(browserWith({ page: { ...PAGE, text: "" }, answers: { jobs: done([OTHER]) } }));
+  expect(popup.view).toMatchObject({ is: "choose", chosen: undefined, page: "unread" });
+  popup.choose(OTHER);
+  expect(popup.view).toMatchObject({ chosen: OTHER });
+});
+
+test("a form that cannot be filled says why, and the person can try again", async () => {
+  const cases = [
+    [done({ is: "no_form", sites: [] }), "no_form"],
+    [done({ is: "too_big" }), "too_big"],
+    [done({ is: "unread" }), "unread"],
+    [{ is: "failed", why: "no_job" }, "no_job"],
+    [{ is: "waits" }, "closed"],
+    [undefined, "unconnected"],
+  ];
+  for (const [fill, problem] of cases) {
+    const popup = await open(browserWith({ answers: { jobs: done([HERE]), fill } }));
+    await popup.fill();
+    expect(popup.view).toMatchObject({ is: "choose", isFilling: false, problem });
+  }
+});
+
+test("a new popup shows what the last one filled, but not when the page went on", async () => {
+  const form = filledWith({}, { is: "yours", written: null, state: null });
+  const asked = browserWith({ answers: { filled: done(form) } });
+  expect((await open(asked)).view).toMatchObject({ is: "filled", form });
+  expect(asked.holdMarks).toHaveBeenCalledWith(TAB);
+  expect(asked.readJob).not.toHaveBeenCalled();
+
+  const gone = browserWith({ answers: { filled: done(filledWith({ state: "gone" })) } });
+  expect((await open(gone)).view).toMatchObject({ is: "found" });
+});
+
+test("two proposals can be on their way, and nothing starts after an undo", async () => {
+  const look = { is: "look", state: "empty" } as const;
+  const waiting: ((outcome: unknown) => void)[] = [];
+  const slow = {
+    then: (resolve: (outcome: unknown) => void): void => {
+      waiting.push(resolve);
+    },
+  };
+  const asked = browserWith({
+    answers: { filled: done(filledWith(look, look)), use: slow, undo: slow },
+  });
+  const popup = await open(asked);
+  const first = popup.use(0);
+  const second = popup.use(1);
+  await popup.use(1);
+  expect(popup.view).toMatchObject({ running: [0, 1] });
+  await vi.waitFor(() => {
+    expect(waiting).toHaveLength(2);
+  });
+  waiting[0]?.(done(filledWith({}, look)));
+  await first;
+  expect(popup.view).toMatchObject({ running: [1], form: filledWith({}, look) });
+  waiting[1]?.({ is: "failed", why: "closed" });
+  await second;
+  expect(popup.view).toMatchObject({ is: "filled", running: [], problem: "closed" });
+
+  const undo = popup.undo();
+  await popup.use(1);
+  await vi.waitFor(() => {
+    expect(waiting).toHaveLength(3);
+  });
+  waiting[2]?.(done({ is: "undone", job: HERE.id, left: ["Email"] }));
+  await undo;
+  expect(popup.view).toEqual({ is: "undone", job: HERE.id, left: ["Email"] });
+  expect(asked.requests.filter(({ ask }) => ask === "use")).toHaveLength(2);
 });

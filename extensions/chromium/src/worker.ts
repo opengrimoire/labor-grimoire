@@ -30,18 +30,36 @@ function answerTo(request: Request): Promise<Outcome> {
       return filler.filled(request.tab);
     case "go_to":
       return filler.goTo(request.tab, request.position);
-    case "unmark":
-      return filler.unmark(request.tab);
   }
+}
+
+/** A script in a page can also speak to the worker, and a page can take over its scripts. Only the popup is heard. */
+function isPopup(sender: chrome.runtime.MessageSender | undefined): boolean {
+  return sender?.id === chrome.runtime.id && sender.url === chrome.runtime.getURL("popup.html");
 }
 
 chrome.runtime.onInstalled.addListener(() => {
   void greet();
 });
 
+/** The popups that show a filled form, by the name of their line, which is the tab. */
+const open = new Set<chrome.runtime.Port>();
+
+chrome.runtime.onConnect.addListener((port) => {
+  const tab = Number(port.name);
+  if (!isPopup(port.sender) || !/^\d{1,15}$/u.test(port.name)) {
+    port.disconnect();
+    return;
+  }
+  open.add(port);
+  port.onDisconnect.addListener(() => {
+    open.delete(port);
+    void filler.leave(tab, () => [...open].some(({ name }) => name === port.name));
+  });
+});
+
 chrome.runtime.onMessage.addListener((message: unknown, sender, answer: (outcome: Outcome) => void) => {
-  // A script in a page can also send messages, and a page can take over its scripts. Only the popup is heard.
-  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("popup.html")) return;
+  if (!isPopup(sender)) return;
   let request: Request;
   try {
     request = readRequest(message, "request");

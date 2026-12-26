@@ -214,7 +214,7 @@ test("a popup that opens again sees the last fill, and an undo ends it", async (
   const seen = desk.filler.filled(TAB);
   expect(await seen).toEqual(await running);
   expect(await desk.filler.filled(TAB)).toEqual(await running);
-  expect(await desk.filler.undo(TAB)).toEqual(done({ is: "undone", left: ["Phone"] }));
+  expect(await desk.filler.undo(TAB)).toEqual(done({ is: "undone", job: JOB.id, left: ["Phone"] }));
   expect(await desk.filler.filled(TAB)).toEqual(done(null));
   expect(await desk.filler.undo(TAB)).toEqual(done({ is: "unread" }));
 });

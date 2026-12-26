@@ -245,6 +245,10 @@ The profile has the openings and closings that the person keeps, after the answe
 - "Save this job" shows what the page says about its job before it saves. The person can correct the name and the company there, and the rest in the app. What the page does not say is not there.
 - A job can wait for a closed app, and the popup says so before and after. A job that was already there is not saved twice, and the popup says that too.
 - On a site that forbids programs, and on a page that the extension cannot read, the popup says how to bring the text by hand. It reads nothing from the first kind.
+- "Fill this form" is the main action on the page of a job that the app has. On another page the person chooses the application first, and nothing is chosen before. The popup says beside the button what an undo cannot take back.
+- After a fill, the popup shows up to four groups: filled, to confirm, open and yours. The first one is closed, because it asks for nothing. A group without fields is not there, and an open field says why it is open.
+- A press on a field moves the page to it. "Use" writes one proposal over what the page has, and never without that press.
+- On the page, a filled field has only a thin line. It goes away when the person changes the field or closes the popup. A popup that opens again shows the last fill of the page.
 
 ## Two languages
 

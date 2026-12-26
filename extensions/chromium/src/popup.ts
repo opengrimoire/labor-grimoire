@@ -26,6 +26,22 @@ async function readJob(): Promise<unknown> {
   return found?.result;
 }
 
+let isHeld = false;
+
+/** Opens a line that ends with this popup. The browser also ends it when the worker sleeps, and then it opens again. */
+function holdMarks(tabId: number, isAgain = false): void {
+  if (isHeld && !isAgain) return;
+  isHeld = true;
+  try {
+    chrome.runtime.connect({ name: String(tabId) }).onDisconnect.addListener(() => {
+      holdMarks(tabId, true);
+    });
+  } catch (error) {
+    // The browser loads the extension again, and this popup closes.
+    console.info(error);
+  }
+}
+
 const target = document.getElementById("popup");
 if (!target) throw new Error("popup.html has no #popup element");
 
@@ -36,9 +52,11 @@ document.documentElement.dataset["theme"] = matchMedia("(prefers-color-scheme: d
   : "light";
 
 const popup = new Popup({
+  tab: async () => (await tab)?.id,
   address: async () => (await tab)?.url,
   readJob,
   send: (request) => chrome.runtime.sendMessage(request),
+  holdMarks,
   isOld: () =>
     isOld(chrome.runtime.getManifest(), async () => {
       const manifest = await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" });

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./lib/styles/fonts.css";
 @import "./lib/styles/tokens.css";
+@import "./lib/styles/late.css";
 
 @layer base {
   html {
@@ -38,17 +39,6 @@
   background-color: var(--color-raised);
   color: var(--color-text);
   box-shadow: var(--shadow-float);
-}
-
-/* What tells that something takes a while. It appears only when it does. */
-@utility late {
-  animation: late 200ms step-end;
-}
-
-@keyframes late {
-  from {
-    visibility: hidden;
-  }
 }
 
 /* In a narrow window the original stands over the end of the page, so a field with the focus stays above it. The

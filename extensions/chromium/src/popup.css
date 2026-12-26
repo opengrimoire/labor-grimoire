@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @import "$lib/styles/fonts.css";
 @import "$lib/styles/tokens.css";
+@import "$lib/styles/late.css";
 @source ".";
 @source "../../../apps/client/src/lib/ui";
 

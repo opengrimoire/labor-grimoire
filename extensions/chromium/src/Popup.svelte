@@ -3,7 +3,9 @@
   import { showDay } from "$lib/jobs/days";
   import Button from "$lib/ui/Button.svelte";
   import TextField from "$lib/ui/TextField.svelte";
-  import type { FoundJob } from "./messages";
+  import Applications from "./Applications.svelte";
+  import FilledFields from "./FilledFields.svelte";
+  import type { Choice, FoundJob } from "./messages";
   import type { Popup } from "./popup-view.svelte";
   import type { Texts } from "./texts/en";
 
@@ -29,8 +31,20 @@
   }
 </script>
 
+{#snippet toForm(label: string)}
+  <Button
+    onclick={() => {
+      void popup.toForm();
+    }}
+  >
+    {label}
+  </Button>
+{/snippet}
+
 <div class="p-4" aria-live="polite">
-  {#if view.is === "old"}
+  {#if view.is === "looking"}
+    <p class="late text-text-2">{t.working}</p>
+  {:else if view.is === "old"}
     <p>{t.old}</p>
     <div class="mt-3"><Button kind="main" onclick={onrenew}>{t.renew}</Button></div>
   {:else if view.is === "closed_site"}
@@ -67,12 +81,87 @@
       {:else if view.willWait}
         <p>{t.willWait}</p>
       {/if}
-      <div><Button kind="main" type="submit" pending={view.isSaving}>{t.save}</Button></div>
+      <div class="flex flex-wrap gap-2">
+        <Button kind="main" type="submit" pending={view.isSaving}>{t.save}</Button>
+        {#if view.jobs.length > 0}{@render toForm(t.toForm)}{/if}
+      </div>
     </form>
   {:else if view.is === "saved"}
-    <p class="font-semibold break-words">{view.title}</p>
+    <p class="font-semibold break-words">{view.job.title}</p>
     <p class="mt-1">{view.isNew ? t.saved : t.known}</p>
+    <div class="mt-3">{@render toForm(t.toForm)}</div>
   {:else if view.is === "waits"}
     <p>{t.waits}</p>
+  {:else if view.is === "choose"}
+    <div class="grid gap-3">
+      {#if view.page === "too_large"}
+        <p>{t.failures.too_large}</p>
+        <p>{t.paste}</p>
+      {:else if view.page}
+        <p>{view.page === "known" ? t.here : t.unread}</p>
+      {/if}
+      <Applications
+        {t}
+        jobs={view.jobs}
+        chosen={view.chosen}
+        onchoose={(job: Choice) => {
+          popup.choose(job);
+        }}
+      />
+      {#if view.problem}<p>{t.problems[view.problem]}</p>{/if}
+      {#if view.problem === "no_form" && view.page === "unread"}<p>{t.paste}</p>{/if}
+      <p class="text-text-2">{t.sendsAtOnce}</p>
+      <div>
+        <Button
+          kind="main"
+          disabled={!view.chosen}
+          pending={view.isFilling}
+          onclick={() => {
+            void popup.fill();
+          }}
+        >
+          {t.fill}
+        </Button>
+      </div>
+    </div>
+  {:else if view.is === "filled"}
+    <p class="font-semibold break-words">{view.form.job.title}</p>
+    {#if view.form.job.company !== ""}
+      <p class="break-words text-text-2">{view.form.job.company}</p>
+    {/if}
+    <FilledFields
+      {t}
+      form={view.form}
+      running={view.running}
+      ongo={(position: number) => {
+        void popup.goTo(position);
+      }}
+      onuse={(position: number) => {
+        void popup.use(position);
+      }}
+    />
+    {#if view.problem}<p class="mt-3">{t.problems[view.problem]}</p>{/if}
+    <div class="mt-3 flex flex-wrap gap-2 border-t border-rule pt-3">
+      <Button
+        pending={view.running.includes("undo")}
+        onclick={() => {
+          void popup.undo();
+        }}
+      >
+        {t.undo}
+      </Button>
+      {@render toForm(t.again)}
+    </div>
+  {:else}
+    <p>{t.undone}</p>
+    {#if view.left.length > 0}
+      <p class="mt-2">{t.left}</p>
+      <ul class="mt-1 list-disc pl-5">
+        {#each view.left as label, index (index)}
+          <li class="break-words">{label === "" ? t.unnamed : label}</li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="mt-3">{@render toForm(t.again)}</div>
   {/if}
 </div>

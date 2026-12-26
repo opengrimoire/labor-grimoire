@@ -68,11 +68,12 @@ test("a job goes from its page to the app with what the page says about it", asy
     },
   });
 
-  // The same page again is the same job.
+  // The same page again is the same job, and it has a form to fill.
   await page.close();
   const again = await desk.press(await desk.visit(address, pages));
-  await again.press("Save this job");
-  await again.shows("This job was already in Labor Grimoire.");
+  const known = await again.shows("This job is in Labor Grimoire.");
+  expect(known).toContain("Head baker");
+  expect(known).not.toContain("Save this job");
 });
 
 test("a page without data gives the text that a person sees", async ({ desk }) => {
@@ -190,11 +191,12 @@ test("a page that attacks its reader gets nothing, and nothing of it runs in the
 test("a page that cannot be read says how to bring the job", async ({ desk }) => {
   const empty = "https://empty.example/";
   const popup = await desk.press(await desk.visit(empty, { [empty]: "<!doctype html><title>Empty</title>" }));
-  expect(await popup.shows("This page has no text of a job")).toContain("paste it in Labor Grimoire");
+  await popup.shows("This page has no text of a job");
 
   const long = "https://long.example/";
   const words = `<h1>Everything</h1><main>${"All our jobs. ".repeat(10_000)}</main>`;
-  await (await desk.press(await desk.visit(long, { [long]: words }))).shows("This page has too much text.");
+  const other = await desk.press(await desk.visit(long, { [long]: words }));
+  expect(await other.shows("This page has too much text.")).toContain("paste it in Labor Grimoire");
 });
 
 test("the harness sees every request that leaves", async ({ desk }) => {

@@ -113,15 +113,32 @@ export class OpenPopup {
     }
   }
 
+  /** Presses the button with these words, or with this name for a machine. */
   async press(name: string): Promise<void> {
+    await this.#click("button", name);
+  }
+
+  /** Chooses the option that has this text. */
+  async choose(text: string): Promise<void> {
+    await this.#click("label:has(input[type=radio])", text);
+  }
+
+  async #click(kind: string, name: string): Promise<void> {
     await patiently(name, async () => {
       const isPressed = await this.run(`(() => {
-        const button = [...document.querySelectorAll("button")].find((one) => one.innerText.trim() === ${JSON.stringify(name)});
-        button?.click();
-        return button !== undefined;
+        const name = ${JSON.stringify(name)};
+        const isNamed = (one) => one.innerText.trim() === name || one.innerText.trim().startsWith(name + "\\n") || one.ariaLabel === name;
+        const found = [...document.querySelectorAll(${JSON.stringify(kind)})].find((one) => !one.disabled && isNamed(one));
+        found?.click();
+        return found !== undefined;
       })()`);
       return isPressed === true || undefined;
     });
+  }
+
+  /** Closes the popup, as a press on the page does. */
+  async close(): Promise<void> {
+    await this.run("window.close()").catch((error: unknown) => error);
   }
 
   /** Writes over the field with this label. */

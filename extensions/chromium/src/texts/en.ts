@@ -1,4 +1,6 @@
+import type { Reason } from "../groups";
 import type { Failure } from "../messages";
+import type { Problem } from "../popup-view.svelte";
 
 const failures: Readonly<Record<Failure, string>> = {
   unconnected: "This browser does not reach the app. Open Labor Grimoire, and connect it in Settings.",
@@ -13,6 +15,23 @@ const failures: Readonly<Record<Failure, string>> = {
   no_job: "This application is not in Labor Grimoire any more.",
   changed: "The files changed. Try again.",
   full: "Too many jobs wait for the app. Open Labor Grimoire to bring them in.",
+};
+
+const reasons: Readonly<Record<Reason, string>> = {
+  has_value: "The field has something else.",
+  answered: "Answered on the page.",
+  not_kept: "The page did not take the answer.",
+  by_hand: "Answer it on the page.",
+  gone: "The page does not show it any more.",
+  no_file: "The app has no file for it yet.",
+  unknown: "Not recognized. Answer it on the page.",
+};
+
+const problems: Readonly<Record<Problem, string>> = {
+  ...failures,
+  no_form: "This page shows no form that the extension can fill.",
+  too_big: "This form is too large for the extension. Copy the answers from Labor Grimoire.",
+  unread: "The page changed, or it does not let the extension work. Load the page and try again.",
 };
 
 export const en = {
@@ -30,6 +49,29 @@ export const en = {
   known: "This job was already in Labor Grimoire.",
   waits: "The job waits. It comes in when you open Labor Grimoire.",
   failures,
+  toForm: "Fill the form of this page",
+  here: "This job is in Labor Grimoire.",
+  application: "Application of this form",
+  another: "Choose another",
+  sendsAtOnce:
+    "Some pages send the email or a file to the company as soon as the field has it. Undo cannot take that back.",
+  fill: "Fill this form",
+  working: "Working on the page.",
+  groups: {
+    filled: (count: number): string => `Filled: ${String(count)}`,
+    confirm: (count: number): string => `To confirm: ${String(count)}`,
+    open: (count: number): string => `Open: ${String(count)}`,
+    yours: (count: number): string => `Yours: ${String(count)}`,
+  },
+  use: "Use",
+  useFor: (label: string): string => `Use the answer for: ${label}`,
+  unnamed: "A field without a name",
+  reasons,
+  undo: "Undo",
+  again: "Fill again",
+  undone: "The form has what it had before.",
+  left: "These fields did not come back. Look at them on the page:",
+  problems,
 };
 
 export type Texts = typeof en;
