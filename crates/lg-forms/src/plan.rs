@@ -302,8 +302,10 @@ impl Reading<'_> {
     /// What the person answered in this application. A choice is compared with the options each time, because the form
     /// can have other ones now.
     fn given(&self, kind: Option<Kind>, given: &Given) -> Option<State> {
-        let (value, from, label) = match given {
-            Given::Here { value } => (value, From::Here, self.question.label.clone()),
+        let (value, country, from, label) = match given {
+            Given::Here { value, country } => {
+                (value, country, From::Here, self.question.label.clone())
+            }
             Given::Library { id } => {
                 let saved = self.sources.library.get(id)?;
                 if !self.is_fresh(saved) {
@@ -311,12 +313,18 @@ impl Reading<'_> {
                 }
                 (
                     &saved.value,
+                    &saved.country,
                     self.library(saved),
                     saved.question.label.clone(),
                 )
             }
         };
-        let proposal = (!self.is_over(kind, value))
+        // The country of the job can change after the answer. A salary or a permission of another country is only
+        // something to read then. An answer from before anybody knew the country was already for this job.
+        let is_elsewhere = kind.is_some_and(Kind::has_country)
+            && country.is_some()
+            && self.scope.country().flatten() != country.as_deref();
+        let proposal = (!is_elsewhere && !self.is_over(kind, value))
             .then(|| self.proposal(value, from))
             .flatten();
         Some(match (proposal, kind) {
@@ -420,8 +428,13 @@ impl Reading<'_> {
         self.saved(kind, saved)
     }
 
-    /// The newest answer to another question of the kind that says the same with other words around it.
+    /// The newest answer to another question of the kind that says the same with other words around it. The questions
+    /// about the permission to work ask opposite things ("Do you need a visa?", "Can you work here?") and the
+    /// nationality, so a text for one of them says nothing about the next one.
     fn other(&self, kind: Kind) -> Option<Proposal> {
+        if kind == Kind::WorkPermission {
+            return None;
+        }
         self.former_answers(kind)
             .filter(|saved| saved.value.stands_alone())
             .find_map(|saved| self.saved(kind, saved))
@@ -910,7 +923,14 @@ mod tests {
                 id: "a0".to_owned(),
             },
         );
-        give(&mut form, &keys[1], Given::Here { value: option("B") });
+        give(
+            &mut form,
+            &keys[1],
+            Given::Here {
+                value: option("B"),
+                country: None,
+            },
+        );
         assert_eq!(
             states(&case, &form),
             [
@@ -922,8 +942,60 @@ mod tests {
         assert_eq!(states(&case, &form)[0], ("ready", "To discuss".to_owned()));
         case.library.forget("a0");
         assert_eq!(states(&case, &form)[0], ("open", String::new()));
-        give(&mut form, &keys[1], Given::Here { value: option("C") });
+        give(
+            &mut form,
+            &keys[1],
+            Given::Here {
+                value: option("C"),
+                country: None,
+            },
+        );
         assert_eq!(states(&case, &form)[1], ("unknown", String::new()));
+    }
+
+    #[test]
+    fn an_answer_for_one_country_opens_again_when_the_job_is_in_another() {
+        let mut case = Case::default();
+        let asked = question("Expected salary", &[]);
+        case.keep(Kind::ExpectedSalary, Some("MX"), asked.clone(), salary());
+        let mut form = form(vec![asked]);
+        let key = case.plan(&form).remove(0).asked.key;
+        let library = Given::Library {
+            id: "a0".to_owned(),
+        };
+        let here = |country: Option<&str>| Given::Here {
+            value: salary(),
+            country: country.map(str::to_owned),
+        };
+        let amount = "25,000 MXN per month, net";
+        for (given, country, expected) in [
+            (library.clone(), Some("MX"), "ready"),
+            (library.clone(), Some("US"), "open"),
+            (library, None, "open"),
+            (here(Some("MX")), Some("MX"), "ready"),
+            (here(Some("MX")), Some("US"), "open"),
+            (here(None), Some("US"), "ready"),
+        ] {
+            case.country = country;
+            form.answers.given.insert(key.clone(), given.clone());
+            let field = case.plan(&form).remove(0);
+            assert_eq!(
+                short(&field.state),
+                (expected, amount),
+                "{given:?} in {country:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_text_about_the_permission_to_work_stays_with_its_question() {
+        let mut case = Case::default();
+        let visa = question("Do you need visa sponsorship?", &[]);
+        case.keep(Kind::WorkPermission, Some("MX"), visa.clone(), text("No"));
+        assert_eq!(short(&case.state(visa)), ("look", "No"));
+        for other in ["Are you authorized to work in Mexico?", "Nacionalidad"] {
+            assert_eq!(short(&case.state(question(other, &[]))), ("open", "No"));
+        }
     }
 
     #[test]
@@ -935,6 +1007,7 @@ mod tests {
             key,
             Given::Here {
                 value: text("1990-01-01"),
+                country: None,
             },
         );
         assert_eq!(

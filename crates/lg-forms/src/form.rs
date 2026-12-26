@@ -47,6 +47,9 @@ pub enum Given {
     Here {
         /// The answer.
         value: Value,
+        /// The country that the question was about, when the answer depends on it and the country was known.
+        #[serde(default)]
+        country: Option<String>,
     },
     /// An answer of the library. When the person corrects it there, it changes here too.
     Library {

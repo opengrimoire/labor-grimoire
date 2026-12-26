@@ -326,7 +326,8 @@ impl Answering {
         }
         let shared = shared(field).filter(|_| !here);
         let Some((kind, country)) = shared else {
-            return Ok(Given::Here { value });
+            let country = field.scope.country().flatten().map(str::to_owned);
+            return Ok(Given::Here { value, country });
         };
         let id = Arc::make_mut(&mut self.library).keep(Saved {
             id,
