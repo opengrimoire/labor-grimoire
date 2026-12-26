@@ -117,7 +117,12 @@ fn in_each_language(facts: &[Fact]) -> impl Iterator<Item = (&Id, &Words)> {
 fn about_dates(entry: &Entry) -> Option<Note> {
     // One date says enough about a study or a course, and a project often has none.
     let has_a_period = matches!(entry.kind, EntryKind::Job | EntryKind::Volunteer);
+    // An entry that the person only began has nothing to date yet.
+    let is_blank = entry.organization.trim().is_empty()
+        && entry.role.is_empty()
+        && entry.facts.iter().all(|fact| fact.words.is_empty());
     let says = match (entry.start, entry.end) {
+        (None, End::Unknown) if is_blank => return None,
         (None, End::Unknown) if entry.kind != EntryKind::Project => Says::NoDates,
         (None, End::On(_) | End::Current) if has_a_period => Says::NoStart,
         (Some(_), End::Unknown) if has_a_period || entry.kind == EntryKind::Study => Says::NoEnd,
@@ -224,6 +229,13 @@ mod tests {
         assert_eq!(of_dates("study", "null", "\"2024\""), None);
         assert_eq!(of_dates("course", "\"2024\"", "null"), None);
         assert_eq!(of_dates("project", "null", "null"), None);
+    }
+
+    #[test]
+    fn an_entry_without_a_word_has_no_note_about_its_dates() {
+        let blank = r#"{"entries":[{"id":"e1","kind":"job","organization":"","role":{},
+            "start":null,"end":null}]}"#;
+        assert!(notes(blank).is_empty());
     }
 
     #[test]
