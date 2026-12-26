@@ -288,4 +288,4 @@ pub(crate) fn forget_chosen(data: &Path) -> io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

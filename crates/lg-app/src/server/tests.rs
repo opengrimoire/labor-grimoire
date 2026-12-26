@@ -6,6 +6,7 @@ use lg_sources::net::model::Said;
 use tokio::sync::Semaphore;
 
 use super::*;
+use crate::data::tests::{files, has};
 use crate::{Failure, Help, HelpAsk, Language, Setting};
 
 const PERSON: &str = include_str!("../../../../fixtures/people/mariana-lopez.json");
@@ -462,22 +463,11 @@ async fn no_file_and_no_message_has_the_key() {
     }
     assert!(!told.contains(KEY), "{told}");
 
-    let mut files = 0;
-    let mut folders = vec![folder.path().to_owned()];
-    while let Some(folder) = folders.pop() {
-        for entry in std::fs::read_dir(folder).expect("a folder") {
-            let path = entry.expect("an entry").path();
-            if path.is_dir() {
-                folders.push(path);
-                continue;
-            }
-            files += 1;
-            let bytes = std::fs::read(&path).expect("a file");
-            let has_key = bytes.windows(KEY.len()).any(|part| part == KEY.as_bytes());
-            assert!(!has_key, "{}", path.display());
-        }
+    let files = files(folder.path());
+    assert!(files.iter().any(|file| has(file, ADDRESS)));
+    for file in files {
+        assert!(!has(&file, KEY), "{}", file.display());
     }
-    assert!(files > 1, "the database and its log");
 }
 
 #[tokio::test]

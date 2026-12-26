@@ -93,8 +93,12 @@ fn problem(result: Result<impl std::fmt::Debug, AppError>) -> BackupProblem {
     }
 }
 
+/// Files that Windows lets nobody read while the app is open. They never have text: the first is empty, and the second
+/// has numbers of pages.
+const LOCKED: [&str; 2] = ["labor.lock", "labor.sqlite-shm"];
+
 /// All files in a folder and below it.
-fn files(folder: &Path) -> Vec<PathBuf> {
+pub(crate) fn files(folder: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();
     let mut folders = vec![folder.to_owned()];
     while let Some(folder) = folders.pop() {
@@ -102,7 +106,8 @@ fn files(folder: &Path) -> Vec<PathBuf> {
             let path = entry.expect("an entry").path();
             if path.is_dir() {
                 folders.push(path);
-            } else {
+            } else if path.is_file() {
+                // The socket of the door is no file that somebody can read.
                 found.push(path);
             }
         }
@@ -110,9 +115,15 @@ fn files(folder: &Path) -> Vec<PathBuf> {
     found
 }
 
-fn has(file: &Path, text: &str) -> bool {
-    // The socket of the door is no file that somebody can read.
-    let bytes = fs::read(file).unwrap_or_default();
+/// Whether a file has a text.
+pub(crate) fn has(file: &Path, text: &str) -> bool {
+    if LOCKED
+        .iter()
+        .any(|name| file.file_name().is_some_and(|file| file == *name))
+    {
+        return false;
+    }
+    let bytes = fs::read(file).expect("a file");
     bytes
         .windows(text.len())
         .any(|part| part == text.as_bytes())
