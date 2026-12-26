@@ -72,6 +72,30 @@ async function openList(page: Page): Promise<void> {
   await page.getByRole("grid").waitFor();
 }
 
+/** Follows two companies, one of which does not answer. */
+async function followCompanies(page: Page): Promise<void> {
+  const menu = page.locator("header button[aria-expanded]");
+  await page.getByRole("button").first().waitFor();
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("button", { name: /^(Find|Buscar)$/u }).click();
+  for (const link of ["https://jobs.lever.co/nube-lenta", "https://jobs.lever.co/casa-nube"]) {
+    await page.getByRole("searchbox").first().fill(link);
+    await page.getByRole("button", { name: /^(Follow|Seguir) /u }).click();
+  }
+  await page.getByRole("grid").waitFor();
+}
+
+/** Looks for remote jobs in the invented board. */
+async function findRemote(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^(Remote jobs|Vacantes remotas)$/u }).click();
+  await page.getByRole("searchbox").fill("soporte");
+  await page
+    .getByRole("button", { name: /^(Search|Buscar)$/u })
+    .last()
+    .click();
+  await page.getByRole("grid").waitFor();
+}
+
 /** What happened to the first jobs of the list, for a picture with each state. */
 const HAPPENED = [
   [],
@@ -137,6 +161,19 @@ for (const width of WIDTHS) {
           await page.getByRole("button", { name: /^(Settings|Ajustes)$/u }).click();
           await page.getByRole("button", { name: /^(Prepare the|Preparar la) exten/u }).click();
           await page.getByText("brave://extensions").waitFor();
+        }));
+
+      test(`find ${look} ${language}`, ({ browser }) =>
+        shoot(browser, `find-${look}-${language}`, { width, theme, locale }, async (page) => {
+          await page.goto(`/?page=${randomUUID()}&person=alicia-mendoza`);
+          await followCompanies(page);
+        }));
+
+      test(`remote ${look} ${language}`, ({ browser }) =>
+        shoot(browser, `remote-${look}-${language}`, { width, theme, locale }, async (page) => {
+          await page.goto(`/?page=${randomUUID()}&person=alicia-mendoza`);
+          await followCompanies(page);
+          await findRemote(page);
         }));
 
       test(`review ${look} ${language}`, ({ browser }) =>

@@ -3,6 +3,8 @@
   import ClosingQuestion from "$lib/app/ClosingQuestion.svelte";
   import { preferences } from "$lib/app/preferences.svelte";
   import { steps } from "$lib/app/steps.svelte";
+  import FindPage from "$lib/find/FindPage.svelte";
+  import { saving } from "$lib/find/saving.svelte";
   import JobsPage from "$lib/jobs/JobsPage.svelte";
   import { jobs } from "$lib/jobs/store.svelte";
   import FileDrop from "$lib/profile/FileDrop.svelte";
@@ -16,15 +18,22 @@
   import Frame from "$lib/ui/Frame.svelte";
   import Icon from "$lib/ui/Icon.svelte";
 
-  type Page = "today" | "jobs" | "profile" | "settings";
+  type Page = "today" | "jobs" | "find" | "profile" | "settings";
   // Without a job, nothing can wait for the person, and the profile is the first thing to do.
   let page = $state<Page>(jobs.rows?.length ? "today" : "profile");
 
+  /** Whether the page that shows also shows this job. */
+  function isHere(job: string): boolean {
+    if (page === "find" && jobs.opened === undefined) return saving.has(job);
+    return (page === "today" || page === "find") && jobs.opened !== undefined;
+  }
+
   // Undo goes to the page where something changed, so the person sees what it did.
   onMount(() =>
-    steps.follow(({ job, applications }) => {
-      // A job can also be open in "Today", and it stays there.
-      if (job !== null) page = page === "today" && jobs.opened !== undefined ? "today" : "jobs";
+    steps.follow(({ job, applications, companies }) => {
+      if (job !== null) {
+        if (!isHere(job)) page = "jobs";
+      } else if (companies) page = "find";
       // A step of several applications can be of any page that shows them.
       else if (applications.length === 0) page = "profile";
     }),
@@ -35,9 +44,9 @@
     today.follow(steps.changes + jobs.reports);
   });
 
-  /** Opens a page. "Today" and "Jobs" are always their lists. */
+  /** Opens a page. The ones that can show a job are always their lists. */
   function open(chosen: Page): void {
-    if (chosen === "today" || chosen === "jobs") jobs.close();
+    if (chosen === "today" || chosen === "jobs" || chosen === "find") jobs.close();
     page = chosen;
   }
 </script>
@@ -57,6 +66,7 @@
   entries={[
     { page: "today", label: words.t.navigation.today, count: today.count },
     { page: "jobs", label: words.t.navigation.jobs },
+    { page: "find", label: words.t.navigation.find },
     { page: "profile", label: words.t.navigation.profile },
     { page: "settings", label: words.t.navigation.settings, last: true },
   ]}
@@ -78,6 +88,12 @@
       <TodayPage />
     {:else if page === "jobs"}
       <JobsPage />
+    {:else if page === "find"}
+      <FindPage
+        onpaste={() => {
+          open("jobs");
+        }}
+      />
     {:else if page === "profile" && profile.view && !profile.hasStarted}
       <StartPage />
     {:else if page === "profile"}

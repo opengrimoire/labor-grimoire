@@ -4,6 +4,8 @@ import { preferences } from "$lib/app/preferences.svelte";
 import { steps } from "$lib/app/steps.svelte";
 import { loadBackend } from "$lib/backend";
 import { library } from "$lib/answers/library.svelte";
+import { opener } from "$lib/find/saving.svelte";
+import { companies, remote } from "$lib/find/shared.svelte";
 import { cv } from "$lib/jobs/cv.svelte";
 import { files } from "$lib/jobs/files.svelte";
 import { form } from "$lib/jobs/form.svelte";
@@ -38,6 +40,9 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   letter.start(backend);
   library.start(backend);
   today.start(backend);
+  companies.start(backend);
+  remote.start(backend);
+  opener.start(backend);
   extension.start(backend);
   // The first page depends on both.
   await Promise.all([profile.load(backend), jobs.load()]);

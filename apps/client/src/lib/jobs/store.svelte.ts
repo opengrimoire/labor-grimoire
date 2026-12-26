@@ -69,6 +69,8 @@ export class JobStore {
   reports = $state(0);
   /** How many of those times it was the extension of the browser. */
   visits = $state(0);
+  /** How many times the open jobs of a followed company were read. */
+  companies = $state(0);
   readonly steps: Steps;
   #backend: Backend | undefined;
   readonly #byId = $derived.by(() => Object.fromEntries((this.rows ?? []).map((row) => [row.id, row])));
@@ -229,10 +231,11 @@ export class JobStore {
   async watch(pause = PAUSE): Promise<never> {
     for (let since = 0; ;) {
       try {
-        const { number, jobs, from_browser } = await this.#core.progress(since);
+        const { number, jobs, from_browser, companies } = await this.#core.progress(since);
         since = number;
         this.reports += 1;
         for (const row of jobs) this.update(row);
+        if (companies) this.companies += 1;
         if (from_browser) {
           this.visits += 1;
           // A job can be new, and undo has something else to take back.

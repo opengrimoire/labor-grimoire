@@ -141,6 +141,23 @@ The page has one field on top, "Paste the text or the link of a job here", and b
 - A job that opens takes the keyboard to its name, and the way back returns it to the row of the job.
 - The profile, the answers for forms and the jobs have one history. Undo opens the page where something changed, and stays where it is when several applications changed.
 
+## Find
+
+The page has two parts, "Your companies" and "Remote jobs". One sentence on top says that most local jobs are not here, and leads to the field where the person pastes them.
+
+- The field for a company takes a name or a link to its jobs. The names come from a list on the device, so writing there asks no site.
+- A company that the person follows is read at once, and later on its own. The field is then free for the next one.
+- "Not read yet", "No open jobs" and a site that did not answer are different texts. After a failure the jobs of the last list stay, with the day of that list.
+- A press on a company shows only its jobs. Its menu can check it now, open its page and stop following it.
+- The filter starts with the country of the profile. It has words, a country, a language and "Remote". Jobs that name no country are not hidden in silence: the page says how many there are and can show them.
+- The order is by day, the newest first. There is no score, and nothing says that a job fits the person.
+- A job without a day of publication says when the app first saw it.
+- The remote search asks its site only when the person presses "Search". The text under the field says what it sends and to which site.
+- Each remote job says from where a person can do it, such as "Remote, open to Mexico".
+- A press on a row opens the page of the job in the browser. "Save" reads the job from its site and puts it in "Jobs". The same button then opens it. A job that cannot be saved says why in its row.
+- A job that opens here goes back here. Undo stays here when the job was saved here.
+- Each job shows its source with a link, and each part shows the credit that its source asks for.
+
 ## Answers for forms
 
 The last section of the profile has the answers that go to more than one form. Each one is there once, and a correction reaches every application that uses it.
