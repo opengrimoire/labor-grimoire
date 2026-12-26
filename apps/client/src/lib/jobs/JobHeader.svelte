@@ -57,7 +57,7 @@
       />
     </div>
     {#if job.about.posted !== null}
-      <span class="text-note text-text-3">{t.posted} {showDay(job.about.posted, words.language)}</span>
+      <span class="text-note text-text-3">{t.posted} {showDay(job.about.posted, words.locale)}</span>
     {/if}
   </div>
 </header>

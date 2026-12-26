@@ -69,7 +69,7 @@ pub fn run() -> tauri::Result<()> {
             commands::sheet,
             commands::reply,
             commands::choose_country,
-            commands::waiting,
+            commands::today,
             commands::library,
             commands::change_library,
             commands::letter,

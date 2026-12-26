@@ -122,7 +122,15 @@ export const jobView = object({
   lines: array(string),
   /** The addresses in the posting. */
   addresses: array(string),
-  alike: array(string),
+  /** The other jobs of the company. Nothing here stops the person. */
+  others: object({
+    /** Jobs with the same title. */
+    alike: array(string),
+    /** Jobs where the person applied. */
+    applied: array(string),
+    /** How many applications are open there with this one, when they are many. */
+    at_once: nullable(integer),
+  }),
   ...steps,
 });
 

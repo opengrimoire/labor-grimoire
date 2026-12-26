@@ -1,6 +1,8 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import AnswerLine from "$lib/answers/AnswerLine.svelte";
   import type { Answer, FormField, Language, Reply } from "$lib/backend";
+  import { countryName } from "$lib/profile/countries";
   import { words } from "$lib/texts/index.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Menu, { type MenuItem } from "$lib/ui/Menu.svelte";
@@ -13,16 +15,28 @@
     lang: Language;
     turn: number;
     /** The answer is on the clipboard. */
-    isCopied: boolean;
+    isCopied?: boolean;
     /** The form says which questions need an answer. */
-    hasOptional: boolean;
+    hasOptional?: boolean;
     onreply: (reply: Reply) => void;
-    oncopy: (text: string) => void;
+    oncopy?: (text: string) => void;
     /** The person goes to the letter. */
     onletter: () => void;
+    /** The applications that ask the question. With them the answer is for all, and the page of no job is around it. */
+    askers?: Snippet;
   }
 
-  const { field, lang, turn, isCopied, hasOptional, onreply, oncopy, onletter }: Props = $props();
+  const {
+    field,
+    lang,
+    turn,
+    isCopied = false,
+    hasOptional = false,
+    onreply,
+    oncopy,
+    onletter,
+    askers,
+  }: Props = $props();
   const t = $derived(words.t.jobs.form);
   const row = $derived(rowOf(field));
   const question = $derived(field.question);
@@ -30,6 +44,7 @@
   const former = $derived(formerQuestion(field));
   const before = $derived(formerText(field));
   const isHere = $derived(isOnlyHere(field));
+  const country = $derived(countryOf(field));
 
   const uses = $derived.by((): NoteAction[] => {
     if (before !== undefined)
@@ -53,7 +68,7 @@
   });
 
   const options = $derived.by((): MenuItem[] => {
-    if (field.state.is !== "ready") return [];
+    if (askers || field.state.is !== "ready") return [];
     const back: MenuItem = {
       label: t.takeBack,
       onselect: () => {
@@ -76,6 +91,9 @@
 
 {#snippet about()}
   {#if hasOptional && !question.is_required}<span class="text-text-3">{t.optional}</span>{/if}
+  {#if askers && country !== null}
+    <span class="text-text-3">{countryName(country, words.locale)}</span>
+  {/if}
 {/snippet}
 
 <!-- What the form says about the question, which can change the answer. -->
@@ -93,7 +111,7 @@
     label="{t.copy}: {question.label}"
     icon={isCopied ? "check" : "copy"}
     onclick={() => {
-      oncopy(what);
+      oncopy?.(what);
     }}
   />
 {/snippet}
@@ -103,7 +121,7 @@
     {question}
     kind={kindOf(field)}
     value={row.value}
-    country={countryOf(field)}
+    {country}
     {lang}
     {turn}
     text={row.text}
@@ -127,9 +145,10 @@
           </Note>
         </div>
       {/if}
+      {@render askers?.()}
     {/snippet}
     {#snippet actions()}
-      {#if text !== undefined}{@render copying(text)}{/if}
+      {#if oncopy && text !== undefined}{@render copying(text)}{/if}
       {#if options.length > 0}
         <Menu label="{words.t.jobs.options}: {question.label}" icon="more" items={options} />
       {/if}
@@ -160,7 +179,8 @@
         {/if}
       </div>
       {@render help()}
+      {@render askers?.()}
     </div>
-    {#if text !== undefined && row.is === "file"}{@render copying(text)}{/if}
+    {#if oncopy && text !== undefined && row.is === "file"}{@render copying(text)}{/if}
   </div>
 {/if}

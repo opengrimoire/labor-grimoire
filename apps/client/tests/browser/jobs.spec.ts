@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { askCore, QUESTIONS } from "./forms";
+import { askCore, askTravel } from "./forms";
 import { addJobs, paste, posting } from "./postings";
 
 const field = (page: Page): Locator => page.getByRole("textbox", { name: "Paste the text of a job here" });
@@ -133,11 +133,7 @@ async function openPrepared(page: Page, texts: readonly string[]): Promise<void>
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, texts);
-  const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
-  const questions = QUESTIONS.filter(({ label }) => label === "Are you willing to travel?");
-  for (const job of jobs) {
-    await askCore(page, id, "receive_form", { id: job.id, data: { from: "page", questions } });
-  }
+  await askTravel(page, id);
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
   await expect(rows(page)).toHaveCount(texts.length);
 }
@@ -210,4 +206,66 @@ test("a job whose files cannot be made says why in its row", async ({ page }) =>
   await expect(rows(page).first()).toContainText("A PDF cannot show one of the signs", { timeout: 20_000 });
   await expect(state(rows(page).first(), "Needs you")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("the list shows the jobs with the typed words, and a button changes only those", async ({ page }) => {
+  await openPrepared(page, [CASHIER, BAKER]);
+  const search = page.getByRole("searchbox", { name: "Find in your jobs" });
+  const bar = page.getByRole("region", { name: "Selected jobs" });
+  await page.getByRole("checkbox", { name: "Select all" }).check();
+  await search.fill("bak");
+  await expect(rows(page)).toHaveCount(1);
+  await expect(bar).toContainText("Selected: 1");
+  await search.fill("nurse");
+  await expect(page.getByText("No job has these words.")).toBeVisible();
+  await expect(bar).toHaveCount(0);
+  await search.fill("bak");
+  await rows(page).first().click();
+  await expect(heading(page, "Baker")).toBeVisible();
+  await page.getByRole("button", { name: "All jobs" }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toBeFocused();
+  await expect(search).toHaveValue("bak");
+});
+
+test("a long list draws its rows when they come near, and the keyboard reaches the last one", async ({
+  page,
+}) => {
+  test.slow();
+  const id = randomUUID();
+  await page.goto(`/?page=${id}&person=ben-carter`);
+  const texts = Array.from({ length: 450 }, (_, at) => `Cook ${String(at)}\n\nRequirements\n- Likes soup\n`);
+  await addJobs(page, id, texts);
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await expect(rows(page)).toHaveCount(200);
+  await expect(page.getByRole("grid", { name: "Jobs" })).toHaveAttribute("aria-rowcount", "451");
+  await rows(page).nth(199).scrollIntoViewIfNeeded();
+  await expect(rows(page)).toHaveCount(400);
+  await rows(page).first().focus();
+  await page.keyboard.press("End");
+  await expect(rows(page)).toHaveCount(450);
+  await expect(rows(page).last()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(heading(page, "Cook 0")).toBeVisible();
+  await page.getByRole("button", { name: "All jobs" }).click();
+  await expect(rows(page).last()).toBeFocused();
+});
+
+const AGAIN = "Night cook\nCompany: Casa Lumbre\n\nRequirements\n- Experience with a grill\n";
+
+test("the page of a job says what the person did at the company before", async ({ page }) => {
+  const id = randomUUID();
+  await page.goto(`/?page=${id}&person=ben-carter`);
+  await addJobs(page, id, [AGAIN.replace("Night cook", "Waiter"), `${AGAIN}- Works on Sundays\n`, AGAIN]);
+  const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
+  await askCore(page, id, "happen", { ids: [jobs[2]?.id], happened: { event: "send", on: null } });
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await rows(page).first().click();
+  const company = page.getByRole("region", { name: "This company" });
+  await expect(company).toContainText("The same job is also saved as:");
+  await expect(company).toContainText("You applied here before:");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await company.getByRole("button", { name: "Waiter, Casa Lumbre" }).click();
+  await expect(heading(page, "Waiter")).toBeFocused();
+  await expect(company).toHaveCount(0);
 });

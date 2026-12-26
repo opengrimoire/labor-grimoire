@@ -93,7 +93,7 @@ They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its ow
 | `Menu`                  | Actions of one thing. With an icon it is the small button of a line, with a shape it is a state that can change, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
 | `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                                                                                                               |
 | `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                                                                                                     |
-| `Table`                 | Rows that the arrows move through, and that can be selected                                                                                                                                                          |
+| `Table`                 | Rows that the arrows move through, and that can be selected. A long table draws more rows when they come near.                                                                                                       |
 | `Dialog`                | A question that blocks the page. It is rare.                                                                                                                                                                         |
 | `Frame`                 | Navigation and page                                                                                                                                                                                                  |
 
@@ -105,6 +105,18 @@ A file can be dropped on every page of the app, and more than one at a time. Whi
 
 What a file brings is a draft. The app names each file that it could not read, says why, and keeps the pasted text until it read it.
 
+## Today
+
+The page has what needs the person, in one order, and nothing else. It opens first when there is a job. The number beside its name in the navigation says how many things wait.
+
+- "Questions" has each question once for all the applications that ask it, with their names. One answer is enough. Questions that ask for a different country or in another language stay apart.
+- A question that was on the page stays there with its answer until the person leaves the page, so the page does not jump and the answer can be corrected.
+- "Letters to finish" leads to the letter. The app never asks for the words of a letter here.
+- "Without files" says why the files of an application could not be made, and prepares it again.
+- "Ready to send" has the main button of the page, "Review". A review goes through the applications that were ready when it began, and its place stands over the page, such as "2 of 5".
+- An empty part is not there. When all are empty, one sentence says so.
+- A job that opens here goes back here.
+
 ## Jobs
 
 The page has one field on top, "Paste the text of a job here", and below it the table of the saved jobs, the last one first. A text that is pasted in the empty field, or on the page outside a field, is saved at once, and the person stays in the list to paste the next one.
@@ -115,6 +127,7 @@ The page has one field on top, "Paste the text of a job here", and below it the 
 - "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
 - A row shows the state of the application, as a shape and a word. The state is a menu with only what can happen next: "Prepare", "I sent it", "They answered", how it ended, and one step back.
 - Each row has a checkbox. While jobs are selected, a bar at the bottom has "Prepare" with the number of those that can be prepared now. The app prepares them one after another, and the state of each row follows.
+- "Find in your jobs" keeps the rows that have all the typed words in the title, the company, the place or the state. Accents and capital letters do not matter. A selected job that is hidden is not in the number of the bar, and no button changes it.
 - In a narrow window the company stands under the title, and the place and the day are hidden.
 - When the app cannot make the files of a job, the reason is in its row, and the other jobs go on.
 - The list is read each time that it shows, because an answer in one job can change others.
@@ -142,6 +155,7 @@ The job stands at the left. At the right stands the CV, the letter or the answer
 - "Check first" lists on top what can exclude a person: schedule, place, permit, license, studies, years, age and gender.
 - "Signs of a scam" stands above it when the text asks for money, for private data or to move money of others, or promises easy money. Each line leads to the words. The page never says that a job has no signs, because the app does not find all of them.
 - A limit on who can apply, such as age or gender, has its own note with the reason, or with the law where the app knows it. [Warnings](warnings.md) has the rules and the sources. A warning never blocks anything, and does not depend on the CV or on what the person says about a requirement.
+- "This company" says when the same job is saved twice, when the person applied to the company before, and when several applications to it are open now. Each name opens its job. Nothing is blocked, and a job without a company says nothing.
 - The title, the company and the other fields are written in place. An empty one offers the first lines of the text.
 - Selected words of the text can become a requirement. A press on a requirement that the app marked by mistake can say that it does not matter.
 - The CV is the page that the other person gets, white in both themes. A press on a line selects it, marks the requirements that it has to do with, and shows its note under the page. A press on a requirement marks its lines. Each side brings the first mark into view.
@@ -179,7 +193,7 @@ The answers serve every site and every browser, because the person takes each on
 - A question that only the person can answer, and one that the app does not recognize, have no field. A short text says to answer them on the page.
 - An answer goes to all applications. The menu can keep it only for this one. It can also take back an answer that is only for this one, or one to other words that the person accepted here.
 - The country of the job is a choice only when an answer depends on it and the app does not know it, or when the person chose it.
-- The bar at the bottom says how many questions need the person. Its main button is "Prepare" for a saved job, and after that it opens the form or the email.
+- The bar at the bottom says how many questions need the person. Its main button is "Prepare" for a saved job, and after that it opens the form or the email. "I sent it" stands beside it, and is the main button when nothing waits and the job has no address. In a review, the main button after that is "Next application".
 
 ## Original beside the draft
 
@@ -230,6 +244,7 @@ A profile has one or two languages. "Languages" in the toolbar adds the second o
 | `Ctrl+Z`, `Ctrl+Shift+Z`      | Undo, and do it again                                                              |
 | `Ctrl+Y`                      | Do it again                                                                        |
 | `Alt+Up`, `Alt+Down`          | Move a line of the profile, also to the next job, or a line of the CV in its place |
+| `Alt+Right`, `Alt+Left`       | Next or previous application of a review                                           |
 | Page Up, Page Down in a month | Go to the month before or after                                                    |
 | Enter in a line               | Write a new line below it, or go to the next field                                 |
 | Backspace in an empty line    | Remove it and go to the line before                                                |

@@ -607,7 +607,7 @@ mod tests {
             part(&view, Place::Opening).from,
             PartFrom::Kept { id: opening }
         );
-        assert!(app.waiting().await.expect("a list").letters.is_empty());
+        assert!(app.today().await.expect("a list").letters.is_empty());
         assert!(app.saved_job(&id).await.expect("a job").letter == Letter::default());
     }
 
@@ -770,7 +770,7 @@ mod tests {
         assert!(view.ready.is_none());
         assert_eq!(part(&view, Place::Why).trouble, Some(Trouble::Language));
         assert_eq!(
-            app.waiting().await.expect("a list").letters,
+            app.today().await.expect("a list").letters,
             std::slice::from_ref(&id)
         );
         assert_eq!(state(&app, &id).await, Shown::NeedsYou);
@@ -826,7 +826,7 @@ mod tests {
             FormAsks::Required
         );
         assert_eq!(state(&app, &id).await, Shown::NeedsYou);
-        let waiting = app.waiting().await.expect("a list");
+        let waiting = app.today().await.expect("a list");
         assert!(waiting.questions.is_empty());
         assert_eq!(waiting.letters, std::slice::from_ref(&id));
 

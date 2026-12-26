@@ -112,11 +112,16 @@ export const sheetView = object({
 
 const target = object({ job: string, key: string });
 
-/** Reads `WaitingView` in `crates/lg-app/src/answers.rs`. */
-export const waitingView = object({
+/** Reads `TodayView` in `crates/lg-app/src/today.rs`. Each list of jobs has their names. */
+export const todayView = object({
+  /** The one that most applications ask is first. */
   questions: array(object({ field, language: oneOf(...LANGUAGES), targets: array(target) })),
-  /** The applications that wait for their letter. */
+  /** The applications whose letter the person has to finish. */
   letters: array(string),
+  /** The applications whose files the app could not make. */
+  failed: array(string),
+  /** The applications that wait for nothing. */
+  ready: array(string),
   ...steps,
 });
 
@@ -146,8 +151,8 @@ export type FormField = Infer<typeof field>;
 export type Proposal = Infer<typeof proposal>;
 export type SheetView = Infer<typeof sheetView>;
 export type Target = Infer<typeof target>;
-export type WaitingView = Infer<typeof waitingView>;
-export type Waiting = WaitingView["questions"][number];
+export type TodayView = Infer<typeof todayView>;
+export type Waiting = TodayView["questions"][number];
 export type LibraryView = Infer<typeof libraryView>;
 export type SavedAnswer = LibraryView["answers"][number];
 export type Offer = LibraryView["offers"][number];

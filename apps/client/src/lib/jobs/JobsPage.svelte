@@ -4,23 +4,32 @@
   import StepButtons from "$lib/app/StepButtons.svelte";
   import { STATES, type JobRow } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
-  import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Menu from "$lib/ui/Menu.svelte";
   import Table, { type Order } from "$lib/ui/Table.svelte";
+  import TextField from "$lib/ui/TextField.svelte";
   import { showDay } from "./days";
-  import JobPage from "./JobPage.svelte";
+  import { find, findable } from "./find";
+  import { stateText } from "./life";
   import LifeMenu from "./LifeMenu.svelte";
+  import { titleOf } from "./names";
+  import OpenedJob from "./OpenedJob.svelte";
   import PasteJob from "./PasteJob.svelte";
   import SelectionBar from "./SelectionBar.svelte";
   import { jobs } from "./store.svelte";
 
   const t = $derived(words.t.jobs);
-  const nameOf = (row: JobRow): string => row.about.title || row.opening;
+  const letters = $derived(new Intl.Collator(words.language));
   let order = $state<Order>();
   let page = $state<HTMLElement>();
+  let table = $state<{ focusRow: (key: string) => Promise<boolean> }>();
+  /** Words that the shown jobs have. */
+  let typed = $state("");
+  const all = $derived(findable(jobs.rows ?? [], (row) => stateText(t.life, row)));
+  const found = $derived(find(all, typed));
   const selected = new SvelteSet<string>();
-  const chosen = $derived(jobs.rows?.filter(({ id }) => selected.has(id)) ?? []);
+  /** Selected jobs that the table shows, so a button never changes a job that is out of sight. */
+  const chosen = $derived(found.filter(({ id }) => selected.has(id)));
 
   // An answer in one job can change the state of others, so the list is read each time that it shows.
   $effect(() => {
@@ -34,10 +43,18 @@
   $effect(() => {
     if (jobs.opened !== undefined) last = jobs.opened;
     if (jobs.opened !== undefined || last === undefined || !page) return;
-    const row = page.querySelector<HTMLElement>(`[data-row="${CSS.escape(last)}"]`);
+    const id = last;
     last = undefined;
-    if (document.activeElement === document.body) (row ?? page.querySelector("textarea"))?.focus();
+    void focusRow(id);
   });
+
+  /** Puts the keyboard on the row of a job, when it is nowhere. */
+  async function focusRow(id: string): Promise<void> {
+    await tick();
+    if (document.activeElement !== document.body) return;
+    if (await table?.focusRow(id)) return;
+    page?.querySelector("textarea")?.focus();
+  }
 
   /** Deletes a job, and leaves the keyboard on the row that takes its place. */
   async function remove(id: string): Promise<void> {
@@ -60,25 +77,14 @@
 
   function onkeydown(event: KeyboardEvent): void {
     if (event.key !== "Escape" || event.defaultPrevented) return;
-    if (jobs.opened === undefined && selected.size > 0) void selectNothing();
+    if (jobs.opened === undefined && chosen.length > 0) void selectNothing();
   }
 </script>
 
 <svelte:window {onkeydown} />
 
-{#if jobs.isUnread}
-  <div class="grid justify-items-start gap-3 p-8">
-    <h1 class="sr-only">{words.t.navigation.jobs}</h1>
-    <p class="flex gap-2" role="alert">
-      <span class="mt-0.5 text-caution"><Icon name="caution" /></span>{t.unread}
-    </p>
-    <Button onclick={() => void jobs.load()}>{words.t.steps.again}</Button>
-  </div>
-{:else if jobs.opened !== undefined}
-  <!-- Requirements of two jobs can have the same name, so nothing of one page may stay for the next job. -->
-  {#key jobs.job?.id}
-    {#if jobs.job}<JobPage job={jobs.job} />{/if}
-  {/key}
+{#if jobs.isUnread || jobs.opened !== undefined}
+  <OpenedJob back={t.all} />
 {:else if jobs.rows}
   <div bind:this={page} class="grid flex-1 content-start gap-6 p-8">
     <div class="flex items-center gap-1">
@@ -87,26 +93,35 @@
     </div>
     <PasteJob />
     {#if jobs.rows.length > 0}
+      <div class="-mb-3 max-w-80">
+        <TextField label={t.find} labelHidden placeholder={t.find} type="search" bind:value={typed} />
+      </div>
+    {/if}
+    <p role="status" class="empty:hidden">
+      {#if jobs.rows.length > 0 && found.length === 0}{t.notFound}{/if}
+    </p>
+    {#if found.length > 0}
       <Table
+        bind:this={table}
         label={words.t.navigation.jobs}
         columns={[
           {
             id: "title",
             label: t.columns.title,
             wide: true,
-            compare: (a: JobRow, b: JobRow) => nameOf(a).localeCompare(nameOf(b), words.language),
+            compare: (a: JobRow, b: JobRow) => letters.compare(titleOf(a), titleOf(b)),
           },
           {
             id: "company",
             label: t.columns.company,
             shownFrom: "narrow",
-            compare: (a: JobRow, b: JobRow) => a.about.company.localeCompare(b.about.company, words.language),
+            compare: (a: JobRow, b: JobRow) => letters.compare(a.about.company, b.about.company),
           },
           {
             id: "place",
             label: t.columns.place,
             shownFrom: "medium",
-            compare: (a: JobRow, b: JobRow) => a.about.place.localeCompare(b.about.place, words.language),
+            compare: (a: JobRow, b: JobRow) => letters.compare(a.about.place, b.about.place),
           },
           {
             id: "state",
@@ -121,12 +136,12 @@
           },
           { id: "actions", label: t.columns.actions, labelHidden: true },
         ]}
-        rows={jobs.rows}
+        rows={found}
         keyOf={(row: JobRow) => row.id}
         onopen={(row: JobRow) => void jobs.open(row.id)}
         selection={{
           rows: selected,
-          labelOf: (row: JobRow) => `${t.selection.select} ${nameOf(row)}`,
+          labelOf: (row: JobRow) => `${t.selection.select} ${titleOf(row)}`,
           all: t.selection.all,
         }}
         bind:order
@@ -135,7 +150,7 @@
           {#if column === "title"}
             <!-- Without a title, the first words of the text tell which job it is. -->
             <span class={["line-clamp-2 break-words", !row.about.title && "text-text-2 italic"]}>
-              {nameOf(row)}
+              {titleOf(row)}
             </span>
             <!-- The column of the company needs more space than this. -->
             <span class="block text-note break-words text-text-2 @md:hidden">{row.about.company}</span>
@@ -156,7 +171,7 @@
               {row.about.place}
             </span>
           {:else if column === "added"}
-            <span class="text-note whitespace-nowrap text-text-3">{showDay(row.added, words.language)}</span>
+            <span class="text-note whitespace-nowrap text-text-3">{showDay(row.added, words.locale)}</span>
           {:else}
             <Menu
               label={t.options}

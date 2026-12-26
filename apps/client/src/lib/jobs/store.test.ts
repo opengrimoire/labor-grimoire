@@ -228,3 +228,30 @@ test("a list that came while an application was finished is read again", async (
   expect(list).toHaveBeenCalledTimes(2);
   expect(store.rows?.map(({ state }) => state)).toEqual(["ready"]);
 });
+
+test("a review goes through its applications in order, and stops at the ends", async () => {
+  const { store } = start(job("j1"), job("j2"), job("j3"), job("j4"));
+  await store.load();
+  await store.open("j3", { among: ["j3", "j1", "j2"] });
+  expect(store.neighbor(-1)).toBeUndefined();
+  await store.go(-1);
+  expect(store.job?.id).toBe("j3");
+  await store.go(1);
+  await store.go(1);
+  expect(store.job?.id).toBe("j2");
+  expect(store.neighbor(1)).toBeUndefined();
+  expect(store.neighbor(-1)).toBe("j1");
+});
+
+test("a review ends with another job, or with the list", async () => {
+  const { store } = start(job("j1"), job("j2"), job("j3"));
+  await store.load();
+  await store.open("j1", { among: ["j1", "j2"] });
+  await store.open("j3", { paper: "form" });
+  expect(store.among).toEqual([]);
+  expect(store.paper).toBe("form");
+  await store.open("j1", { among: ["j1", "j2"], paper: "letter" });
+  store.close();
+  expect(store.among).toEqual([]);
+  expect(store.paper).toBeUndefined();
+});

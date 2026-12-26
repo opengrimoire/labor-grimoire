@@ -134,11 +134,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
     println!(
         "{} jobs, {} open questions",
         app.jobs().await?.jobs.len(),
-        app.waiting().await?.questions.len()
+        app.today().await?.questions.len()
     );
     let (app, first) = (&app, first.as_str());
     twice("list", |_| app.jobs()).await?;
-    twice("open questions", |_| app.waiting()).await?;
+    twice("open questions", |_| app.today()).await?;
     twice("open a job", |_| app.job(first)).await?;
     twice("change a job", |turn| async move {
         let title = JobChange::Write {

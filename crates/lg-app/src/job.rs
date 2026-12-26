@@ -1,5 +1,6 @@
 //! The saved jobs: a pasted posting, what the app read in it, and what the person corrected.
 
+use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -115,8 +116,8 @@ pub struct JobView {
     pub lines: Vec<String>,
     /// The addresses in it, as an offer for where to apply.
     pub addresses: Vec<String>,
-    /// Other jobs with the same title and company.
-    pub alike: Vec<Id>,
+    /// The other jobs of the company.
+    pub others: OtherJobs,
     /// The steps that are possible.
     #[serde(flatten)]
     pub steps: Steps,
@@ -181,12 +182,49 @@ fn pieces(posting: &str, requirements: &[Asked], warnings: &[Warning]) -> Vec<Pi
         .collect()
 }
 
-/// Whether two jobs have the same title and company, when both are known.
-fn is_alike(one: &About, other: &About) -> bool {
-    !one.title.is_empty()
-        && !one.company.is_empty()
-        && is_same(&one.title, &other.title)
-        && is_same(&one.company, &other.company)
+/// The other saved jobs that the person should think of before they apply. Nothing of it stops them.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct OtherJobs {
+    /// They have the same title and company.
+    pub alike: Vec<Id>,
+    /// The person applied to them, and they are other jobs of the same company. The last one that was sent is first.
+    pub applied: Vec<Id>,
+    /// How many applications the person has at the company with this one, when they are many.
+    pub at_once: Option<usize>,
+}
+
+/// From this number on, a company gets many applications of one person at the same time.
+const MANY_AT_ONCE: usize = 3;
+
+impl OtherJobs {
+    /// `listed` has all saved jobs. A company that is not known has no other jobs.
+    fn of(saved: &SavedJob, listed: &[ListedJob]) -> Self {
+        let About { title, company, .. } = &saved.job.about;
+        if company.is_empty() {
+            return Self::default();
+        }
+        let others = listed
+            .iter()
+            .filter(|other| other.id != saved.id && is_same(company, &other.about.company));
+        let mut view = Self::default();
+        let mut applied = Vec::new();
+        let mut open = 1;
+        for other in others {
+            if other.life.closed.is_none() && other.life.stage != Stage::Saved {
+                open += 1;
+            }
+            if !title.is_empty() && is_same(title, &other.about.title) {
+                view.alike.push(other.id.clone());
+            } else if let Some(sending) = other.life.sending() {
+                applied.push((sending.on, other.id.clone()));
+            }
+        }
+        applied.sort_by_key(|&(on, _)| Reverse(on));
+        view.applied = applied.into_iter().map(|(_, id)| id).collect();
+        view.at_once =
+            Some(open).filter(|&open| open >= MANY_AT_ONCE && saved.life.closed.is_none());
+        view
+    }
 }
 
 /// What answers a requirement of a job now, as the person sees it: their own answers, or what the app proposes.
@@ -247,11 +285,7 @@ impl App {
         let about = &saved.job.about;
         let warnings = warnings(&saved.posting);
         JobView {
-            alike: listed
-                .iter()
-                .filter(|other| other.id != saved.id && is_alike(about, &other.about))
-                .map(|other| other.id.clone())
-                .collect(),
+            others: OtherJobs::of(saved, listed),
             row: self.row_of(&self.answering(session), saved),
             requirements: saved
                 .job
@@ -478,10 +512,11 @@ impl App {
 mod tests {
     use lg_core::change::Change;
     use lg_core::dossier::Detail;
+    use lg_core::life::Outcome;
     use lg_jobs::job::{Field, PostingError};
 
     use super::*;
-    use crate::Opener;
+    use crate::{Happened, Opener};
 
     const COOK: &str = "Cocinera de línea\nEmpresa: Casa Nube 👩‍🍳\n\nRequisitos:\n- 2 años de experiencia en cocina\n- Inglés básico\n";
     const WAITER: &str =
@@ -596,12 +631,61 @@ mod tests {
                 .await
                 .expect("a change");
         }
-        assert!(app.job(&first).await.expect("a job").alike.is_empty());
+        assert!(
+            app.job(&first)
+                .await
+                .expect("a job")
+                .others
+                .alike
+                .is_empty()
+        );
         let view = app
             .change_job(&second, &write(Field::Company, "casa nube"), None)
             .await
             .expect("a change");
-        assert_eq!(view.alike, [first]);
+        assert_eq!(view.others.alike, [first]);
+    }
+
+    #[tokio::test]
+    async fn former_and_many_applications_to_a_company_are_pointed_out() {
+        let app = app().await;
+        let mut ids = Vec::new();
+        for title in ["Mesero", "Cocinero", "Barista", "Cajero"] {
+            let posting = WAITER.replace("Mesero", title);
+            ids.push(app.add_job(&posting).await.expect("a job").view.row.id);
+        }
+        let others = |id: &Id| {
+            let (app, id) = (app.clone(), id.clone());
+            async move { app.job(&id).await.expect("a job").others }
+        };
+        // Saved jobs are not applications.
+        assert_eq!(others(&ids[0]).await, OtherJobs::default());
+
+        app.happen(&ids[1..2], Happened::Send { on: None })
+            .await
+            .expect("it was sent");
+        let view = others(&ids[0]).await;
+        assert_eq!((view.applied, view.at_once), (vec![ids[1].clone()], None));
+
+        app.happen(&ids[2..3], Happened::Send { on: None })
+            .await
+            .expect("it was sent");
+        assert_eq!(others(&ids[0]).await.at_once, Some(3));
+
+        // An application that ended is a former one, and not one of the many.
+        let end = Happened::Close {
+            outcome: Outcome::Rejected,
+            on: None,
+        };
+        app.happen(&ids[1..2], end).await.expect("it ended");
+        let view = others(&ids[0]).await;
+        assert_eq!((view.applied.len(), view.at_once), (2, None));
+
+        // A company that is not known has no other jobs.
+        app.change_job(&ids[0], &write(Field::Company, ""), None)
+            .await
+            .expect("a change");
+        assert_eq!(others(&ids[0]).await, OtherJobs::default());
     }
 
     #[tokio::test]

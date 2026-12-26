@@ -32,7 +32,7 @@
 </script>
 
 <script lang="ts" generics="R">
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import Checkbox from "./Checkbox.svelte";
   import Icon from "./Icon.svelte";
   import { move } from "./options";
@@ -60,8 +60,12 @@
     wide: "hidden @5xl:table-cell",
   };
 
+  /** Rows that the table draws at first, and each time that its end comes near. */
+  const DRAWN = 200;
+
   let body = $state<HTMLElement>();
   let current = $state<string>();
+  let most = $state(DRAWN);
 
   const sorted = $derived.by(() => {
     const chosen = order;
@@ -70,13 +74,41 @@
     const ordered = rows.toSorted(compare);
     return chosen.descending ? ordered.reverse() : ordered;
   });
+  const drawn = $derived(sorted.slice(0, most));
   /** The one row that the tab key reaches. */
   const reachable = $derived(
-    sorted.some((row) => keyOf(row) === current) ? current : sorted[0] && keyOf(sorted[0]),
+    drawn.some((row) => keyOf(row) === current) ? current : drawn[0] && keyOf(drawn[0]),
   );
 
   function orderBy(column: string): void {
     order = { column, descending: order?.column === column && !order.descending };
+    most = DRAWN;
+  }
+
+  /** Draws more rows when the end of the table comes near. */
+  function grows(end: HTMLElement): () => void {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(({ isIntersecting }) => isIntersecting)) most += DRAWN;
+    });
+    observer.observe(end);
+    return () => {
+      observer.disconnect();
+    };
+  }
+
+  async function focusAt(index: number): Promise<void> {
+    if (index >= most) {
+      most = index + 1;
+      await tick();
+    }
+    body?.querySelectorAll<HTMLElement>(":scope > tr")[index]?.focus();
+  }
+
+  /** Puts the keyboard on a row. It tells whether the table has the row. */
+  export async function focusRow(key: string): Promise<boolean> {
+    const index = sorted.findIndex((row) => keyOf(row) === key);
+    if (index >= 0) await focusAt(index);
+    return index >= 0;
   }
 
   const areAllSelected = $derived(
@@ -105,16 +137,22 @@
     } else {
       const next = move(event.key, index, sorted.length, false);
       if (next === undefined) return;
-      body?.querySelectorAll<HTMLElement>(":scope > tr")[next]?.focus();
+      void focusAt(next);
     }
     event.preventDefault();
   }
 </script>
 
-<div class="@container">
-  <table role="grid" aria-label={label} aria-multiselectable={selection ? true : undefined} class="w-full">
+<div class="@container relative">
+  <table
+    role="grid"
+    aria-label={label}
+    aria-multiselectable={selection ? true : undefined}
+    aria-rowcount={sorted.length + 1}
+    class="w-full"
+  >
     <thead>
-      <tr class="border-b border-rule-strong text-left text-text-2">
+      <tr aria-rowindex={1} class="border-b border-rule-strong text-left text-text-2">
         {#if selection}
           <th scope="col" class="h-row pr-1 pl-2 font-normal">
             <Checkbox label={selection.all} labelHidden checked={areAllSelected} onselect={selectAll} />
@@ -156,12 +194,13 @@
       </tr>
     </thead>
     <tbody bind:this={body}>
-      {#each sorted as row, index (keyOf(row))}
+      {#each drawn as row, index (keyOf(row))}
         {const key = $derived(keyOf(row))}
         {const isSelected = $derived(selection?.rows.has(key) ?? false)}
         <tr
           tabindex={key === reachable ? 0 : -1}
           aria-selected={selection ? isSelected : undefined}
+          aria-rowindex={index + 2}
           class="scroll-mb-16 cursor-pointer border-b border-rule -outline-offset-2 hover:bg-hover"
           data-row={key}
           onfocusin={() => (current = key)}
@@ -199,4 +238,14 @@
       {/each}
     </tbody>
   </table>
+  {#if drawn.length < sorted.length}
+    <!-- A new element after each growth, because an observer says nothing while the end stays in sight. -->
+    {#key most}
+      <div
+        {@attach grows}
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-[min(100%,60rem)]"
+      ></div>
+    {/key}
+  {/if}
 </div>

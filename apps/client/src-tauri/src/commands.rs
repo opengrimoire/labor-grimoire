@@ -4,7 +4,7 @@ use lg_app::{
     AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, FilesView,
     Happened, Id, JobChange, JobView, JobsView, Language, LetterChange, LetterView, LibraryChange,
     LibraryView, Moved, NewAnswer, Preferences, ProfileView, Progress, Received, Reply, Rows,
-    SavedCv, Setting, SheetView, Target, WaitingView,
+    SavedCv, Setting, SheetView, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -216,10 +216,10 @@ pub async fn choose_country(
     Ok(app.choose_country(&id, country).await?)
 }
 
-/// Reads the questions that the applications wait for.
+/// Reads what needs the person now.
 #[tauri::command]
-pub async fn waiting(app: State<'_, App>) -> Result<WaitingView, CommandError> {
-    Ok(app.waiting().await?)
+pub async fn today(app: State<'_, App>) -> Result<TodayView, CommandError> {
+    Ok(app.today().await?)
 }
 
 /// Reads the saved answers.

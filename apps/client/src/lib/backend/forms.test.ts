@@ -3,12 +3,12 @@ import CHANGES from "../../../../../fixtures/boundary/library-changes.json";
 import LIBRARY from "../../../../../fixtures/boundary/library-view.json";
 import REPLIES from "../../../../../fixtures/boundary/replies.json";
 import SHEET from "../../../../../fixtures/boundary/sheet-view.json";
-import WAITING from "../../../../../fixtures/boundary/waiting-view.json";
-import { libraryView, sheetView, waitingView, type LibraryChange, type Reply } from "./forms";
+import TODAY from "../../../../../fixtures/boundary/today-view.json";
+import { libraryView, sheetView, todayView, type LibraryChange, type Reply } from "./forms";
 
 it("the questions and the saved answers of the core have the shape that the interface reads", () => {
   expect(sheetView(SHEET, "sheet")).toEqual(SHEET);
-  expect(waitingView(WAITING, "waiting")).toEqual(WAITING);
+  expect(todayView(TODAY, "today")).toEqual(TODAY);
   expect(libraryView(LIBRARY, "library")).toEqual(LIBRARY);
 });
 

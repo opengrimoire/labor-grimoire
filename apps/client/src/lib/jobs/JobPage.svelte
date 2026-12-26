@@ -7,6 +7,7 @@
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import IconButton from "$lib/ui/IconButton.svelte";
   import { cv } from "./cv.svelte";
   import { Links } from "./links.svelte";
   import JobBar from "./JobBar.svelte";
@@ -18,31 +19,63 @@
   import LetterSheet from "./LetterSheet.svelte";
   import Sheet from "./Sheet.svelte";
   import Posting from "./Posting.svelte";
-  import { jobs } from "./store.svelte";
+  import { jobs, type PaperName, type Way } from "./store.svelte";
 
-  const { job }: { job: JobView } = $props();
+  interface Props {
+    job: JobView;
+    /** Name of the page behind the job. */
+    back: string;
+  }
+
+  const { job, back }: Props = $props();
   const t = $derived(words.t.jobs);
   const links = new Links(() => cv.view);
 
-  type Paper = "cv" | "letter" | "form";
-  const PAPERS: readonly Paper[] = ["cv", "letter", "form"];
+  const PAPERS: readonly PaperName[] = ["cv", "letter", "form"];
+  /** What the person came for. */
+  const first = untrack(() => jobs.paper);
 
   /** What stands beside the job. */
-  let paper = $state<Paper>("cv");
+  let paper = $state<PaperName>(first ?? "cv");
   /** What a narrow window shows. A wide one shows the job and the document. */
-  let side = $state<"job" | "paper">("job");
+  let side = $state<"job" | "paper">(first === undefined ? "job" : "paper");
   /** The person looked at these, so each one stays where it was behind another one. */
-  let hasLetter = $state(false);
-  let hasForm = $state(false);
+  let hasLetter = $state(first === "letter");
+  let hasForm = $state(first === "form");
   let posting = $state<Posting>();
   let root = $state<HTMLElement>();
 
   onMount(() => {
-    // What the person pressed to come here is gone, so the keyboard goes on from the name of the job.
-    if (document.activeElement === document.body) root?.querySelector("h1")?.focus({ preventScroll: true });
+    // What the person pressed to come here is gone, so the keyboard goes on from the name of the job. Only the heading
+    // that this width shows takes the focus.
+    if (document.activeElement !== document.body) return;
+    root?.querySelectorAll("h1").forEach((heading) => {
+      heading.focus({ preventScroll: true });
+    });
   });
 
-  function show(next: Paper): void {
+  /** Goes on with the review. A text that is being written is saved first. */
+  function go(way: Way): void {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    void jobs.go(way);
+  }
+
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.defaultPrevented) return;
+    if (event.key === "Escape") {
+      links.clear();
+      return;
+    }
+    const isArrow = event.key === "ArrowRight" || event.key === "ArrowLeft";
+    if (jobs.among.length === 0 || !isArrow || !event.altKey) return;
+    if (event.ctrlKey || event.shiftKey || event.metaKey) return;
+    // At the ends too, because the browser would leave the page.
+    event.preventDefault();
+    const way = event.key === "ArrowRight" ? 1 : -1;
+    if (jobs.neighbor(way) !== undefined) go(way);
+  }
+
+  function show(next: PaperName): void {
     paper = next;
     side = "paper";
     if (next === "letter") hasLetter = true;
@@ -89,11 +122,7 @@
   });
 </script>
 
-<svelte:window
-  onkeydown={(event) => {
-    if (event.key === "Escape" && !event.defaultPrevented) links.clear();
-  }}
-/>
+<svelte:window {onkeydown} />
 
 {#snippet choice(label: string, isShown: boolean, onselect: () => void)}
   <button
@@ -120,7 +149,7 @@
 <div bind:this={root} data-fills class="flex min-h-0 flex-1 flex-col">
   {#if side === "paper"}
     <!-- The heading of the job is behind the document in a narrow window. -->
-    <h1 class="sr-only min-[75rem]:hidden">{job.about.title || job.opening}</h1>
+    <h1 tabindex="-1" class="sr-only min-[75rem]:hidden">{job.about.title || job.opening}</h1>
   {/if}
   <div class="flex flex-wrap items-center gap-1 px-5 py-2">
     <Button
@@ -129,8 +158,33 @@
         jobs.close();
       }}
     >
-      {t.all}
+      {back}
     </Button>
+    {#if jobs.among.length > 0}
+      <div role="group" aria-label={t.review.label} class="flex items-center gap-1">
+        <IconButton
+          label={t.review.previous}
+          icon="left"
+          disabled={jobs.neighbor(-1) === undefined}
+          onclick={() => {
+            go(-1);
+          }}
+        />
+        <span class="text-text-2 tabular-nums">
+          {jobs.among.indexOf(job.id) + 1}
+          {t.review.of}
+          {jobs.among.length}
+        </span>
+        <IconButton
+          label={t.review.next}
+          icon="right"
+          disabled={jobs.neighbor(1) === undefined}
+          onclick={() => {
+            go(1);
+          }}
+        />
+      </div>
+    {/if}
     <StepButtons />
     <div role="group" aria-label={t.sides.label} class="ml-auto flex gap-2 min-[75rem]:hidden">
       {@render choice(t.sides.job, side === "job", () => (side = "job"))}
@@ -215,7 +269,15 @@
     </div>
   </div>
   {#if paper === "form"}
-    {#if form.view}<FormBar {job} view={form.view} />{/if}
+    {#if form.view}
+      <FormBar
+        {job}
+        view={form.view}
+        onnext={() => {
+          go(1);
+        }}
+      />
+    {/if}
   {:else if paper === "letter"}
     {#if letter.view}<LetterBar job={job.id} view={letter.view} />{/if}
   {:else if cv.view}

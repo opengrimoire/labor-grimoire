@@ -1,6 +1,6 @@
 //! The forms of the applications and the answers that the person saved.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use jiff::civil::Date;
@@ -10,7 +10,7 @@ use lg_core::language::{Language, Words};
 use lg_core::letter::{Letter, Paragraph, Place};
 use lg_core::profile::{Confirmed, Id};
 use lg_forms::answer::{AnswerError, Library, Saved, Value, Written};
-use lg_forms::form::{Answers, Asked, Form, Given, Source, same_question};
+use lg_forms::form::{Answers, Asked, Form, Given, Source};
 use lg_forms::greenhouse;
 use lg_forms::kind::{Asks, Kind, Question, Reuse};
 use lg_forms::plan::{Field, From, Proposal, Scope, Sources, State, part_of, plan};
@@ -69,29 +69,6 @@ pub enum Reply {
     Accept,
     /// They take their answer back.
     Clear,
-}
-
-/// A question that some applications wait for.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Waiting {
-    /// The question. When several forms ask it, this is the one of the first job.
-    pub field: Field,
-    /// The language of the form.
-    pub language: Language,
-    /// Everywhere that one answer goes.
-    pub targets: Vec<Target>,
-}
-
-/// The questions that the applications wait for.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct WaitingView {
-    /// The one that most applications ask is first.
-    pub questions: Vec<Waiting>,
-    /// The jobs whose letter the person has to finish.
-    pub letters: Vec<Id>,
-    /// The steps that are possible.
-    #[serde(flatten)]
-    pub steps: Steps,
 }
 
 /// A saved answer as the interface shows it.
@@ -255,7 +232,7 @@ pub(crate) struct Answering {
 }
 
 impl Answering {
-    fn plan(&self, application: &Application<'_>, letter: &Progress) -> Vec<Field> {
+    pub(crate) fn plan(&self, application: &Application<'_>, letter: &Progress) -> Vec<Field> {
         let letter = letter.text();
         let sources = Sources {
             profile: &self.profile,
@@ -469,7 +446,7 @@ impl Answering {
 }
 
 /// The kind and the country under which the library keeps the answer, when other forms can use it.
-fn shared(field: &Field) -> Option<(Kind, Option<&str>)> {
+pub(crate) fn shared(field: &Field) -> Option<(Kind, Option<&str>)> {
     match field.asked.asks {
         Asks::Known(kind) if kind.is_shared() => Some((kind, field.scope.country()?)),
         _ => None,
@@ -680,63 +657,6 @@ impl App {
             .collect())
     }
 
-    /// The questions that the prepared applications wait for. The same question of several forms is one, when one
-    /// answer is right for all of them.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the jobs cannot be read.
-    pub async fn waiting(&self) -> Result<WaitingView, AppError> {
-        let session = self.session.lock().await;
-        let answering = self.answering(&session);
-        let mut questions: Vec<Waiting> = Vec::new();
-        let mut letters = Vec::new();
-        let mut places: HashMap<(String, Option<String>), usize> = HashMap::new();
-        for job in self.store.prepared_jobs().await? {
-            let application = Application::from(&job);
-            let letter = answering.letter(&application);
-            let mut waits_for_letter = letter == Progress::Unfinished;
-            for field in answering.plan(&application, &letter) {
-                if !field.is_waiting() {
-                    continue;
-                }
-                if field.requires_letter() {
-                    waits_for_letter = true;
-                    continue;
-                }
-                let target = Target {
-                    job: job.id.clone(),
-                    key: field.asked.key.clone(),
-                };
-                let name = shared(&field).map(|(_, country)| {
-                    let country = country.map(str::to_owned);
-                    (same_question(&field.asked.question), country)
-                });
-                if let Some(name) = name {
-                    if let Some(&place) = places.get(&name) {
-                        questions[place].targets.push(target);
-                        continue;
-                    }
-                    places.insert(name, questions.len());
-                }
-                questions.push(Waiting {
-                    field,
-                    language: job.about.language,
-                    targets: vec![target],
-                });
-            }
-            if waits_for_letter {
-                letters.push(job.id.clone());
-            }
-        }
-        questions.sort_by_key(|question| std::cmp::Reverse(question.targets.len()));
-        Ok(WaitingView {
-            questions,
-            letters,
-            steps: session.steps(),
-        })
-    }
-
     fn library_view(&self, session: &Session, language: Language) -> LibraryView {
         let answering = self.answering(session);
         LibraryView {
@@ -838,8 +758,8 @@ mod tests {
         row.state
     }
 
-    async fn waiting(app: &App) -> Vec<Waiting> {
-        app.waiting().await.expect("the questions").questions
+    async fn waiting(app: &App) -> Vec<crate::Waiting> {
+        app.today().await.expect("the questions").questions
     }
 
     fn salary(amount: u64) -> Value {

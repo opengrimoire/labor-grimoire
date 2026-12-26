@@ -18,6 +18,19 @@ export type Added = "new" | "known" | PostingProblem | "not_saved";
 /** What happened to a new address. `refused` is a text that is not one. */
 export type AddressResult = "saved" | "refused" | "not_saved";
 
+/** What can stand beside a job. */
+export type PaperName = "cv" | "letter" | "form";
+
+/** How a job opens. */
+export interface Opening {
+  readonly paper?: PaperName;
+  /** The applications of a review, with this job among them. */
+  readonly among?: readonly string[];
+}
+
+/** To the application after the open one, or before it. */
+export type Way = 1 | -1;
+
 /** Milliseconds until the next question about the work in the background, after one without an answer. */
 const PAUSE = 5_000;
 
@@ -38,12 +51,17 @@ export class JobStore {
   job = $state.raw<JobView>();
   /** Name of the job that the person opened. Without one, the page is the list. */
   opened = $state<string>();
+  /** What stands beside the open job first, when what the person pressed was about it. */
+  paper = $state.raw<PaperName>();
+  /** The applications that the person reviews one after another. It stays the same while they are sent. */
+  among = $state.raw<readonly string[]>([]);
   /** The last thing to read did not come. */
   isUnread = $state(false);
+  /** How many times the work in the background said that something finished. */
+  reports = $state(0);
   readonly steps: Steps;
   #backend: Backend | undefined;
-  /** How many times the work in the background said that something finished. */
-  #reports = 0;
+  readonly #byId = $derived.by(() => Object.fromEntries((this.rows ?? []).map((row) => [row.id, row])));
 
   constructor(steps = new Steps()) {
     this.steps = steps;
@@ -63,9 +81,11 @@ export class JobStore {
   }
 
   /** Opens a job. The page shows it when it is there. */
-  async open(id: string): Promise<void> {
+  async open(id: string, { paper, among = [] }: Opening = {}): Promise<void> {
     if (this.job?.id !== id) this.job = undefined;
     this.opened = id;
+    this.paper = paper;
+    this.among = among;
     this.isUnread = false;
     const isRead = await this.steps.read(() => this.#read(id));
     if (this.opened === id) this.isUnread = !isRead;
@@ -74,7 +94,26 @@ export class JobStore {
   /** Goes back to the list. */
   close(): void {
     this.opened = undefined;
+    this.paper = undefined;
+    this.among = [];
     this.isUnread = false;
+  }
+
+  /** A job of the list. */
+  row(id: string): JobRow | undefined {
+    return this.#byId[id];
+  }
+
+  /** The application after or before the open one in the review, or nothing at its ends and outside of a review. */
+  neighbor(way: Way): string | undefined {
+    const at = this.opened === undefined ? -1 : this.among.indexOf(this.opened);
+    return at < 0 ? undefined : this.among[at + way];
+  }
+
+  /** Goes on with the review. */
+  async go(way: Way): Promise<void> {
+    const id = this.neighbor(way);
+    if (id !== undefined) await this.open(id, { among: this.among });
   }
 
   /** Saves the text of a posting. A text that is saved already opens its job. */
@@ -152,7 +191,7 @@ export class JobStore {
       try {
         const { number, jobs } = await this.#core.progress(since);
         since = number;
-        this.#reports += 1;
+        this.reports += 1;
         for (const row of jobs) this.update(row);
       } catch (error) {
         console.error(error);
@@ -179,9 +218,9 @@ export class JobStore {
   /** Reads the list. One that the work in the background made old while it came is read again. */
   async #list(): Promise<JobsView> {
     for (;;) {
-      const reports = this.#reports;
+      const reports = this.reports;
       const list = await this.#core.jobs();
-      if (reports !== this.#reports) continue;
+      if (reports !== this.reports) continue;
       this.rows = list.jobs;
       return list;
     }
@@ -200,6 +239,9 @@ export class JobStore {
 
   #open(view: JobView): void {
     this.opened = view.id;
+    this.paper = undefined;
+    // An undo can lead to another application of the same review, or out of it.
+    if (!this.among.includes(view.id)) this.among = [];
     this.isUnread = false;
     this.#show(view);
   }

@@ -7,6 +7,7 @@
   import Icon from "$lib/ui/Icon.svelte";
   import Note from "$lib/ui/Note.svelte";
   import { move } from "$lib/ui/options";
+  import CompanyLines from "./CompanyLines.svelte";
   import JobHeader from "./JobHeader.svelte";
   import type { Links } from "./links.svelte";
   import { settle } from "./margin";
@@ -208,6 +209,7 @@
     ></div>
     <div class="relative mr-(--margin) max-w-prose px-8 pt-2">
       <JobHeader {job} />
+      <CompanyLines others={job.others} />
       {#if scams.length > 0}
         <section aria-label={t.warnings.title} class="pt-4">
           <h2 class="font-semibold">{t.warnings.title}</h2>

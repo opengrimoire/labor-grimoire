@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
-import { askCore, receiveForm } from "./forms";
+import { askCore, prepareJobs, receiveForm } from "./forms";
 import { addJobs, LONG_JOB, posting, RISKY } from "./postings";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
@@ -71,6 +71,26 @@ const HAPPENED = [
   ],
 ];
 
+/** Opens "Today" with something in each of its parts. */
+async function openToday(page: Page, person: string): Promise<void> {
+  const id = randomUUID();
+  await page.goto(`/?page=${id}&person=${person}`);
+  await addJobs(page, id, JOBS.map(posting));
+  const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
+  const ids = jobs.map((job) => job.id);
+  const forms = [
+    [{ label: "Email", input: "text" }],
+    [{ label: "Email", input: "text" }],
+    [{ label: "Cover letter", input: "file" }],
+  ];
+  for (const [at, questions] of forms.entries()) {
+    await askCore(page, id, "receive_form", { id: ids[at], data: { from: "page", questions } });
+  }
+  await prepareJobs(page, id, ids);
+  await page.reload();
+  await page.getByRole("region").first().waitFor();
+}
+
 /** Opens the list with some jobs of several people, in several states. Two of them are selected. */
 async function openJobs(page: Page): Promise<void> {
   const id = randomUUID();
@@ -125,6 +145,13 @@ for (const width of WIDTHS) {
             await page.goto(`/?person=${person}`);
             await page.getByRole("textbox").first().waitFor();
           },
+        ));
+    }
+
+    for (const [person, , locale] of APPLICATIONS) {
+      test(`today ${look} ${person}`, ({ browser }) =>
+        shoot(browser, `today-${look}-${person}`, { width, theme, locale }, (page) =>
+          openToday(page, person),
         ));
     }
 

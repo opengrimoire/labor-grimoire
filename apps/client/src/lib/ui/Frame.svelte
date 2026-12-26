@@ -3,6 +3,8 @@
   export interface Entry<P extends string> {
     readonly page: P;
     readonly label: string;
+    /** How many things wait on the page. Zero is not shown. */
+    readonly count?: number;
     /** It stands at the bottom, apart from the others. */
     readonly last?: boolean;
   }
@@ -61,12 +63,13 @@
       type="button"
       aria-current={entry.page === current ? "page" : undefined}
       class={[
-        "min-h-control w-full border-l-2 px-4 text-left -outline-offset-2 hover:bg-hover",
+        "flex min-h-control w-full items-center gap-2 border-l-2 px-4 text-left -outline-offset-2 hover:bg-hover",
         entry.page === current ? "border-text font-semibold" : "border-transparent",
       ]}
       onclick={() => void open(entry.page)}
     >
-      {entry.label}
+      <span>{entry.label}</span>
+      {#if entry.count}<span class="ml-auto font-normal text-text-2 tabular-nums">{entry.count}</span>{/if}
     </button>
   {/each}
 {/snippet}

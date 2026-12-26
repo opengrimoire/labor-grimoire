@@ -67,7 +67,7 @@
     "Requisitos:"
   ],
   "addresses": ["mailto:rh@casanube.example.mx"],
-  "alike": [],
+  "others": { "alike": [], "applied": [], "at_once": null },
   "can_undo": true,
   "can_redo": false
 }

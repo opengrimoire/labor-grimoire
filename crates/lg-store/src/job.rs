@@ -107,6 +107,8 @@ pub struct PreparedJob {
     pub id: Id,
     /// The fields of the job.
     pub about: About,
+    /// Where the application is.
+    pub life: Life,
     /// The posting.
     pub posting: String,
     /// What the person decided about the documents.
@@ -142,6 +144,7 @@ struct Row {
 struct PreparedRow {
     id: Id,
     about: String,
+    life: String,
     posting: String,
     plan: String,
     form: Option<String>,
@@ -153,6 +156,7 @@ impl PreparedRow {
         Ok(PreparedJob {
             id: self.id,
             about: serde_json::from_str(&self.about)?,
+            life: serde_json::from_str(&self.life)?,
             posting: self.posting,
             plan: serde_json::from_str(&self.plan)?,
             form: read(self.form.as_deref())?,
@@ -250,7 +254,7 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn prepared_jobs(&self) -> Result<Vec<PreparedJob>, StoreError> {
         let rows: Vec<PreparedRow> = sqlx::query_as(
-            "SELECT id, about, posting, plan, form, letter FROM jobs JOIN applications ON job = id \
+            "SELECT id, about, life, posting, plan, form, letter FROM jobs JOIN applications ON job = id \
              WHERE life ->> '$.stage.stage' = 'prepared' AND life ->> '$.closed' IS NULL \
              ORDER BY added DESC, jobs.rowid DESC",
         )

@@ -177,13 +177,7 @@ async fn states(app: &App, ids: &[Id]) -> Vec<Shown> {
 /// Answers the first question that waits until none is left. Gives the number of answers.
 async fn answer_all(app: &App) -> usize {
     let mut count = 0;
-    while let Some(question) = app
-        .waiting()
-        .await
-        .expect("the questions")
-        .questions
-        .first()
-    {
+    while let Some(question) = app.today().await.expect("the questions").questions.first() {
         let reply = Reply::Write {
             value: answer(question),
             here: false,
@@ -397,7 +391,7 @@ async fn run(checks: &mut Checks, home: &Path) {
         &vec![Shown::NeedsYou; 6],
     );
 
-    let questions = app.waiting().await.expect("the questions").questions;
+    let questions = app.today().await.expect("the questions").questions;
     let places: usize = questions
         .iter()
         .map(|question| question.targets.len())
@@ -406,7 +400,7 @@ async fn run(checks: &mut Checks, home: &Path) {
     let what = format!("{answers} answers are enough for {places} open questions");
     checks.check(what, &[]);
     let (late, reason) = REASONS[0];
-    let letters = app.waiting().await.expect("the letters").letters;
+    let letters = app.today().await.expect("the letters").letters;
     checks.same(
         "1 application waits for the letter that its form requires",
         &letters,

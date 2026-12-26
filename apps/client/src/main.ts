@@ -10,6 +10,7 @@ import { form } from "$lib/jobs/form.svelte";
 import { letter } from "$lib/jobs/letter.svelte";
 import { jobs } from "$lib/jobs/store.svelte";
 import { profile } from "$lib/profile/store.svelte";
+import { today } from "$lib/today/store.svelte";
 import App from "./App.svelte";
 import "./app.css";
 
@@ -29,7 +30,10 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   form.start(backend);
   letter.start(backend);
   library.start(backend);
-  await profile.load(backend);
+  today.start(backend);
+  // The first page depends on both.
+  await Promise.all([profile.load(backend), jobs.load()]);
+  void today.load();
   void jobs.watch();
   mount(App, { target });
 }

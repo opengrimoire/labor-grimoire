@@ -23,7 +23,7 @@ const SIGNS: &str = include_str!("../../../fixtures/boundary/signs.json");
 const HAPPENED: &str = include_str!("../../../fixtures/boundary/happened.json");
 const LIFE: &str = include_str!("../../../fixtures/boundary/life.json");
 const SHEET_VIEW: &str = include_str!("../../../fixtures/boundary/sheet-view.json");
-const WAITING_VIEW: &str = include_str!("../../../fixtures/boundary/waiting-view.json");
+const TODAY_VIEW: &str = include_str!("../../../fixtures/boundary/today-view.json");
 const LIBRARY_VIEW: &str = include_str!("../../../fixtures/boundary/library-view.json");
 const REPLIES: &str = include_str!("../../../fixtures/boundary/replies.json");
 const LIBRARY_CHANGES: &str = include_str!("../../../fixtures/boundary/library-changes.json");
@@ -296,7 +296,7 @@ async fn the_interface_gets_the_questions_in_the_shape_that_it_knows() {
     app.change_letter(&id, write(Place::Greeting, "Hola, Casa Nube:"), None)
         .await
         .expect("a letter");
-    let begun = app.waiting().await.expect("a view");
+    let begun = app.today().await.expect("a view");
     app.change_letter(&id, LetterChange::AddFact { id: "f1".into() }, None)
         .await
         .expect("a letter");
@@ -319,7 +319,7 @@ async fn the_interface_gets_the_questions_in_the_shape_that_it_knows() {
     let files = view(serde_json::to_value(files.expect("the files")).expect("a view"));
     for (view, expected) in [
         (sheet, SHEET_VIEW),
-        (waiting, WAITING_VIEW),
+        (waiting, TODAY_VIEW),
         (library, LIBRARY_VIEW),
         (letter, LETTER_VIEW),
         (files, FILES_VIEW),

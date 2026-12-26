@@ -17,14 +17,13 @@ mod prepare;
 mod profile;
 mod reader;
 mod session;
+mod today;
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use answers::{
-    FormData, LibraryChange, LibraryView, Reply, SheetView, Target, Waiting, WaitingView,
-};
+pub use answers::{FormData, LibraryChange, LibraryView, Reply, SheetView, Target};
 pub use application::{Happened, Rows};
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
@@ -34,7 +33,7 @@ pub use door::{Door, knock};
 pub use failure::Failure;
 pub use file::FileBytes;
 use jiff::ZonedDateTime;
-pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, NewAnswer, Piece};
+pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, NewAnswer, OtherJobs, Piece};
 pub use letter::{
     FormAsks, LetterFact, LetterOffer, LetterView, PartFrom, PartView, ReadyLetter, Trouble,
 };
@@ -58,6 +57,7 @@ pub use reader::{READ_FILE, Reader, ReaderError, read_file};
 use serde::{Deserialize, Serialize};
 pub use session::{Moved, Steps};
 use thiserror::Error;
+pub use today::{TodayView, Waiting};
 use tokio::sync::{Mutex, Notify, watch};
 
 use crate::prepare::Documents;

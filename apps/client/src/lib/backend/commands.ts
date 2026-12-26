@@ -2,7 +2,7 @@ import type { Backend, Send } from "./backend";
 import { cvText, cvView, savedCv } from "./cv";
 import { readError } from "./errors";
 import { filesView } from "./files";
-import { libraryView, sheetView, waitingView } from "./forms";
+import { libraryView, sheetView, todayView } from "./forms";
 import { addedJob, jobsView, jobView, moved, progress, rows } from "./job";
 import { letterView } from "./letter";
 import { profileView, received } from "./profile";
@@ -49,7 +49,7 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     sheet: (id) => ask("sheet", sheetView, { id }),
     reply: (targets, reply, writing) => ask("reply", rows, { targets, reply, writing: writing ?? null }),
     chooseCountry: (id, country) => ask("choose_country", sheetView, { id, country }),
-    waiting: () => ask("waiting", waitingView),
+    today: () => ask("today", todayView),
     library: (language) => ask("library", libraryView, { language }),
     changeLibrary: (change, language, writing) =>
       ask("change_library", libraryView, { change, language, writing: writing ?? null }),

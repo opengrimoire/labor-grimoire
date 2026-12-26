@@ -110,7 +110,7 @@ enum Command {
         id: String,
         country: Option<String>,
     },
-    Waiting {},
+    Today {},
     Library {
         language: Language,
     },
@@ -219,7 +219,7 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::ChooseCountry { id, country } => {
             Answer::of(app.choose_country(&id, country).await)
         }
-        Command::Waiting {} => Answer::of(app.waiting().await),
+        Command::Today {} => Answer::of(app.today().await),
         Command::Library { language } => Answer::of(Ok(app.library(language).await)),
         Command::ChangeLibrary {
             change,

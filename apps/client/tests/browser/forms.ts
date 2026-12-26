@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /** An invented form, as the extension will send it. */
 export const QUESTIONS = [
@@ -36,4 +36,28 @@ export async function receiveForm(page: Page, id: string): Promise<void> {
     id: jobs[0]?.id,
     data: { from: "page", questions: QUESTIONS },
   });
+}
+
+/** Gives each job of a page a form with one question, which the person did not answer. */
+export async function askTravel(page: Page, id: string): Promise<readonly string[]> {
+  const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
+  const questions = QUESTIONS.filter(({ label }) => label === "Are you willing to travel?");
+  for (const job of jobs) {
+    await askCore(page, id, "receive_form", { id: job.id, data: { from: "page", questions } });
+  }
+  return jobs.map((job) => job.id);
+}
+
+/** Prepares jobs, and waits until the app is done with them. */
+export async function prepareJobs(page: Page, id: string, ids: readonly string[]): Promise<void> {
+  await askCore(page, id, "happen", { ids, happened: { event: "prepare" } });
+  await expect
+    .poll(
+      async () => {
+        const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string; state: string }[] };
+        return jobs.filter((job) => ids.includes(job.id) && job.state === "preparing").length;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(0);
 }

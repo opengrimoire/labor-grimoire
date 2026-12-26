@@ -1,6 +1,8 @@
 {
   "can_redo": false,
   "can_undo": true,
+  "failed": [],
+  "ready": [],
   "letters": [
     "j1"
   ],

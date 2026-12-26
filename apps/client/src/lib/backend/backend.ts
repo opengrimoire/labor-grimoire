@@ -1,7 +1,7 @@
 import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
 import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Rows } from "./job";
 import type { FilesView } from "./files";
-import type { LibraryChange, LibraryView, Reply, SheetView, Target, WaitingView } from "./forms";
+import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
 import type { LetterChange, LetterView } from "./letter";
 import type { Change, Language, ProfileView, Received } from "./profile";
 import type { Preferences, Setting } from "./types";
@@ -84,8 +84,8 @@ export interface Backend {
   reply(targets: readonly Target[], reply: Reply, writing?: string): Promise<Rows>;
   /** Says in which country a job is. With `null` the posting says it. */
   chooseCountry(id: string, country: string | null): Promise<SheetView>;
-  /** Reads the questions that the applications wait for. */
-  waiting(): Promise<WaitingView>;
+  /** Reads what needs the person now, over all applications. */
+  today(): Promise<TodayView>;
   /** Reads the saved answers, with their texts in a language. */
   library(language: Language): Promise<LibraryView>;
   /**

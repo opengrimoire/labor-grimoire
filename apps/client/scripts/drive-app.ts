@@ -28,8 +28,8 @@ const CV = `EXPERIENCIA\nCajera, ${COMPANY}, 2018 - 2021\n• Cobré a 200 clien
 /** The field with the name of the person, which is on the page of the profile and not on the first one. */
 const NAME = "[data-ink=contact-name]";
 const ORGANIZATION = "[data-ink$=-organization]";
-/** The first page of the navigation. */
-const JOBS = "nav > button";
+/** The page of the jobs, which is the second one of the navigation. */
+const JOBS = "nav > button:nth-of-type(2)";
 /** The field with the title of the job. */
 const TITLE = "[data-ink=job-title]";
 const POSTING = ["Cajera", "Requisitos:", "- Experiencia en caja"] as const;
@@ -160,7 +160,7 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     // The text goes to the clipboard and back, and nothing has the focus when it is pasted.
     await ask("POST", `${field}/value`, { text: `${POSTING.join(ENTER)}${CONTROL}ax${FREE}` });
     await ask("POST", `${await find("main")}/value`, { text: `${CONTROL}v${FREE}` });
-    await ask("POST", `${await patiently(() => find("[role=grid] tbody tr td"))}/click`, {});
+    await ask("POST", `${await patiently(() => find("[role=grid] tbody tr td:nth-child(2)"))}/click`, {});
     const title = await ask("GET", `${await patiently(() => find(TITLE))}/property/value`);
     expectSame("title of a pasted job", text(title), POSTING[0]);
     await patiently(() => find("[data-page] img"));

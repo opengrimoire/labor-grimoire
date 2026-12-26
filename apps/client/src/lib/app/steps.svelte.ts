@@ -35,6 +35,8 @@ interface Late extends Step {
 export class Steps {
   /** The last change did not happen. What the person wrote is still in its field. */
   hasFailed = $state(false);
+  /** Grows with each change that the core stored, also with an undo. What depends on several things is read again then. */
+  changes = $state(0);
   /** Grows with each undo and redo. A field that is being written shows the text of the core again. */
   turn = $state(0);
   #possible = $state.raw<Possible>({ can_undo: false, can_redo: false });
@@ -183,6 +185,7 @@ export class Steps {
       if (possible) this.#possible = possible;
       if (possible && kind !== "read") {
         this.hasFailed = false;
+        this.changes += 1;
         this.stored();
       }
       return "done";
