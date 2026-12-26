@@ -1,10 +1,12 @@
 //! What a question of a form asks. The rules are data, in `kinds.toml`.
 
+use std::collections::HashMap;
 use std::ops::Range;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use lg_core::text::{Phrase, PhraseError, Word, words};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 /// How a field is answered.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -282,7 +284,7 @@ pub fn read_form(questions: &[Question]) -> Vec<Asks> {
     questions
         .iter()
         .map(|question| {
-            let asks = match (RULES.read(question), before) {
+            let asks = match (READ.read(question), before) {
                 // "If yes, please explain" after a question about a disability is about the disability.
                 (Asks::FollowUp, Asks::Yours(group)) => Asks::Yours(group),
                 // Nobody knows what it continues, so it can be private too.
@@ -300,6 +302,58 @@ pub fn read_form(questions: &[Question]) -> Vec<Asks> {
 static RULES: LazyLock<Rules> = LazyLock::new(|| {
     Rules::read_data(include_str!("kinds.toml")).expect("a test reads the same rules")
 });
+
+/// The most questions that the app remembers. An entry has less than 100 bytes.
+const MOST_READ: usize = 20_000;
+
+static READ: LazyLock<AlreadyRead> = LazyLock::new(AlreadyRead::default);
+
+/// What each question asks, by the digest of its texts. The rules never change while the app runs, and the lists of jobs
+/// read the same forms again and again.
+#[derive(Default)]
+struct AlreadyRead(Mutex<HashMap<[u8; 32], Asks>>);
+
+impl AlreadyRead {
+    fn read(&self, question: &Question) -> Asks {
+        let name = digest(question);
+        // The lock is free while the rules read, because a long question takes a moment.
+        let known = self.known().get(&name).copied();
+        known.unwrap_or_else(|| {
+            let asks = RULES.read(question);
+            let mut known = self.known();
+            if known.len() >= MOST_READ {
+                known.clear();
+            }
+            known.insert(name, asks);
+            asks
+        })
+    }
+
+    /// A thread that failed cannot leave half an entry, so its map is good.
+    fn known(&self) -> MutexGuard<'_, HashMap<[u8; 32], Asks>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// The digest of everything that the rules look at.
+fn digest(question: &Question) -> [u8; 32] {
+    let Question {
+        section,
+        label,
+        description,
+        options,
+        input,
+        is_required: _,
+        is_cut,
+    } = question;
+    let mut hash = Sha256::new();
+    for text in [section, label, description].into_iter().chain(options) {
+        hash.update(text.len().to_le_bytes());
+        hash.update(text);
+    }
+    hash.update(format!("{input:?} {is_cut}"));
+    hash.finalize().into()
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -568,5 +622,44 @@ mod tests {
         if let Err(error) = Rules::read_data(include_str!("kinds.toml")) {
             panic!("{error}");
         }
+    }
+
+    #[test]
+    fn a_question_that_was_read_before_asks_the_same_again() {
+        let read = AlreadyRead::default();
+        let question = |label: &str, options: &[&str], is_cut| Question {
+            label: label.into(),
+            options: options.iter().map(|&option| option.into()).collect(),
+            is_cut,
+            ..Question::default()
+        };
+        let all = [
+            question("Phone", &[], false),
+            question("Phone", &[], true),
+            question("Phone", &["Yes", "No"], false),
+            question("Phone", &["YesNo"], false),
+            question("What is your gender?", &[], false),
+        ];
+        for _ in 0..2 {
+            for question in &all {
+                assert_eq!(read.read(question), RULES.read(question), "{question:?}");
+            }
+        }
+        assert_eq!(read.known().len(), all.len());
+    }
+
+    #[test]
+    fn the_app_does_not_remember_questions_without_end() {
+        let read = AlreadyRead::default();
+        for number in 0..MOST_READ {
+            read.known()
+                .insert(Sha256::digest(number.to_le_bytes()).into(), Asks::Unknown);
+        }
+        let question = Question {
+            label: "Phone".into(),
+            ..Question::default()
+        };
+        read.read(&question);
+        assert_eq!(read.known().len(), 1);
     }
 }

@@ -61,8 +61,8 @@
     wide: "hidden @5xl:table-cell",
   };
 
-  /** Rows that the table draws at first, and each time that its end comes near. */
-  const DRAWN = 200;
+  /** Rows that the table draws at first, which fill a tall window, and each time that its end comes near. */
+  const DRAWN = 60;
 
   let body = $state<HTMLElement>();
   let current = $state<string>();
@@ -83,6 +83,11 @@
 
   function orderBy(column: string): void {
     order = { column, descending: order?.column === column && !order.descending };
+    restart();
+  }
+
+  /** Draws only the first rows again. It is for a page that shows other rows, such as the ones that a word finds. */
+  export function restart(): void {
     most = DRAWN;
   }
 

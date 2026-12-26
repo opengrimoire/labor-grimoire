@@ -24,7 +24,7 @@
   const letters = $derived(new Intl.Collator(words.language));
   let order = $state<Order>();
   let page = $state<HTMLElement>();
-  let table = $state<{ focusRow: (key: string) => Promise<boolean> }>();
+  let table = $state<{ focusRow: (key: string) => Promise<boolean>; restart: () => void }>();
   /** Words that the shown jobs have. */
   let typed = $state("");
   const all = $derived(findable(jobs.rows ?? [], (row) => stateText(t.life, row)));
@@ -96,7 +96,7 @@
     <PasteJob />
     {#if jobs.rows.length > 0}
       <div class="-mb-3 flex min-w-0 flex-wrap items-center gap-2">
-        <div class="w-80 max-w-full">
+        <div class="w-80 max-w-full" oninput={() => table?.restart()}>
           <TextField label={t.find} labelHidden placeholder={t.find} type="search" bind:value={typed} />
         </div>
         <SaveTable />

@@ -85,4 +85,6 @@ All through `pnpm run`, from the root. Run `pnpm install` and then `setup` once 
 - `build`: the interface, the extension and all crates. `build:web` leaves the crates out.
 - `shots`: screenshots of each page in both languages and themes, outside the repository.
 - `scenario`: one invented person from an empty home to sent applications without AI, one application with answers of an AI pasted by hand, and then forms of four systems that the extension fills in a real browser. It prints one line for each check.
+- `package`: the app in release with everything that a person installs, as a `.deb` or a Windows installer. `check:package` checks its size and its content.
 - `drive:app`: operates a built app on a virtual display, with one click and one typed text.
+- `measure`: the times and the memory of the Rust side in release, with 20 applications and with 5,000 jobs. `measure:app` measures a built release app on Linux: start, memory of all its processes, and processor without use. Both fail over a limit.

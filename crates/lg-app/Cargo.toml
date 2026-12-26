@@ -47,3 +47,7 @@ workspace = true
 [[test]]
 name = "scenario"
 harness = false
+
+[[test]]
+name = "budgets"
+harness = false
