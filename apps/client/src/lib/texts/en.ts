@@ -607,7 +607,7 @@ export const en = {
       seen: (day: string): string => `Connected. Last used on ${day}`,
       steps: {
         open: "Copy this address, and open it in the browser.",
-        mode: "Turn on “Developer mode”, at the top right.",
+        mode: "Turn on “Developer mode” on that page.",
         load: "Press “Load unpacked”, and choose this folder. You can also drag the folder to the page.",
       },
       copy: "Copy",

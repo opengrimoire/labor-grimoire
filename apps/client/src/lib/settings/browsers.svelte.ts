@@ -17,9 +17,12 @@ export class ExtensionStore {
   /** Looks again at the browsers. */
   async look(): Promise<void> {
     if (this.doing === "connecting") return;
+    const before = this.doing;
     await this.#try("unread", async (core) => {
       this.view = await core.extension();
     });
+    // The person still has to read what the app could not do.
+    if (this.doing === "nothing" && before !== "unread") this.doing = before;
   }
 
   /** Writes the folder, and connects the browsers that are there now. */

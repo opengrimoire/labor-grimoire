@@ -612,7 +612,7 @@ export const es: Texts = {
       seen: (day) => `Conectado. Último uso: ${day}`,
       steps: {
         open: "Copia esta dirección y ábrela en el navegador.",
-        mode: "Activa “Modo de desarrollador”, arriba a la derecha.",
+        mode: "Activa “Modo de desarrollador” en esa página.",
         load: "Presiona “Cargar extensión sin empaquetar” y elige esta carpeta. También puedes arrastrarla a la página.",
       },
       copy: "Copiar",
