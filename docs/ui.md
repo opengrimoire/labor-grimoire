@@ -131,6 +131,7 @@ The page has one field on top, "Paste the text of a job here", and below it the 
 - Each row has a checkbox. While jobs are selected, a bar at the bottom has "Prepare" with the number of those that can be prepared now. The app prepares them one after another, and the state of each row follows.
 - "Find in your jobs" keeps the rows that have all the typed words in the title, the company, the place or the state. Accents and capital letters do not matter. A selected job that is hidden is not in the number of the bar, and no button changes it.
 - "Save the list (CSV)" saves all jobs for a spreadsheet, also those that the filter hides, with the days, the contacts and the notes. An apostrophe stands before a text that a spreadsheet could take for a formula.
+- When the table is too narrow for its columns, the company and then the state stand under the title. The menu of the state is then only on the page of the job.
 - In a narrow window the company stands under the title, and the place and the days are hidden.
 - When the app cannot make the files of a job, the reason is in its row, and the other jobs go on.
 - The list is read each time that it shows, because an answer in one job can change others.

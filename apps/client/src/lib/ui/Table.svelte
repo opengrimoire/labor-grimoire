@@ -8,7 +8,7 @@
     /** How the rows go in the order of this column. Without it, the column has no order. */
     readonly compare?: (a: R, b: R) => number;
     /** The table needs this much space before it shows the column. Without it, the column is always there. */
-    readonly shownFrom?: "narrow" | "medium" | "wide";
+    readonly shownFrom?: "small" | "narrow" | "medium" | "wide";
     /** The column takes the space that the others leave. */
     readonly wide?: boolean;
     /** The label is only for a screen reader, because the cells say what they are. */
@@ -55,6 +55,7 @@
   let { label, columns, rows, keyOf, cell, onopen, selection, order = $bindable() }: Props = $props();
 
   const SHOWN = {
+    small: "hidden @xs:table-cell",
     narrow: "hidden @md:table-cell",
     medium: "hidden @3xl:table-cell",
     wide: "hidden @5xl:table-cell",

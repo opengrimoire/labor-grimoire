@@ -96,7 +96,9 @@
 {/snippet}
 
 <div class="flex h-full min-h-0 flex-col bg-frame">
-  <div class="flex min-h-control flex-wrap items-center gap-x-2 border-b border-rule py-1 pr-5 pl-6">
+  <div
+    class="flex min-h-control flex-wrap items-center gap-x-2 border-b border-rule px-6 py-1 max-[75rem]:pl-8"
+  >
     <p class="min-w-0 flex-1">{t.form[view.form]}</p>
     {#if view.is_begun}
       <Button kind="quiet" onclick={() => void change({ change: "discard" })}>{t.discard}</Button>

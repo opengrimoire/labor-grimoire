@@ -16,8 +16,8 @@ async function openJobs(page: Page): Promise<void> {
   await page.goto(`/?person=ben-carter&page=${id}`);
   await addJobs(page, id, [posting("ben-carter-1"), LONG_JOB]);
   // A large text leaves no space for the navigation, which is then behind a button.
-  const jobs = page.getByRole("button", { name: "Jobs", exact: true });
-  if (!(await jobs.isVisible())) await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const jobs = page.getByRole("button", { name: /^(Jobs|Vacantes)$/u });
+  if (!(await jobs.isVisible())) await page.getByRole("button", { name: /^(Menu|Menú)$/u }).click();
   await jobs.click();
   await expect(page.getByRole("row")).toHaveCount(3);
 }
@@ -26,14 +26,14 @@ async function openJobs(page: Page): Promise<void> {
 async function openSelected(page: Page): Promise<void> {
   await openJobs(page);
   await page.getByRole("checkbox").nth(1).check();
-  await expect(page.getByRole("button", { name: "Prepare 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Prepare|Preparar) 1$/u })).toBeVisible();
 }
 
 /** The job and its CV, side by side or one of them, as the window allows. */
 async function openLongJob(page: Page): Promise<void> {
   await openJobs(page);
-  await page.getByRole("row").nth(1).click();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("row").nth(1).getByRole("gridcell").nth(1).click();
+  await expect(page.getByRole("button", { name: /^(All jobs|Todas las vacantes)$/u })).toBeVisible();
 }
 
 const CASES: readonly (readonly [string, (page: Page) => Promise<unknown>])[] = [
@@ -60,7 +60,8 @@ function cutElements(page: Page): Promise<string[]> {
   );
 }
 
-for (const [name, open] of CASES) {
+/** Opens a hard case in windows of three widths, with text of the usual size and twice as large. */
+function checkCase(name: string, open: (page: Page) => Promise<unknown>): void {
   for (const isLarge of [false, true]) {
     test(`${name} fits in every window${isLarge ? ", with text at 200%" : ""}`, async ({ page }) => {
       if (isLarge) await enlargeText(page);
@@ -75,3 +76,12 @@ for (const [name, open] of CASES) {
     });
   }
 }
+
+for (const [name, open] of CASES) checkCase(name, open);
+
+// Spanish words are longer, and a row that fits in English can be too wide.
+test.describe("in Spanish", () => {
+  test.use({ locale: "es-MX" });
+  checkCase("a list with a very long job", openSelected);
+  checkCase("an application to a very long job", openLongJob);
+});

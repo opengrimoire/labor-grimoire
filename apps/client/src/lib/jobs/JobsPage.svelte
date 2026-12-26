@@ -4,13 +4,14 @@
   import StepButtons from "$lib/app/StepButtons.svelte";
   import { STATES, type JobRow } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
+  import Dot from "$lib/ui/Dot.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Menu from "$lib/ui/Menu.svelte";
   import Table, { type Order } from "$lib/ui/Table.svelte";
   import TextField from "$lib/ui/TextField.svelte";
   import { showDay } from "./days";
   import { find, findable } from "./find";
-  import { stateText } from "./life";
+  import { LIFE_SHAPES, stateText } from "./life";
   import LifeMenu from "./LifeMenu.svelte";
   import { titleOf } from "./names";
   import OpenedJob from "./OpenedJob.svelte";
@@ -130,6 +131,7 @@
           {
             id: "state",
             label: t.columns.state,
+            shownFrom: "small",
             compare: (a: JobRow, b: JobRow) => STATES.indexOf(a.state) - STATES.indexOf(b.state),
           },
           {
@@ -165,6 +167,10 @@
             </span>
             <!-- The column of the company needs more space than this. -->
             <span class="block text-note break-words text-text-2 @md:hidden">{row.about.company}</span>
+            <!-- With large text in a small window, the state has no column. Its menu is on the page of the job. -->
+            <span class="flex items-center gap-1.5 text-note text-text-2 @xs:hidden">
+              <Dot shape={LIFE_SHAPES[row.state]} />{stateText(t.life, row)}
+            </span>
             {#if row.failed}
               <span class="flex gap-1.5 text-note text-text-2">
                 <span class="text-caution"><Icon name="caution" /></span>{t.form.failures[row.failed]}

@@ -236,7 +236,7 @@ for (const width of WIDTHS) {
         await page
           .getByRole("textbox", { name: "Por qué esta empresa" })
           .fill("Su cadena de frío es la mejor de la región.");
-        await page.getByText("La app todavía no sabe").waitFor();
+        await page.getByText("Esto solo lo puedes escribir tú").waitFor({ state: "hidden" });
       }));
 
     test(`form ${look}`, ({ browser }) =>
@@ -248,6 +248,7 @@ for (const width of WIDTHS) {
         await openList(page);
         await page.getByRole("grid").getByRole("row").nth(1).click();
         await page.getByRole("button", { name: "Answers", exact: true }).click();
+        await page.locator("[data-page] img").first().waitFor({ state: "attached" });
         await page.getByRole("button", { name: "Copy: Email" }).click();
       }));
 
@@ -259,6 +260,7 @@ for (const width of WIDTHS) {
         await openList(page);
         await page.getByRole("grid").getByRole("row").nth(1).click();
         await page.getByRole("button", { name: "Respuestas", exact: true }).click();
+        await page.locator("[data-page] img").first().waitFor({ state: "attached" });
         await page.getByRole("button", { name: "Preparar", exact: true }).click();
         await page.getByRole("button", { name: "Mostrar en la carpeta" }).waitFor({ timeout: 25_000 });
       }));

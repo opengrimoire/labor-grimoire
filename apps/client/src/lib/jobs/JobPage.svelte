@@ -242,7 +242,7 @@
     {/if}
     <StepButtons />
     <LifeMenu row={job} />
-    <div role="group" aria-label={t.sides.label} class="ml-auto flex gap-2 min-[75rem]:hidden">
+    <div role="group" aria-label={t.sides.label} class="ml-auto flex flex-wrap gap-2 min-[75rem]:hidden">
       {@render choice(t.sides.job, side === "job", () => (side = "job"))}
       {@render papers(side === "paper")}
     </div>
