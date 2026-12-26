@@ -50,7 +50,7 @@ async fn full_desk() -> Desk {
     app.connect_browsers().await.expect("a connection");
     let id = add(app, KEPT).await;
     app.happen(&[id], Happened::Prepare).await.expect("a start");
-    prepare(app).await;
+    prepare(app, 0).await;
     assert!(desk.drawer.secret().is_some());
     desk
 }
@@ -67,11 +67,11 @@ async fn add(app: &App, posting: &str) -> Id {
     app.add_job(posting).await.expect("a job").view.row.id
 }
 
-/// Lets the app work until it finished one application.
-async fn prepare(app: &App) {
+/// Lets the app work until it finished one more application than these.
+async fn prepare(app: &App, done: usize) {
     let worker = app.clone();
     let work = tokio::spawn(async move { worker.work(|error| panic!("{error}")).await });
-    app.progress(0).await.expect("the end");
+    app.progress(done).await.expect("the end");
     work.abort();
     assert!(work.await.is_err());
 }
@@ -161,8 +161,9 @@ async fn a_backup_brings_everything_back_and_leaves_the_server_alone() {
             .any(|file| file.to_string_lossy().contains(CHOSEN))
     );
 
-    // The documents are made again when the person looks at them.
+    // The app makes the documents again.
     assert!(!desk.home.data().join("documents").exists());
+    prepare(app, 1).await;
     let id = &app.jobs().await.expect("the jobs").jobs[0].id;
     let made = app.files(id, |error| panic!("{error}")).await;
     let view = made.expect("the documents");

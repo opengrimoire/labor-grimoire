@@ -610,6 +610,11 @@ async fn from_a_backup(checks: &mut Checks, app: &App, home: &Path, sent: &str, 
         &(person().person.name.as_str(), before.len()),
     );
     other.restore().await.expect("everything");
+    let with_files = before.iter().filter(|row| row.state == Shown::Ready);
+    let worker = other.clone();
+    let work = tokio::spawn(async move { worker.work(|error| panic!("{error}")).await });
+    let made = other.progress(with_files.count() - 1).await;
+    made.expect("the files of the ready ones");
     checks.same(
         "another computer has everything after a restore, also what was sent",
         &(
@@ -629,6 +634,7 @@ async fn from_a_backup(checks: &mut Checks, app: &App, home: &Path, sent: &str, 
         &made.expect("the files").files.len(),
         &2,
     );
+    work.abort();
 }
 
 /// The answer of a model that this test wrote, as a person pastes it.

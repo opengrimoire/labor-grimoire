@@ -213,8 +213,12 @@ async fn take(connection: &mut SqliteConnection) -> Result<(), StoreError> {
             .await?;
     }
     for statement in [
-        // The backup has no files of the documents, and the app makes them again.
+        // The backup has no files of the documents. An application that had them waits until the app makes them again.
         "UPDATE main.applications SET files = NULL".to_owned(),
+        "UPDATE main.applications SET life = json_set(life, '$.stage', json('{\"stage\":\"preparing\"}')) \
+         WHERE life ->> '$.stage.stage' = 'prepared' AND life ->> '$.stage.failed' IS NULL \
+         AND life ->> '$.closed' IS NULL"
+            .to_owned(),
         format!("DELETE FROM main.settings WHERE name NOT IN {OF_THE_COMPUTER}"),
         format!(
             "INSERT INTO main.settings SELECT * FROM whole.settings WHERE name NOT IN {OF_THE_COMPUTER}"
@@ -257,7 +261,7 @@ mod tests {
     use lg_core::dossier::{Detail, Dossier};
     use lg_core::journal::Journal;
     use lg_core::letter::Letter;
-    use lg_core::life::{Event, Life, Sending};
+    use lg_core::life::{Event, Failed, Life, Sending};
     use lg_core::reminder::Reminder;
     use lg_forms::form::Form;
     use lg_jobs::job::Job;
@@ -390,6 +394,36 @@ mod tests {
         let mut known: Vec<&str> = TABLES.iter().copied().chain(["settings"]).collect();
         known.sort_unstable();
         assert_eq!(tables, known);
+    }
+
+    #[tokio::test]
+    async fn an_application_that_had_files_is_prepared_again_after_a_restore() {
+        let (one, other) = (tempfile::tempdir(), tempfile::tempdir());
+        let (one, other) = (one.expect("a folder"), other.expect("another folder"));
+        let old = Store::open(&one.path().join("labor.sqlite")).await;
+        let old = old.expect("a database");
+        let next = |life: &Life, event| life.next(event).expect("a step");
+        let preparing = next(&Life::default(), Event::Prepare);
+        let ready = next(&preparing, Event::Finish(None));
+        let failed = next(&preparing, Event::Finish(Some(Failed::File)));
+        for (id, life) in [("a", &Life::default()), ("b", &ready), ("c", &failed)] {
+            let mut job = saved(id, "Mesero\nPuebla");
+            job.life = life.clone();
+            old.write(&[Write::Job(&job)]).await.expect("a save");
+        }
+        let path = one.path().join("copy.sqlite");
+        old.save_whole(&path).await.expect("a backup");
+
+        let new = Store::open(&other.path().join("labor.sqlite")).await;
+        let new = new.expect("another database");
+        let whole = Whole::read(&path).await.expect("a whole backup");
+        new.replace_all(&whole).await.expect("a restore");
+        for (id, life) in [("a", &Life::default()), ("b", &preparing), ("c", &failed)] {
+            let job = new.job(id).await.expect("a read").expect("a job");
+            assert_eq!((&job.life, job.files.is_none()), (life, true), "{id}");
+        }
+        let waiting = new.jobs_to_prepare().await.expect("a read");
+        assert_eq!(waiting.len(), 1);
     }
 
     #[tokio::test]
