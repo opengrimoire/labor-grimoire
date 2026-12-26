@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect } from "@playwright/test";
-import type { Desk, Pages } from "./desk.ts";
+import { expect, type Page } from "@playwright/test";
+import type { Desk, OpenPopup, Pages } from "./desk.ts";
 
 const FORMS = new URL("../../../../fixtures/forms/", import.meta.url);
 const JOB = readFileSync(new URL("../../../../fixtures/jobs/ben-carter-1.txt", import.meta.url), "utf8");
@@ -24,6 +24,14 @@ export interface PreparedJob {
   readonly company: string;
 }
 
+/** Asks for the application to a job, and waits until it has its files. */
+export async function prepare(desk: Desk, id: string): Promise<void> {
+  await desk.ask("happen", { ids: [id], happened: { event: "prepare" } });
+  await expect
+    .poll(() => desk.ask("files", { id }), { timeout: 20_000 })
+    .toMatchObject({ files: expect.anything() });
+}
+
 /** An application with its files. */
 export async function preparedJob(desk: Desk): Promise<PreparedJob> {
   await desk.ask("add_job", { text: JOB });
@@ -32,9 +40,18 @@ export async function preparedJob(desk: Desk): Promise<PreparedJob> {
   };
   const [job] = jobs;
   if (!job) throw new Error("the app did not keep the job");
-  await desk.ask("happen", { ids: [job.id], happened: { event: "prepare" } });
-  await expect
-    .poll(() => desk.ask("files", { id: job.id }), { timeout: 20_000 })
-    .toMatchObject({ files: expect.anything() });
+  await prepare(desk, job.id);
   return { id: job.id, title: job.about.title, company: job.about.company };
+}
+
+/** Goes from the press on the button of the extension to the fill, for the job with this title. */
+export async function fillFromPopup(desk: Desk, page: Page, title: string): Promise<OpenPopup> {
+  const popup = await desk.press(page);
+  await popup.shows("Fill th");
+  if (!(await popup.text()).includes("Application of this form"))
+    await popup.press("Fill the form of this page");
+  await popup.choose(title);
+  expect(await popup.shows("Undo cannot take that back.")).toContain(title);
+  await popup.press("Fill this form");
+  return popup;
 }

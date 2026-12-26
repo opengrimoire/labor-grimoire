@@ -2,9 +2,8 @@ import { writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import type { Desk, OpenPopup } from "./desk.ts";
 import { expect, test } from "./fixtures.ts";
-import { formPage, preparedJob, type PreparedJob } from "./jobs.ts";
+import { fillFromPopup, formPage, preparedJob, type PreparedJob } from "./jobs.ts";
 
-const FILL = "Fill this form";
 const OTHER_JOB =
   "Baker\n\nCompany: Roble Bakery\nLocation: Austin, Texas\n\nRequirements\n- Two years of experience with sourdough\n- Work on weekends\n";
 
@@ -20,18 +19,6 @@ async function openForm(desk: Desk, name = "workable.html"): Promise<{ page: Pag
   return { page, job: await preparedJob(desk) };
 }
 
-/** Goes from the press on the button of the extension to the fill. */
-async function startFill(desk: Desk, page: Page, job: PreparedJob): Promise<OpenPopup> {
-  const popup = await desk.press(page);
-  await popup.shows("Fill th");
-  if (!(await popup.text()).includes("Application of this form"))
-    await popup.press("Fill the form of this page");
-  await popup.choose(job.title);
-  expect(await popup.shows("Undo cannot take that back.")).toContain(job.title);
-  await popup.press(FILL);
-  return popup;
-}
-
 /** How many fields of the page have the line of a pencil. */
 function marks(page: Page): Promise<number> {
   return page.evaluate(
@@ -43,7 +30,7 @@ test("a form is filled, confirmed and undone from the popup", async ({ desk }) =
   const { page, job } = await openForm(desk);
   await page.getByLabel("First name").fill("Benjamin");
   await page.getByLabel("Last name").fill("Carter Lee");
-  const popup = await startFill(desk, page, job);
+  const popup = await fillFromPopup(desk, page, job.title);
   await popup.shows("Filled:");
   await picture(popup, "filled");
   const shown = await popup.shows("To confirm: 2");
@@ -72,12 +59,11 @@ test("a form is filled, confirmed and undone from the popup", async ({ desk }) =
   await expect(page.getByLabel("First name")).toHaveValue("Benjamin");
   await expect(page.getByLabel("Email")).toHaveValue("");
   expect(await marks(page)).toBe(0);
-  expect(await page.evaluate(() => (globalThis as unknown as { submits: number }).submits)).toBe(0);
 });
 
 test("a popup that opens during a fill shows how it ends", async ({ desk }) => {
   const { page, job } = await openForm(desk);
-  const first = await startFill(desk, page, job);
+  const first = await fillFromPopup(desk, page, job.title);
   await first.close();
   const second = await desk.press(page);
   await second.shows("Filled:");
@@ -90,7 +76,7 @@ test("a popup that opens during a fill shows how it ends", async ({ desk }) => {
 
 test("a popup that closes during a fill leaves the answers and no marks", async ({ desk }) => {
   const { page, job } = await openForm(desk);
-  const popup = await startFill(desk, page, job);
+  const popup = await fillFromPopup(desk, page, job.title);
   await popup.close();
   await expect.poll(() => marks(page)).toBeGreaterThan(0);
   await expect.poll(() => marks(page), { timeout: 15_000 }).toBe(0);
@@ -101,7 +87,7 @@ test("a page without a form says so", async ({ desk }) => {
   const address = "https://empty.example/apply";
   const page = await desk.visit(address, { [address]: "<!doctype html><title>Soon</title>" });
   const job = await preparedJob(desk);
-  const popup = await startFill(desk, page, job);
+  const popup = await fillFromPopup(desk, page, job.title);
   const shown = await popup.shows("This page shows no form that the extension can fill.");
   expect(shown).toContain("paste it in Labor Grimoire");
   await picture(popup, "no-form");
@@ -111,7 +97,7 @@ test("an answer from a page helps in the form of another job", async ({ desk }) 
   const { page, job } = await openForm(desk);
   const other = await desk.ask("add_job", { text: OTHER_JOB });
   expect(other).toMatchObject({ view: { about: { title: "Baker" } } });
-  const popup = await startFill(desk, page, job);
+  const popup = await fillFromPopup(desk, page, job.title);
   await popup.shows("Filled:");
   await popup.close();
 
@@ -129,7 +115,7 @@ test("an answer from a page helps in the form of another job", async ({ desk }) 
   await picture(again, "kept");
 
   await page.reload();
-  const next = await startFill(desk, page, { ...job, title: "Baker" });
+  const next = await fillFromPopup(desk, page, "Baker");
   await next.shows("To confirm");
   await expect(page.getByRole("radiogroup").getByRole("radio", { checked: true })).toHaveCount(0);
   await next.press("Use the answer for: Do you have a forklift license?");

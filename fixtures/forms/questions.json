@@ -102,6 +102,179 @@
       "is_cut": false
     }
   ],
+  "greenhouse.html": [
+    {
+      "section": "Apply for this job",
+      "label": "First Name",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Apply for this job",
+      "label": "Last Name",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Apply for this job",
+      "label": "Email",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Apply for this job",
+      "label": "Country",
+      "description": "",
+      "options": [],
+      "input": "choice",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Apply for this job",
+      "label": "Phone",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Apply for this job",
+      "label": "Resume/CV",
+      "description": "Attach",
+      "options": [],
+      "input": "file",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Apply for this job",
+      "label": "LinkedIn Profile",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": false,
+      "is_cut": false
+    },
+    {
+      "section": "Apply for this job",
+      "label": "Are you legally authorized to work in the United States?",
+      "description": "",
+      "options": [],
+      "input": "choice",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Voluntary Self-Identification",
+      "label": "Gender",
+      "description": "",
+      "options": [],
+      "input": "choice",
+      "is_required": false,
+      "is_cut": false
+    }
+  ],
+  "lever.html": [
+    {
+      "section": "Submit your application",
+      "label": "ATTACH RESUME/CV",
+      "description": "Resume/CV",
+      "options": [],
+      "input": "file",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Submit your application",
+      "label": "Full name",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Submit your application",
+      "label": "Email",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Submit your application",
+      "label": "Phone",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": false,
+      "is_cut": false
+    },
+    {
+      "section": "Submit your application",
+      "label": "Current company",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": false,
+      "is_cut": false
+    },
+    {
+      "section": "Links",
+      "label": "LinkedIn URL",
+      "description": "",
+      "options": [],
+      "input": "text",
+      "is_required": false,
+      "is_cut": false
+    },
+    {
+      "section": "Questions",
+      "label": "Can you work at night?",
+      "description": "",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "input": "choice",
+      "is_required": true,
+      "is_cut": false
+    },
+    {
+      "section": "Additional information",
+      "label": "Add a cover letter or anything else you want to share.",
+      "description": "",
+      "options": [],
+      "input": "long_text",
+      "is_required": false,
+      "is_cut": false
+    },
+    {
+      "section": "U.S. Equal Employment Opportunity information",
+      "label": "Race",
+      "description": "",
+      "options": [
+        "Hispanic or Latino",
+        "White (Not Hispanic or Latino)",
+        "Decline to self-identify"
+      ],
+      "input": "choice",
+      "is_required": false,
+      "is_cut": false
+    }
+  ],
   "workable.html": [
     {
       "section": "Personal information",

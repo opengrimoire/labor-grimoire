@@ -289,6 +289,34 @@ fn the_questions_that_the_extension_reads_are_known() {
         ]
     );
     assert_eq!(
+        asks("greenhouse.html"),
+        [
+            Asks::Known(Kind::FirstName),
+            Asks::Known(Kind::LastName),
+            Asks::Known(Kind::Email),
+            Asks::Known(Kind::Country),
+            Asks::Known(Kind::Phone),
+            Asks::Known(Kind::CvFile),
+            Asks::Known(Kind::Linkedin),
+            Asks::Known(Kind::WorkPermission),
+            Asks::Yours(Yours::Gender),
+        ]
+    );
+    assert_eq!(
+        asks("lever.html"),
+        [
+            Asks::Known(Kind::CvFile),
+            Asks::Known(Kind::FullName),
+            Asks::Known(Kind::Email),
+            Asks::Known(Kind::Phone),
+            Asks::Known(Kind::CurrentEmployer),
+            Asks::Known(Kind::Linkedin),
+            Asks::Known(Kind::Schedule),
+            Asks::Unknown,
+            Asks::Yours(Yours::Race),
+        ]
+    );
+    assert_eq!(
         asks("workable.html"),
         [
             Asks::Known(Kind::FirstName),

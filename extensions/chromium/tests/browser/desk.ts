@@ -155,6 +155,42 @@ export class OpenPopup {
 /** The invented person who uses the computer. */
 const PERSON = "ben-carter";
 
+/** The name that a page has for the counter of the desk. */
+const COUNTER = "tellDesk";
+
+/** Tells the desk what only a person may do in a page, also when the page then sends nothing. */
+function watchPage(counter: string): void {
+  const tell = (what: string): void => {
+    (globalThis as unknown as Record<string, (what: string) => void>)[counter]?.(`${what} ${location.href}`);
+  };
+  const isButton = (one: EventTarget): boolean =>
+    one instanceof Element && one.matches("button, summary, a[href], [type=submit], [type=image]");
+  addEventListener(
+    "submit",
+    () => {
+      tell("submit");
+    },
+    true,
+  );
+  addEventListener(
+    "click",
+    (event) => {
+      if (event.composedPath().some(isButton)) tell("press");
+    },
+    true,
+  );
+  for (const way of ["submit", "requestSubmit"] as const) {
+    const original = Reflect.get(HTMLFormElement.prototype, way) as (
+      this: HTMLFormElement,
+      ...input: []
+    ) => void;
+    HTMLFormElement.prototype[way] = function (this: HTMLFormElement, ...input: []): void {
+      tell(way);
+      original.apply(this, input);
+    };
+  }
+}
+
 /** The pages of a test with their scripts, by address. */
 export type Pages = Readonly<Record<string, string>>;
 
@@ -165,7 +201,7 @@ export type Pages = Readonly<Record<string, string>>;
 export class Desk {
   /** Addresses that a page or the extension wanted and that no test gave. Nothing answered them. */
   readonly outside: string[] = [];
-  /** Everything that a page sent and that is not a visit. */
+  /** Everything that a page sent and that is not a visit, each submit of a form, and each press on a button or a link. */
   readonly sent: string[] = [];
   readonly #folder: string;
   readonly #program: string;
@@ -298,6 +334,8 @@ export class Desk {
       ],
     });
     this.#context = context;
+    await context.exposeFunction(COUNTER, (what: string) => void this.sent.push(what));
+    await context.addInitScript(watchPage, COUNTER);
     await context.route(/^https?:/u, async (route) => {
       const request = route.request();
       const address = request.url();

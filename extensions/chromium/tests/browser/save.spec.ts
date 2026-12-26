@@ -221,3 +221,17 @@ test("the popup has the letters of the app", async ({ desk }) => {
   const fonts = `[...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family)`;
   await expect.poll(() => popup.run(fonts)).toEqual(["Public Sans"]);
 });
+
+test("the harness sees a submit that the page keeps for itself", async ({ desk }) => {
+  const address = "https://jobs.bakery.example/apply";
+  const form = `<form onsubmit="return false"><button>Send</button></form><form id="other"><input name="a" required></form>`;
+  const page = await desk.visit(address, { [address]: `<!doctype html><title>Bakery</title>${form}` });
+  await page.getByText("Send").click();
+  await expect.poll(() => desk.sent).toEqual([`press ${address}`, `submit ${address}`]);
+  await page.evaluate(() => {
+    document.querySelector<HTMLFormElement>("#other")?.requestSubmit();
+  });
+  await expect.poll(() => desk.sent.at(-1)).toBe(`requestSubmit ${address}`);
+  expect(desk.outside).toEqual([]);
+  desk.sent.length = 0;
+});
