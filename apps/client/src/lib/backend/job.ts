@@ -55,6 +55,10 @@ export type Region = (typeof REGIONS)[number];
 export const STATES = ["needs_you", "ready", "preparing", "saved", "talking", "sent", "closed"] as const;
 export type JobState = (typeof STATES)[number];
 
+/** What the person can say about an application. They match `Action` in `crates/lg-core/src/life.rs`. */
+export const ACTIONS = ["prepare", "send", "talk", "close", "back"] as const;
+export type JobAction = (typeof ACTIONS)[number];
+
 /** Why the app could not make the documents. They match `Failed` in `crates/lg-core/src/life.rs`. */
 export const FAILURES = ["signs", "document", "full", "file"] as const;
 export type JobFailure = (typeof FAILURES)[number];
@@ -86,6 +90,8 @@ export const ofRow = {
   opening: string,
   about,
   state: oneOf(...STATES),
+  /** What the person can say about it now. */
+  can: array(oneOf(...ACTIONS)),
   failed: nullable(oneOf(...FAILURES)),
   sent: nullable(day),
   closed: nullable(object({ outcome: oneOf(...OUTCOMES), on: day })),

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { paste, posting } from "./postings";
+import { askCore, QUESTIONS } from "./forms";
+import { addJobs, paste, posting } from "./postings";
 
 const field = (page: Page): Locator => page.getByRole("textbox", { name: "Paste the text of a job here" });
 const rows = (page: Page): Locator => page.getByRole("grid", { name: "Jobs" }).locator("tbody tr");
@@ -70,7 +71,8 @@ test("a job is opened and removed with the keyboard, and undo brings it back", a
   await expect(heading(page, "Cashier")).toBeFocused();
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
   await rows(page).first().focus();
-  await page.keyboard.press("Tab");
+  // The checkbox, the state and the menu of the row.
+  for (let stop = 0; stop < 3; stop += 1) await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menuitem", { name: "Remove" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -121,5 +123,91 @@ test("the list and the page of a job have no accessibility problem", async ({ pa
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await rows(page).first().click();
   await expect(heading(page, "Developer Advocate, Payments Platform")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+const state = (row: Locator, name: string): Locator => row.getByRole("button", { name, exact: true });
+
+/** Opens the list with some jobs, each with a form of one question that the person did not answer. */
+async function openPrepared(page: Page, texts: readonly string[]): Promise<void> {
+  const id = randomUUID();
+  await page.goto(`/?page=${id}&person=ben-carter`);
+  await addJobs(page, id, texts);
+  const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
+  const questions = QUESTIONS.filter(({ label }) => label === "Are you willing to travel?");
+  for (const job of jobs) {
+    await askCore(page, id, "receive_form", { id: job.id, data: { from: "page", questions } });
+  }
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await expect(rows(page)).toHaveCount(texts.length);
+}
+
+test("the app prepares the jobs that the person selects, and only those", async ({ page }) => {
+  await openPrepared(page, [CASHIER, BAKER, posting("ben-carter-1")]);
+  const bar = page.getByRole("region", { name: "Selected jobs" });
+  await expect(bar).toHaveCount(0);
+  await rows(page).nth(1).getByRole("checkbox").check();
+  await rows(page).last().focus();
+  await page.keyboard.press("Space");
+  await expect(bar).toContainText("Selected: 2");
+  await bar.getByRole("button", { name: "Prepare 2" }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(rows(page).last()).toBeFocused();
+  for (const at of [1, 2])
+    await expect(state(rows(page).nth(at), "Needs you")).toBeVisible({ timeout: 20_000 });
+  await expect(state(rows(page).first(), "Saved")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Select all" }).check();
+  await expect(bar).toContainText("Selected: 3");
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
+});
+
+test("the state of a job changes in its row, and goes back", async ({ page }) => {
+  await openPrepared(page, [CASHIER]);
+  const row = rows(page).first();
+  await state(row, "Saved").click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Prepare", "I sent it", "I do not want this job"]);
+  await page.getByRole("menuitem", { name: "I sent it" }).click();
+  await state(row, "Sent").click();
+  await page.getByRole("menuitem", { name: "They answered" }).click();
+  await state(row, "In contact").click();
+  await page.getByRole("menuitem", { name: "They said no" }).click();
+  await state(row, "They said no").click();
+  await expect(page.getByRole("menuitem")).toHaveText(["One step back"]);
+  await page.keyboard.press("Enter");
+  await expect(state(row, "In contact")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(state(row, "They said no")).toBeVisible();
+  await expect(heading(page, "Jobs")).toBeVisible();
+});
+
+test("an answer in one job changes the state of the others in the list", async ({ page }) => {
+  await openPrepared(page, [CASHIER, BAKER]);
+  await page.getByRole("checkbox", { name: "Select all" }).check();
+  await page.getByRole("button", { name: "Prepare 2" }).click();
+  for (const at of [0, 1])
+    await expect(state(rows(page).nth(at), "Needs you")).toBeVisible({ timeout: 20_000 });
+  await rows(page).first().press("Enter");
+  await page.getByRole("button", { name: "Answers", exact: true }).click();
+  const travel = page.getByRole("group", { name: "Questions of the form" }).getByRole("listitem");
+  await travel.getByRole("button").first().click();
+  await travel.getByRole("combobox").click();
+  await page.getByRole("option", { name: "Yes", exact: true }).click();
+  await expect(travel.getByRole("button", { name: /^Copy/u })).toBeVisible();
+  await page.getByRole("button", { name: "All jobs" }).click();
+  for (const at of [0, 1]) await expect(state(rows(page).nth(at), "Ready")).toBeVisible();
+});
+
+test("a job whose files cannot be made says why in its row", async ({ page }) => {
+  await openPrepared(page, [CASHIER]);
+  const id = new URL(page.url()).searchParams.get("page") ?? "";
+  await askCore(page, id, "change", {
+    changes: [{ change: "write_detail", detail: "name", text: "Ben Carter \u{1F9C1}" }],
+    writing: null,
+  });
+  await state(rows(page).first(), "Saved").click();
+  await page.getByRole("menuitem", { name: "Prepare" }).click();
+  await expect(rows(page).first()).toContainText("A PDF cannot show one of the signs", { timeout: 20_000 });
+  await expect(state(rows(page).first(), "Needs you")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

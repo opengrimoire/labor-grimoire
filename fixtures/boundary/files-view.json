@@ -13,6 +13,7 @@
     "language": "es"
   },
   "state": "needs_you",
+  "can": ["prepare", "send", "close", "back"],
   "failed": null,
   "sent": null,
   "closed": null,

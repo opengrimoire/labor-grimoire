@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
-import { receiveForm } from "./forms";
+import { askCore, receiveForm } from "./forms";
 import { addJobs, LONG_JOB, posting, RISKY } from "./postings";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
@@ -59,12 +59,31 @@ async function openList(page: Page): Promise<void> {
   await page.getByRole("grid").waitFor();
 }
 
-/** Opens the list with some jobs of several people. */
+/** What happened to the first jobs of the list, for a picture with each state. */
+const HAPPENED = [
+  [],
+  [{ event: "prepare" }],
+  [{ event: "send", on: null }],
+  [{ event: "send", on: null }, { event: "talk" }],
+  [
+    { event: "send", on: null },
+    { event: "close", outcome: "rejected", on: null },
+  ],
+];
+
+/** Opens the list with some jobs of several people, in several states. Two of them are selected. */
 async function openJobs(page: Page): Promise<void> {
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=mariana-lopez`);
   await addJobs(page, id, JOBS.map(posting));
+  const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
+  for (const [at, all] of HAPPENED.entries()) {
+    for (const happened of all) await askCore(page, id, "happen", { ids: [jobs[at]?.id], happened });
+  }
   await openList(page);
+  await page.getByRole("button", { name: /^(Needs you|Te espera)$/u }).waitFor();
+  await page.getByRole("row").nth(1).getByRole("checkbox").check();
+  await page.getByRole("row").nth(3).getByRole("checkbox").check();
 }
 
 for (const width of WIDTHS) {

@@ -8,7 +8,7 @@ use jiff::civil::Date;
 use lg_core::change::{Change, ChangeError};
 use lg_core::language::Language;
 use lg_core::letter::Letter;
-use lg_core::life::{Closed, Failed, Life, Shown, Stage};
+use lg_core::life::{Action, Closed, Failed, Life, Shown, Stage};
 use lg_core::profile::{FactKind, Id, Profile};
 use lg_core::text::is_same;
 use lg_forms::form::Form;
@@ -39,6 +39,8 @@ pub struct JobRow {
     pub about: About,
     /// Where the application is.
     pub state: Shown,
+    /// What the person can say about it now.
+    pub can: Vec<Action>,
     /// Why the app could not make its documents.
     pub failed: Option<Failed>,
     /// The day when the person sent it.
@@ -211,6 +213,7 @@ impl App {
         JobRow {
             added: self.day(listed.added),
             state: life.shown(is_waiting),
+            can: life.can(),
             failed: match life.stage {
                 Stage::Prepared { failed } => failed,
                 _ => None,

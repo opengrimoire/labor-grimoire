@@ -15,6 +15,7 @@
         "language": "es"
       },
       "state": "sent",
+      "can": ["talk", "close", "back"],
       "failed": null,
       "sent": "2026-03-09",
       "closed": null

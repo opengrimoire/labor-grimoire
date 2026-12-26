@@ -106,6 +106,22 @@ pub enum Event {
     Back,
 }
 
+/// What the person can say about an application. The other events are of the app.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Action {
+    /// [`Event::Prepare`].
+    Prepare,
+    /// [`Event::Send`].
+    Send,
+    /// [`Event::Talk`].
+    Talk,
+    /// [`Event::Close`].
+    Close,
+    /// [`Event::Back`].
+    Back,
+}
+
 /// An event that is not possible now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 #[error("the application cannot do this now")]
@@ -175,6 +191,30 @@ impl Life {
             stage,
             closed: None,
         })
+    }
+
+    /// What the person can say now. It asks [`Life::next`], so it can never differ from it.
+    #[must_use]
+    pub fn can(&self) -> Vec<Action> {
+        let on = Date::ZERO;
+        let sending = Sending {
+            on,
+            copy: Id::new(),
+        };
+        let closed = Closed {
+            outcome: Outcome::NoAnswer,
+            on,
+        };
+        [
+            (Action::Prepare, Event::Prepare),
+            (Action::Send, Event::Send(sending)),
+            (Action::Talk, Event::Talk),
+            (Action::Close, Event::Close(closed)),
+            (Action::Back, Event::Back),
+        ]
+        .into_iter()
+        .filter_map(|(action, event)| self.next(event).is_ok().then_some(action))
+        .collect()
     }
 
     /// What was sent, also after the end.
@@ -344,6 +384,27 @@ mod tests {
                 life
             };
             assert_eq!(open, expected);
+        }
+    }
+
+    #[test]
+    fn the_person_can_do_only_what_is_possible_now() {
+        use Action::{Back, Close, Prepare, Send, Talk};
+        let prepared = vec![Prepare, Send, Close, Back];
+        assert_eq!(
+            stages().map(|stage| at(stage).can()),
+            [
+                vec![Prepare, Send, Close],
+                vec![Close, Back],
+                prepared.clone(),
+                prepared,
+                vec![Talk, Close, Back],
+                vec![Close, Back],
+            ]
+        );
+        for stage in stages() {
+            let closed = at(stage).next(Event::Close(end())).expect("an end");
+            assert_eq!(closed.can(), [Back]);
         }
     }
 

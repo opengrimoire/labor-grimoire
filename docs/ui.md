@@ -83,19 +83,19 @@ The navigation is 160 px wide and has words only: Today, Jobs, Find, Profile, an
 
 They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its own. `pnpm run dev` shows them all at `/#pieces`.
 
-| Piece                   | What it does                                                                                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                                                               |
-| `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read.                                         |
-| `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                                                                               |
-| `Select`                | One choice of a list, with typing to find it. An option can have a shorter text for the closed field.                                                                    |
-| `Checkbox`, `DayField`  | A choice that is on or off, and a day of a month that the arrows move through                                                                                            |
-| `Menu`                  | Actions of one thing. With an icon it is the small button of a line, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
-| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                                                                   |
-| `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                                                         |
-| `Table`                 | Rows that the arrows move through                                                                                                                                        |
-| `Dialog`                | A question that blocks the page. It is rare.                                                                                                                             |
-| `Frame`                 | Navigation and page                                                                                                                                                      |
+| Piece                   | What it does                                                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                                                                                                           |
+| `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read.                                                                                     |
+| `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                                                                                                                           |
+| `Select`                | One choice of a list, with typing to find it. An option can have a shorter text for the closed field.                                                                                                                |
+| `Checkbox`, `DayField`  | A choice that is on or off, and a day of a month that the arrows move through                                                                                                                                        |
+| `Menu`                  | Actions of one thing. With an icon it is the small button of a line, with a shape it is a state that can change, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
+| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                                                                                                               |
+| `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                                                                                                     |
+| `Table`                 | Rows that the arrows move through, and that can be selected                                                                                                                                                          |
+| `Dialog`                | A question that blocks the page. It is rare.                                                                                                                                                                         |
+| `Frame`                 | Navigation and page                                                                                                                                                                                                  |
 
 ## First use
 
@@ -113,6 +113,11 @@ The page has one field on top, "Paste the text of a job here", and below it the 
 - A text that cannot be saved stays in the field, with the reason under it. An address alone is not the text of a job.
 - A job without a title shows its first words in another style, so nobody takes them for a title.
 - "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
+- A row shows the state of the application, as a shape and a word. The state is a menu with only what can happen next: "Prepare", "I sent it", "They answered", how it ended, and one step back.
+- Each row has a checkbox. While jobs are selected, a bar at the bottom has "Prepare" with the number of those that can be prepared now. The app prepares them one after another, and the state of each row follows.
+- In a narrow window the company stands under the title, and the place and the day are hidden.
+- When the app cannot make the files of a job, the reason is in its row, and the other jobs go on.
+- The list is read each time that it shows, because an answer in one job can change others.
 - A job that opens takes the keyboard to its name, and the way back returns it to the row of the job.
 - The profile, the answers for forms and the jobs have one history. Undo opens the page where something changed, and stays where it is when several applications changed.
 

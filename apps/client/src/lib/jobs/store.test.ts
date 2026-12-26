@@ -14,8 +14,8 @@ function job(id: string, title = id): JobView {
   return { ...sample, id, about: { ...sample.about, title } };
 }
 
-function row({ id, added, opening, about, state, failed, sent, closed }: JobView): JobRow {
-  return { id, added, opening, about, state, failed, sent, closed };
+function row({ id, added, opening, about, state, can, failed, sent, closed }: JobView): JobRow {
+  return { id, added, opening, about, state, can, failed, sent, closed };
 }
 
 /** A core that keeps jobs in memory. A test can replace one of its answers. */
@@ -203,4 +203,28 @@ test("the work in the background is asked again after an error, from where it wa
     expect(progress.mock.calls).toEqual([[0], [1], [1]]);
   });
   expect(store.rows?.[0]?.state).toBe("ready");
+});
+
+test("a list that came while an application was finished is read again", async () => {
+  const { store, core, saved } = start({ ...job("j1"), state: "preparing" });
+  let report: (progress: { number: number; jobs: JobRow[] }) => void = () => undefined;
+  const progress = vi
+    .fn<Backend["progress"]>()
+    .mockReturnValueOnce(new Promise((resolve) => (report = resolve)))
+    .mockReturnValue(new Promise(() => undefined));
+  const old = { jobs: saved.map(row), ...possible };
+  const ready = { ...job("j1"), state: "ready" } as const;
+  const list = vi.fn<Backend["jobs"]>().mockImplementationOnce(async () => {
+    report({ number: 1, jobs: [row(ready)] });
+    await vi.waitFor(() => {
+      expect(progress).toHaveBeenCalledTimes(2);
+    });
+    return old;
+  });
+  list.mockResolvedValue({ jobs: [row(ready)], ...possible });
+  Object.assign(core, { progress, jobs: list });
+  void store.watch(0);
+  await store.load();
+  expect(list).toHaveBeenCalledTimes(2);
+  expect(store.rows?.map(({ state }) => state)).toEqual(["ready"]);
 });

@@ -100,6 +100,12 @@
         { label: "Delete", onselect: () => (last = "delete") },
       ]}
     />
+    <Menu
+      label="Ready"
+      kind="quiet"
+      shape="full"
+      items={[{ label: "Sent", onselect: () => (last = "sent") }]}
+    />
     <Menu label="Save as" kind="main" pending items={[{ label: "PDF", onselect: () => (last = "pdf") }]} />
     <Menu label="Options" icon="move" items={[{ label: "Move up", onselect: () => (last = "up") }]} />
     <DayField label="Day" value={day} onselect={(next: string) => (day = next)} />
@@ -143,7 +149,7 @@
   {@render piece("Note", notes)}
 
   {#snippet dots()}
-    {#each ["full", "inner", "half", "empty"] as const as shape (shape)}
+    {#each ["full", "inner", "half", "empty", "done", "talk", "ended"] as const as shape (shape)}
       <span class="inline-flex items-center gap-1.5"><Dot {shape} />{shape}</span>
     {/each}
   {/snippet}
@@ -157,12 +163,12 @@
           { id: "title", label: "Job", wide: true, compare: (a, b) => a.title.localeCompare(b.title) },
           { id: "company", label: "Company", compare: (a, b) => a.company.localeCompare(b.company) },
           { id: "state", label: "State" },
-          { id: "date", label: "Date", minor: true, compare: (a, b) => a.date.localeCompare(b.date) },
+          { id: "date", label: "Date", shownFrom: "medium", compare: (a, b) => a.date.localeCompare(b.date) },
         ]}
         rows={jobs}
         keyOf={(job) => job.id}
         onopen={(job: Job) => (last = `open ${job.company}`)}
-        {selected}
+        selection={{ rows: selected, labelOf: (job: Job) => `Select ${job.title}`, all: "Select all" }}
         bind:order
       >
         {#snippet cell(job, column)}

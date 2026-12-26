@@ -7,6 +7,7 @@ import JOBS from "../../../../../fixtures/boundary/jobs-view.json";
 import LIFE from "../../../../../fixtures/boundary/life.json";
 import SIGNS from "../../../../../fixtures/boundary/signs.json";
 import {
+  ACTIONS,
   FAILURES,
   jobsView,
   jobView,
@@ -31,7 +32,7 @@ it("the interface knows every sign and region of the core", () => {
 });
 
 it("the interface knows every state, failure and end of an application", () => {
-  expect({ states: STATES, failures: FAILURES, outcomes: OUTCOMES }).toEqual(LIFE);
+  expect({ states: STATES, actions: ACTIONS, failures: FAILURES, outcomes: OUTCOMES }).toEqual(LIFE);
 });
 
 /** The tests of the core read the same events. */

@@ -6,6 +6,7 @@ import {
   type JobChange,
   type JobRow,
   type JobView,
+  type JobsView,
   type Moved,
   type NewAnswer,
   type PostingProblem,
@@ -21,8 +22,8 @@ export type AddressResult = "saved" | "refused" | "not_saved";
 const PAUSE = 5_000;
 
 /** The parts of a row in one order. */
-function rowOf({ id, added, opening, about, state, failed, sent, closed }: JobRow): JobRow {
-  return { id, added, opening, about, state, failed, sent, closed };
+function rowOf({ id, added, opening, about, state, can, failed, sent, closed }: JobRow): JobRow {
+  return { id, added, opening, about, state, can, failed, sent, closed };
 }
 
 function isSameRow(one: JobRow, other: JobRow): boolean {
@@ -41,6 +42,8 @@ export class JobStore {
   isUnread = $state(false);
   readonly steps: Steps;
   #backend: Backend | undefined;
+  /** How many times the work in the background said that something finished. */
+  #reports = 0;
 
   constructor(steps = new Steps()) {
     this.steps = steps;
@@ -54,8 +57,7 @@ export class JobStore {
   /** Reads the list, and the job that is open. */
   async load(): Promise<void> {
     this.isUnread = !(await this.steps.read(async () => {
-      const list = await this.#core.jobs();
-      this.rows = list.jobs;
+      const list = await this.#list();
       return this.opened === undefined ? list : this.#read(this.opened);
     }));
   }
@@ -150,6 +152,7 @@ export class JobStore {
       try {
         const { number, jobs } = await this.#core.progress(since);
         since = number;
+        this.#reports += 1;
         for (const row of jobs) this.update(row);
       } catch (error) {
         console.error(error);
@@ -171,6 +174,17 @@ export class JobStore {
   get #core(): Backend {
     if (!this.#backend) throw new Error("the core is not there yet");
     return this.#backend;
+  }
+
+  /** Reads the list. One that the work in the background made old while it came is read again. */
+  async #list(): Promise<JobsView> {
+    for (;;) {
+      const reports = this.#reports;
+      const list = await this.#core.jobs();
+      if (reports !== this.#reports) continue;
+      this.rows = list.jobs;
+      return list;
+    }
   }
 
   async #read(id: string): Promise<JobView> {
@@ -198,8 +212,8 @@ export class JobStore {
     if (job === null && applications.length === 0) return;
     const wasThere = this.rows?.some(({ id }) => id === job) ?? false;
     try {
-      this.rows = (await this.#core.jobs()).jobs;
-      const isThere = this.rows.some(({ id }) => id === job);
+      const list = await this.#list();
+      const isThere = list.jobs.some(({ id }) => id === job);
       if (job === null) {
         if (this.opened !== undefined && applications.includes(this.opened)) await this.#read(this.opened);
       } else if (wasThere && isThere) this.#open(await this.#core.job(job));

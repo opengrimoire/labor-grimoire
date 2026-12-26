@@ -7,11 +7,13 @@
     "class" | "id" | "type" | "checked" | "value" | "onselect"
   > {
     label: string;
+    /** The label is only for a screen reader. */
+    labelHidden?: boolean;
     checked: boolean;
     onselect: (checked: boolean) => void;
   }
 
-  const { label, checked, onselect, ...rest }: Props = $props();
+  const { label, labelHidden = false, checked, onselect, ...rest }: Props = $props();
 </script>
 
 <label class="flex min-h-6 w-fit cursor-pointer items-start gap-2 pointer-coarse:min-h-control">
@@ -29,5 +31,5 @@
       <Icon name="check" />
     </span>
   </span>
-  <span class="min-w-0 break-words">{label}</span>
+  <span class={labelHidden ? "sr-only" : "min-w-0 break-words"}>{label}</span>
 </label>

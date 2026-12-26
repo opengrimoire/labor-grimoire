@@ -8,10 +8,12 @@
 
 <script lang="ts">
   import Button from "./Button.svelte";
+  import Dot from "./Dot.svelte";
   import Icon, { type IconName } from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
   import { FirstLetters, move } from "./options";
   import Popover from "./Popover.svelte";
+  import type { DotShape } from "./shapes";
 
   interface Props {
     label: string;
@@ -22,6 +24,8 @@
     pending?: boolean;
     /** A small button with only this icon opens the menu, for the actions of one line. */
     icon?: IconName;
+    /** The label is a state, and this is its shape. */
+    shape?: DotShape;
     /** The pointer can also move the line with the button. */
     handle?: boolean;
     /** A menu in a table is only reachable from its row. */
@@ -35,6 +39,7 @@
     disabled = false,
     pending = false,
     icon,
+    shape,
     handle = false,
     tabindex = 0,
   }: Props = $props();
@@ -88,7 +93,9 @@
   <IconButton {...toggle} {label} {icon} small attach={keep} data-handle={handle ? "" : undefined} />
 {:else}
   <Button {...toggle} {kind} {pending} attach={keep}>
-    {label}<Icon name="down" />
+    {#if shape}<Dot {shape} />{/if}<span class={[shape && "whitespace-nowrap"]}>{label}</span><Icon
+      name="down"
+    />
   </Button>
 {/if}
 

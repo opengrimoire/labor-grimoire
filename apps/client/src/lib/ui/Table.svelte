@@ -1,16 +1,27 @@
 <script module lang="ts">
+  import type { SvelteSet } from "svelte/reactivity";
+
   /** One column of a table. */
   export interface Column<R> {
     readonly id: string;
     readonly label: string;
     /** How the rows go in the order of this column. Without it, the column has no order. */
     readonly compare?: (a: R, b: R) => number;
-    /** The column disappears first when the space is small. */
-    readonly minor?: boolean;
+    /** The table needs this much space before it shows the column. Without it, the column is always there. */
+    readonly shownFrom?: "narrow" | "medium" | "wide";
     /** The column takes the space that the others leave. */
     readonly wide?: boolean;
     /** The label is only for a screen reader, because the cells say what they are. */
     readonly labelHidden?: boolean;
+  }
+
+  /** The rows that the person selected, and what the checkboxes say. */
+  export interface Selection<R> {
+    /** Names of the selected rows. */
+    readonly rows: SvelteSet<string>;
+    readonly labelOf: (row: R) => string;
+    /** The label of the checkbox for all rows. */
+    readonly all: string;
   }
 
   /** The column that gives the rows their order. */
@@ -22,7 +33,7 @@
 
 <script lang="ts" generics="R">
   import type { Snippet } from "svelte";
-  import { SvelteSet } from "svelte/reactivity";
+  import Checkbox from "./Checkbox.svelte";
   import Icon from "./Icon.svelte";
   import { move } from "./options";
 
@@ -36,12 +47,18 @@
     /** Content of a cell: the row, the column, and whether the tab key reaches the row and the controls in it. */
     cell: Snippet<[R, string, boolean]>;
     onopen: (row: R) => void;
-    /** Names of the selected rows. Without it, no row can be selected. */
-    selected?: SvelteSet<string>;
+    /** Without it, no row can be selected. */
+    selection?: Selection<R>;
     order?: Order | undefined;
   }
 
-  let { label, columns, rows, keyOf, cell, onopen, selected, order = $bindable() }: Props = $props();
+  let { label, columns, rows, keyOf, cell, onopen, selection, order = $bindable() }: Props = $props();
+
+  const SHOWN = {
+    narrow: "hidden @md:table-cell",
+    medium: "hidden @3xl:table-cell",
+    wide: "hidden @5xl:table-cell",
+  };
 
   let body = $state<HTMLElement>();
   let current = $state<string>();
@@ -62,8 +79,20 @@
     order = { column, descending: order?.column === column && !order.descending };
   }
 
+  const areAllSelected = $derived(
+    rows.length > 0 && rows.every((row) => selection?.rows.has(keyOf(row)) ?? false),
+  );
+
+  /** Selects the rows that are on the page, or none of them. */
+  function selectAll(areSelected: boolean): void {
+    for (const row of rows) {
+      if (areSelected) selection?.rows.add(keyOf(row));
+      else selection?.rows.delete(keyOf(row));
+    }
+  }
+
   function select(key: string): void {
-    if (selected?.delete(key) === false) selected.add(key);
+    if (selection?.rows.delete(key) === false) selection.rows.add(key);
   }
 
   function onkeydown(event: KeyboardEvent, row: R, index: number): void {
@@ -71,7 +100,7 @@
     if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.key === "Enter") {
       onopen(row);
-    } else if (event.key === " " && selected) {
+    } else if (event.key === " " && selection) {
       select(keyOf(row));
     } else {
       const next = move(event.key, index, sorted.length, false);
@@ -83,9 +112,14 @@
 </script>
 
 <div class="@container">
-  <table role="grid" aria-label={label} aria-multiselectable={selected ? true : undefined} class="w-full">
+  <table role="grid" aria-label={label} aria-multiselectable={selection ? true : undefined} class="w-full">
     <thead>
       <tr class="border-b border-rule-strong text-left text-text-2">
+        {#if selection}
+          <th scope="col" class="h-row pr-1 pl-2 font-normal">
+            <Checkbox label={selection.all} labelHidden checked={areAllSelected} onselect={selectAll} />
+          </th>
+        {/if}
         {#each columns as column (column.id)}
           {const isChosen = $derived(order?.column === column.id)}
           <th
@@ -99,7 +133,7 @@
                   : "ascending"}
             class={[
               "h-row px-2 font-normal",
-              column.minor && "hidden @3xl:table-cell",
+              column.shownFrom && SHOWN[column.shownFrom],
               column.wide && "w-full",
             ]}
           >
@@ -124,11 +158,11 @@
     <tbody bind:this={body}>
       {#each sorted as row, index (keyOf(row))}
         {const key = $derived(keyOf(row))}
-        {const isSelected = $derived(selected?.has(key) ?? false)}
+        {const isSelected = $derived(selection?.rows.has(key) ?? false)}
         <tr
           tabindex={key === reachable ? 0 : -1}
-          aria-selected={selected ? isSelected : undefined}
-          class="cursor-pointer border-b border-rule -outline-offset-2 hover:bg-hover"
+          aria-selected={selection ? isSelected : undefined}
+          class="scroll-mb-16 cursor-pointer border-b border-rule -outline-offset-2 hover:bg-hover"
           data-row={key}
           onfocusin={() => (current = key)}
           onkeydown={(event) => {
@@ -136,20 +170,28 @@
           }}
           onclick={(event) => {
             // A press on a control of a cell is only for the control.
-            if (event.target instanceof Element && event.target.closest("button, [popover]")) return;
-            if (event.ctrlKey) select(key);
+            if (event.target instanceof Element && event.target.closest("button, label, [popover]")) return;
+            const isBeside =
+              event.target instanceof Element && event.target.closest("[data-select]") !== null;
+            if (event.ctrlKey || isBeside) select(key);
             else onopen(row);
           }}
         >
-          {#each columns as column, position (column.id)}
-            <td
-              class={[
-                "h-row px-2 py-1",
-                column.minor && "hidden @3xl:table-cell",
-                position === 0 && "border-l-2",
-                position === 0 && (isSelected ? "border-l-text" : "border-l-transparent"),
-              ]}
-            >
+          {#if selection}
+            <td class="h-row pr-1 pl-2" data-select>
+              <Checkbox
+                label={selection.labelOf(row)}
+                labelHidden
+                checked={isSelected}
+                tabindex={key === reachable ? 0 : -1}
+                onselect={() => {
+                  select(key);
+                }}
+              />
+            </td>
+          {/if}
+          {#each columns as column (column.id)}
+            <td class={["h-row px-2 py-1", column.shownFrom && SHOWN[column.shownFrom]]}>
               {@render cell(row, column.id, key === reachable)}
             </td>
           {/each}

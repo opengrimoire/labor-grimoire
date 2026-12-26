@@ -13,6 +13,7 @@
     "language": "es"
   },
   "state": "saved",
+  "can": ["prepare", "send", "close"],
   "failed": null,
   "sent": null,
   "closed": null,

@@ -6,7 +6,7 @@ use lg_app::{
     LetterChange, LibraryChange, NewAnswer, Reply, Target,
 };
 use lg_core::letter::Place;
-use lg_core::life::{Failed, Outcome, Shown};
+use lg_core::life::{Action, Failed, Outcome, Shown};
 use lg_document::image::Area;
 use lg_jobs::plan::Decision;
 use lg_jobs::warning::{Region, Sign};
@@ -92,6 +92,7 @@ fn the_interface_knows_every_state_failure_and_end_of_an_application() {
         "states": [
             Shown::NeedsYou, Shown::Ready, Shown::Preparing, Shown::Saved, Shown::Talking, Shown::Sent, Shown::Closed,
         ],
+        "actions": [Action::Prepare, Action::Send, Action::Talk, Action::Close, Action::Back],
         "failures": [Failed::Signs, Failed::Document, Failed::Full, Failed::File],
         "outcomes": [
             Outcome::OfferAccepted, Outcome::OfferDeclined, Outcome::Rejected, Outcome::Withdrawn, Outcome::NoAnswer,

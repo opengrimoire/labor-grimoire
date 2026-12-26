@@ -22,6 +22,13 @@ async function openJobs(page: Page): Promise<void> {
   await expect(page.getByRole("row")).toHaveCount(3);
 }
 
+/** The list with the bar of the selected jobs. */
+async function openSelected(page: Page): Promise<void> {
+  await openJobs(page);
+  await page.getByRole("checkbox").nth(1).check();
+  await expect(page.getByRole("button", { name: "Prepare 1" })).toBeVisible();
+}
+
 /** The job and its CV, side by side or one of them, as the window allows. */
 async function openLongJob(page: Page): Promise<void> {
   await openJobs(page);
@@ -35,7 +42,7 @@ const CASES: readonly (readonly [string, (page: Page) => Promise<unknown>])[] = 
   ["a person with 12 jobs and long names", (page) => openResume(page, TWELVE_JOBS)],
   ["a CV with open questions", openReview],
   ["a profile with two languages side by side", openTwoLanguages],
-  ["a list with a very long job", openJobs],
+  ["a list with a very long job", openSelected],
   ["an application to a very long job", openLongJob],
 ];
 

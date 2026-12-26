@@ -252,6 +252,7 @@
     },
     "added": "2026-03-10",
     "closed": null,
+    "can": ["prepare", "send", "close", "back"],
     "failed": null,
     "id": "j1",
     "opening": "🍳 Cocinera de línea",
