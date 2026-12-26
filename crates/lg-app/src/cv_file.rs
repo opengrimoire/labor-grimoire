@@ -189,34 +189,38 @@ impl CvFile {
     }
 
     pub(crate) fn write(&self, path: &Path) -> io::Result<PathBuf> {
-        let mut file = unfinished(path, &self.bytes)?;
-        let end = self.kind.extension();
-        if path
-            .extension()
-            .is_some_and(|given| given.eq_ignore_ascii_case(end))
-        {
-            file.persist(path)?;
-            return Ok(path.to_owned());
-        }
-        for number in 1..=MOST_NUMBERS {
-            let mut name = path.file_name().unwrap_or_default().to_owned();
-            if number > 1 {
-                name.push(format!(" {number}"));
-            }
-            name.push(format!(".{end}"));
-            let longer = path.with_file_name(name);
-            match file.persist_noclobber(&longer) {
-                Ok(_) => return Ok(longer),
-                Err(PersistError { error, file: same })
-                    if error.kind() == io::ErrorKind::AlreadyExists =>
-                {
-                    file = same;
-                }
-                Err(error) => return Err(error.into()),
-            }
-        }
-        Err(io::ErrorKind::AlreadyExists.into())
+        write_named(path, &self.bytes, self.kind.extension())
     }
+}
+
+/// Writes a file whose name ends with `end`, as [`CvFile::save`] says.
+pub(crate) fn write_named(path: &Path, bytes: &[u8], end: &str) -> io::Result<PathBuf> {
+    let mut file = unfinished(path, bytes)?;
+    if path
+        .extension()
+        .is_some_and(|given| given.eq_ignore_ascii_case(end))
+    {
+        file.persist(path)?;
+        return Ok(path.to_owned());
+    }
+    for number in 1..=MOST_NUMBERS {
+        let mut name = path.file_name().unwrap_or_default().to_owned();
+        if number > 1 {
+            name.push(format!(" {number}"));
+        }
+        name.push(format!(".{end}"));
+        let longer = path.with_file_name(name);
+        match file.persist_noclobber(&longer) {
+            Ok(_) => return Ok(longer),
+            Err(PersistError { error, file: same })
+                if error.kind() == io::ErrorKind::AlreadyExists =>
+            {
+                file = same;
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Err(io::ErrorKind::AlreadyExists.into())
 }
 
 impl App {

@@ -139,6 +139,13 @@ struct ListRow {
 }
 
 #[derive(FromRow)]
+struct JournalRow {
+    #[sqlx(flatten)]
+    listed: ListRow,
+    journal: Option<String>,
+}
+
+#[derive(FromRow)]
 struct Row {
     #[sqlx(flatten)]
     listed: ListRow,
@@ -229,6 +236,23 @@ impl Store {
         .fetch_all(&self.reader)
         .await?;
         rows.into_iter().map(ListRow::read).collect()
+    }
+
+    /// All jobs in the order of [`Store::jobs`], each one with its notes and contacts.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be read, or if its content is not a job.
+    pub async fn jobs_with_journals(&self) -> Result<Vec<(ListedJob, Journal)>, StoreError> {
+        let rows: Vec<JournalRow> = sqlx::query_as(
+            "SELECT id, added, opening, about, life, reminder, journal \
+             FROM jobs JOIN applications ON job = id ORDER BY added DESC, jobs.rowid DESC",
+        )
+        .fetch_all(&self.reader)
+        .await?;
+        rows.into_iter()
+            .map(|row| Ok((row.listed.read()?, read(row.journal.as_deref())?)))
+            .collect()
     }
 
     /// A job, or nothing when it does not exist.

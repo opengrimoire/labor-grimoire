@@ -115,6 +115,8 @@ export interface Backend {
   changeLetter(id: string, change: LetterChange, writing?: string): Promise<LetterView>;
   /** Saves the letter of an application, as `saveCv` does. It fails when the letter is not ready. */
   saveLetter(id: string, kind: FileKind, title: string): Promise<SavedCv | null>;
+  /** Saves a table of all jobs for a spreadsheet, as `saveCv` does. It gives the name of the file. */
+  saveTable(language: Language, title: string): Promise<string | null>;
   /** Deletes a job. Undo brings it back until the app closes. */
   removeJob(id: string): Promise<JobsView>;
   /** Shows the window, which starts hidden. */

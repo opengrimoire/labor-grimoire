@@ -39,18 +39,23 @@ export function sampleBackend(): Backend {
     if (!response.ok) throw new Error(await response.text());
     return response.json();
   });
+  const end = asked.get("save");
   /** How the dialog to save a file ends here. */
-  function ended(file: SavedCv | null): SavedCv | null {
-    const end = asked.get("save");
-    if (end === "closed" || file === null) return null;
+  function ended<T>(file: T | null): T | null {
     if (end === "refused") throw new CoreError({ kind: "save" });
-    return end === "different" ? { ...file, difference: DIFFERENCE } : file;
+    return end === "closed" ? null : file;
+  }
+  /** The same for a document, which can also say something else than it should. */
+  function endedCv(file: SavedCv | null): SavedCv | null {
+    const saved = ended(file);
+    return saved && end === "different" ? { ...saved, difference: DIFFERENCE } : saved;
   }
 
   return {
     ...core,
-    saveCv: async (id, kind, title) => ended(await core.saveCv(id, kind, title)),
-    saveLetter: async (id, kind, title) => ended(await core.saveLetter(id, kind, title)),
+    saveCv: async (id, kind, title) => endedCv(await core.saveCv(id, kind, title)),
+    saveLetter: async (id, kind, title) => endedCv(await core.saveLetter(id, kind, title)),
+    saveTable: async (language, title) => ended(await core.saveTable(language, title)),
     showWindow: () => Promise.resolve(),
     // A page in a browser closes without asking. A test closes the window with this event.
     closing: () =>

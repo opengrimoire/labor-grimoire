@@ -208,6 +208,7 @@ export const es: Texts = {
     all: "Todas las vacantes",
     find: "Buscar en tus vacantes",
     notFound: "Ninguna vacante tiene estas palabras.",
+    saveTable: "Guardar la lista (CSV)",
     more: "más",
     company: {
       title: "Esta empresa",

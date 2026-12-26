@@ -260,6 +260,7 @@ test("the page of a job says what the person did at the company before", async (
   const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
   await askCore(page, id, "happen", { ids: [jobs[2]?.id], happened: { event: "send", on: null } });
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await expect(rows(page)).toHaveCount(3);
   await rows(page).first().click();
   const company = page.getByRole("region", { name: "This company" });
   await expect(company).toContainText("The same job is also saved as:");
@@ -268,4 +269,19 @@ test("the page of a job says what the person did at the company before", async (
   await company.getByRole("button", { name: "Waiter, Casa Lumbre" }).click();
   await expect(heading(page, "Waiter")).toBeFocused();
   await expect(company).toHaveCount(0);
+});
+
+test("the list is saved as a table, and a place that refuses it says what to do", async ({ page }) => {
+  await open(page);
+  const save = page.getByRole("button", { name: "Save the list (CSV)" });
+  await expect(save).toHaveCount(0);
+  await paste(page, CASHIER);
+  await save.click();
+  await expect(page.getByText(/^Saved as Jobs \d{4}-\d\d-\d\d\.csv$/)).toBeVisible();
+  await page.goto(`/?page=${randomUUID()}&person=ben-carter&save=refused`);
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await paste(page, CASHIER);
+  await save.click();
+  await expect(page.getByRole("alert").filter({ hasText: "choose another folder" })).toBeVisible();
+  await expect(page.getByText("Saved as")).toHaveCount(0);
 });

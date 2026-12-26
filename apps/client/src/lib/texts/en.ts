@@ -206,6 +206,7 @@ export const en = {
     all: "All jobs",
     find: "Find in your jobs",
     notFound: "No job has these words.",
+    saveTable: "Save the list (CSV)",
     more: "more",
     company: {
       title: "This company",

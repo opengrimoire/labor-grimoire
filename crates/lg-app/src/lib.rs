@@ -19,6 +19,7 @@ mod profile;
 mod reader;
 mod sent;
 mod session;
+mod table;
 mod today;
 
 use std::io;
@@ -61,6 +62,7 @@ pub use reader::{READ_FILE, Reader, ReaderError, read_file};
 pub use sent::SentView;
 use serde::{Deserialize, Serialize};
 pub use session::{Moved, Steps};
+pub use table::TableFile;
 use thiserror::Error;
 pub use today::{TodayView, Waiting};
 use tokio::sync::{Mutex, Notify, watch};

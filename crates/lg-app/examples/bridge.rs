@@ -148,6 +148,11 @@ enum Command {
         #[serde(rename = "title")]
         _title: String,
     },
+    SaveTable {
+        language: Language,
+        #[serde(rename = "title")]
+        _title: String,
+    },
     /// The interface never sends it. A test does, in the place of the extension.
     ReceiveForm {
         id: String,
@@ -260,6 +265,9 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         } => Answer::of(app.change_letter(&id, change, writing.as_deref()).await),
         Command::SaveLetter { id, kind, .. } => {
             Answer::of(app.letter_file(&id, kind).await.map(saved))
+        }
+        Command::SaveTable { language, .. } => {
+            Answer::of(app.table(language).await.map(|table| table.name))
         }
         Command::ReceiveForm { id, data } => Answer::of(app.receive_form(&id, data).await),
         Command::RemoveJob { id } => Answer::of(app.remove_job(&id).await),

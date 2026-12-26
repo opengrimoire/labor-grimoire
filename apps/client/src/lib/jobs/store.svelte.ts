@@ -7,6 +7,7 @@ import {
   type JobRow,
   type JobView,
   type JobsView,
+  type Language,
   type Moved,
   type NewAnswer,
   type PostingProblem,
@@ -220,6 +221,17 @@ export class JobStore {
       if (this.opened === id) this.close();
       return list;
     });
+  }
+
+  /**
+   * Saves a table of all jobs where the person says, with every change until now.
+   *
+   * @param title - The title of the dialog.
+   * @returns The name of the file, or nothing when the person closed the dialog.
+   */
+  async saveTable(language: Language, title: string): Promise<string | null> {
+    await this.steps.rest();
+    return this.#core.saveTable(language, title);
   }
 
   get #core(): Backend {

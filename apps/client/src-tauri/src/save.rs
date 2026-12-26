@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use lg_app::{CvFile, SavedCv};
+use lg_app::{AppError, CvFile, SavedCv, TableFile};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tokio::sync::oneshot;
@@ -41,32 +41,66 @@ pub async fn save(
     file: CvFile,
     title: &str,
 ) -> Result<Option<SavedCv>, CommandError> {
-    let Some(path) = ask(app, &file, title).await? else {
-        return Ok(None);
-    };
     let (revision, name) = (file.revision.clone(), file.name.clone());
-    let difference = file.difference.clone();
-    let saved = tauri::async_runtime::spawn_blocking(move || file.save(&path)).await??;
-    if let Some(folder) = saved.parent() {
-        app.state::<LastFolder>().set(folder);
-    }
-    Ok(Some(SavedCv {
+    let (difference, end) = (file.difference.clone(), file.kind.extension());
+    let saved = place(app, &name, end, title, move |path| file.save(path)).await?;
+    Ok(saved.map(|name| SavedCv {
         revision,
-        name: saved
-            .file_name()
-            .map_or(name, |name| name.to_string_lossy().into_owned()),
+        name,
         difference,
     }))
 }
 
-async fn ask(app: &AppHandle, file: &CvFile, title: &str) -> Result<Option<PathBuf>, CommandError> {
-    let end = file.kind.extension();
+/// Saves the table of the jobs, as [`save`] does, and returns the name of the file.
+///
+/// # Errors
+///
+/// Fails as [`save`].
+pub async fn save_table(
+    app: &AppHandle,
+    file: TableFile,
+    title: &str,
+) -> Result<Option<String>, CommandError> {
+    let name = file.name.clone();
+    place(app, &name, TableFile::EXTENSION, title, move |path| {
+        file.save(path)
+    })
+    .await
+}
+
+/// Asks for a place and lets `write` put a file there. Returns the name of the file.
+async fn place(
+    app: &AppHandle,
+    name: &str,
+    end: &str,
+    title: &str,
+    write: impl FnOnce(&Path) -> Result<PathBuf, AppError> + Send + 'static,
+) -> Result<Option<String>, CommandError> {
+    let Some(path) = ask(app, name, end, title).await? else {
+        return Ok(None);
+    };
+    let saved = tauri::async_runtime::spawn_blocking(move || write(&path)).await??;
+    if let Some(folder) = saved.parent() {
+        app.state::<LastFolder>().set(folder);
+    }
+    Ok(Some(saved.file_name().map_or_else(
+        || name.to_owned(),
+        |name| name.to_string_lossy().into_owned(),
+    )))
+}
+
+async fn ask(
+    app: &AppHandle,
+    name: &str,
+    end: &str,
+    title: &str,
+) -> Result<Option<PathBuf>, CommandError> {
     let mut dialog = app
         .dialog()
         .file()
         .set_parent(&window::main(app)?)
         .set_title(title)
-        .set_file_name(&file.name)
+        .set_file_name(name)
         .add_filter(end.to_uppercase(), &[end]);
     // A system without a folder for documents starts where it wants.
     let folder = app.state::<LastFolder>().get();

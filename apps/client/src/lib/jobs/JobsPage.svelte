@@ -15,6 +15,7 @@
   import { titleOf } from "./names";
   import OpenedJob from "./OpenedJob.svelte";
   import PasteJob from "./PasteJob.svelte";
+  import SaveTable from "./SaveTable.svelte";
   import SelectionBar from "./SelectionBar.svelte";
   import { jobs } from "./store.svelte";
 
@@ -93,8 +94,11 @@
     </div>
     <PasteJob />
     {#if jobs.rows.length > 0}
-      <div class="-mb-3 max-w-80">
-        <TextField label={t.find} labelHidden placeholder={t.find} type="search" bind:value={typed} />
+      <div class="-mb-3 flex min-w-0 flex-wrap items-center gap-2">
+        <div class="w-80 max-w-full">
+          <TextField label={t.find} labelHidden placeholder={t.find} type="search" bind:value={typed} />
+        </div>
+        <SaveTable />
       </div>
     {/if}
     <p role="status" class="empty:hidden">

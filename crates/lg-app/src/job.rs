@@ -270,7 +270,7 @@ impl App {
     }
 
     /// The rows of the list.
-    async fn rows(
+    pub(crate) async fn rows(
         &self,
         session: &Session,
         listed: Vec<ListedJob>,

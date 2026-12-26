@@ -7,7 +7,7 @@ import { addedJob, jobsView, jobView, moved, progress, rows } from "./job";
 import { journalView } from "./journal";
 import { letterView } from "./letter";
 import { profileView, received } from "./profile";
-import { nothing, nullable, type Schema } from "./schema";
+import { nothing, nullable, string, type Schema } from "./schema";
 import { sentView } from "./sent";
 import { preferences } from "./types";
 
@@ -64,6 +64,7 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     changeLetter: (id, change, writing) =>
       ask("change_letter", letterView, { id, change, writing: writing ?? null }),
     saveLetter: (id, kind, title) => ask("save_letter", nullable(savedCv), { id, kind, title }),
+    saveTable: (language, title) => ask("save_table", nullable(string), { language, title }),
     removeJob: (id) => ask("remove_job", jobsView, { id }),
   };
 }

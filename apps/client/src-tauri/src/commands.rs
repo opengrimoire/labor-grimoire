@@ -300,6 +300,18 @@ pub async fn save_letter(
     save::save(&handle, file, &title).await
 }
 
+/// Saves a table of all jobs where the person says, as `save_cv` does. It gives the name of the file.
+#[tauri::command]
+pub async fn save_table(
+    handle: AppHandle,
+    app: State<'_, App>,
+    language: Language,
+    title: String,
+) -> Result<Option<String>, CommandError> {
+    let file = app.table(language).await?;
+    save::save_table(&handle, file, &title).await
+}
+
 /// Deletes a job.
 #[tauri::command]
 pub async fn remove_job(app: State<'_, App>, id: String) -> Result<JobsView, CommandError> {

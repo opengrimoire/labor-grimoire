@@ -79,6 +79,7 @@ pub fn run() -> tauri::Result<()> {
             commands::letter,
             commands::change_letter,
             commands::save_letter,
+            commands::save_table,
             commands::remove_job,
             commands::undo,
             commands::redo,
