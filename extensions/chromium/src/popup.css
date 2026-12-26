@@ -5,9 +5,13 @@
 @source ".";
 @source "../../../apps/client/src/lib/ui";
 
-/* The browser gives this element of an extension its own font and size. A rule in a layer would lose against it. */
+/*
+ * The browser gives this element of an extension its own font and size. A rule in a layer would lose against it. When
+ * the popup is higher than its window, the browser also makes the window wider, and the margins share that space.
+ */
 body {
   width: 340px;
+  margin-inline: auto;
   font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
