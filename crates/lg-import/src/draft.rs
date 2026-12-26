@@ -15,6 +15,11 @@ use crate::sheet::{Line, Sheet, has_letters};
 
 /// The most words of a line that names a job.
 const LONGEST_HEADER: usize = 16;
+
+/// The most words before "since 2022" in a line that names a job. With more words, it is the end of a sentence.
+const LONGEST_BEFORE_SINCE: usize = 7;
+/// The fewest items of a line where "Excel, inventory control, scheduling" are three skills.
+const ITEMS_OF_FLAT_LIST: usize = 4;
 /// The most lines above the dates of a job.
 const HEADER_LINES: usize = 3;
 /// The most words of a name.
@@ -709,10 +714,10 @@ impl Reading<'_> {
         let mut items = Vec::new();
         let is_long_list = section.lines.len() > 2;
         let is_languages = section.part == Some(Part::Language);
-        let mut add = |text: &str, line: usize, has_title: bool| {
+        let mut add = |text: &str, lines: &[usize], has_title: bool| {
             let group = RULES.in_group(text).filter(|_| !is_languages);
             // After its name, one comma is enough to see a list.
-            let least_commas = if has_title || group.is_some() {
+            let least_commas = if has_title || group.is_some() || lines.len() > 1 {
                 Some(1)
             } else {
                 (!is_long_list).then_some(2)
@@ -720,22 +725,44 @@ impl Reading<'_> {
             for item in split_items(group.unwrap_or(text), is_languages, least_commas) {
                 items.push(Item {
                     text: item,
-                    lines: vec![line],
+                    lines: lines.to_vec(),
                 });
             }
         };
         let mut placed = Vec::new();
         if let Some(inline) = &section.inline {
             for line in &inline.lines {
-                add(&inline.text, *line, true);
+                add(&inline.text, &[*line], true);
                 placed.push(*line);
             }
         }
+        // A line that ends in a comma goes on in the next one.
+        let mut open: Option<(String, Vec<usize>)> = None;
         for line in &section.lines {
-            if self.draft.places[*line] == Place::Nowhere && !self.contact(*line, false) {
-                add(&self.text(*line), *line, false);
-                placed.push(*line);
+            if self.draft.places[*line] != Place::Nowhere || self.contact(*line, false) {
+                continue;
             }
+            placed.push(*line);
+            let text = self.text(*line);
+            let (text, lines) = match open.take() {
+                Some((before, mut lines)) if !self.lines[*line].bullet => {
+                    lines.push(*line);
+                    (format!("{before} {text}"), lines)
+                }
+                Some((before, lines)) => {
+                    add(&before, &lines, false);
+                    (text, vec![*line])
+                }
+                None => (text, vec![*line]),
+            };
+            if text.trim_end().ends_with(',') {
+                open = Some((text, lines));
+            } else {
+                add(&text, &lines, false);
+            }
+        }
+        if let Some((text, lines)) = open {
+            add(&text, &lines, false);
         }
         for line in placed {
             self.draft.places[line] = Place::List;
@@ -839,7 +866,11 @@ impl Reading<'_> {
         let separated = is_edge(before, true) && is_edge(after, false);
         let is_short = word_count(before) + word_count(after) <= LONGEST_HEADER;
         // "I worked there in 2019." has a date at its end, and it is a sentence.
-        let is_sentence = text.ends_with('.') && word_count(before) > 5;
+        // So is "Trained the new people on the scanners, with no accidents since 2022".
+        let is_sentence = (text.ends_with('.') && word_count(before) > 5)
+            || (period.is_since(&text)
+                && !is_edge(before, true)
+                && word_count(before) > LONGEST_BEFORE_SINCE);
         // "Graduated in 2015, with a license to practice" is something that the person tells.
         if period.start.is_none() && !(after.is_empty() && is_edge(before, true)) {
             return None;
@@ -1528,23 +1559,26 @@ fn split_items(text: &str, is_languages: bool, least_commas: Option<usize>) -> V
 
 /// The commas that separate the items of a list. Those inside parentheses do not, and those of "Excel: filters, charts"
 /// do not either, because what follows begins with a small letter. In a list where most items begin with a capital
-/// letter, a small letter after a comma goes on with the item.
+/// letter, a small letter after a comma goes on with the item, as in "Medium voltage, only as support". Two small ones
+/// in a row in a long line are items of their own.
 fn outer_commas(text: &str) -> Vec<usize> {
     let mut depth = 0_i32;
     let mut has_colon = false;
     let mut commas = Vec::new();
-    let small = text
+    let small: Vec<bool> = text
         .split(',')
-        .filter(|item| item.trim_start().starts_with(char::is_lowercase))
-        .count();
-    let is_large = small * 2 < text.split(',').count();
+        .map(|item| item.trim_start().starts_with(char::is_lowercase))
+        .collect();
+    let is_large = small.iter().filter(|is_small| **is_small).count() * 2 < small.len();
+    let has_run = small.windows(2).any(|pair| pair == [true, true]);
+    let is_flat = has_run && small.len() >= ITEMS_OF_FLAT_LIST;
     for (index, sign) in text.char_indices() {
         match sign {
             '(' | '[' => depth += 1,
             ')' | ']' => depth -= 1,
             ':' => has_colon = true,
             ',' if depth <= 0 => {
-                let is_detail = (has_colon || is_large)
+                let is_detail = (has_colon || (is_large && !is_flat))
                     && text[index + 1..]
                         .trim_start()
                         .starts_with(char::is_lowercase);
@@ -1764,6 +1798,48 @@ mod tests {
             texts(&draft.languages),
             ["Español (nativo)", "Inglés (básico)"]
         );
+    }
+
+    #[test]
+    fn a_list_that_goes_on_in_the_next_line_is_one_list() {
+        let draft = read(
+            "Marcus Webb\n\nSkills\nManhattan WMS, RF scanners, Excel, inventory control,\n\
+             scheduling, Spanish (conversational)",
+        );
+        let skills: Vec<&str> = draft.skills.iter().map(|item| item.text.as_str()).collect();
+        assert_eq!(
+            skills,
+            [
+                "Manhattan WMS",
+                "RF scanners",
+                "Excel",
+                "inventory control",
+                "scheduling",
+                "Spanish (conversational)"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_small_letter_after_a_comma_goes_on_with_a_skill_in_a_short_line() {
+        let draft = read("Rosa Tamez\n\nHabilidades\nPower BI, tableros sencillos\nExcel");
+        assert_eq!(draft.skills[0].text, "Power BI, tableros sencillos");
+    }
+
+    #[test]
+    fn since_at_the_end_of_a_sentence_is_not_the_start_of_a_job() {
+        let draft = read(
+            "Marcus Webb\n\nExperience\nShift Lead, Harlow Distribution\nMarch 2021 to Present\n\
+             Lead a team of 11 associates on second shift\n\
+             Train new hires on scanners and forklift safety; no lost-time accidents since 2022",
+        );
+        assert_eq!(draft.entries.len(), 1);
+        let draft = read(
+            "Rosa Tamez\n\nExperiencia\nAuxiliar de cocina en Restaurante El Fogón desde 2019\n\
+             Preparo los guisos del día",
+        );
+        assert_eq!(draft.entries.len(), 1);
+        assert_eq!(draft.entries[0].start, PartialDate::year_only(2019));
     }
 
     #[test]

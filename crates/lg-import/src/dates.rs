@@ -18,6 +18,15 @@ pub struct Period {
     pub at: Range<usize>,
 }
 
+impl Period {
+    /// Whether the line says it as "since 2022", which can also be the end of a sentence.
+    pub(crate) fn is_since(&self, line: &str) -> bool {
+        let said = line.get(self.at.clone()).unwrap_or_default();
+        let first = said.split_whitespace().next().unwrap_or_default();
+        STILL.contains(&first.to_lowercase().as_str())
+    }
+}
+
 /// Months without accents. A longer word that starts with one of these and is in [`MONTH_NAMES`] is the same month.
 const MONTH_NAMES: [&[&str]; 12] = [
     &["january", "enero"],
