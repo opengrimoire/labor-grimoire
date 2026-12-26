@@ -106,6 +106,8 @@ export const sheetView = object({
   language: oneOf(...LANGUAGES),
   country: nullable(string),
   is_country_chosen: boolean,
+  /** The keys of the questions that a model can help with. */
+  for_help: array(string),
   fields: array(field),
   ...steps,
 });

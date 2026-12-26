@@ -2,11 +2,12 @@
 
 use lg_app::{
     AddedJob, App, AppError, Change, CompanyOffer, CvText, CvView, ExtensionView, Failure,
-    FileBytes, FileKind, FilesView, FindView, FoundJob, Happened, Id, JobChange, JobFilter,
-    JobView, JobsView, JournalChange, JournalView, Language, LetterChange, LetterView,
-    LibraryChange, LibraryView, LinkedJob, LocalCompanies, Moved, NewAnswer, Preferences,
-    ProfileView, Progress, Received, Remind, RemoteSearch, RemoteView, Reply, Rows, SavedCv,
-    SentView, Setting, SheetView, Steps, Target, TodayView,
+    FileBytes, FileKind, FilesView, FindView, FoundJob, Happened, Help, HelpAsk, HelpMark,
+    HelpStep, Id, JobChange, JobFilter, JobView, JobsView, JournalChange, JournalView, Language,
+    LetterChange, LetterView, LibraryChange, LibraryView, LinkedJob, LocalCompanies, Moved,
+    NewAnswer, NewTruth, Preferences, ProfileView, Progress, Proposal, Received, Remind,
+    RemoteSearch, RemoteView, Reply, Rows, SavedCv, SentView, Setting, SheetView, Steps, Target,
+    TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -453,4 +454,65 @@ pub fn stay_open(handle: AppHandle) {
 #[tauri::command]
 pub fn close_window(handle: AppHandle) -> Result<(), CommandError> {
     Ok(window::close(&handle)?)
+}
+
+/// Writes a request for a model and keeps it until its answer comes. Nothing leaves the device.
+#[tauri::command]
+pub async fn ask_help(
+    app: State<'_, App>,
+    ask: HelpAsk,
+    language: Language,
+) -> Result<Help, CommandError> {
+    Ok(app.ask_help(ask, language).await?)
+}
+
+/// Reads the answer of a model to a request. Nothing changes.
+#[tauri::command]
+pub async fn read_help(
+    app: State<'_, App>,
+    id: String,
+    answer: String,
+) -> Result<Vec<Proposal>, CommandError> {
+    Ok(app.read_help(&id, &answer).await?)
+}
+
+/// Looks at the words of a proposal again, after the person edited them.
+#[tauri::command]
+pub async fn look_help(
+    app: State<'_, App>,
+    id: String,
+    index: usize,
+    text: String,
+) -> Result<Vec<HelpMark>, CommandError> {
+    Ok(app.look_help(&id, index, &text).await?)
+}
+
+/// Puts a proposal in its place, unless something in it has no fact.
+#[tauri::command]
+pub async fn use_help(
+    app: State<'_, App>,
+    id: String,
+    index: usize,
+    text: String,
+) -> Result<HelpStep, CommandError> {
+    Ok(app.use_help(&id, index, &text).await?)
+}
+
+/// Writes a new fact that the person says is true, and puts the proposal in its place if nothing else is without one.
+#[tauri::command]
+pub async fn affirm_help(
+    app: State<'_, App>,
+    id: String,
+    index: usize,
+    text: String,
+    truth: NewTruth,
+) -> Result<HelpStep, CommandError> {
+    Ok(app.affirm_help(&id, index, &text, truth).await?)
+}
+
+/// Forgets a request.
+#[tauri::command]
+pub async fn end_help(app: State<'_, App>, id: String) -> Result<(), CommandError> {
+    app.end_help(&id).await;
+    Ok(())
 }

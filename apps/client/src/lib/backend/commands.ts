@@ -7,6 +7,7 @@ import { companyOffers, findView, localCompanies, remoteView } from "./find";
 import { libraryView, sheetView, todayView } from "./forms";
 import { addedJob, linkedJob, jobsView, jobView, moved, progress, rows, stepsView } from "./job";
 import { journalView } from "./journal";
+import { help, helpMarks, helpStep, proposals } from "./help";
 import { letterView } from "./letter";
 import { profileView, received } from "./profile";
 import { nothing, nullable, string, type Schema } from "./schema";
@@ -80,6 +81,12 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     changeLetter: (id, change, writing) =>
       ask("change_letter", letterView, { id, change, writing: writing ?? null }),
     saveLetter: (id, kind, title) => ask("save_letter", nullable(savedCv), { id, kind, title }),
+    askHelp: (request, language) => ask("ask_help", help, { ask: request, language }),
+    readHelp: (id, answer) => ask("read_help", proposals, { id, answer }),
+    lookHelp: (id, index, text) => ask("look_help", helpMarks, { id, index, text }),
+    useHelp: (id, index, text) => ask("use_help", helpStep, { id, index, text }),
+    affirmHelp: (id, index, text, truth) => ask("affirm_help", helpStep, { id, index, text, truth }),
+    endHelp: (id) => ask("end_help", nothing, { id }),
     saveTable: (language, title) => ask("save_table", nullable(string), { language, title }),
     removeJob: (id) => ask("remove_job", jobsView, { id }),
   };

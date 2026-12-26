@@ -1,12 +1,13 @@
 //! What the core and the interface say to each other. The tests of the interface read the same files, so a change of a
 //! shape on one side fails on the other.
 
+use lg_ai::{Kind, Task};
 use lg_app::{
     App, Browser, BrowserState, BrowserView, Change, CompanyOffer, CompanyRow, CvView, Dossier,
-    ExtensionView, Failure, FindView, FormData, FoundJob, Happened, JobChange, JobFilter, JobView,
-    JobsView, JournalChange, Language, LetterChange, LibraryChange, LinkProblem, LinkedJob,
-    LocalCompanies, NewAnswer, OpeningRow, Remind, RemoteRow, RemoteSearch, RemoteView, Reply,
-    Target,
+    ExtensionView, Failure, FindView, FormData, FoundJob, Happened, Help, HelpAsk, HelpMark,
+    HelpProblem, HelpStep, Id, JobChange, JobFilter, JobView, JobsView, JournalChange, Language,
+    LetterChange, LibraryChange, LinkProblem, LinkedJob, LocalCompanies, NewAnswer, NewTruth,
+    OpeningRow, Proposal, Remind, RemoteRow, RemoteSearch, RemoteView, Reply, Spot, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -40,6 +41,7 @@ const LETTER_CHANGES: &str = include_str!("../../../fixtures/boundary/letter-cha
 const FILES_VIEW: &str = include_str!("../../../fixtures/boundary/files-view.json");
 const EXTENSION_VIEW: &str = include_str!("../../../fixtures/boundary/extension-view.json");
 const EXTENSIONS: &str = include_str!("../../../fixtures/boundary/extensions.json");
+const HELP: &str = include_str!("../../../fixtures/boundary/help.json");
 const LINKED_JOBS: &str = include_str!("../../../fixtures/boundary/linked-jobs.json");
 const FIND_VIEW: &str = include_str!("../../../fixtures/boundary/find-view.json");
 const REMOTE_VIEW: &str = include_str!("../../../fixtures/boundary/remote-view.json");
@@ -583,4 +585,92 @@ fn the_interface_gets_the_remote_jobs_in_the_shape_that_it_knows() {
         is_last: false,
     };
     assert_eq!(json!(view), expected["view"]);
+}
+
+#[test]
+fn the_interface_can_ask_for_help_and_reads_every_proposal_and_problem() {
+    let expected: Value = serde_json::from_str(HELP).expect("a file");
+    let asks: Vec<HelpAsk> = serde_json::from_value(expected["asks"].clone()).expect("the asks");
+    let truths: Vec<NewTruth> =
+        serde_json::from_value(expected["truths"].clone()).expect("the truths");
+    let id = |id: &str| -> Id { id.into() };
+    let mark = |start, end, kind| HelpMark { start, end, kind };
+    let proposal = |spot, before: &str, after: &str, marks: Vec<HelpMark>, facts| Proposal {
+        spot,
+        before: before.to_owned(),
+        after: after.to_owned(),
+        marks,
+        facts,
+    };
+    let requirement = Spot::Requirement {
+        start: 3,
+        end: 9,
+        required: true,
+    };
+    let cv = Spot::Cv {
+        entries: 2,
+        facts: 9,
+        unplaced: 1,
+    };
+    let proposals = [
+        proposal(
+            Spot::Fact {
+                id: id("f1"),
+                language: Language::Es,
+            },
+            "Preparé platillos",
+            "Preparé 80 platillos",
+            vec![mark(8, 10, Kind::Number)],
+            vec![id("f1")],
+        ),
+        proposal(
+            Spot::Letter {
+                place: Place::Opening,
+            },
+            "",
+            "Hola",
+            vec![],
+            vec![],
+        ),
+        proposal(
+            Spot::Answer { key: "q1".into() },
+            "",
+            "Hola",
+            [
+                Kind::Date,
+                Kind::Name,
+                Kind::Title,
+                Kind::Level,
+                Kind::Stronger,
+            ]
+            .map(|kind| mark(0, 4, kind))
+            .into(),
+            vec![],
+        ),
+        proposal(requirement, "", "Inglés", vec![], vec![]),
+        proposal(cv, "", "", vec![], vec![]),
+    ];
+    let problems = [
+        HelpProblem::Off,
+        HelpProblem::Gone,
+        HelpProblem::Old,
+        HelpProblem::NoFacts,
+        HelpProblem::NotForHelp,
+        HelpProblem::Empty,
+        HelpProblem::TooLong,
+        HelpProblem::NoObject,
+        HelpProblem::Unfinished,
+        HelpProblem::OtherRequest,
+        HelpProblem::WrongForm,
+        HelpProblem::Nothing,
+    ];
+    let view = json!({
+        "asks": asks,
+        "truths": truths,
+        "help": Help { id: id("h1"), task: Task::Reword, text: "…".into(), is_cut: false },
+        "proposals": proposals,
+        "step": HelpStep { marks: vec![mark(0, 4, Kind::Name)], moved: None },
+        "problems": problems.map(Failure::Help),
+    });
+    assert_eq!(view, expected, "the view is now {view}");
 }

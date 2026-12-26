@@ -271,7 +271,9 @@ impl Helps {
 
     /// The keys of the questions that a model can help with.
     pub(crate) fn questions(&self, fields: &[Field]) -> Vec<String> {
-        let open = fields.iter().filter(|field| self.is_on && is_for_help(field));
+        let open = fields
+            .iter()
+            .filter(|field| self.is_on && is_for_help(field));
         open.map(|field| field.asked.key.clone()).collect()
     }
 

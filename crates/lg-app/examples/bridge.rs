@@ -10,9 +10,9 @@ use std::sync::{Arc, OnceLock};
 
 use lg_app::{
     App, AppError, Browser, Change, Computer, Connector, CvFile, Dossier, Failure, FileBytes,
-    FileKind, FormData, FoundJob, Happened, Id, JobChange, JobFilter, JournalChange, Language,
-    LetterChange, LibraryChange, NewAnswer, NotKept, Opener, READ_FILE, Remind, RemoteSearch,
-    Reply, SavedCv, Setting, Target, read_file,
+    FileKind, FormData, FoundJob, Happened, HelpAsk, Id, JobChange, JobFilter, JournalChange,
+    Language, LetterChange, LibraryChange, NewAnswer, NewTruth, NotKept, Opener, READ_FILE, Remind,
+    RemoteSearch, Reply, SavedCv, Setting, Target, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -191,6 +191,33 @@ enum Command {
         change: LetterChange,
         writing: Option<String>,
     },
+    AskHelp {
+        ask: HelpAsk,
+        language: Language,
+    },
+    ReadHelp {
+        id: String,
+        answer: String,
+    },
+    LookHelp {
+        id: String,
+        index: usize,
+        text: String,
+    },
+    UseHelp {
+        id: String,
+        index: usize,
+        text: String,
+    },
+    AffirmHelp {
+        id: String,
+        index: usize,
+        text: String,
+        truth: NewTruth,
+    },
+    EndHelp {
+        id: String,
+    },
     SaveLetter {
         id: String,
         kind: FileKind,
@@ -330,6 +357,20 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
             change,
             writing,
         } => Answer::of(app.change_letter(&id, change, writing.as_deref()).await),
+        Command::AskHelp { ask, language } => Answer::of(app.ask_help(ask, language).await),
+        Command::ReadHelp { id, answer } => Answer::of(app.read_help(&id, &answer).await),
+        Command::LookHelp { id, index, text } => Answer::of(app.look_help(&id, index, &text).await),
+        Command::UseHelp { id, index, text } => Answer::of(app.use_help(&id, index, &text).await),
+        Command::AffirmHelp {
+            id,
+            index,
+            text,
+            truth,
+        } => Answer::of(app.affirm_help(&id, index, &text, truth).await),
+        Command::EndHelp { id } => {
+            app.end_help(&id).await;
+            Answer::of(Ok(()))
+        }
         Command::SaveLetter { id, kind, .. } => {
             Answer::of(app.letter_file(&id, kind).await.map(saved))
         }

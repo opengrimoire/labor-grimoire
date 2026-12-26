@@ -17,6 +17,7 @@ import type { ExtensionView } from "./extension";
 import type { FilesView } from "./files";
 import type { CompanyOffer, FindView, JobFilter, LocalCompanies, RemoteSearch, RemoteView } from "./find";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
+import type { Help, HelpAsk, HelpMark, HelpStep, NewTruth, HelpProposal } from "./help";
 import type { JournalChange, JournalView } from "./journal";
 import type { LetterChange, LetterView } from "./letter";
 import type { Change, Language, ProfileView, Received } from "./profile";
@@ -164,6 +165,18 @@ export interface Backend {
   changeLetter(id: string, change: LetterChange, writing?: string): Promise<LetterView>;
   /** Saves the letter of an application, as `saveCv` does. It fails when the letter is not ready. */
   saveLetter(id: string, kind: FileKind, title: string): Promise<SavedCv | null>;
+  /** Writes a request for a model, with all that would leave the device. Nothing leaves it. */
+  askHelp(ask: HelpAsk, language: Language): Promise<Help>;
+  /** Reads what a model answered to a request. Nothing changes. */
+  readHelp(id: string, answer: string): Promise<readonly HelpProposal[]>;
+  /** Finds what no fact supports in the words of a proposal, after the person edited them. */
+  lookHelp(id: string, index: number, text: string): Promise<readonly HelpMark[]>;
+  /** Puts a proposal in its place, unless a part of it has no fact. It is one step of undo. */
+  useHelp(id: string, index: number, text: string): Promise<HelpStep>;
+  /** Writes a fact that the person says is true, and uses the proposal when nothing else is without one. */
+  affirmHelp(id: string, index: number, text: string, truth: NewTruth): Promise<HelpStep>;
+  /** Forgets a request. */
+  endHelp(id: string): Promise<void>;
   /** Saves a table of all jobs for a spreadsheet, as `saveCv` does. It gives the name of the file. */
   saveTable(language: Language, title: string): Promise<string | null>;
   /** Deletes a job. Undo brings it back until the app closes. */
