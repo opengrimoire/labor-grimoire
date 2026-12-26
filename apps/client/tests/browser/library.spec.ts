@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openAgain } from "./again";
 
 const answers = (page: Page): Locator => page.getByRole("list", { name: "Answers for forms" });
 /** A question with its answer, before the person opens it. */
@@ -24,7 +25,7 @@ test("an answer is written once, stays after a reload, and undo takes it back", 
   await line(page, question).click();
   await choose(page, "When can you start?", "In two weeks");
   await expect(line(page, question)).toContainText("2 weeks");
-  await page.reload();
+  await openAgain(page);
   await expect(line(page, question)).toContainText("2 weeks");
 
   await page.getByRole("button", { name: "Undo" }).click();

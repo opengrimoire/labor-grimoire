@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openAgain } from "./again";
 import { openDrafts } from "./drafts";
 
 const field = (page: Page, name: string): Locator => page.getByRole("textbox", { name, exact: true });
@@ -45,7 +46,7 @@ test("a person writes a job with the keyboard only, and it is still there after 
   await page.keyboard.press("Backspace");
   await expect(written).toHaveCount(2);
   await expect(written.nth(1)).toBeFocused();
-  await page.reload();
+  await openAgain(page);
   await expect(field(page, "Your name")).toHaveValue("Elena Prado");
   await expect(field(page, "Company")).toHaveValue("Tienda Luna");
   await expect(field(page, "City")).toHaveValue("Puebla");
@@ -218,7 +219,7 @@ test("a link needs the address of a page", async ({ page }) => {
   await field(page, "Address of the link").fill("example.com/elena");
   await expect(page.getByText("This is not the address of a page.")).toHaveCount(0);
   await field(page, "Your name").click();
-  await page.reload();
+  await openAgain(page);
   await expect(field(page, "Name of the link")).toHaveValue("Portfolio");
   await expect(field(page, "Address of the link")).toHaveValue("example.com/elena");
 });

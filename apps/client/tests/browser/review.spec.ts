@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openAgain } from "./again";
 import { bring, LATER_CV, openReview } from "./drafts";
 
 const field = (page: Page, name: string): Locator => page.getByRole("textbox", { name, exact: true });
@@ -65,7 +66,7 @@ test("confirming all the drafts leaves the contact details and the rest of the t
   await expect(page.getByRole("textbox", { name: "Something true about you" })).toHaveValue(
     "Mountain bikes and old radios",
   );
-  await page.reload();
+  await openAgain(page);
   await expect(unplaced(page)).toHaveCount(1);
   await button(unplaced(page), "Leave out").click();
   await expect(original(page).getByText("Not placed")).toHaveCount(0);
@@ -86,7 +87,7 @@ test("a later CV asks about what it says in another way", async ({ page }) => {
   await button(page, "Confirm all").click();
   await expect(button(page, "Confirm all")).toHaveCount(0);
   await bring(page, id, "nora-later.txt", LATER_CV);
-  await page.reload();
+  await openAgain(page);
   await button(question(page, "2024"), "Use").click();
   await expect(page.getByRole("article", { name: "Lumbre" }).getByText("2024")).toBeVisible();
   await button(question(page, "B2"), "Leave out").click();

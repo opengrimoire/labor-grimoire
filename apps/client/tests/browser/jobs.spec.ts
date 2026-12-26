@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openAgain } from "./again";
 import { askCore, askTravel } from "./forms";
 import { addJobs, paste, posting } from "./postings";
 
@@ -27,7 +28,7 @@ test("a pasted job is in the list at once, also when the focus is not in the fie
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText("Baker");
   await expect(field(page)).toHaveValue("");
-  await page.reload();
+  await openAgain(page);
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
   await expect(rows(page)).toHaveCount(2);
 });
