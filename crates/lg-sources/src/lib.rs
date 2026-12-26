@@ -13,10 +13,11 @@ mod html;
 mod page;
 mod words;
 
+use jiff::Timestamp;
 use jiff::civil::Date;
 
 use net::{Address, Ask, Asker, Format, Fresh, Got, Refusal, Sites};
-use systems::{Board, link};
+use systems::{Board, himalayas, link};
 
 /// The largest page of one job.
 const LARGEST_PAGE: usize = 5_000_000;
@@ -86,6 +87,17 @@ pub async fn read_link(net: &dyn Sites, address: &Address) -> Result<Linked, Lin
                 address: address.clone(),
                 posting: named(posting, &link.board),
             }),
+            Ok(None) => Err(LinkError::Closed),
+            Err(_) => Err(LinkError::NoJob),
+        };
+    }
+    if let Some(from) = himalayas::asked(address) {
+        let fresh = match ask(net, from, Format::Json, LARGEST_PAGE).await {
+            Err(LinkError::Site(Refusal::NotFound)) => return Err(LinkError::Closed),
+            other => other?,
+        };
+        return match himalayas::read_job(&fresh.bytes, Timestamp::now()) {
+            Ok(Some((address, posting))) => Ok(Linked { address, posting }),
             Ok(None) => Err(LinkError::Closed),
             Err(_) => Err(LinkError::NoJob),
         };

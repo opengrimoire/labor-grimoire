@@ -1,6 +1,7 @@
 //! Asks a real site once and prints what the app reads. A check by hand, never one of the tests.
 //! `cargo run -p lg-sources --example ask -- <link of a job or of the jobs of a company>`
 //! `cargo run -p lg-sources --example ask -- <board, such as lever/main/nube> <file with a saved answer> [job]`
+//! `cargo run -p lg-sources --example ask -- search <code of a country> <words>`
 
 use std::error::Error;
 use std::{env, fs};
@@ -8,6 +9,7 @@ use std::{env, fs};
 use lg_core::opening::Opening;
 use lg_sources::follow::read_list;
 use lg_sources::net::{Address, Asker, Net};
+use lg_sources::systems::himalayas::{Search, search};
 use lg_sources::systems::{Board, link};
 use lg_sources::{Posting, read_link};
 
@@ -54,6 +56,26 @@ async fn main() -> Result<(), Box<dyn Error>> {
                     }
                 }
                 _ => show_posting(&read_link(&net, &address).await?.posting),
+            }
+        }
+        ["search", country, ref rest @ ..] => {
+            let asked = Search {
+                words: rest.join(" "),
+                country: Some(country.to_owned()),
+                page: 1,
+            };
+            let jobs = search(&Net::new()?, &asked).await?.unwrap_or_default();
+            println!("jobs     {}", jobs.len());
+            println!(
+                "salary   {}",
+                jobs.iter().filter(|one| !one.salary.is_empty()).count()
+            );
+            println!(
+                "unknown  {}",
+                jobs.iter().map(|one| one.others).sum::<usize>()
+            );
+            for one in jobs.iter().take(3) {
+                println!("{:?} | {} | {}", one.posted, one.title, one.salary);
             }
         }
         [board, file] => {

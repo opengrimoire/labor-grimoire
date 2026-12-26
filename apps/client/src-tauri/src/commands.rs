@@ -5,7 +5,8 @@ use lg_app::{
     FileBytes, FileKind, FilesView, FindView, FoundJob, Happened, Id, JobChange, JobFilter,
     JobView, JobsView, JournalChange, JournalView, Language, LetterChange, LetterView,
     LibraryChange, LibraryView, LinkedJob, Moved, NewAnswer, Preferences, ProfileView, Progress,
-    Received, Remind, Reply, Rows, SavedCv, SentView, Setting, SheetView, Steps, Target, TodayView,
+    Received, Remind, RemoteSearch, RemoteView, Reply, Rows, SavedCv, SentView, Setting, SheetView,
+    Steps, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -154,6 +155,21 @@ pub async fn read_opening(
     id: String,
 ) -> Result<LinkedJob, CommandError> {
     Ok(app.read_opening(&board, &id).await?)
+}
+
+/// Searches in the open board of remote jobs.
+#[tauri::command]
+pub async fn search_remote(
+    app: State<'_, App>,
+    search: RemoteSearch,
+) -> Result<RemoteView, CommandError> {
+    Ok(app.search_remote(search).await?)
+}
+
+/// Opens a public page with the browser of the person.
+#[tauri::command]
+pub async fn open_page(app: State<'_, App>, address: String) -> Result<(), CommandError> {
+    Ok(app.open_page(&address).await?)
 }
 
 /// Corrects a job. `writing` names the field where the person writes.

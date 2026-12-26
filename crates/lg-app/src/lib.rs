@@ -23,6 +23,7 @@ mod open;
 mod prepare;
 mod profile;
 mod reader;
+mod remote;
 mod same_job;
 mod sent;
 mod session;
@@ -70,6 +71,7 @@ pub use open::Opener;
 pub use prepare::{FilesView, Progress, ReadyFile};
 pub use profile::{ProfileView, Received};
 pub use reader::{READ_FILE, Reader, ReaderError, read_file};
+pub use remote::{RemoteRow, RemoteSearch, RemoteView};
 pub use sent::SentView;
 use serde::{Deserialize, Serialize};
 pub use session::{Moved, Steps};
@@ -80,6 +82,7 @@ use tokio::sync::{Mutex, Notify, watch};
 
 use crate::link::Web;
 use crate::prepare::{Documents, Finished};
+use crate::remote::Answers;
 use crate::session::Session;
 
 /// Name of the database in the folder of the app.
@@ -208,6 +211,8 @@ pub struct App {
     opener: Arc<Opener>,
     /// The sites of the web. Only the desktop app has the real ones.
     web: Web,
+    /// What the open board answered in the last hour.
+    answers: Answers,
     /// Connects the browsers. Only the desktop app and the tests of it have one.
     connector: Option<Arc<Connector>>,
     /// Something can wait for the work in the background.
@@ -274,6 +279,7 @@ impl App {
             folder: Arc::default(),
             opener: Arc::new(Opener::none()),
             web: Web::none(),
+            answers: Answers::default(),
             connector: None,
             wake: Arc::default(),
             finished: Arc::new(watch::Sender::new(Vec::new())),

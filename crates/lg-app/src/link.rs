@@ -8,7 +8,7 @@ use lg_host::FoundJob;
 use lg_jobs::address::address;
 use lg_jobs::job::{Field as AboutField, JobChange};
 use lg_sources::net::{Address, NoSites, Refusal, Sites};
-use lg_sources::systems::link;
+use lg_sources::systems::{himalayas, link};
 use lg_sources::{LinkError, read_link};
 use serde::Serialize;
 use thiserror::Error;
@@ -119,7 +119,9 @@ impl App {
         let written = address(text).ok_or(LinkProblem::Address)?;
         let asked = Address::read(&written).map_err(LinkProblem::from)?;
         // Only the address of a known system names one job for sure. Any other page can show another one now.
-        if link(&asked).is_some_and(|link| link.job.is_some()) {
+        if link(&asked).is_some_and(|link| link.job.is_some())
+            || himalayas::job_of(&asked).is_some()
+        {
             let known = self.store.jobs().await?.into_iter().find(|one| {
                 one.life.closed.is_none() && is_same_job(&one.about.address, asked.as_str())
             });

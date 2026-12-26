@@ -4,6 +4,7 @@
 
 mod answers;
 mod board;
+pub mod himalayas;
 mod personio;
 #[cfg(test)]
 mod tests;

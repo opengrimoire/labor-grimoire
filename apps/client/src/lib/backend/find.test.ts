@@ -1,6 +1,14 @@
 import { expect, it } from "vitest";
 import FIND from "../../../../../fixtures/boundary/find-view.json";
-import { companyOffers, findView, SITE_TROUBLES, type JobFilter } from "./find";
+import REMOTE from "../../../../../fixtures/boundary/remote-view.json";
+import {
+  companyOffers,
+  findView,
+  remoteView,
+  SITE_TROUBLES,
+  type JobFilter,
+  type RemoteSearch,
+} from "./find";
 
 it("the interface reads the found jobs and the companies as the core writes them", () => {
   expect(findView(FIND.view, "view")).toEqual(FIND.view);
@@ -19,4 +27,10 @@ it("the core reads a filter with these names", () => {
     most: 100,
   };
   expect(filter).toEqual(FIND.filters[1]);
+});
+
+it("the interface reads the remote jobs as the core writes them", () => {
+  const search: RemoteSearch = { words: "soporte", country: "MX", page: 1 };
+  expect(search).toEqual(REMOTE.search);
+  expect(remoteView(REMOTE.view, "view")).toEqual(REMOTE.view);
 });

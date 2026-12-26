@@ -11,8 +11,8 @@ use std::sync::{Arc, OnceLock};
 use lg_app::{
     App, AppError, Browser, Change, Computer, Connector, CvFile, Dossier, Failure, FileBytes,
     FileKind, FormData, FoundJob, Happened, Id, JobChange, JobFilter, JournalChange, Language,
-    LetterChange, LibraryChange, NewAnswer, NotKept, Opener, READ_FILE, Remind, Reply, SavedCv,
-    Setting, Target, read_file,
+    LetterChange, LibraryChange, NewAnswer, NotKept, Opener, READ_FILE, Remind, RemoteSearch,
+    Reply, SavedCv, Setting, Target, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -94,6 +94,12 @@ enum Command {
     ReadOpening {
         board: String,
         id: String,
+    },
+    SearchRemote {
+        search: RemoteSearch,
+    },
+    OpenPage {
+        address: String,
     },
     ChangeJob {
         id: String,
@@ -261,6 +267,8 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::Unfollow { board } => Answer::of(app.unfollow(&board).await),
         Command::CheckCompany { board } => Answer::of(app.check_company(&board).await),
         Command::ReadOpening { board, id } => Answer::of(app.read_opening(&board, &id).await),
+        Command::SearchRemote { search } => Answer::of(app.search_remote(search).await),
+        Command::OpenPage { address } => Answer::of(app.open_page(&address).await),
         Command::ChangeJob {
             id,
             changes,

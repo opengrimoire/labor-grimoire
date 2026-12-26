@@ -1,0 +1,28 @@
+{
+  "jobs": [
+    {
+      "title": "Agente de soporte por chat",
+      "companyName": "Casa Nube",
+      "minSalary": 20000,
+      "maxSalary": 25000,
+      "salaryPeriod": "monthly",
+      "currency": "MXN",
+      "locationRestrictions": ["Mexico", "Argentina"],
+      "description": "<p>Respondes a los clientes de la tienda por chat y por correo.</p><p>Requisitos:</p><ul><li>Experiencia en atención a clientes</li><li>Manejo de hojas de cálculo</li></ul><p>El horario es de lunes a viernes, y cada persona trabaja desde su casa.</p>",
+      "pubDate": 1766448000,
+      "expiryDate": 4102444800,
+      "applicationLink": "https://himalayas.app/companies/casa-nube/jobs/agente-de-soporte?utm_source=api"
+    },
+    {
+      "title": "Support specialist",
+      "companyName": "Northwind Tiles",
+      "minSalary": null,
+      "maxSalary": null,
+      "locationRestrictions": [],
+      "description": "<p>You answer the questions of our customers by email, in English, from any country.</p><p>Requirements:</p><ul><li>Two years of customer support</li><li>Clear writing</li></ul>",
+      "pubDate": 1766361600,
+      "expiryDate": 4102444800,
+      "applicationLink": "https://himalayas.app/companies/northwind-tiles/jobs/support-specialist?utm_source=api"
+    }
+  ]
+}

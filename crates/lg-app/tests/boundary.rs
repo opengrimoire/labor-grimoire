@@ -5,7 +5,7 @@ use lg_app::{
     App, Browser, BrowserState, BrowserView, Change, CompanyOffer, CompanyRow, CvView, Dossier,
     ExtensionView, Failure, FindView, FormData, FoundJob, Happened, JobChange, JobFilter, JobView,
     JobsView, JournalChange, Language, LetterChange, LibraryChange, LinkProblem, LinkedJob,
-    NewAnswer, OpeningRow, Remind, Reply, Target,
+    NewAnswer, OpeningRow, Remind, RemoteRow, RemoteSearch, RemoteView, Reply, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -41,6 +41,7 @@ const EXTENSION_VIEW: &str = include_str!("../../../fixtures/boundary/extension-
 const EXTENSIONS: &str = include_str!("../../../fixtures/boundary/extensions.json");
 const LINKED_JOBS: &str = include_str!("../../../fixtures/boundary/linked-jobs.json");
 const FIND_VIEW: &str = include_str!("../../../fixtures/boundary/find-view.json");
+const REMOTE_VIEW: &str = include_str!("../../../fixtures/boundary/remote-view.json");
 /// A posting of an invented company. Its signs outside of the basic plane count twice in an interface.
 const POSTING: &str = "🍳 Cocinera de línea\nEmpresa: Casa Nube\nUbicación: Puebla, Puebla\nSueldo: $12,000 a $14,000 mensuales\nContrato: Tiempo indeterminado\n\nRequisitos:\n- 2 años de experiencia en cocina 🔥 y repostería\n- Inglés básico\n\nDeseable:\n- Manejo de cámara fría\n\nEdad de 22 a 45 años. Pagar $350 por el examen médico. CV a rh@casanube.example.mx.\n";
 /// It asks for things that the person has, has in part and does not have.
@@ -542,4 +543,36 @@ fn the_interface_gets_the_found_jobs_in_the_shape_that_it_knows() {
         }),
         expected
     );
+}
+
+#[test]
+fn the_interface_gets_the_remote_jobs_in_the_shape_that_it_knows() {
+    let expected: Value = serde_json::from_str(REMOTE_VIEW).expect("a file");
+    let search: RemoteSearch = serde_json::from_value(expected["search"].clone()).expect("words");
+    assert_eq!((search.country.as_deref(), search.page), (Some("MX"), 1));
+    let support = RemoteRow {
+        title: "Agente de soporte".into(),
+        company: "Casa Nube".into(),
+        salary: "20000 a 25000 MXN al mes".into(),
+        countries: ["AR".to_owned(), "MX".to_owned()].into(),
+        others: 1,
+        posted: Some("2026-03-10".parse().expect("a day")),
+        address: "https://himalayas.app/companies/casa-nube/jobs/agente-de-soporte".into(),
+        job: Some("j1".into()),
+    };
+    let editor = RemoteRow {
+        title: "Editor".into(),
+        company: "Hornos del Sur".into(),
+        salary: String::new(),
+        countries: std::collections::BTreeSet::new(),
+        others: 0,
+        posted: None,
+        address: "https://himalayas.app/companies/hornos-del-sur/jobs/editor".into(),
+        job: None,
+    };
+    let view = RemoteView {
+        jobs: vec![support, editor],
+        is_last: false,
+    };
+    assert_eq!(json!(view), expected["view"]);
 }

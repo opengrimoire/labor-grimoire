@@ -68,3 +68,33 @@ export interface JobFilter {
   /** How many jobs come at most. */
   readonly most: number;
 }
+
+/** Reads `RemoteView` in `crates/lg-app/src/remote.rs`. */
+export const remoteView = object({
+  jobs: array(
+    object({
+      title: string,
+      company: string,
+      salary: string,
+      countries: array(string),
+      others: integer,
+      posted: nullable(day),
+      address: string,
+      job: nullable(string),
+    }),
+  ),
+  is_last: boolean,
+});
+
+export type RemoteView = Infer<typeof remoteView>;
+/** A remote job. Without `countries` and `others`, it is open to every country. */
+export type RemoteRow = RemoteView["jobs"][number];
+
+/** What the person looks for in the open board. It matches `RemoteSearch` in `crates/lg-app/src/remote.rs`. */
+export interface RemoteSearch {
+  readonly words: string;
+  /** The code of the country from where the person would work. */
+  readonly country: string | null;
+  /** Which part of the answer, from 1. */
+  readonly page: number;
+}

@@ -70,6 +70,27 @@ static NAMES: LazyLock<HashMap<String, Vec<Name>>> = LazyLock::new(|| {
     names
 });
 
+/// A whole name without case, accents and the small words that each table writes in its way, such as "&" and "St.".
+fn plain(text: &str) -> String {
+    let mut kept: Vec<String> = Vec::new();
+    for word in words(text) {
+        match word.plain.as_str() {
+            "and" | "y" | "the" => {}
+            "saint" => kept.push("st".to_owned()),
+            _ => kept.push(word.plain),
+        }
+    }
+    kept.join(" ")
+}
+
+/// The code of each whole name.
+static WHOLE_NAMES: LazyLock<HashMap<String, &'static str>> = LazyLock::new(|| {
+    COUNTRIES
+        .iter()
+        .flat_map(|country| country.names().map(|name| (plain(name), &*country.code)))
+        .collect()
+});
+
 fn country(code: &str) -> Option<&'static Country> {
     COUNTRIES.iter().find(|country| country.code == code)
 }
@@ -122,6 +143,12 @@ pub fn named_in(text: &str) -> BTreeSet<&'static str> {
     found
 }
 
+/// The code of a country from a text that is only its name, such as a field of a site. Here "Georgia" is a country.
+#[must_use]
+pub fn of_name(text: &str) -> Option<&'static str> {
+    WHOLE_NAMES.get(&plain(text)).copied()
+}
+
 impl Name {
     fn is_at(&self, text: &str, rest: &[Word]) -> bool {
         rest.len() >= self.words.len()
@@ -140,6 +167,17 @@ mod tests {
 
     fn codes(text: &str) -> Vec<&'static str> {
         named_in(text).into_iter().collect()
+    }
+
+    #[test]
+    fn a_text_that_is_only_a_name_gives_its_country() {
+        assert_eq!(of_name("México"), Some("MX"));
+        assert_eq!(of_name("united kingdom"), Some("GB"));
+        assert_eq!(of_name("Georgia"), Some("GE"));
+        assert_eq!(of_name("Antigua and Barbuda"), Some("AG"));
+        assert_eq!(of_name("Saint Lucia"), Some("LC"));
+        assert_eq!(of_name("Austin, United States"), None);
+        assert_eq!(of_name(""), None);
     }
 
     #[test]

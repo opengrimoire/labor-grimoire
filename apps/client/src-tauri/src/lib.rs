@@ -86,6 +86,8 @@ pub fn run() -> tauri::Result<()> {
             commands::unfollow,
             commands::check_company,
             commands::read_opening,
+            commands::search_remote,
+            commands::open_page,
             commands::change_job,
             commands::answer,
             commands::cv,

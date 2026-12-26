@@ -15,7 +15,7 @@ import type {
 } from "./job";
 import type { ExtensionView } from "./extension";
 import type { FilesView } from "./files";
-import type { CompanyOffer, FindView, JobFilter } from "./find";
+import type { CompanyOffer, FindView, JobFilter, RemoteSearch, RemoteView } from "./find";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
 import type { JournalChange, JournalView } from "./journal";
 import type { LetterChange, LetterView } from "./letter";
@@ -71,6 +71,13 @@ export interface Backend {
   checkCompany(board: string): Promise<void>;
   /** Asks the site of a followed company for one job, as {@link Backend.readLink}. */
   readOpening(board: string, id: string): Promise<LinkedJob>;
+  /**
+   * Searches remote jobs in the open board. It asks the site, so only call it when the person searches.
+   * {@link Backend.readLink} reads one of them to save it.
+   */
+  searchRemote(search: RemoteSearch): Promise<RemoteView>;
+  /** Opens a public page with the browser of the person. */
+  openPage(address: string): Promise<void>;
   /**
    * Corrects a job. All changes happen or none, and they are one step of undo.
    *
