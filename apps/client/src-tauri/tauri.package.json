@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeBuildCommand": "pnpm build:package"
+  },
+  "bundle": {
+    "externalBin": ["build/labor-host"],
+    "linux": {
+      "deb": {
+        "section": "misc",
+        "recommends": ["xdg-utils"],
+        "files": { "/usr/share/doc/labor-grimoire/copyright": "../../../LICENSE" }
+      }
+    },
+    "windows": {
+      "nsis": { "languages": ["English", "Spanish"] }
+    }
+  }
+}

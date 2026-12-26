@@ -65,7 +65,7 @@ jobs:
   windows:
     name: Windows
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       # actions/checkout v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -105,3 +105,9 @@ jobs:
         run: |
           pnpm run test:rust
           pnpm run test:web
+
+      # Nothing is uploaded. This proves that the installer can be made, that it installs, and that it leaves again.
+      - name: Package
+        run: |
+          pnpm run package
+          pnpm run check:package
