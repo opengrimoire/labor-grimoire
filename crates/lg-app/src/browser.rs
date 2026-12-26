@@ -249,7 +249,7 @@ impl Refusal {
 
 /// Whether two addresses are of one job. The page of a form is often one step below the page of its posting, and the
 /// part after a question mark usually says where the person came from.
-fn is_same_job(job: &str, page: &str) -> bool {
+pub(crate) fn is_same_job(job: &str, page: &str) -> bool {
     let plain = |address: &str| {
         let end = address.find('#').unwrap_or(address.len());
         comparable_address(&address[..end])
@@ -815,6 +815,39 @@ mod tests {
         let short = json!({ "ask": "save_job", "address": PAGE, "text": "" });
         assert_eq!(open.failed(short).await, Failure::Refused);
         assert_eq!(open.app.jobs().await.expect("the jobs").jobs.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn one_text_can_be_the_posting_of_two_jobs() {
+        let open = Open::new(&[]).await;
+        let job = |page: &str, place: &str| {
+            json!({
+                "ask": "save_job", "address": format!("https://casanube.example/{page}"), "text": POSTING,
+                "title": "Cocinera", "company": "Casa Nube", "place": place,
+            })
+        };
+        let puebla = open.done(job("jobs/1", "Puebla")).await;
+        let toluca = open.done(job("jobs/2", "Toluca")).await;
+        assert_eq!(toluca["is_new"], true);
+        // Each page finds its own job again, also from another link and after a correction.
+        let change = [JobChange::Write {
+            field: AboutField::Place,
+            text: "Metepec".to_owned(),
+        }];
+        let id = toluca["job"]["id"].as_str().expect("a job");
+        open.app
+            .change_job(id, &change, None)
+            .await
+            .expect("a change");
+        for (page, place, saved) in [
+            ("jobs/2", "Toluca", &toluca),
+            ("other/1", "Puebla", &puebla),
+        ] {
+            let again = open.done(job(page, place)).await;
+            assert_eq!(again["is_new"], false);
+            assert_eq!(again["job"]["id"], saved["job"]["id"]);
+        }
+        assert_eq!(open.app.jobs().await.expect("the jobs").jobs.len(), 2);
     }
 
     #[tokio::test]

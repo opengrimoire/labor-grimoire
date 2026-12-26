@@ -13,7 +13,7 @@ use lg_core::letter::Letter;
 use lg_core::life::{Action, Closed, Failed, Life, Shown, Stage};
 use lg_core::profile::{FactKind, Id, Profile};
 use lg_core::reminder::{Interval, Reminder};
-use lg_core::text::is_same;
+use lg_core::text::{comparable, is_same};
 use lg_forms::form::Form;
 use lg_jobs::address::{address, addresses};
 use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
@@ -24,6 +24,7 @@ use lg_match::cover::cover;
 use lg_store::{ListedJob, SavedJob, Write};
 use serde::{Deserialize, Serialize};
 
+use crate::browser::is_same_job;
 use crate::cv::spawn;
 use crate::open::Target;
 use crate::session::{Moved, Session, Step, Steps};
@@ -231,6 +232,16 @@ impl OtherJobs {
     }
 }
 
+/// Whether two jobs with the same posting are one. A chain can use one text for the same work in two cities, and then
+/// each page has its address and its fields.
+fn is_one_job(saved: &About, found: &About) -> bool {
+    let fields =
+        |about: &About| [&about.title, &about.company, &about.place].map(|text| comparable(text));
+    [saved, found].iter().any(|about| about.address.is_empty())
+        || is_same_job(&saved.address, &found.address)
+        || fields(saved) == fields(found)
+}
+
 /// What answers a requirement of a job now, as the person sees it: their own answers, or what the app proposes.
 fn answers_now(profile: &Profile, posting: &str) -> impl Fn(&Job, &Id) -> BTreeSet<Id> {
     let confirmed = profile.confirmed();
@@ -375,12 +386,14 @@ impl App {
     }
 
     /// [`App::add_job`], with fields that the text does not say or says worse. One that is not possible is left out.
+    /// With them, the same text can be the posting of another job.
     pub(crate) async fn add_with(
         &self,
         text: &str,
         fields: Vec<JobChange>,
     ) -> Result<AddedJob, AppError> {
         let posting = posting(text)?;
+        let is_only_text = fields.is_empty();
         let now = self.now();
         let today = now.date();
         // A long text takes a moment, so it happens before the others have to wait.
@@ -396,8 +409,13 @@ impl App {
         .await?;
         let mut session = self.session.lock().await;
         let listed = self.store.jobs().await?;
-        if let Some(id) = self.store.job_with_posting(&posting).await? {
-            let saved = self.saved_job(&id).await?;
+        let alike = self.store.jobs_with_posting(&posting).await?;
+        let known = alike.iter().find(|id| {
+            let one = listed.iter().find(|one| one.id == **id);
+            is_only_text || one.is_some_and(|one| is_one_job(&one.about, &job.about))
+        });
+        if let Some(id) = known {
+            let saved = self.saved_job(id).await?;
             return Ok(AddedJob {
                 view: self.job_view(&session, &saved, &listed),
                 is_new: false,

@@ -271,16 +271,16 @@ impl Store {
         row.map(Row::read).transpose()
     }
 
-    /// The job with exactly this posting.
+    /// The jobs with exactly this posting, the first that was saved first.
     ///
     /// # Errors
     ///
     /// Fails if the database cannot be read.
-    pub async fn job_with_posting(&self, posting: &str) -> Result<Option<Id>, StoreError> {
+    pub async fn jobs_with_posting(&self, posting: &str) -> Result<Vec<Id>, StoreError> {
         Ok(
-            sqlx::query_scalar("SELECT id FROM jobs WHERE posting = ?1 LIMIT 1")
+            sqlx::query_scalar("SELECT id FROM jobs WHERE posting = ?1 ORDER BY added, rowid")
                 .bind(posting)
-                .fetch_optional(&self.reader)
+                .fetch_all(&self.reader)
                 .await?,
         )
     }
@@ -559,14 +559,17 @@ mod tests {
         assert_eq!(names, ["j2", "j1"]);
         assert_eq!(
             store
-                .job_with_posting("Mesero\nPuebla")
+                .jobs_with_posting("Mesero\nPuebla")
                 .await
                 .expect("a search"),
-            Some("j2".to_owned())
+            ["j2"]
         );
-        assert_eq!(
-            store.job_with_posting("Mesero").await.expect("a search"),
-            None
+        assert!(
+            store
+                .jobs_with_posting("Mesero")
+                .await
+                .expect("a search")
+                .is_empty()
         );
         store
             .write(&[Write::NoJob(&first.id)])
