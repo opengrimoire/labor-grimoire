@@ -37,6 +37,8 @@ pub struct TodayView {
     pub failed: Vec<Id>,
     /// The applications that wait for nothing and that the person did not send.
     pub ready: Vec<Id>,
+    /// The applications that were sent and whose day to write again came. The oldest day is first.
+    pub again: Vec<Id>,
     /// The steps that are possible.
     #[serde(flatten)]
     pub steps: Steps,
@@ -56,6 +58,7 @@ impl App {
             letters: Vec::new(),
             failed: Vec::new(),
             ready: Vec::new(),
+            again: Vec::new(),
             steps: session.steps(),
         };
         let mut places: HashMap<(String, Option<String>), usize> = HashMap::new();
@@ -104,6 +107,18 @@ impl App {
                 view.ready.push(job.id);
             }
         }
+        let mut again: Vec<_> = self
+            .store
+            .sent_jobs()
+            .await?
+            .into_iter()
+            .filter_map(|job| {
+                let day = job.reminder.day(&job.life, answering.interval)?;
+                (day <= answering.today).then_some((day, job.id))
+            })
+            .collect();
+        again.sort_by_key(|(day, _)| *day);
+        view.again = again.into_iter().map(|(_, id)| id).collect();
         view.questions
             .sort_by_key(|question| Reverse(question.targets.len()));
         Ok(view)
@@ -112,13 +127,16 @@ impl App {
 
 #[cfg(test)]
 mod tests {
-    use lg_core::life::{Event, Failed, Life};
+    use jiff::civil::date;
+    use lg_core::change::ChangeError;
+    use lg_core::life::{Event, Failed, Life, Outcome, Shown};
     use lg_core::profile::{Person, Profile};
+    use lg_core::reminder::Interval;
     use lg_forms::answer::{Basis, Period, Value};
     use lg_store::Write;
 
     use super::*;
-    use crate::{Dossier, Happened, LetterChange, Reply};
+    use crate::{Dossier, Happened, LetterChange, Remind, Reply, Setting};
     use lg_core::letter::Place;
 
     async fn app() -> App {
@@ -213,5 +231,66 @@ mod tests {
             .await
             .expect("it was sent");
         assert!(app.today().await.expect("today").ready.is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_application_comes_back_on_its_day_until_the_person_says_something() {
+        let morning = date(2026, 3, 10)
+            .at(9, 0, 0, 0)
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC);
+        let app = app().await.at(morning.expect("a moment"));
+        let again = async || app.today().await.expect("today").again;
+        let mut ids = Vec::new();
+        for (title, day) in [("Cocinera", 3), ("Mesera", 1), ("Panadera", 4)] {
+            let id = app.add_job(title).await.expect("a job").view.row.id;
+            let on = Some(date(2026, 3, day));
+            let rows = app
+                .happen(std::slice::from_ref(&id), Happened::Send { on })
+                .await
+                .expect("it was sent");
+            assert_eq!(rows.jobs[0].next, Some(date(2026, 3, day + 7)));
+            ids.push(id);
+        }
+        let [cook, waiter, baker] = ids.try_into().expect("three jobs");
+        assert_eq!(again().await, [waiter.clone(), cook.clone()]);
+
+        // The person wrote again today.
+        let rows = app.remind(&cook, Remind::Later).await.expect("a day");
+        assert_eq!(rows.jobs[0].next, Some(date(2026, 3, 17)));
+        assert_eq!(again().await, std::slice::from_ref(&waiter));
+
+        // After an answer there is only the day that the person chooses, and an undo brings the old one back.
+        let one = std::slice::from_ref(&cook);
+        let rows = app.happen(one, Happened::Talk).await.expect("an answer");
+        assert_eq!(rows.jobs[0].next, None);
+        let moved = app.undo().await.expect("an undo");
+        assert_eq!(moved.applications, one);
+        let row = app.job(&cook).await.expect("a job").row;
+        assert_eq!(
+            (row.state, row.next),
+            (Shown::Sent, Some(date(2026, 3, 17)))
+        );
+        app.happen(one, Happened::Talk).await.expect("an answer");
+        let day = date(2026, 3, 10);
+        app.remind(&cook, Remind::On { day }).await.expect("a day");
+        assert_eq!(again().await, [waiter.clone(), cook.clone()]);
+
+        app.remind(&cook, Remind::Never).await.expect("no day");
+        let end = Happened::Close {
+            outcome: Outcome::NoAnswer,
+            on: None,
+        };
+        let waits = std::slice::from_ref(&waiter);
+        app.happen(waits, end).await.expect("an end");
+        assert!(again().await.is_empty());
+        let refused = app.remind(&waiter, Remind::Later).await;
+        assert!(matches!(refused, Err(AppError::Change(ChangeError::Unfit))));
+
+        // The interval counts at once for what was sent before.
+        let interval = Interval::try_from(6).expect("days");
+        app.save_setting(Setting::Interval(interval))
+            .await
+            .expect("a setting");
+        assert_eq!(again().await, [baker]);
     }
 }

@@ -8,6 +8,7 @@ use lg_core::dossier::Dossier;
 use lg_core::letter::Letter;
 use lg_core::life::Life;
 use lg_core::profile::Id;
+use lg_core::reminder::{Interval, Reminder};
 use lg_forms::answer::Library;
 use lg_forms::form::{Answers, Form};
 use lg_store::{SavedJob, Write};
@@ -40,6 +41,8 @@ pub(crate) enum JobStep {
     Answers(Id, Answers),
     /// Its letter.
     Letter(Id, Letter),
+    /// When the app reminds the person of it.
+    Reminder(Id, Reminder),
 }
 
 impl JobStep {
@@ -52,7 +55,8 @@ impl JobStep {
             Self::Content(id, _)
             | Self::Life(id, _)
             | Self::Answers(id, _)
-            | Self::Letter(id, _) => id,
+            | Self::Letter(id, _)
+            | Self::Reminder(id, _) => id,
         }
     }
 }
@@ -88,6 +92,7 @@ impl Step {
             JobStep::Content(id, None) => Some(Write::NoJob(id)),
             JobStep::Life(id, life) => Some(Write::Life(id, life)),
             JobStep::Letter(id, letter) => Some(Write::Letter(id, letter)),
+            JobStep::Reminder(id, reminder) => Some(Write::Reminder(id, *reminder)),
             JobStep::Answers(..) => None,
         });
         self.profile
@@ -105,6 +110,8 @@ impl Step {
 pub(crate) struct Session {
     pub(crate) profile: Arc<Dossier>,
     pub(crate) library: Arc<Library>,
+    /// How long the app waits after a sending before it reminds.
+    pub(crate) interval: Interval,
     before: Vec<Step>,
     after: Vec<Step>,
     /// The field that the last step wrote in, while the person still writes there.
@@ -141,10 +148,11 @@ enum Way {
 }
 
 impl Session {
-    pub(crate) fn new(profile: Dossier, library: Library) -> Self {
+    pub(crate) fn new(profile: Dossier, library: Library, interval: Interval) -> Self {
         Self {
             profile: Arc::new(profile),
             library: Arc::new(library),
+            interval,
             ..Self::default()
         }
     }
@@ -239,6 +247,11 @@ impl App {
                         applications.push(id.clone());
                         JobStep::Letter(id, now.letter)
                     }
+                    JobStep::Reminder(..) => {
+                        let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;
+                        applications.push(id.clone());
+                        JobStep::Reminder(id, now.reminder)
+                    }
                     JobStep::Answers(_, answers) => {
                         let now = now.ok_or_else(|| AppError::NoJob(id.clone()))?;
                         applications.push(id.clone());
@@ -251,6 +264,8 @@ impl App {
                     }
                 });
             }
+            // One step can move an application and its reminder.
+            applications.dedup();
             self.store.write(&step.writes(&forms)).await?;
             session.side(way).pop();
             if let Some(last) = step.library {

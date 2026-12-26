@@ -2,7 +2,7 @@
   import type { JobRow } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Menu from "$lib/ui/Menu.svelte";
-  import { LIFE_SHAPES, stateText, stepsOf } from "./life";
+  import { LIFE_SHAPES, remindersOf, stateText, stepsOf } from "./life";
   import { jobs } from "./store.svelte";
 
   interface Props {
@@ -20,8 +20,14 @@
   kind="quiet"
   shape={LIFE_SHAPES[row.state]}
   {tabindex}
-  items={stepsOf(t, row).map(({ label, happened }) => ({
-    label,
-    onselect: () => void jobs.happen([row.id], happened),
-  }))}
+  items={[
+    ...remindersOf(t, row).map(({ label, remind }) => ({
+      label,
+      onselect: () => void jobs.remind(row.id, remind),
+    })),
+    ...stepsOf(t, row).map(({ label, happened }) => ({
+      label,
+      onselect: () => void jobs.happen([row.id], happened),
+    })),
+  ]}
 />

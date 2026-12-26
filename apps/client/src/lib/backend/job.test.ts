@@ -5,6 +5,7 @@ import HAPPENED from "../../../../../fixtures/boundary/happened.json";
 import JOB from "../../../../../fixtures/boundary/job-view.json";
 import JOBS from "../../../../../fixtures/boundary/jobs-view.json";
 import LIFE from "../../../../../fixtures/boundary/life.json";
+import REMINDS from "../../../../../fixtures/boundary/reminds.json";
 import SIGNS from "../../../../../fixtures/boundary/signs.json";
 import {
   ACTIONS,
@@ -17,6 +18,7 @@ import {
   SCAM_SIGNS,
   STATES,
   type Happened,
+  type Remind,
   type JobChange,
 } from "./job";
 import { filesView } from "./files";
@@ -82,4 +84,13 @@ const KNOWN: readonly JobChange[] = [
 
 it("the interface asks for changes of a job in the shape that the core reads", () => {
   expect(KNOWN).toEqual(CHANGES);
+});
+
+it("the interface makes the reminders that the core reads", () => {
+  const reminds: readonly Remind[] = [
+    { remind: "later" },
+    { remind: "on", day: "2026-03-20" },
+    { remind: "never" },
+  ];
+  expect(reminds).toEqual(REMINDS);
 });

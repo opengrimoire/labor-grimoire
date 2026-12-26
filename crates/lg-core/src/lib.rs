@@ -11,4 +11,5 @@ pub mod letter;
 pub mod life;
 pub mod notes;
 pub mod profile;
+pub mod reminder;
 pub mod text;

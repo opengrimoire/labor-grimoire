@@ -16,6 +16,7 @@
   "can": ["prepare", "send", "close", "back"],
   "failed": null,
   "sent": null,
+  "next": null,
   "closed": null,
   "files": [
     { "name": "Lucía Ferrer CV.pdf", "document": "cv", "kind": "pdf" },

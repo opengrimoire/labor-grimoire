@@ -129,6 +129,13 @@
             compare: (a: JobRow, b: JobRow) => STATES.indexOf(a.state) - STATES.indexOf(b.state),
           },
           {
+            id: "next",
+            label: t.columns.next,
+            shownFrom: "medium",
+            // A job without a day is after all the others.
+            compare: (a: JobRow, b: JobRow) => (a.next ?? "~").localeCompare(b.next ?? "~"),
+          },
+          {
             id: "added",
             label: t.columns.added,
             shownFrom: "wide",
@@ -169,6 +176,10 @@
           {:else if column === "place"}
             <span class="line-clamp-2 min-w-24 break-words @3xl:min-w-36 @5xl:min-w-52">
               {row.about.place}
+            </span>
+          {:else if column === "next"}
+            <span class="text-note whitespace-nowrap text-text-2">
+              {#if row.next}{showDay(row.next, words.locale)}{/if}
             </span>
           {:else if column === "added"}
             <span class="text-note whitespace-nowrap text-text-3">{showDay(row.added, words.locale)}</span>

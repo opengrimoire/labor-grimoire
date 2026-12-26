@@ -14,8 +14,8 @@ function job(id: string, title = id): JobView {
   return { ...sample, id, about: { ...sample.about, title } };
 }
 
-function row({ id, added, opening, about, state, can, failed, sent, closed }: JobView): JobRow {
-  return { id, added, opening, about, state, can, failed, sent, closed };
+function row({ id, added, opening, about, state, can, failed, sent, next, closed }: JobView): JobRow {
+  return { id, added, opening, about, state, can, failed, sent, next, closed };
 }
 
 /** A core that keeps jobs in memory. A test can replace one of its answers. */

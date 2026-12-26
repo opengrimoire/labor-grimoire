@@ -87,6 +87,8 @@ async function openToday(page: Page, person: string): Promise<void> {
     await askCore(page, id, "receive_form", { id: ids[at], data: { from: "page", questions } });
   }
   await prepareJobs(page, id, ids);
+  // The last ones wait for an answer since long ago.
+  await askCore(page, id, "happen", { ids: ids.slice(-2), happened: { event: "send", on: "2026-01-05" } });
   await page.reload();
   await page.getByRole("region").first().waitFor();
 }

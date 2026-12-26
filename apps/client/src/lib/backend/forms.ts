@@ -122,6 +122,8 @@ export const todayView = object({
   failed: array(string),
   /** The applications that wait for nothing. */
   ready: array(string),
+  /** The applications whose day to write again came, the oldest day first. */
+  again: array(string),
   ...steps,
 });
 

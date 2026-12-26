@@ -42,6 +42,7 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     cvText: (id, kind) => ask("cv_text", cvText, { id, kind }),
     saveCv: (id, kind, title) => ask("save_cv", nullable(savedCv), { id, kind, title }),
     happen: (ids, happened) => ask("happen", rows, { ids, happened }),
+    remind: (id, remind) => ask("remind", rows, { id, remind }),
     progress: (since) => ask("progress", progress, { since }),
     files: (id) => ask("files", filesView, { id }),
     showFiles: (id) => ask("show_files", filesView, { id }),

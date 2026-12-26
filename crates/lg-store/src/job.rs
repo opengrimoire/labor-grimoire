@@ -6,6 +6,7 @@ use jiff::Timestamp;
 use lg_core::letter::Letter;
 use lg_core::life::Life;
 use lg_core::profile::Id;
+use lg_core::reminder::Reminder;
 use lg_forms::form::Form;
 use lg_jobs::job::{About, Job};
 use lg_jobs::plan::Plan;
@@ -31,6 +32,8 @@ pub struct SavedJob {
     /// Where the application is. [`Write::Job`] stores it only for a new job, so an old copy of a job that comes back
     /// never moves the application. [`Write::Life`] changes it.
     pub life: Life,
+    /// When the app reminds the person of it. As with the form, [`Write::Reminder`] changes it.
+    pub reminder: Reminder,
     /// The files that the app made.
     pub files: Option<Files>,
     /// The form with the answers of the person. [`Write::Job`] stores it only for a new job, and [`Write::Form`] changes it.
@@ -49,6 +52,7 @@ impl SavedJob {
             opening: self.opening.to_string(),
             about: self.job.about.clone(),
             life: self.life.clone(),
+            reminder: self.reminder,
         }
     }
 }
@@ -97,6 +101,8 @@ pub struct ListedJob {
     pub about: About,
     /// Where the application is.
     pub life: Life,
+    /// When the app reminds the person of it.
+    pub reminder: Reminder,
 }
 
 /// An application whose documents are ready and that the person did not send yet, with everything that decides its
@@ -126,6 +132,7 @@ struct ListRow {
     opening: String,
     about: String,
     life: String,
+    reminder: Option<String>,
 }
 
 #[derive(FromRow)]
@@ -171,6 +178,7 @@ impl ListRow {
             added: Timestamp::from_millisecond(self.added)?,
             about: serde_json::from_str(&self.about)?,
             life: serde_json::from_str(&self.life)?,
+            reminder: read(self.reminder.as_deref())?,
             id: self.id,
             opening: self.opening,
         })
@@ -191,6 +199,7 @@ impl Row {
                 plan: serde_json::from_str(&self.plan)?,
             },
             life: listed.life,
+            reminder: listed.reminder,
             files: self
                 .files
                 .map(|files| serde_json::from_str(&files))
@@ -209,7 +218,7 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn jobs(&self) -> Result<Vec<ListedJob>, StoreError> {
         let rows: Vec<ListRow> = sqlx::query_as(
-            "SELECT id, added, opening, about, life FROM jobs JOIN applications ON job = id \
+            "SELECT id, added, opening, about, life, reminder FROM jobs JOIN applications ON job = id \
              ORDER BY added DESC, jobs.rowid DESC",
         )
         .fetch_all(&self.reader)
@@ -224,7 +233,7 @@ impl Store {
     /// Fails if the database cannot be read, or if its content is not a job.
     pub async fn job(&self, id: &str) -> Result<Option<SavedJob>, StoreError> {
         let row: Option<Row> = sqlx::query_as(
-            "SELECT id, added, opening, about, life, files, form, letter, requirements, plan, posting \
+            "SELECT id, added, opening, about, life, reminder, files, form, letter, requirements, plan, posting \
              FROM jobs JOIN applications ON job = id WHERE id = ?1",
         )
         .bind(id)
@@ -275,6 +284,22 @@ impl Store {
         )
         .fetch_all(&self.reader)
         .await?)
+    }
+
+    /// The applications that were sent and did not end, the last job that was saved first.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be read, or if its content is not a job.
+    pub async fn sent_jobs(&self) -> Result<Vec<ListedJob>, StoreError> {
+        let rows: Vec<ListRow> = sqlx::query_as(
+            "SELECT id, added, opening, about, life, reminder FROM jobs JOIN applications ON job = id \
+             WHERE life ->> '$.stage.stage' IN ('sent', 'talking') AND life ->> '$.closed' IS NULL \
+             ORDER BY added DESC, jobs.rowid DESC",
+        )
+        .fetch_all(&self.reader)
+        .await?;
+        rows.into_iter().map(ListRow::read).collect()
     }
 
     /// Stores that the documents were made, if the application still waits for them or has some. Gives whether it did.
@@ -343,7 +368,7 @@ pub(crate) async fn write_job(
         .map(serde_json::to_string)
         .transpose()?;
     sqlx::query(
-        "INSERT INTO applications (job, life, files, form, letter) VALUES (?1, ?2, ?3, ?4, ?5) \
+        "INSERT INTO applications (job, life, files, form, letter, reminder) VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
          ON CONFLICT (job) DO NOTHING",
     )
     .bind(&saved.id)
@@ -351,6 +376,7 @@ pub(crate) async fn write_job(
     .bind(files)
     .bind(text(&saved.form)?)
     .bind(text(&saved.letter)?)
+    .bind(text(&saved.reminder)?)
     .execute(database)
     .await?;
     Ok(())
@@ -395,6 +421,19 @@ pub(crate) async fn write_letter(
     Ok(())
 }
 
+pub(crate) async fn write_reminder(
+    database: &mut SqliteConnection,
+    id: &str,
+    reminder: Reminder,
+) -> Result<(), StoreError> {
+    sqlx::query("UPDATE applications SET reminder = ?2 WHERE job = ?1")
+        .bind(id)
+        .bind(text(&reminder)?)
+        .execute(database)
+        .await?;
+    Ok(())
+}
+
 /// Without the job nothing happens. Its application goes with it.
 pub(crate) async fn delete_job(
     database: &mut SqliteConnection,
@@ -431,6 +470,7 @@ mod tests {
             posting: posting.into(),
             job: Job::read(posting, date(2026, 3, 10)),
             life: Life::default(),
+            reminder: Reminder::default(),
             files: None,
             form: Form::default(),
             letter: Letter::default(),
@@ -538,7 +578,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_form_and_the_letter_of_an_application_have_their_own_writes() {
+    async fn what_an_application_has_beside_its_job_has_its_own_writes() {
         let store = Store::temporary().await.expect("a database");
         let mut saved = saved("j1", 1, "Cocinera\nPuebla");
         store.write(&[Write::Job(&saved)]).await.expect("a save");
@@ -551,6 +591,9 @@ mod tests {
             },
         );
         saved.letter.facts = Some(vec!["f1".to_owned()]);
+        saved.reminder = Reminder::On {
+            day: date(2026, 4, 2),
+        };
         saved.letter.parts.insert(
             Place::Opening,
             Part::Kept {
@@ -580,6 +623,7 @@ mod tests {
             .write(&[
                 Write::Form(&saved.id, &saved.form),
                 Write::Letter(&saved.id, &saved.letter),
+                Write::Reminder(&saved.id, saved.reminder),
                 Write::Library(&library),
             ])
             .await

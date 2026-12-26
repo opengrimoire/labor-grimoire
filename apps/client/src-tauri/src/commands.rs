@@ -3,8 +3,8 @@
 use lg_app::{
     AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, FilesView,
     Happened, Id, JobChange, JobView, JobsView, Language, LetterChange, LetterView, LibraryChange,
-    LibraryView, Moved, NewAnswer, Preferences, ProfileView, Progress, Received, Reply, Rows,
-    SavedCv, Setting, SheetView, Target, TodayView,
+    LibraryView, Moved, NewAnswer, Preferences, ProfileView, Progress, Received, Remind, Reply,
+    Rows, SavedCv, Setting, SheetView, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -158,6 +158,12 @@ pub async fn happen(
     happened: Happened,
 ) -> Result<Rows, CommandError> {
     Ok(app.happen(&ids, happened).await?)
+}
+
+/// Says when the app reminds the person of an application.
+#[tauri::command]
+pub async fn remind(app: State<'_, App>, id: String, remind: Remind) -> Result<Rows, CommandError> {
+    Ok(app.remind(&id, remind).await?)
 }
 
 /// Waits until the work in the background finished more applications than the interface knows.

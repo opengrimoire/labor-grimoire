@@ -94,6 +94,8 @@ export const ofRow = {
   can: array(oneOf(...ACTIONS)),
   failed: nullable(oneOf(...FAILURES)),
   sent: nullable(day),
+  /** The day to write to the employer again. */
+  next: nullable(day),
   closed: nullable(object({ outcome: oneOf(...OUTCOMES), on: day })),
 };
 
@@ -170,6 +172,11 @@ export type Happened =
   /** Without a day it is today. */
   | { readonly event: "send"; readonly on: string | null }
   | { readonly event: "close"; readonly outcome: Outcome; readonly on: string | null };
+
+/** When the person wants to think of an application again. It matches `Remind` in `crates/lg-app/src/application.rs`. */
+export type Remind =
+  /** `later` is some days after today, because the person wrote to the employer today. */
+  { readonly remind: "later" | "never" } | { readonly remind: "on"; readonly day: string };
 
 /** Where a line of the CV moves. */
 export type Side = "up" | "down";

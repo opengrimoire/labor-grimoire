@@ -3,7 +3,7 @@
 
 use lg_app::{
     App, Change, CvView, Dossier, FormData, Happened, JobChange, JobView, JobsView, Language,
-    LetterChange, LibraryChange, NewAnswer, Reply, Target,
+    LetterChange, LibraryChange, NewAnswer, Remind, Reply, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -21,6 +21,7 @@ const CV_VIEW: &str = include_str!("../../../fixtures/boundary/cv-view.json");
 const ANSWERS: &str = include_str!("../../../fixtures/boundary/new-answers.json");
 const SIGNS: &str = include_str!("../../../fixtures/boundary/signs.json");
 const HAPPENED: &str = include_str!("../../../fixtures/boundary/happened.json");
+const REMINDS: &str = include_str!("../../../fixtures/boundary/reminds.json");
 const LIFE: &str = include_str!("../../../fixtures/boundary/life.json");
 const SHEET_VIEW: &str = include_str!("../../../fixtures/boundary/sheet-view.json");
 const TODAY_VIEW: &str = include_str!("../../../fixtures/boundary/today-view.json");
@@ -82,6 +83,13 @@ fn the_interface_knows_every_sign_and_region() {
 fn the_interface_can_tell_everything_that_happens_to_an_application() {
     let expected: Value = serde_json::from_str(HAPPENED).expect("a list");
     let read: Vec<Happened> = serde_json::from_str(HAPPENED).expect("the events");
+    assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
+}
+
+#[test]
+fn the_interface_can_choose_every_reminder() {
+    let expected: Value = serde_json::from_str(REMINDS).expect("a list");
+    let read: Vec<Remind> = serde_json::from_str(REMINDS).expect("the reminders");
     assert_eq!(serde_json::to_value(&read).expect("a list"), expected);
 }
 

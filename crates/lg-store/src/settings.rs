@@ -2,6 +2,7 @@
 
 use lg_core::design::Design;
 use lg_core::language::Language;
+use lg_core::reminder::Interval;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -43,6 +44,8 @@ pub enum Setting {
     Design(Design),
     /// Size of the main window.
     Window(WindowSize),
+    /// How long the app waits after a sending before it reminds.
+    Interval(Interval),
 }
 
 /// All choices. A choice that was never made has no value, or its default.
@@ -56,6 +59,8 @@ pub struct Settings {
     pub design: Design,
     /// Size of the main window.
     pub window: Option<WindowSize>,
+    /// How long the app waits after a sending before it reminds.
+    pub interval: Interval,
 }
 
 impl Settings {
@@ -65,6 +70,7 @@ impl Settings {
             Setting::Language(language) => self.language = Some(language),
             Setting::Design(design) => self.design = design,
             Setting::Window(size) => self.window = Some(size),
+            Setting::Interval(interval) => self.interval = interval,
         }
     }
 }
@@ -101,6 +107,7 @@ impl Store {
             Setting::Language(language) => ("language", json!(language)),
             Setting::Design(design) => ("design", json!(design)),
             Setting::Window(size) => ("window", json!(size)),
+            Setting::Interval(interval) => ("interval", json!(interval)),
         };
         sqlx::query(
             "INSERT INTO settings (name, value) VALUES (?1, ?2) \
@@ -141,6 +148,10 @@ mod tests {
             .save_setting(Setting::Language(Language::Es))
             .await
             .expect("a stored language");
+        store
+            .save_setting(Setting::Interval(Interval::try_from(10).expect("days")))
+            .await
+            .expect("a stored interval");
         store.close().await;
 
         let settings = Store::open(&path)
@@ -152,6 +163,7 @@ mod tests {
         assert_eq!(settings.theme, Theme::Dark);
         assert_eq!(settings.language, Some(Language::Es));
         assert_eq!(settings.design, Design::Mixed);
+        assert_eq!(u8::from(settings.interval), 10);
     }
 
     #[tokio::test]

@@ -34,7 +34,7 @@ function start(...questions: Waiting[]): {
 } {
   const now = { questions, gone: [] as string[] };
   const read = vi.fn(() =>
-    Promise.resolve({ questions: now.questions, letters: [], failed: [], ready: [], ...possible }),
+    Promise.resolve({ questions: now.questions, letters: [], failed: [], ready: [], again: [], ...possible }),
   );
   const answered = (key: string): FormField => ({ ...ready, key });
   const core = {

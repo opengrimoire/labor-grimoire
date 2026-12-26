@@ -124,3 +124,37 @@ for (const width of [1440, 640, 480])
     expect(violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
+
+test("an application that waits too long for an answer comes back, until the person says something", async ({
+  page,
+}) => {
+  const id = randomUUID();
+  await page.goto(`/?page=${id}&person=ben-carter`);
+  await addJobs(page, id, TEXTS);
+  const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
+  // The driver is the newest job, and it stays in the list.
+  const ids = jobs.slice(1).map((job) => job.id);
+  await askCore(page, id, "happen", { ids, happened: { event: "send", on: "2026-01-05" } });
+  await page.reload();
+  const again = part(page, "Follow up");
+  await expect(today(page)).toHaveText(/Today\s*2$/u);
+  const baker = again.getByRole("listitem").filter({ hasText: "Baker" });
+  await expect(baker).toContainText("Sent on Jan 5, 2026");
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+
+  await baker.getByRole("button", { name: "I wrote to them again today" }).click();
+  await expect(baker).toHaveCount(0);
+  await expect(today(page)).toHaveText(/Today\s*1$/u);
+  await expect(heading(page, "Today")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(baker).toBeVisible();
+
+  await baker.getByRole("button", { name: "Sent", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Nobody answered" }).click();
+  await expect(baker).toHaveCount(0);
+  await again.getByRole("button", { name: "Sent", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Do not remind me" }).click();
+  await expect(again).toHaveCount(0);
+  await expect(page.getByText("Nothing needs you now.")).toBeVisible();
+});

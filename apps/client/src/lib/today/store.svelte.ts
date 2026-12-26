@@ -9,6 +9,7 @@ import {
   type Waiting,
 } from "$lib/backend";
 import { jobs } from "$lib/jobs/store.svelte";
+import { today as localDay } from "$lib/ui/calendar";
 
 /** Milliseconds without a change before the app counts again what needs the person. */
 const REST = 500;
@@ -45,6 +46,8 @@ export class TodayStore {
   #isFresh = false;
   #lastId = 0;
   #change = 0;
+  /** The day of the last read. */
+  #day = "";
   #timer: ReturnType<typeof setTimeout> | undefined;
 
   /** @param onrow - Gets the job of each answer, because a question can be what an application waits for. */
@@ -60,8 +63,8 @@ export class TodayStore {
   /** How many things need the person. */
   get count(): number {
     if (!this.view) return 0;
-    const { questions, letters, failed, ready } = this.view;
-    return questions.length + letters.length + failed.length + ready.length;
+    const { questions, letters, failed, ready, again } = this.view;
+    return questions.length + letters.length + failed.length + ready.length + again.length;
   }
 
   async load(): Promise<void> {
@@ -78,6 +81,11 @@ export class TodayStore {
     this.#change = change;
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => void this.load(), REST);
+  }
+
+  /** Reads again when a new day began, because an application can wait for its day. */
+  wake(): void {
+    if (this.view && this.#day !== localDay()) void this.load();
   }
 
   /** The person came to the page. What has its answer is gone then. */
@@ -110,6 +118,7 @@ export class TodayStore {
 
   async #read(): Promise<TodayView> {
     clearTimeout(this.#timer);
+    this.#day = localDay();
     const view = await this.#core.today();
     const kept = this.#isOnPage && this.#isFresh ? await this.#keep(view.questions) : [];
     const isThere = (waiting: Waiting): boolean => kept.some((one) => isSameQuestion(one.waiting, waiting));

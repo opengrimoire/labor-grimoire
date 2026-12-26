@@ -6,6 +6,7 @@ use jiff::civil::Date;
 use lg_core::change::ChangeError;
 use lg_core::life::{Closed, Event, Outcome, Sending, Stage};
 use lg_core::profile::Id;
+use lg_core::reminder::Reminder;
 use lg_forms::plan::State;
 use lg_store::{Copy, SavedJob, Sent, SentAnswer, Write};
 use serde::{Deserialize, Serialize};
@@ -36,6 +37,21 @@ pub enum Happened {
     },
     /// The last event was a mistake.
     Back,
+}
+
+/// When the person wants to think of an application again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "remind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Remind {
+    /// The person wrote to the employer today, so the app waits as long as after a sending.
+    Later,
+    /// On a day.
+    On {
+        /// The day.
+        day: Date,
+    },
+    /// Not any more.
+    Never,
 }
 
 /// Rows of the list that are new after a step.
@@ -109,6 +125,12 @@ impl App {
                 }
                 let last = std::mem::replace(&mut saved.life, next);
                 before.push(JobStep::Life(saved.id.clone(), last));
+                // The day was for the time before this event.
+                let restarts = matches!(happened, Happened::Send { .. } | Happened::Talk);
+                if restarts && saved.reminder != Reminder::Usual {
+                    let last = std::mem::take(&mut saved.reminder);
+                    before.push(JobStep::Reminder(saved.id.clone(), last));
+                }
             }
             jobs.push(saved);
         }
@@ -124,6 +146,42 @@ impl App {
                 .iter()
                 .map(|saved| self.row_of(&answering, saved))
                 .collect(),
+            steps: session.steps(),
+        })
+    }
+
+    /// Says when the app reminds the person of an application that was sent.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the job does not exist, its application was not sent or ended, or it cannot be stored. Everything is
+    /// then as before.
+    pub async fn remind(&self, id: &str, remind: Remind) -> Result<Rows, AppError> {
+        let mut session = self.session.lock().await;
+        let answering = self.answering(&session);
+        let mut saved = self.saved_job(id).await?;
+        if saved.life.closed.is_some() || saved.life.sending().is_none() {
+            return Err(ChangeError::Unfit.into());
+        }
+        let reminder = match remind {
+            Remind::Later => Reminder::On {
+                day: session.interval.after(answering.today),
+            },
+            Remind::On { day } => Reminder::On { day },
+            Remind::Never => Reminder::None,
+        };
+        if saved.reminder != reminder {
+            self.store
+                .write(&[Write::Reminder(&saved.id, reminder)])
+                .await?;
+            let last = std::mem::replace(&mut saved.reminder, reminder);
+            session.remember(
+                Step::jobs(vec![JobStep::Reminder(saved.id.clone(), last)]),
+                None,
+            );
+        }
+        Ok(Rows {
+            jobs: vec![self.row_of(&answering, &saved)],
             steps: session.steps(),
         })
     }

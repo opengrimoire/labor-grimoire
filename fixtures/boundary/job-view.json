@@ -16,6 +16,7 @@
   "can": ["prepare", "send", "close"],
   "failed": null,
   "sent": null,
+  "next": null,
   "closed": null,
   "requirements": [
     { "id": "q1", "text": "Cocinera de línea", "condition": null, "weight": "required", "relevant": true, "is_confirmed": false },

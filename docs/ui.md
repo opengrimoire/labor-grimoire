@@ -114,6 +114,7 @@ The page has what needs the person, in one order, and nothing else. It opens fir
 - "Letters to finish" leads to the letter. The app never asks for the words of a letter here.
 - "Without files" says why the files of an application could not be made, and prepares it again.
 - "Ready to send" has the main button of the page, "Review". A review goes through the applications that were ready when it began, and its place stands over the page, such as "2 of 5".
+- "Follow up" has each application whose day to write again came, with the day when it was sent. The first day is some days after the sending. "I wrote to them again today" moves it on, and the menu of the state can end the application or its reminder. The app writes to nobody.
 - An empty part is not there. When all are empty, one sentence says so.
 - A job that opens here goes back here.
 
@@ -126,9 +127,10 @@ The page has one field on top, "Paste the text of a job here", and below it the 
 - A job without a title shows its first words in another style, so nobody takes them for a title.
 - "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
 - A row shows the state of the application, as a shape and a word. The state is a menu with only what can happen next: "Prepare", "I sent it", "They answered", how it ended, and one step back.
+- "Follow up" is the day on which an application comes back to "Today". A wide window also shows the day when the job was saved.
 - Each row has a checkbox. While jobs are selected, a bar at the bottom has "Prepare" with the number of those that can be prepared now. The app prepares them one after another, and the state of each row follows.
 - "Find in your jobs" keeps the rows that have all the typed words in the title, the company, the place or the state. Accents and capital letters do not matter. A selected job that is hidden is not in the number of the bar, and no button changes it.
-- In a narrow window the company stands under the title, and the place and the day are hidden.
+- In a narrow window the company stands under the title, and the place and the days are hidden.
 - When the app cannot make the files of a job, the reason is in its row, and the other jobs go on.
 - The list is read each time that it shows, because an answer in one job can change others.
 - A job that opens takes the keyboard to its name, and the way back returns it to the row of the job.

@@ -9,6 +9,7 @@ use lg_core::country;
 use lg_core::language::{Language, Words};
 use lg_core::letter::{Letter, Paragraph, Place};
 use lg_core::profile::{Confirmed, Id};
+use lg_core::reminder::Interval;
 use lg_forms::answer::{AnswerError, Library, Saved, Value, Written};
 use lg_forms::form::{Answers, Asked, Form, Given, Source};
 use lg_forms::greenhouse;
@@ -229,6 +230,7 @@ pub(crate) struct Answering {
     pub(crate) profile: Confirmed,
     pub(crate) library: Arc<Library>,
     pub(crate) today: Date,
+    pub(crate) interval: Interval,
 }
 
 impl Answering {
@@ -474,6 +476,7 @@ impl App {
             profile: session.profile.profile.confirmed(),
             library: Arc::clone(&session.library),
             today: self.now().date(),
+            interval: session.interval,
         }
     }
 
@@ -481,7 +484,7 @@ impl App {
     pub(crate) fn row_of(&self, answering: &Answering, saved: &SavedJob) -> JobRow {
         let is_waiting =
             saved.life.is_prepared() && answering.is_waiting(&Application::from(saved));
-        self.row(saved.listed(), is_waiting)
+        self.row(saved.listed(), is_waiting, answering.interval)
     }
 
     fn sheet_view(&self, session: &Session, saved: &SavedJob) -> SheetView {

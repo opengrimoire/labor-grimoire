@@ -257,6 +257,7 @@
     "id": "j1",
     "opening": "🍳 Cocinera de línea",
     "sent": null,
+    "next": null,
     "state": "needs_you"
   },
   "source": "page"

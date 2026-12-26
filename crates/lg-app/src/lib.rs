@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use answers::{FormData, LibraryChange, LibraryView, Reply, SheetView, Target};
-pub use application::{Happened, Rows};
+pub use application::{Happened, Remind, Rows};
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
@@ -228,7 +228,8 @@ impl App {
         not_kept: Option<NotKept>,
         lock: Option<Lock>,
     ) -> Result<Self, AppError> {
-        let session = Session::new(store.dossier().await?, store.library().await?);
+        let interval = store.settings().await?.interval;
+        let session = Session::new(store.dossier().await?, store.library().await?, interval);
         Ok(Self {
             store,
             session: Arc::new(Mutex::new(session)),
@@ -311,6 +312,12 @@ impl App {
     ///
     /// Fails if the database cannot be written.
     pub async fn save_setting(&self, setting: Setting) -> Result<(), AppError> {
-        Ok(self.store.save_setting(setting).await?)
+        let Setting::Interval(interval) = setting else {
+            return Ok(self.store.save_setting(setting).await?);
+        };
+        let mut session = self.session.lock().await;
+        self.store.save_setting(setting).await?;
+        session.interval = interval;
+        Ok(())
     }
 }

@@ -11,6 +11,7 @@ use lg_core::language::Language;
 use lg_core::letter::Letter;
 use lg_core::life::{Action, Closed, Failed, Life, Shown, Stage};
 use lg_core::profile::{FactKind, Id, Profile};
+use lg_core::reminder::{Interval, Reminder};
 use lg_core::text::is_same;
 use lg_forms::form::Form;
 use lg_jobs::address::{address, addresses};
@@ -46,6 +47,8 @@ pub struct JobRow {
     pub failed: Option<Failed>,
     /// The day when the person sent it.
     pub sent: Option<Date>,
+    /// The day to write to the employer again.
+    pub next: Option<Date>,
     /// How it ended, and when.
     pub closed: Option<Closed>,
 }
@@ -246,7 +249,7 @@ impl App {
             .date()
     }
 
-    pub(crate) fn row(&self, listed: ListedJob, is_waiting: bool) -> JobRow {
+    pub(crate) fn row(&self, listed: ListedJob, is_waiting: bool, interval: Interval) -> JobRow {
         let life = &listed.life;
         JobRow {
             added: self.day(listed.added),
@@ -257,6 +260,7 @@ impl App {
                 _ => None,
             },
             sent: life.sending().map(|sending| sending.on),
+            next: listed.reminder.day(life, interval),
             closed: life.closed,
             id: listed.id,
             opening: listed.opening,
@@ -275,7 +279,7 @@ impl App {
             .into_iter()
             .map(|job| {
                 let is_waiting = waiting.contains(&job.id);
-                self.row(job, is_waiting)
+                self.row(job, is_waiting, session.interval)
             })
             .collect())
     }
@@ -395,6 +399,7 @@ impl App {
             job,
             posting: posting.into(),
             life: Life::default(),
+            reminder: Reminder::default(),
             files: None,
             form: Form::default(),
             letter: Letter::default(),

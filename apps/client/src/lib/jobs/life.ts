@@ -1,4 +1,4 @@
-import { OUTCOMES, type Happened, type JobRow, type JobState, type Outcome } from "$lib/backend";
+import { OUTCOMES, type Happened, type JobRow, type JobState, type Outcome, type Remind } from "$lib/backend";
 import type { Texts } from "$lib/texts/en";
 import type { DotShape } from "$lib/ui/shapes";
 
@@ -48,4 +48,17 @@ export function stepsOf(t: Texts["jobs"]["life"], row: JobRow): LifeStep[] {
         return [{ label: t.back, happened: { event: "back" } }];
     }
   });
+}
+
+/** What the person can say about the day to write to an employer again, with its words. */
+export interface ReminderStep {
+  readonly label: string;
+  readonly remind: Remind;
+}
+
+/** Only an application that was sent and did not end has such a day. */
+export function remindersOf(t: Texts["jobs"]["life"], row: JobRow): ReminderStep[] {
+  if (row.sent === null || row.closed !== null) return [];
+  const later: ReminderStep = { label: t.wroteAgain, remind: { remind: "later" } };
+  return row.next === null ? [later] : [later, { label: t.noReminder, remind: { remind: "never" } }];
 }

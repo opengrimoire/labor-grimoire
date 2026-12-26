@@ -43,6 +43,12 @@
   }
 </script>
 
+<svelte:window
+  onfocus={() => {
+    today.wake();
+  }}
+/>
+
 <ClosingQuestion />
 <FileDrop ondrop={() => (page = "profile")} />
 

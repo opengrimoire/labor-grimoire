@@ -10,6 +10,7 @@ import {
   type Moved,
   type NewAnswer,
   type PostingProblem,
+  type Remind,
 } from "$lib/backend";
 
 /** What happened to a pasted text. `known` is a job that was there already. */
@@ -35,8 +36,8 @@ export type Way = 1 | -1;
 const PAUSE = 5_000;
 
 /** The parts of a row in one order. */
-function rowOf({ id, added, opening, about, state, can, failed, sent, closed }: JobRow): JobRow {
-  return { id, added, opening, about, state, can, failed, sent, closed };
+function rowOf({ id, added, opening, about, state, can, failed, sent, next, closed }: JobRow): JobRow {
+  return { id, added, opening, about, state, can, failed, sent, next, closed };
 }
 
 function isSameRow(one: JobRow, other: JobRow): boolean {
@@ -157,6 +158,17 @@ export class JobStore {
     return this.steps.change(async () => {
       const rows = await this.#core.happen(ids, happened);
       for (const row of rows.jobs) this.update(row);
+      return rows;
+    });
+  }
+
+  /** Says when the app reminds the person of an application. */
+  remind(id: string, remind: Remind): Promise<boolean> {
+    return this.steps.change(async () => {
+      const rows = await this.#core.remind(id, remind);
+      rows.jobs.forEach((row) => {
+        this.update(row);
+      });
       return rows;
     });
   }

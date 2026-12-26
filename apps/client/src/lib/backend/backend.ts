@@ -1,5 +1,5 @@
 import type { CvText, CvView, FileKind, NewAnswer, SavedCv } from "./cv";
-import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Rows } from "./job";
+import type { AddedJob, Happened, JobChange, JobsView, JobView, Moved, Progress, Remind, Rows } from "./job";
 import type { FilesView } from "./files";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
 import type { LetterChange, LetterView } from "./letter";
@@ -62,6 +62,9 @@ export interface Backend {
    * of them.
    */
   happen(ids: readonly string[], happened: Happened): Promise<Rows>;
+
+  /** Says when the app reminds the person of an application that was sent. */
+  remind(id: string, remind: Remind): Promise<Rows>;
   /**
    * Waits until the work in the background finished more applications.
    *

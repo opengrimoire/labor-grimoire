@@ -62,6 +62,7 @@ pub fn run() -> tauri::Result<()> {
             commands::cv_text,
             commands::save_cv,
             commands::happen,
+            commands::remind,
             commands::progress,
             commands::files,
             commands::show_files,

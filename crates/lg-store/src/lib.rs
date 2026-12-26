@@ -287,6 +287,7 @@ mod tests {
             "DROP TABLE library",
             "ALTER TABLE applications DROP COLUMN form",
             "ALTER TABLE applications DROP COLUMN letter",
+            "ALTER TABLE applications DROP COLUMN reminder",
             "DELETE FROM _sqlx_migrations WHERE version > 5",
             "INSERT INTO jobs (id, added, opening, about, requirements, posting) VALUES ('j1', 1, 'Cook', \
              '{\"title\":\"Cook\",\"company\":\"\",\"place\":\"\",\"salary\":\"\",\"contract\":\"\",\"posted\":null,\
@@ -308,6 +309,7 @@ mod tests {
         let saved = store.job("j1").await.expect("a read").expect("the job");
         assert_eq!(saved.form, Form::default());
         assert_eq!(saved.letter, lg_core::letter::Letter::default());
+        assert_eq!(saved.reminder, lg_core::reminder::Reminder::default());
         assert_eq!(saved.life.sending().expect("it was sent").copy, "c1");
         let copy = store.copy("c1").await.expect("a read").expect("the copy");
         assert_eq!(copy.content.posting, "Cook wanted");

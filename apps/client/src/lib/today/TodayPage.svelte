@@ -2,8 +2,10 @@
   import { untrack, type Snippet } from "svelte";
   import StepButtons from "$lib/app/StepButtons.svelte";
   import type { JobRow, Reply, Waiting } from "$lib/backend";
+  import { showDay } from "$lib/jobs/days";
   import FieldRow from "$lib/jobs/FieldRow.svelte";
   import JobNames from "$lib/jobs/JobNames.svelte";
+  import LifeMenu from "$lib/jobs/LifeMenu.svelte";
   import { titleOf } from "$lib/jobs/names";
   import OpenedJob from "$lib/jobs/OpenedJob.svelte";
   import { jobs, type Opening } from "$lib/jobs/store.svelte";
@@ -50,11 +52,30 @@
     if (targets[0]) open(targets[0].job, { paper: "letter" });
   }
 
-  /** Makes the files again. The button goes away with its row, so the keyboard goes to the top of the page. */
+  /** Everything that can take a row away. */
+  const content = (): unknown => view;
+  let hadFocus = false;
+
+  $effect.pre(() => {
+    void content();
+    hadFocus = page?.contains(document.activeElement) ?? false;
+  });
+
+  // What the person pressed can go away with its row, and then the keyboard goes to the top of the page.
+  $effect(() => {
+    void content();
+    if (hadFocus && document.activeElement === document.body) page?.querySelector("h1")?.focus();
+  });
+
+  /** Makes the files again. */
   async function prepare(id: string): Promise<void> {
     await jobs.happen([id], { event: "prepare" });
     await today.load();
-    if (document.activeElement === document.body) page?.querySelector("h1")?.focus();
+  }
+
+  async function wroteAgain(id: string): Promise<void> {
+    await jobs.remind(id, { remind: "later" });
+    await today.load();
   }
 </script>
 
@@ -157,6 +178,25 @@
   {@render list(view?.ready ?? [], review)}
 {/snippet}
 
+{#snippet again()}
+  {#snippet waits(row: JobRow)}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 pl-2">
+      {#if row.sent}
+        <span class="text-note text-text-2">{t.sent} {showDay(row.sent, words.locale)}</span>
+      {/if}
+      <Button onclick={() => void wroteAgain(row.id)}>{words.t.jobs.life.wroteAgain}</Button>
+      <LifeMenu {row} />
+    </div>
+  {/snippet}
+  {@render list(
+    view?.again ?? [],
+    (id) => {
+      open(id);
+    },
+    waits,
+  )}
+{/snippet}
+
 {#snippet start()}
   <Button
     kind="main"
@@ -190,6 +230,7 @@
       {#if view.letters.length > 0}{@render part(t.letters, letters)}{/if}
       {#if view.failed.length > 0}{@render part(t.failed, failed)}{/if}
       {#if view.ready.length > 0}{@render part(t.ready, ready, start)}{/if}
+      {#if view.again.length > 0}{@render part(t.again, again)}{/if}
       {#if isEmpty && !today.isUnread}<p>{t.nothing}</p>{/if}
     {/if}
   </div>
