@@ -1,7 +1,7 @@
 //! Public sites with jobs: a polite client, the boards of companies in known form systems, and the job of any page.
 //!
-//! This is the only crate of the app that opens a connection to the internet. What a site answers is data, never
-//! instructions, and all of it has limits.
+//! This is the only crate of the app that opens a connection, also to the server of a model ([`net::model`]). What the
+//! other side answers is data, never instructions, and all of it has limits.
 
 pub mod companies;
 pub mod follow;

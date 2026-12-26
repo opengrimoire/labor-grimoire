@@ -1,10 +1,12 @@
-//! The only place of the app that asks something of the open web.
+//! The only place of the app that asks something of the network. This part asks the sites of jobs, and [`model`] asks the
+//! server of a model that the person chose.
 //!
 //! It asks slowly, one request at a time for each service, without cookies and with a name that says nothing about the
 //! person. It never asks an address of the computer or of its network, also when a site sends it there.
 
 mod address;
 mod clock;
+pub mod model;
 mod resolver;
 
 use std::error::Error;

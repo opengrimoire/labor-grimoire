@@ -1,6 +1,6 @@
 [package]
 name = "lg-sources"
-description = "Public sites with jobs: a polite client and the boards of companies."
+description = "The network of the app: public sites with jobs, the boards of companies, and the server of a model."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
