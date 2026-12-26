@@ -65,6 +65,8 @@ type Former =
 interface Written {
   readonly former: Former;
   readonly writing: Writing;
+  /** The page kept the answer for a while, so a later change is not a refusal. */
+  wasKept: boolean;
 }
 
 /** The page hid a field, or asks for something else there, after the extension read it. */
@@ -91,31 +93,19 @@ function formerOf(field: Field): Former {
   return isEmpty(field) ? { is: "nothing" } : { is: "lost" };
 }
 
-/** The mark on a field that the extension filled. It goes away when the person changes the field. */
+/** The mark on a field that the extension filled. */
 class Mark {
   readonly #part: HTMLElement;
   readonly #former: readonly [string, string];
-  readonly #end = new AbortController();
 
-  /** @param onChange - The person changed the field. */
-  constructor(part: HTMLElement, elements: readonly HTMLElement[], onChange: () => void) {
+  constructor(part: HTMLElement) {
     this.#part = part;
     this.#former = [part.style.getPropertyValue("box-shadow"), part.style.getPropertyPriority("box-shadow")];
     // A line of a pencil, in the color of the text of the page.
     part.style.setProperty("box-shadow", "inset 0 -2px 0 currentcolor", "important");
-    for (const element of elements) {
-      for (const name of ["input", "change"]) {
-        const listener = (event: Event): void => {
-          if (event.isTrusted) onChange();
-        };
-        element.addEventListener(name, listener, { signal: this.#end.signal });
-      }
-    }
   }
 
   remove(): void {
-    if (this.#end.signal.aborted) return;
-    this.#end.abort();
     this.#part.style.setProperty("box-shadow", ...this.#former);
   }
 }
@@ -126,6 +116,8 @@ export class OpenForm {
   #reading: Reading;
   readonly #written = new Map<number, Written>();
   readonly #marks = new Map<number, Mark>();
+  /** What waits for a change of the person in each written field. It stays when the marks go. */
+  readonly #watches = new Map<number, AbortController>();
 
   constructor(id: number) {
     this.#id = id;
@@ -181,9 +173,14 @@ export class OpenForm {
     if (!field) return written && isTaken(written) ? "filled" : "gone";
     if (written) {
       const { writing } = written;
-      if (holds(field, writing.written, writing.file?.name)) return "filled";
+      if (holds(field, writing.written, writing.file?.name)) {
+        written.wasKept = true;
+        return "filled";
+      }
       this.#unmark(position);
-      return "not_kept";
+      // A list that the site draws gives no sign when the person chooses something else.
+      if (!written.wasKept || isEmpty(field)) return "not_kept";
+      this.#release(position);
     }
     if (field.control.way === "none") return "by_hand";
     return isEmpty(field) ? "empty" : "has_value";
@@ -202,8 +199,7 @@ export class OpenForm {
     for (const [position, written] of [...this.#written].reverse()) {
       const { former, writing } = written;
       const field = this.#field(position);
-      this.#unmark(position);
-      this.#written.delete(position);
+      this.#release(position);
       if (!field && isTaken(written)) left.push(position);
       // What the person wrote after it stays.
       if (!field || !holds(field, writing.written, writing.file?.name)) continue;
@@ -226,12 +222,26 @@ export class OpenForm {
     for (const position of [...this.#marks.keys()]) this.#unmark(position);
   }
 
-  #markOn(part: HTMLElement, { control }: Field, position: number): Mark {
-    return new Mark(part, control.elements, () => {
-      // The answer belongs to the person now.
-      this.#unmark(position);
-      this.#written.delete(position);
-    });
+  /** Waits for a change of the person in a written field. */
+  #watch(position: number, { control }: Field): void {
+    this.#watches.get(position)?.abort();
+    const watch = new AbortController();
+    this.#watches.set(position, watch);
+    const listener = (event: Event): void => {
+      if (event.isTrusted) this.#release(position);
+    };
+    for (const element of control.elements) {
+      element.addEventListener("input", listener, { signal: watch.signal });
+      element.addEventListener("change", listener, { signal: watch.signal });
+    }
+  }
+
+  /** The answer of a field does not belong to the extension any more. */
+  #release(position: number): void {
+    this.#unmark(position);
+    this.#watches.get(position)?.abort();
+    this.#watches.delete(position);
+    this.#written.delete(position);
   }
 
   #unmark(position: number): void {
@@ -279,7 +289,8 @@ export class OpenForm {
     if (field.control.way === "none") return "by_hand";
     const isHere = holds(field, writing.written, writing.file?.name);
     if (isHere && !this.#written.has(position)) {
-      this.#written.set(position, { former: { is: "same" }, writing });
+      this.#written.set(position, { former: { is: "same" }, writing, wasKept: false });
+      this.#watch(position, field);
       return "filled";
     }
     const isOwn = this.#written.has(position) && isHere;
@@ -288,7 +299,7 @@ export class OpenForm {
     if (!isChosen && !isOwn && isThere) return "has_value";
     const before = this.#written.get(position);
     const former = before?.former ?? formerOf(field);
-    this.#written.set(position, { former, writing });
+    this.#written.set(position, { former, writing, wasKept: false });
     try {
       if (!(await this.#put(field, writing))) {
         if (!before) this.#written.delete(position);
@@ -302,7 +313,8 @@ export class OpenForm {
     }
     this.#unmark(position);
     const part = seenPart(field);
-    if (part) this.#marks.set(position, this.#markOn(part, field, position));
+    if (part) this.#marks.set(position, new Mark(part));
+    this.#watch(position, field);
     return "filled";
   }
 

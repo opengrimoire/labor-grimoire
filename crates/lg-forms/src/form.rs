@@ -136,11 +136,11 @@ impl Form {
 
     /// Takes the questions of one page, with the same limits and care, and gives their places in the whole form. The
     /// other pages stay. The steps of a form can share one address, so a page takes the place of the last one with its
-    /// name only when both have a question in common.
+    /// name only when both have a question in common. When there are too many questions, the oldest pages go first.
     ///
     /// # Errors
     ///
-    /// Fails if the form then has too many questions. It is as before.
+    /// Fails if the page alone has too many questions. The form is as before.
     pub fn read_page(
         &mut self,
         name: &str,
@@ -165,20 +165,41 @@ impl Form {
                     .iter()
                     .any(|question| own.contains(&same_question(question)))
         });
-        let place = place.unwrap_or(pages.len());
+        let mut place = place.unwrap_or(pages.len());
         let end = pages.len().min(place + 1);
         pages.splice(place..end, [page]);
-        let lengths = pages.iter().map(|page| page.questions.len());
-        if lengths.clone().sum::<usize>() > MOST_QUESTIONS {
-            return Err(FormError::TooMany);
+        let count =
+            |pages: &[Page]| -> usize { pages.iter().map(|page| page.questions.len()).sum() };
+        while count(&pages) > MOST_QUESTIONS {
+            let oldest = usize::from(place == 0);
+            pages.remove(oldest);
+            place -= usize::from(oldest < place);
         }
-        let start = lengths.take(place).sum();
+        let start = count(&pages[..place]);
         let range = start..start + pages[place].questions.len();
         self.pages = pages;
         // The page is what the person fills, so it wins over what a service said.
         self.questions.clear();
         self.source = Source::Page;
         Ok(range)
+    }
+
+    /// Takes out the pages with this name that have one of these questions. The answers of the person stay, and without
+    /// any page the form has the usual questions again.
+    pub fn forget_page(&mut self, name: &str, keys: &[String]) {
+        let name: String = name.chars().take(LONGEST_NAME).collect();
+        // The key of a question can also have the one before it or a number.
+        let own: HashSet<&str> = keys.iter().flat_map(|key| key.split('-')).collect();
+        self.pages.retain(|page| {
+            page.name != name
+                || !page
+                    .questions
+                    .iter()
+                    .any(|question| own.contains(same_question(question).as_str()))
+        });
+        if self.pages.is_empty() && self.questions.is_empty() {
+            self.source = Source::Usual;
+        }
     }
 
     /// The questions with what each one asks. `abroad` is the country of the job when the person lives in another one,
@@ -449,9 +470,26 @@ mod tests {
             all(0..2, "Email, Visa, Salary, Email")
         );
         assert_eq!(read("b", &[]), all(0..0, "Email, Visa, Salary, Email"));
-        let many = vec![question("Phone"); MOST_QUESTIONS - 3];
+    }
+
+    #[test]
+    fn a_page_goes_away_and_the_oldest_one_makes_room() {
+        let mut form = Form::default();
+        let page = |label: &'static str, count: usize| vec![question(label); count];
+        form.read_page("a", page("Email", 1)).unwrap();
+        form.read_page("a", page("Salary", 1)).unwrap();
+        let places = form.read_page("b", page("Phone", MOST_QUESTIONS - 1));
+        assert_eq!(places, Ok(1..MOST_QUESTIONS));
+        // The first page is the one that is read again, so the other one goes.
+        assert_eq!(form.read_page("a", page("Salary", 2)), Ok(0..2));
+        assert_eq!(form.pages.len(), 1);
+
+        let key = format!("{}-2", same_question(&question("Salary")));
         let before = form.clone();
-        assert_eq!(form.read_page("c", many), Err(FormError::TooMany));
+        form.forget_page("b", std::slice::from_ref(&key));
+        form.forget_page("a", &[same_question(&question("Email"))]);
         assert_eq!(form, before);
+        form.forget_page("a", &[key]);
+        assert_eq!(form, Form::default());
     }
 }

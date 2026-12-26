@@ -10,6 +10,7 @@ const app = new AppLine(connectToApp);
 const sites = new FormSites({
   sites: array(string)(chrome.runtime.getManifest().optional_host_permissions, "optional_host_permissions"),
   has: (site) => chrome.permissions.contains({ origins: [site] }),
+  stayAwake: () => void chrome.runtime.getPlatformInfo(),
 });
 const filler = new Filler((ask) => app.ask(ask), browserPages, sites);
 

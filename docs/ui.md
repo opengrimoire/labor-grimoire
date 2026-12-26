@@ -244,13 +244,15 @@ The profile has the openings and closings that the person keeps, after the answe
 - The popup of the extension is 340 px wide, with the same tokens and font. It shows one thing and one main action.
 - "Save this job" shows what the page says about its job before it saves. The person can correct the name and the company there, and the rest in the app. What the page does not say is not there.
 - A job can wait for a closed app, and the popup says so before and after. A job that was already there is not saved twice, and the popup says that too.
+- A page can show another job at the address of a saved one. "Save as another job" is then beside the main action, because the popup only knows the address.
 - On a site that forbids programs, and on a page that the extension cannot read, the popup says how to bring the text by hand. It reads nothing from the first kind.
 - "Fill this form" is the main action on the page of a job that the app has. On another page the person chooses the application first, and nothing is chosen before. The popup says beside the button what an undo cannot take back.
 - A form can be in a frame of another site. The popup then names the site, and the browser asks the person before the extension works there. Only the known sites of forms can be asked for, one at a time, and only when the person fills.
-- After a fill, the popup shows up to four groups: filled, to confirm, open and yours. The first one is closed, because it asks for nothing. A group without fields is not there, and an open field says why it is open.
-- A press on a field moves the page to it. "Use" writes one proposal over what the page has, and never without that press.
+- After a fill, the popup shows up to four groups: filled, to confirm, open and yours. The first one is closed, because it asks for nothing. A group without fields is not there, and an open field says why it is open. A field without a name has its place in the form as a name.
+- An undo also takes the questions of that page out of the application. The answers of the person stay in the app.
+- A press on a field moves the page to it. "Use" writes one proposal over what the page has, and never without that press. When the answer changed in the app after the popup showed it, nothing is written and the popup says so.
 - An answer that the person wrote on the page stays there, unless they press "Keep". Then it helps in other forms. The popup offers it only for a question that comes back in other forms, never for those that only the person answers, and not for a salary or a date, which need more than the field says.
-- On the page, a filled field has only a thin line. It goes away when the person changes the field or closes the popup. A popup that opens again shows the last fill of the page.
+- On the page, a filled field has only a thin line. It goes away when the person changes the field or closes the popup. The popup never says that the page refused an answer that the person changed. A popup that opens again shows the last fill of the page.
 
 ## Two languages
 

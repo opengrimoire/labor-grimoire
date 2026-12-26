@@ -4,10 +4,11 @@ import { FormSites } from "./form-sites";
 const LEVER = "https://jobs.lever.co";
 const ASHBY = "https://jobs.ashbyhq.com";
 
-function sitesWith(allowed: readonly string[] = []): FormSites {
+function sitesWith(allowed: readonly string[] = [], stayAwake = vi.fn()): FormSites {
   return new FormSites({
     sites: [`${LEVER}/*`, `${ASHBY}/*`],
     has: (site) => Promise.resolve(allowed.includes(site)),
+    stayAwake,
   });
 }
 
@@ -40,6 +41,20 @@ test("a permission wakes only what waits for its site", async () => {
   // A later permission starts nothing.
   sites.allow([`${ASHBY}/*`]);
   expect(await sites.allowed("https://ads.example")).toBe(false);
+});
+
+test("the worker stays awake while the person decides, and not after it", async () => {
+  const stayAwake = vi.fn();
+  const sites = sitesWith([], stayAwake);
+  const lever = sites.allowed(LEVER);
+  await vi.advanceTimersByTimeAsync(65 * 1000);
+  expect(stayAwake).toHaveBeenCalledTimes(3);
+  sites.allow([`${LEVER}/*`]);
+  expect(await lever).toBe(true);
+  const ashby = sites.allowed(ASHBY);
+  await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+  expect(await ashby).toBe(false);
+  expect(stayAwake.mock.calls.length).toBeLessThanOrEqual(3 + 6);
 });
 
 test("a second question about a site takes the place of the first", async () => {

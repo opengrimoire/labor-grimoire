@@ -32,6 +32,7 @@ export const FAILURES = [
   "no_job",
   "changed",
   "full",
+  "busy",
 ] as const;
 
 /** The browser cannot start the program of the app, so nobody answered. */
@@ -122,7 +123,15 @@ export type Ask =
       readonly revision: string | null;
       readonly part: number;
     }
-  | { readonly ask: "accept"; readonly job: string; readonly key: string }
+  /** The person accepts a proposal with the text that they saw. */
+  | { readonly ask: "accept"; readonly job: string; readonly key: string; readonly text: string }
+  /** The person took back the fill of a page with these fields. */
+  | {
+      readonly ask: "forget";
+      readonly job: string;
+      readonly page: string;
+      readonly keys: readonly string[];
+    }
   | {
       readonly ask: "keep";
       readonly job: string;
@@ -134,6 +143,9 @@ export type Ask =
 const choice = object({ id: string, title: string, company: string, is_here: boolean });
 export type Choice = Infer<typeof choice>;
 export const choices = array(choice);
+
+/** The most applications that the app tells. It matches `MOST_JOBS` in `crates/lg-app/src/browser.rs`. */
+export const MOST_CHOICES = 50;
 
 /** The app has the job. It matches `Saved` in `crates/lg-app/src/browser.rs`. */
 export const saved = object({
@@ -274,6 +286,8 @@ export type FilledField = Infer<typeof filledField>;
 export const filledForm = object({
   is: oneOf("filled"),
   form: integer,
+  /** The name of the page in the app. */
+  page: string,
   job: chosenJob,
   /** The file fields that take only a Word file. */
   docx: array(integer),
@@ -281,11 +295,19 @@ export const filledForm = object({
 });
 export type FilledForm = Infer<typeof filledForm>;
 
+/** A field that an undo left as it was. */
+const leftField = object({
+  /** The position in the form. */
+  position: integer,
+  label: string,
+});
+export type LeftField = Infer<typeof leftField>;
+
 /** What the worker tells the popup about the form of a tab. */
 export const fillResult = variant("is", {
   filled: filledForm,
   /** The fields have what they had before the fill with this application, but not the ones with these names. */
-  undone: object({ is: oneOf("undone"), job: string, left: array(string) }),
+  undone: object({ is: oneOf("undone"), job: string, left: array(leftField) }),
   no_form: object({ is: oneOf("no_form") }),
   /** The form is in a frame of this site, which the person has to allow first. */
   elsewhere: object({ is: oneOf("elsewhere"), site: string }),

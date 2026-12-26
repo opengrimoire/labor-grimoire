@@ -3,7 +3,16 @@ import { nullable } from "$lib/backend/schema";
 import { closedSite } from "./closed-sites";
 import { isGone } from "./groups";
 import { choices, fillResult, hello, pageJob, readOutcome, saved, UNCONNECTED } from "./messages";
-import type { Choice, Failure, FilledForm, FillResult, FoundJob, Outcome, Request } from "./messages";
+import type {
+  Choice,
+  Failure,
+  FilledForm,
+  FillResult,
+  FoundJob,
+  LeftField,
+  Outcome,
+  Request,
+} from "./messages";
 
 /** The most bytes of a posting. It matches `LONGEST_POSTING` in `lg-jobs`. */
 export const LONGEST_POSTING = 100_000;
@@ -57,8 +66,8 @@ export type View =
       readonly running: readonly Running[];
       readonly problem: Problem | undefined;
     }
-  /** The form has what it had before, but not the fields with these names. */
-  | { readonly is: "undone"; readonly job: string; readonly left: readonly string[] };
+  /** The form has what it had before, but not these fields. */
+  | { readonly is: "undone"; readonly job: string; readonly left: readonly LeftField[] };
 
 /** What the popup needs from the browser. */
 export interface Browser {
@@ -149,6 +158,16 @@ export class Popup {
     if (answer.is === "done") this.#view = { is: "saved", job: answer.value.job, isNew: answer.value.is_new };
     else if (answer.is === "waits") this.#view = { is: "waits" };
     else this.#view = { ...view, job, failure: answer.why };
+  }
+
+  /** Reads the page as a new job, because it is not the one that the app found. */
+  async toAnotherJob(): Promise<void> {
+    const view = this.#view;
+    if (view.is !== "choose" || view.page !== "known" || view.isFilling) return;
+    const found = await this.#look(view.jobs, false);
+    if (this.#view !== view) return;
+    this.#view =
+      found.is === "found" ? found : { ...view, page: found.is === "failed" ? "too_large" : "unread" };
   }
 
   /** Goes on to the form of the page. The person sees what a fill does before it starts. */

@@ -21,8 +21,9 @@
 
   /** The most letters of a name in the line with all of them. */
   const LONGEST_NAME = 60;
-  const nameOf = ({ label }: Row): string => {
-    if (label === "") return t.unnamed;
+  const wholeNameOf = ({ label, position }: Row): string => (label === "" ? t.unnamed(position + 1) : label);
+  const nameOf = (row: Row): string => {
+    const label = wholeNameOf(row);
     return label.length > LONGEST_NAME ? `${label.slice(0, LONGEST_NAME).trimEnd()}…` : label;
   };
 
@@ -39,7 +40,7 @@
         ongo(row.position);
       }}
     >
-      <span class="line-clamp-2 break-words">{row.label === "" ? t.unnamed : row.label}</span>
+      <span class="line-clamp-2 break-words">{wholeNameOf(row)}</span>
       {#if row.text !== ""}
         <span class="line-clamp-2 break-words text-text-2">{row.text}</span>
       {/if}
@@ -50,7 +51,7 @@
     {#if group === "confirm"}
       <span class="shrink-0 py-0.5">
         <Button
-          aria-label={t.useFor(row.label)}
+          aria-label={t.useFor(wholeNameOf(row))}
           pending={running.includes(row.position)}
           onclick={() => {
             onuse(row.position);
@@ -62,7 +63,7 @@
     {:else if row.reason === "reusable"}
       <span class="shrink-0 py-0.5">
         <Button
-          aria-label={t.keepFor(row.label)}
+          aria-label={t.keepFor(wholeNameOf(row))}
           pending={running.includes(row.position)}
           onclick={() => {
             onkeep(row.position);

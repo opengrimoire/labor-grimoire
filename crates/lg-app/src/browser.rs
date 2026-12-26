@@ -12,7 +12,6 @@ use std::time::Duration;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use lg_core::profile::Id;
-use lg_core::text::comparable_address;
 use lg_document::model::Kind;
 use lg_forms::answer::{Value, Written};
 use lg_forms::form::MOST_QUESTIONS;
@@ -28,17 +27,21 @@ use serde_json::Value as Json;
 use sha2::{Digest, Sha256};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 
 use crate::answers::is_reusable;
 use crate::cv::spawn;
 use crate::extension::Browser;
+use crate::same_job::is_same_job;
 use crate::{AddedJob, App, AppError, FileKind, JobRow, Reply, SheetView, Target};
 
 /// Visitors at the same time. The others wait at the door.
 const MOST_VISITORS: usize = 8;
 /// How long a visitor can take to say what it wants, and to take the answer.
 const LONGEST_MESSAGE: Duration = Duration::from_secs(5);
+/// How long the door rests after the system could not open it. It rests longer when that happens again.
+const SHORTEST_REST: Duration = Duration::from_millis(200);
+const LONGEST_REST: Duration = Duration::from_secs(5);
 /// Applications that the person can choose from in the page of a form.
 const MOST_JOBS: usize = 50;
 /// Bytes of a file in one message. In base64 they are a third more, and a message has at most a million.
@@ -95,6 +98,18 @@ enum Ask {
         job: Id,
         /// The key of the question.
         key: String,
+        /// The proposal that the person saw. The app can have another one since then.
+        text: String,
+    },
+    /// The person took back what a fill did, so the form of the application does not need this page either. It can be
+    /// the page of another job.
+    Forget {
+        /// The application.
+        job: Id,
+        /// The page, as in the plan.
+        page: String,
+        /// The keys of its questions.
+        keys: Vec<String>,
     },
     /// The person wants to use the answer that they wrote in the page in other forms too.
     Keep {
@@ -247,33 +262,8 @@ impl Refusal {
     }
 }
 
-/// Whether two addresses are of one job. The page of a form is often one step below the page of its posting, and the
-/// part after a question mark usually says where the person came from.
-pub(crate) fn is_same_job(job: &str, page: &str) -> bool {
-    let plain = |address: &str| {
-        let end = address.find('#').unwrap_or(address.len());
-        comparable_address(&address[..end])
-    };
-    let (job, page) = (plain(job), plain(page));
-    if job.is_empty() {
-        return false;
-    }
-    if job == page {
-        return true;
-    }
-    let path = |address: &str| address.split('?').next().unwrap_or_default().to_owned();
-    // With a question mark, the job can be one of its values.
-    let job_path = path(&job);
-    job == job_path
-        && job.contains('/')
-        && (path(&page) == job
-            || path(&page)
-                .strip_prefix(&job)
-                .is_some_and(|rest| rest.starts_with('/')))
-}
-
 impl App {
-    /// Answers the other programs of the person until the door fails or nobody waits for this any more. `show` shows the
+    /// Answers the other programs of the person until nobody waits for this any more. `show` shows the
     /// window, and `report` gets what went wrong. Only the app that has the folder may call it.
     ///
     /// # Errors
@@ -291,13 +281,26 @@ impl App {
         let places = Arc::new(Semaphore::new(MOST_VISITORS));
         // Whoever stops this function stops the visits too.
         let mut visits = JoinSet::new();
+        let mut rest = SHORTEST_REST;
         loop {
             while visits.try_join_next().is_some() {}
             let place = Arc::clone(&places)
                 .acquire_owned()
                 .await
                 .map_err(io::Error::other)?;
-            let visitor = door.next().await?;
+            let visitor = match door.next().await {
+                Ok(visitor) => {
+                    rest = SHORTEST_REST;
+                    visitor
+                }
+                // The system can be out of files for a moment. The door has to work after it.
+                Err(error) => {
+                    report(&error);
+                    sleep(rest).await;
+                    rest = LONGEST_REST.min(rest * 2);
+                    continue;
+                }
+            };
             let app = self.clone();
             let (show, report) = (show.clone(), report.clone());
             let data = data.to_path_buf();
@@ -350,7 +353,8 @@ impl App {
         Ok(())
     }
 
-    /// Saves the jobs that wait since the app was closed. A job that cannot be stored now waits longer.
+    /// Saves the jobs that wait since the app was closed. A job that cannot be stored now waits longer, and the file of
+    /// one that the app refuses stays in the folder.
     async fn take_waiting(&self, data: &Path, report: &(impl Fn(&dyn Error) + Sync)) {
         let folder = data.to_path_buf();
         let jobs = match spawn(move || waiting(&folder).map_err(AppError::Save)).await {
@@ -358,15 +362,23 @@ impl App {
             Err(error) => return report(&error),
         };
         for one in jobs {
-            if let Some(job) = &one.job
-                && let Err(error) = self.save_found(job).await
-            {
-                report(&error);
-                if matches!(Refusal::App(error).why(), Failure::NotKept) {
-                    return;
+            let end = match &one.job {
+                Ok(job) => match self.save_found(job).await {
+                    Ok(_) => one.done(),
+                    Err(error) => {
+                        report(&error);
+                        if matches!(Refusal::App(error).why(), Failure::NotKept) {
+                            return;
+                        }
+                        one.set_aside()
+                    }
+                },
+                Err(error) => {
+                    report(error);
+                    one.set_aside()
                 }
-            }
-            match one.done() {
+            };
+            match end {
                 // Another visit was faster. The same job twice is one job.
                 Err(error) if error.kind() != io::ErrorKind::NotFound => report(&error),
                 _ => {}
@@ -382,8 +394,11 @@ impl App {
         let ask = serde_json::from_value(ask).map_err(|_| Refusal::Why(Failure::Unreadable))?;
         let value = match ask {
             Ask::Hello { browser } => {
-                if let Some(browser) = browser {
-                    self.see_extension(browser).await?;
+                // The day of the last visit is not worth a refusal.
+                if let Some(browser) = browser
+                    && let Err(error) = self.see_extension(browser).await
+                {
+                    report(&error);
                 }
                 serde_json::to_value(Hello {
                     app: env!("CARGO_PKG_VERSION"),
@@ -425,8 +440,22 @@ impl App {
                 let (name, bytes) = file.ok_or(Refusal::Why(Failure::NotReady))?;
                 serde_json::to_value(part_of(name, &bytes, revision.as_deref(), part)?)
             }
-            Ask::Accept { job, key } => {
+            Ask::Accept { job, key, text } => {
+                let sheet = self.sheet(&job).await?;
+                let field = sheet.fields.iter().find(|field| field.asked.key == key);
+                let is_there = field.is_some_and(|field| match &field.state {
+                    State::Ready { proposal } | State::Look { proposal } => proposal.text == text,
+                    _ => false,
+                });
+                if !is_there {
+                    return Err(Refusal::Why(Failure::Changed));
+                }
                 self.reply_there(&job, key, &Reply::Accept).await?;
+                serde_json::to_value(())
+            }
+            Ask::Forget { job, page, keys } => {
+                self.forget_page(&job, &page, &keys).await?;
+                self.tell(Some(&job), true);
                 serde_json::to_value(())
             }
             Ask::Keep { job, key, value } => {
@@ -551,6 +580,7 @@ fn part_of(name: String, bytes: &[u8], asked: Option<&str>, part: usize) -> Resu
 #[cfg(test)]
 mod tests {
     use lg_core::dossier::Dossier;
+    use lg_core::life::Outcome as End;
     use lg_core::profile::{Person, Profile};
     use lg_host::{EXTENSION, knock, leave, visit};
     use serde_json::json;
@@ -862,6 +892,9 @@ mod tests {
         let open = Open::new(&[job(POSTING), job(""), job(POSTING), job(&other)]).await;
         assert_eq!(open.app.jobs().await.expect("the jobs").jobs.len(), 2);
         assert!(waiting(open.data.path()).expect("the folder").is_empty());
+        let folder = lg_host::browser_folder(open.data.path()).join("waiting");
+        let kept = std::fs::read_dir(folder).expect("the folder").count();
+        assert_eq!(kept, 1, "the person can still find what was not saved");
     }
 
     #[tokio::test]
@@ -879,27 +912,73 @@ mod tests {
         assert_eq!(choices[1]["is_here"], false);
     }
 
-    #[test]
-    fn two_addresses_are_of_one_job_only_when_nothing_says_the_opposite() {
-        let job = "https://jobs.example.com/nube/42";
-        for page in [
-            "https://jobs.example.com/nube/42/",
-            "https://jobs.example.com/nube/42/apply",
-            "https://jobs.example.com/nube/42?ref=a#form",
-        ] {
-            assert!(is_same_job(job, page), "{page}");
+    #[tokio::test]
+    async fn a_page_with_another_text_is_the_same_job_until_it_is_closed() {
+        let open = Open::new(&[]).await;
+        let save = |place: &str, text: &str| json!({ "ask": "save_job", "address": PAGE, "title": "Cocinera", "place": place, "text": text });
+        let first = open.done(save("Puebla", POSTING)).await;
+        let other = format!("{POSTING}\n12 personas se postularon");
+        let again = open.done(save("Puebla", &other)).await;
+        assert_eq!(again["is_new"], false);
+        assert_eq!(again["job"]["id"], first["job"]["id"]);
+        let elsewhere = open.done(save("Toluca", &other)).await;
+        assert_eq!(elsewhere["is_new"], true);
+
+        let id: Id = first["job"]["id"].as_str().expect("a name").to_owned();
+        let on = open.app.now().date();
+        let close = Happened::Close {
+            outcome: End::NoAnswer,
+            on: Some(on),
+        };
+        let ids = std::slice::from_ref(&id);
+        open.app.happen(ids, close).await.expect("an end");
+        let later = open
+            .done(save("Puebla", "Cocinera\nPuebla\nVuelve la vacante"))
+            .await;
+        assert_eq!(later["is_new"], true);
+    }
+
+    #[tokio::test]
+    async fn an_accepted_proposal_is_the_one_that_the_person_saw() {
+        let open = Open::new(&[]).await;
+        let job = open.save().await;
+        let questions = json!([{ "label": "Nombre", "input": "text" }]);
+        let plan = json!({ "ask": "plan", "job": job, "page": "1", "questions": questions });
+        let field = open.done(plan.clone()).await["fields"][0].clone();
+        assert_eq!(field["is"], "look");
+        let accept =
+            |text: &str| json!({ "ask": "accept", "job": job, "key": field["key"], "text": text });
+        assert_eq!(open.failed(accept("Ana")).await, Failure::Changed);
+        assert_eq!(open.done(plan.clone()).await["fields"][0]["is"], "look");
+        let seen = field["text"].as_str().expect("a text");
+        // The page can lose the first answer of the app, so the second one is good too.
+        for _ in 0..2 {
+            open.done(accept(seen)).await;
+            assert_eq!(open.done(plan.clone()).await["fields"][0]["is"], "ready");
         }
-        for page in [
-            "https://jobs.example.com/nube/421",
-            "https://jobs.example.com/nube",
-            "https://other.example.com/nube/42",
-        ] {
-            assert!(!is_same_job(job, page), "{page}");
-        }
-        let by_value = "https://example.com/careers?job=1";
-        assert!(is_same_job(by_value, by_value));
-        assert!(!is_same_job(by_value, "https://example.com/careers?job=2"));
-        assert!(!is_same_job("", ""));
+    }
+
+    #[tokio::test]
+    async fn an_undone_page_leaves_the_form_of_the_application() {
+        let open = Open::new(&[]).await;
+        let job = open.save().await;
+        let id = job.as_str().expect("a name");
+        let labels = || async {
+            let sheet = open.app.sheet(id).await.expect("the form");
+            let labels = sheet.fields.into_iter();
+            labels
+                .map(|field| field.asked.question.label)
+                .collect::<Vec<_>>()
+        };
+        let usual = labels().await;
+        let questions = json!([{ "label": "Favorite spoon", "input": "text" }]);
+        let plan = json!({ "ask": "plan", "job": job, "page": "1", "questions": questions });
+        let filling = open.done(plan).await;
+        assert_eq!(labels().await, ["Favorite spoon"]);
+        let keys = [&filling["fields"][0]["key"]];
+        open.done(json!({ "ask": "forget", "job": job, "page": "1", "keys": keys }))
+            .await;
+        assert_eq!(labels().await, usual);
     }
 
     #[tokio::test]

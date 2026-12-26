@@ -154,8 +154,10 @@ test("the answers go in the frame with the form, first the texts and last the fi
   ]);
 });
 
-test("the person accepts a proposal, and the app hears it when the field has it", async () => {
+test("a proposal goes in the field only after the app accepts the text that the person saw", async () => {
   let isTaken = false;
+  let hasChanged = true;
+  const plan = appWith([{ key: "a", is: "look", written: { as: "text", text: "Puebla" }, text: "Puebla" }]);
   const desk = deskWith(
     {
       top: {
@@ -164,17 +166,25 @@ test("the person accepts a proposal, and the app hears it when the field has it"
         states: () => [isTaken ? "filled" : "empty"],
       },
     },
-    appWith([{ key: "a", is: "look", written: { as: "text", text: "Puebla" }, text: "Puebla" }]),
+    (ask) => (ask.ask === "accept" && hasChanged ? { is: "failed", why: "changed" } : plan(ask)),
   );
   await desk.filler.fill(TAB, JOB);
-  const refused = await desk.filler.use(TAB, 0);
-  expect(refused).toMatchObject({ value: { fields: [{ is: "look", state: "not_kept" }] } });
-  expect(desk.asks.some(({ ask }) => ask === "accept")).toBe(false);
+  const chosen = (): number =>
+    desk.uses.filter(([, tool, , , isChosen]) => tool === "write" && isChosen).length;
+  expect(await desk.filler.use(TAB, 0)).toEqual({ is: "failed", why: "changed" });
+  expect(chosen()).toBe(0);
+  hasChanged = false;
+  expect(await desk.filler.use(TAB, 0)).toMatchObject({
+    value: { fields: [{ is: "ready", state: "not_kept" }] },
+  });
+  expect(desk.asks.at(-1)).toEqual({ ask: "accept", job: JOB.id, key: "a", text: "Puebla" });
   isTaken = true;
   expect(await desk.filler.use(TAB, 0)).toMatchObject({
     value: { fields: [{ is: "ready", state: "filled" }] },
   });
-  expect(desk.asks.at(-1)).toEqual({ ask: "accept", job: JOB.id, key: "a" });
+  expect(chosen()).toBe(2);
+  // The app already has the answer as one of the person.
+  expect(desk.asks.filter(({ ask }) => ask === "accept")).toHaveLength(2);
 });
 
 test("a file that is not ready leaves only its field empty", async () => {
@@ -232,9 +242,29 @@ test("a popup that opens again sees the last fill, and an undo ends it", async (
   const seen = desk.filler.filled(TAB);
   expect(await seen).toEqual(await running);
   expect(await desk.filler.filled(TAB)).toEqual(await running);
-  expect(await desk.filler.undo(TAB)).toEqual(done({ is: "undone", job: JOB.id, left: ["Phone"] }));
+  expect(await desk.filler.undo(TAB)).toEqual(
+    done({ is: "undone", job: JOB.id, left: [{ position: 1, label: "Phone" }] }),
+  );
+  // The application does not have the questions of this page any more.
+  expect(desk.asks.at(-1)).toEqual({
+    ask: "forget",
+    job: JOB.id,
+    page: "https://jobs.bakery.example/apply",
+    keys: ["a", "b"],
+  });
   expect(await desk.filler.filled(TAB)).toEqual(done(null));
   expect(await desk.filler.undo(TAB)).toEqual(done({ is: "unread" }));
+});
+
+test("an undo does not need the app", async () => {
+  let isClosed = false;
+  const plan = appWith([{ key: "a", is: "ready", written: { as: "text", text: "Ana" }, text: "Ana" }]);
+  const desk = deskWith({ top: { readForm: () => formOf([question("Name")]), undo: () => [] } }, (ask) =>
+    isClosed ? { is: "failed", why: "closed" } : plan(ask),
+  );
+  await desk.filler.fill(TAB, JOB);
+  isClosed = true;
+  expect(await desk.filler.undo(TAB)).toEqual(done({ is: "undone", job: JOB.id, left: [] }));
 });
 
 test("only an answer that the app wants leaves the page, and only when the person keeps it", async () => {

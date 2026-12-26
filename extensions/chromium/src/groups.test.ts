@@ -8,6 +8,7 @@ function formOf(...fields: readonly Shape[]): FilledForm {
   return {
     is: "filled",
     form: 1,
+    page: "https://jobs.bakery.example/apply",
     job: { id: "1", title: "Head baker", company: "" },
     docx: [],
     fields: fields.map((field, position) => ({

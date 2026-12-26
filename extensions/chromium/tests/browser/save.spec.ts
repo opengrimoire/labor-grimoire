@@ -76,6 +76,31 @@ test("a job goes from its page to the app with what the page says about it", asy
   expect(known).not.toContain("Save this job");
 });
 
+test("a page that shows another job at the same address gives a new one", async ({ desk }) => {
+  const address = "https://corner.example/careers";
+  const text = TEXT.replace("bread", "cakes");
+  const first = await desk.visit(address, {
+    [address]: pageWith({ ...POSTING, title: "Pastry chef" }, `<h1>Pastry chef</h1>${text}`),
+  });
+  const popup = await desk.press(first);
+  await popup.shows("Save this job");
+  await popup.press("Save this job");
+  await popup.shows("Saved in Labor Grimoire.");
+  await first.close();
+
+  const other = { ...POSTING, title: "Cashier", description: `${TEXT}<p>You count the money.</p>` };
+  const again = await desk.press(
+    await desk.visit(address, {
+      [address]: pageWith(other, `<h1>Cashier</h1>${text}<p>You count the money.</p>`),
+    }),
+  );
+  expect(await again.shows("This job is in Labor Grimoire.")).toContain("Pastry chef");
+  await again.press("Save as another job");
+  expect(await again.shows("Save this job")).toContain("Cashier");
+  await again.press("Save this job");
+  await again.shows("Saved in Labor Grimoire.");
+});
+
 test("a page without data gives the text that a person sees", async ({ desk }) => {
   const address = "https://workshop.example/careers/welder";
   const filler = "We repair the gates and the bridges of the region, and we do it with care. ".repeat(5);

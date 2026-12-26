@@ -55,6 +55,7 @@
     <p class="mt-2">{t.paste}</p>
   {:else if view.is === "failed"}
     <p>{t.failures[view.why]}</p>
+    {#if view.why === "too_large"}<p class="mt-2">{t.paste}</p>{/if}
   {:else if view.is === "found"}
     <form
       class="grid gap-3"
@@ -112,7 +113,7 @@
       {#if view.problem === "no_form" && view.page === "unread"}<p>{t.paste}</p>{/if}
       {#if view.site !== undefined && !view.isFilling}<p>{t.elsewhere(new URL(view.site).host)}</p>{/if}
       <p class="text-text-2">{t.sendsAtOnce}</p>
-      <div>
+      <div class="flex flex-wrap gap-2">
         <Button
           kind="main"
           disabled={!view.chosen}
@@ -123,6 +124,16 @@
         >
           {view.site === undefined ? t.fill : t.allow}
         </Button>
+        {#if view.page === "known" && !view.isFilling}
+          <Button
+            kind="quiet"
+            onclick={() => {
+              void popup.toAnotherJob();
+            }}
+          >
+            {t.asAnother}
+          </Button>
+        {/if}
       </div>
     </div>
   {:else if view.is === "filled"}
@@ -160,8 +171,8 @@
     <p>{view.left.length === 0 ? t.undone : t.left}</p>
     {#if view.left.length > 0}
       <ul class="mt-1 list-disc pl-5">
-        {#each view.left as label, index (index)}
-          <li class="break-words">{label === "" ? t.unnamed : label}</li>
+        {#each view.left as { position, label } (position)}
+          <li class="break-words">{label === "" ? t.unnamed(position + 1) : label}</li>
         {/each}
       </ul>
     {/if}

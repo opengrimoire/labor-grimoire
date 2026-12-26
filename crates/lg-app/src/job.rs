@@ -24,9 +24,9 @@ use lg_match::cover::cover;
 use lg_store::{ListedJob, SavedJob, Write};
 use serde::{Deserialize, Serialize};
 
-use crate::browser::is_same_job;
 use crate::cv::spawn;
 use crate::open::Target;
+use crate::same_job::is_same_job;
 use crate::session::{Moved, Session, Step, Steps};
 use crate::{App, AppError, ProfileView, new_id};
 
@@ -242,6 +242,16 @@ fn is_one_job(saved: &About, found: &About) -> bool {
         || fields(saved) == fields(found)
 }
 
+/// Whether a page shows a job that is saved with another text. Sites correct their postings, and a page can have a
+/// number that changes, such as how many people applied.
+fn is_same_page(saved: &About, found: &About) -> bool {
+    let is_same = |one: &str, other: &str| comparable(one) == comparable(other);
+    !found.title.is_empty()
+        && is_same_job(&saved.address, &found.address)
+        && is_same(&saved.title, &found.title)
+        && is_same(&saved.place, &found.place)
+}
+
 /// What answers a requirement of a job now, as the person sees it: their own answers, or what the app proposes.
 fn answers_now(profile: &Profile, posting: &str) -> impl Fn(&Job, &Id) -> BTreeSet<Id> {
     let confirmed = profile.confirmed();
@@ -386,7 +396,8 @@ impl App {
     }
 
     /// [`App::add_job`], with fields that the text does not say or says worse. One that is not possible is left out.
-    /// With them, the same text can be the posting of another job.
+    /// With them, the same text can be the posting of another job, and another text the posting of a job that is not
+    /// closed.
     pub(crate) async fn add_with(
         &self,
         text: &str,
@@ -414,6 +425,12 @@ impl App {
             let one = listed.iter().find(|one| one.id == **id);
             is_only_text || one.is_some_and(|one| is_one_job(&one.about, &job.about))
         });
+        let on_page = || {
+            let mut open = listed.iter().filter(|one| one.life.closed.is_none());
+            open.find(|one| is_same_page(&one.about, &job.about))
+                .map(|one| &one.id)
+        };
+        let known = known.or_else(|| (!is_only_text).then(on_page).flatten());
         if let Some(id) = known {
             let saved = self.saved_job(id).await?;
             return Ok(AddedJob {

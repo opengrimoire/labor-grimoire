@@ -3,6 +3,7 @@ import type { Texts } from "./en";
 const failures: Texts["failures"] = {
   unconnected: "Este navegador no llega a la app. Abre Labor Grimoire y conéctalo en Ajustes.",
   closed: "Labor Grimoire no está abierta, o no puede usar sus datos.",
+  busy: "Labor Grimoire está ocupada. Inténtalo de nuevo en un momento.",
   old_app: "Labor Grimoire es más antigua que esta extensión. Actualiza la app.",
   old_extension:
     "Esta extensión es más antigua que la app. Abre Labor Grimoire y vuelve a cargar la extensión.",
@@ -12,7 +13,7 @@ const failures: Texts["failures"] = {
   refused: "Labor Grimoire no acepta este contenido.",
   not_ready: "Los archivos de esta postulación aún no están listos.",
   no_job: "Esta postulación ya no está en Labor Grimoire.",
-  changed: "Los archivos cambiaron. Inténtalo de nuevo.",
+  changed: "La respuesta o los archivos cambiaron en Labor Grimoire. Llena el formulario de nuevo.",
   full: "Demasiadas vacantes esperan a la app. Abre Labor Grimoire para recibirlas.",
 };
 
@@ -41,7 +42,9 @@ export const es: Texts = {
   waits: "La vacante espera. Entra cuando abras Labor Grimoire.",
   toForm: "Llenar el formulario de esta página",
   here: "Esta vacante está en Labor Grimoire.",
+  asAnother: "Guardar como otra vacante",
   application: "Postulación de este formulario",
+  mostChoices: (count) => `Aquí solo están las ${String(count)} postulaciones más recientes.`,
   another: "Elegir otra",
   sendsAtOnce:
     "Algunas páginas envían el correo o un archivo a la empresa en cuanto el campo lo tiene. Deshacer no puede evitarlo.",
@@ -60,7 +63,7 @@ export const es: Texts = {
   useFor: (label) => `Usar la respuesta para: ${label}`,
   keep: "Conservar",
   keepFor: (label) => `Conservar para otros formularios la respuesta para: ${label}`,
-  unnamed: "Un campo sin nombre",
+  unnamed: (position) => `Campo ${String(position)}, sin nombre`,
   reasons: {
     has_value: "El campo tiene otra cosa.",
     answered: "Respondida en la página.",

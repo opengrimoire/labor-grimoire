@@ -169,7 +169,14 @@ export class Filler {
         state: null,
       };
     });
-    const filled: FilledForm = { is: "filled", form: form.id, job, docx: form.docx, fields: shown };
+    const filled: FilledForm = {
+      is: "filled",
+      form: form.id,
+      page: form.page,
+      job,
+      docx: form.docx,
+      fields: shown,
+    };
     const ready = shown.flatMap((field, position) => (field.is === "ready" ? [position] : []));
     const written = await this.#write(place, filled, ready, false);
     return this.#keep(place, written);
@@ -179,15 +186,15 @@ export class Filler {
     const { place, form } = await this.#last(tab);
     const field = form.fields[position];
     if (!field?.written) throw new Refused("changed");
-    const written = await this.#write(place, form, [position], true);
-    const isFilled = written.fields[position]?.state === "filled";
-    const fields = written.fields.map((one, index) =>
-      index === position && isFilled ? { ...one, is: "ready" as const } : one,
+    // The app first says whether the answer is still the one that the person saw.
+    if (field.is === "look") {
+      const { key, text } = field;
+      await this.#from((value) => value, { ask: "accept", job: form.job.id, key, text });
+    }
+    const fields = form.fields.map((one, index) =>
+      index === position ? { ...one, is: "ready" as const } : one,
     );
-    const kept = await this.#keep(place, { ...written, fields });
-    if (isFilled && field.is === "look")
-      await this.#from((value) => value, { ask: "accept", job: form.job.id, key: field.key });
-    return kept;
+    return this.#keep(place, await this.#write(place, { ...form, fields }, [position], true));
   }
 
   async #keepAnswer(tab: number, position: number): Promise<FillResult> {
@@ -209,10 +216,19 @@ export class Filler {
     const { place, form } = await this.#last(tab);
     const left = positionsOf(await this.#pages.inOne(place, "undo", form.form), "left");
     await this.#pages.inOne(place, "remember", form.form, "");
+    const { job, page, fields } = form;
+    // The page is already as it was. An app that closed keeps only a page that nobody fills.
+    const told = await this.#ask({
+      ask: "forget",
+      job: job.id,
+      page,
+      keys: fields.map(({ key }) => key),
+    });
+    if (told.is !== "done") console.info("the app keeps the page", told);
     return {
       is: "undone",
-      job: form.job.id,
-      left: left.map((position) => form.fields[position]?.label ?? ""),
+      job: job.id,
+      left: left.map((position) => ({ position, label: form.fields[position]?.label ?? "" })),
     };
   }
 

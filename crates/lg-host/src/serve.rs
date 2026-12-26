@@ -11,8 +11,10 @@ use crate::frame::{self, FrameError};
 use crate::message::{Answer, Failure, FoundJob, Outcome, Request};
 use crate::waiting::{WaitError, leave};
 
-/// How long the app can take for one answer. It can have to make the files of an application first.
+/// How long the app can take for one answer.
 const LONGEST_ANSWER: Duration = Duration::from_secs(10);
+/// How long it can take for a file, because it can have to make the files of other applications first.
+const LONGEST_FILE: Duration = Duration::from_mins(1);
 
 /// Carries messages until the browser ends the stream.
 ///
@@ -48,17 +50,26 @@ fn bytes_of(answer: &Answer) -> Result<Vec<u8>, FrameError> {
 }
 
 async fn carry(data: &Path, request: &Request, bytes: &[u8]) -> Answer {
-    let asked = timeout(LONGEST_ANSWER, ask(data, bytes)).await;
+    let longest = if request.ask["ask"] == "file" {
+        LONGEST_FILE
+    } else {
+        LONGEST_ANSWER
+    };
+    let asked = timeout(longest, ask(data, bytes)).await;
     let answer = match asked.map_err(VisitError::from) {
         Ok(Ok(answer)) if answer.id == request.id => answer,
         Ok(Ok(_)) => Answer::failed(request.id, Failure::Unreadable),
         Ok(Err(error)) | Err(error) => {
             eprintln!("The app does not answer: {error}");
-            Answer::failed(request.id, Failure::Closed)
+            let why = match error {
+                VisitError::Silent(_) => Failure::Busy,
+                _ => Failure::Closed,
+            };
+            Answer::failed(request.id, why)
         }
     };
     let Outcome::Failed {
-        why: Failure::Closed | Failure::NotKept,
+        why: Failure::Closed | Failure::Busy | Failure::NotKept,
     } = answer.result
     else {
         return answer;

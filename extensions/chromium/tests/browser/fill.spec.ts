@@ -185,6 +185,38 @@ test("the mark goes away when the person changes the field", async ({ page }) =>
   await expect(city).toHaveAttribute("style", "box-shadow: none;");
 });
 
+test("a change of the person is theirs also after the marks went away", async ({ page }) => {
+  const reader = await show(
+    page,
+    `<label>Name <input></label><label>City <input value="Puebla"></label><label>Street <input></label><label>Site <input id="site"></label>`,
+  );
+  await reader.read();
+  const answers = [
+    at(0, text("Mariana")),
+    at(1, text("Puebla")),
+    at(2, text("Roble 1")),
+    at(3, text("a.example")),
+  ];
+  await write(reader, ...answers);
+  await reader.use("unmark", 1);
+  await page.getByLabel("Name").fill("Mari");
+  await page.getByLabel("City").fill("Atlixco");
+  await page.getByLabel("Street").press("ControlOrMeta+a");
+  await page.getByLabel("Street").press("Delete");
+  // No event tells of this change, as in the lists that a site draws.
+  await page.evaluate(() => {
+    for (const site of document.querySelectorAll<HTMLInputElement>("#site")) site.value = "b.example";
+  });
+  expect(await reader.use("states", 1, [0, 1, 2, 3])).toEqual([
+    "has_value",
+    "has_value",
+    "empty",
+    "has_value",
+  ]);
+  expect(await reader.use("undo", 1)).toEqual([]);
+  await expect(page.getByLabel("Name")).toHaveValue("Mari");
+});
+
 test("an older reading cannot be filled", async ({ page }) => {
   const reader = await show(page, "<label>Name <input></label>");
   await reader.read();

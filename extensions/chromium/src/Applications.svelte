@@ -1,7 +1,7 @@
 <script lang="ts">
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
-  import type { Choice } from "./messages";
+  import { MOST_CHOICES, type Choice } from "./messages";
   import type { Texts } from "./texts/en";
 
   interface Props {
@@ -58,5 +58,8 @@
         </label>
       {/each}
     </div>
+    {#if jobs.length >= MOST_CHOICES}
+      <p class="mt-1 text-note text-text-2">{t.mostChoices(MOST_CHOICES)}</p>
+    {/if}
   </fieldset>
 {/if}

@@ -5,6 +5,7 @@ import type { Problem } from "../popup-view.svelte";
 const failures: Readonly<Record<Failure, string>> = {
   unconnected: "This browser does not reach the app. Open Labor Grimoire, and connect it in Settings.",
   closed: "Labor Grimoire is not open, or it cannot use its data.",
+  busy: "Labor Grimoire is busy. Try again in a moment.",
   old_app: "Labor Grimoire is older than this extension. Update the app.",
   old_extension: "This extension is older than the app. Open Labor Grimoire, then load the extension again.",
   unreadable: "The app and the extension do not understand each other. Update the app.",
@@ -13,7 +14,7 @@ const failures: Readonly<Record<Failure, string>> = {
   refused: "Labor Grimoire does not accept this content.",
   not_ready: "The files of this application are not ready yet.",
   no_job: "This application is not in Labor Grimoire any more.",
-  changed: "The files changed. Try again.",
+  changed: "The answer or the files changed in Labor Grimoire. Fill the form again.",
   full: "Too many jobs wait for the app. Open Labor Grimoire to bring them in.",
 };
 
@@ -55,7 +56,9 @@ export const en = {
   failures,
   toForm: "Fill the form of this page",
   here: "This job is in Labor Grimoire.",
+  asAnother: "Save as another job",
   application: "Application of this form",
+  mostChoices: (count: number): string => `Only the ${String(count)} newest applications are here.`,
   another: "Choose another",
   sendsAtOnce:
     "Some pages send the email or a file to the company as soon as the field has it. Undo cannot take that back.",
@@ -74,7 +77,7 @@ export const en = {
   useFor: (label: string): string => `Use the answer for: ${label}`,
   keep: "Keep",
   keepFor: (label: string): string => `Keep for other forms the answer for: ${label}`,
-  unnamed: "A field without a name",
+  unnamed: (position: number): string => `Field ${String(position)}, without a name`,
   reasons,
   undo: "Undo",
   again: "Fill again",

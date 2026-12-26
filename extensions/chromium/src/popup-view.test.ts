@@ -173,6 +173,7 @@ function filledWith(...fields: readonly Partial<FilledField>[]): FilledForm {
   return {
     is: "filled",
     form: 1,
+    page: ADDRESS,
     job: { id: HERE.id, title: HERE.title, company: HERE.company },
     docx: [],
     fields: fields.map((field, position) => ({
@@ -200,6 +201,25 @@ test("a page of a job that the app has offers to fill its form", async () => {
     { ask: "fill", tab: TAB, job: form.job },
   ]);
   expect(popup.view).toMatchObject({ is: "filled", form });
+});
+
+test("a page that the app takes for a saved job can still be another one", async () => {
+  const popup = await open(browserWith({ answers: { jobs: done([HERE, OTHER]) } }));
+  await popup.toAnotherJob();
+  expect(popup.view).toMatchObject({ is: "found", jobs: [HERE, OTHER], willWait: false, job: PAGE });
+
+  // Without a text to save, the person can still fill the form.
+  for (const [text, page] of [
+    ["", "unread"],
+    ["n".repeat(LONGEST_POSTING + 1), "too_large"],
+  ] as const) {
+    const asked = browserWith({ page: { ...PAGE, text }, answers: { jobs: done([HERE]) } });
+    const empty = await open(asked);
+    await empty.toAnotherJob();
+    expect(empty.view).toMatchObject({ is: "choose", chosen: HERE, page });
+    await empty.toAnotherJob();
+    expect(asked.readJob).toHaveBeenCalledTimes(1);
+  }
 });
 
 test("nobody guesses the application when the page does not tell it", async () => {
@@ -280,9 +300,9 @@ test("two proposals can be on their way, and nothing starts after an undo", asyn
   await vi.waitFor(() => {
     expect(waiting).toHaveLength(3);
   });
-  waiting[2]?.(done({ is: "undone", job: HERE.id, left: ["Email"] }));
+  waiting[2]?.(done({ is: "undone", job: HERE.id, left: [{ position: 0, label: "Email" }] }));
   await undo;
-  expect(popup.view).toEqual({ is: "undone", job: HERE.id, left: ["Email"] });
+  expect(popup.view).toEqual({ is: "undone", job: HERE.id, left: [{ position: 0, label: "Email" }] });
   expect(asked.requests.filter(({ ask }) => ask === "use")).toHaveLength(2);
 });
 

@@ -1,6 +1,9 @@
 /** How long the person can think about the question of the browser. */
 const LONGEST_WAIT = 2 * 60 * 1000;
 
+/** The browser stops a worker that did nothing for 30 seconds, and what waits in it would be lost. */
+const AWAKE = 20 * 1000;
+
 /** What an address of the manifest looks like: a site, and all its pages. */
 const ALL_PAGES = "/*";
 
@@ -9,6 +12,8 @@ export interface Permissions {
   /** The sites that the manifest lets the extension ask for, as the manifest writes them. */
   readonly sites: readonly string[];
   readonly has: (site: string) => Promise<boolean>;
+  /** Asks the browser for something small, so the worker does not stop. */
+  readonly stayAwake: () => void;
 }
 
 /** The sites of application forms that a page can show inside a frame. The browser asks the person for each one. */
@@ -45,10 +50,12 @@ export class FormSites {
     return new Promise((resolve) => {
       const end = (isAllowed: boolean): void => {
         clearTimeout(clock);
+        clearInterval(awake);
         if (this.#waiting.get(site) === end) this.#waiting.delete(site);
         resolve(isAllowed);
       };
       const clock = setTimeout(end, LONGEST_WAIT, false);
+      const awake = setInterval(this.#permissions.stayAwake, AWAKE);
       this.#waiting.set(site, end);
       // The browser asks nothing for a site that the person allowed before, and it can answer before this waits.
       void this.#permissions.has(site + ALL_PAGES).then((isAllowed) => {

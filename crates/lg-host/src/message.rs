@@ -99,6 +99,8 @@ pub enum Outcome {
 pub enum Failure {
     /// The app is not open.
     Closed,
+    /// The app is open, but it does not answer in time.
+    Busy,
     /// The app is older than the extension.
     OldApp,
     /// The extension is older than the app.

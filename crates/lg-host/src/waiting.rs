@@ -13,6 +13,8 @@ use crate::{browser_folder, random_text};
 pub const MOST_WAITING: usize = 100;
 
 const END: &str = "json";
+/// The end of a file that the app could not use. It does not wait any more.
+const ASIDE: &str = "refused";
 
 fn folder(data: &Path) -> PathBuf {
     browser_folder(data).join("waiting")
@@ -55,16 +57,17 @@ pub fn leave(data: &Path, job: &FoundJob) -> Result<(), WaitError> {
     Ok(())
 }
 
-/// A job that waits. Its file stays until [`Waiting::done`], so a job is not lost if the app ends before it is stored.
+/// A job that waits. Its file stays until the app says what happened with it, so a job is not lost if the app ends
+/// before it is stored.
 #[derive(Debug)]
 pub struct Waiting {
     file: PathBuf,
-    /// The job, or nothing when the file has something else.
-    pub job: Option<FoundJob>,
+    /// The job, or why nobody can read the file.
+    pub job: io::Result<FoundJob>,
 }
 
 impl Waiting {
-    /// Removes the file, after the job is stored or refused.
+    /// Removes the file, after the job is stored.
     ///
     /// # Errors
     ///
@@ -72,29 +75,43 @@ impl Waiting {
     pub fn done(self) -> io::Result<()> {
         fs::remove_file(self.file)
     }
+
+    /// Keeps the file under another name, because the app cannot use it. The job was the choice of the person, so it
+    /// does not go away in silence.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the system cannot change the name. The job comes again at the next start.
+    pub fn set_aside(self) -> io::Result<()> {
+        fs::rename(&self.file, self.file.with_extension(ASIDE))
+    }
 }
 
-/// Gives the jobs that wait, from the oldest on.
+/// Gives the jobs that wait, from the oldest on. One file that cannot be read does not hold the others.
 ///
 /// # Errors
 ///
-/// Fails if the folder or a file cannot be read. No folder means that nothing waits.
+/// Fails if the folder cannot be read. No folder means that nothing waits.
 pub fn waiting(data: &Path) -> io::Result<Vec<Waiting>> {
     let files = match files(&folder(data)) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         files => files?,
     };
-    files
+    Ok(files
         .into_iter()
         .take(MOST_WAITING)
-        .map(|file| {
-            let mut bytes = Vec::new();
-            let most = u64::try_from(LARGEST).unwrap_or(u64::MAX);
-            fs::File::open(&file)?.take(most).read_to_end(&mut bytes)?;
-            let job = serde_json::from_slice(&bytes).ok();
-            Ok(Waiting { file, job })
+        .map(|file| Waiting {
+            job: read(&file),
+            file,
         })
-        .collect()
+        .collect())
+}
+
+fn read(file: &Path) -> io::Result<FoundJob> {
+    let mut bytes = Vec::new();
+    let most = u64::try_from(LARGEST).unwrap_or(u64::MAX);
+    fs::File::open(file)?.take(most).read_to_end(&mut bytes)?;
+    Ok(serde_json::from_slice(&bytes)?)
 }
 
 /// The finished files, in the order of their names. Only plain files count, and never what a link points to.
@@ -125,7 +142,7 @@ mod tests {
     fn titles(data: &Path) -> Vec<Option<String>> {
         let jobs = waiting(data).expect("the folder");
         jobs.into_iter()
-            .map(|waiting| waiting.job.map(|job| job.title))
+            .map(|waiting| waiting.job.ok().map(|job| job.title))
             .collect()
     }
 
@@ -144,13 +161,17 @@ mod tests {
     }
 
     #[test]
-    fn a_strange_file_is_no_job_and_an_unfinished_one_is_not_there() {
+    fn a_strange_file_holds_no_job_and_an_unfinished_one_is_not_there() {
         let data = tempfile::tempdir().expect("a folder");
         leave(data.path(), &job("Baker")).expect("a place");
         let folder = folder(data.path());
         fs::write(folder.join("9.json"), "not a job").expect("a file");
         fs::write(folder.join(".tmpab"), "{").expect("a file");
         assert_eq!(titles(data.path()), [Some("Baker".to_owned()), None]);
+        let strange = waiting(data.path()).expect("the folder").remove(1);
+        strange.set_aside().expect("another name");
+        assert_eq!(titles(data.path()), [Some("Baker".to_owned())]);
+        assert!(folder.join("9.refused").is_file());
     }
 
     #[test]

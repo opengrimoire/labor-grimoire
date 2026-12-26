@@ -672,6 +672,20 @@ impl App {
             .await
     }
 
+    /// Takes a page out of a form. See [`Form::forget_page`].
+    pub(crate) async fn forget_page(
+        &self,
+        id: &str,
+        name: &str,
+        keys: &[String],
+    ) -> Result<(), AppError> {
+        let forgotten = self.read_form(id, |form| {
+            form.forget_page(name, keys);
+            Ok(())
+        });
+        forgotten.await.map(|_| ())
+    }
+
     async fn read_form<T>(
         &self,
         id: &str,
