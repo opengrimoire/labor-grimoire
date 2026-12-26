@@ -148,6 +148,26 @@ export function checkFile(file: string, source: string): Problem[] {
   return problems;
 }
 
+/**
+ * Finds files that an import can confuse where the case of a name does not count, as on Windows.
+ *
+ * `Side.svelte` and `side.svelte.ts` are such a pair, because an import of the second one leaves out `.ts`.
+ */
+export function checkNames(files: readonly string[]): Problem[] {
+  const seen = new Map<string, { file: string; name: string }>();
+  const problems: Problem[] = [];
+  for (const file of files) {
+    for (const name of new Set([file, file.replace(/\.ts$/u, "")])) {
+      const other = seen.get(name.toLowerCase());
+      if (other === undefined) seen.set(name.toLowerCase(), { file, name });
+      else if (other.name !== name) {
+        problems.push({ file, line: 1, message: `name that Windows confuses with ${other.file}` });
+      }
+    }
+  }
+  return problems;
+}
+
 function trackedFiles(): string[] {
   const output = execFileSync(
     "git",
@@ -160,7 +180,11 @@ function trackedFiles(): string[] {
 }
 
 if (import.meta.main) {
-  const problems = trackedFiles().flatMap((file) => checkFile(file, readFileSync(file, "utf8")));
+  const files = trackedFiles();
+  const problems = [
+    ...checkNames(files),
+    ...files.flatMap((file) => checkFile(file, readFileSync(file, "utf8"))),
+  ];
   for (const { file, line, message } of problems) console.error(`${file}:${String(line)} ${message}`);
   if (problems.length > 0) process.exitCode = 1;
   else console.log("Repository rules: no problem");

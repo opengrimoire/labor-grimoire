@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkMessage } from "./commit-messages.ts";
 import { isAllowed } from "./licenses.ts";
-import { checkFile } from "./repository-rules.ts";
+import { checkFile, checkNames } from "./repository-rules.ts";
 
 const messages = (file: string, source: string): string[] =>
   checkFile(file, source).map(({ message }) => message);
@@ -16,6 +16,12 @@ describe("repository rules", () => {
     expect(
       messages("apps/client/src/a.css", "a { white-space: nowrap; color: var(--color-red) }"),
     ).toHaveLength(0);
+  });
+
+  it("finds names that differ only in their case", () => {
+    expect(checkNames(["a/Side.svelte", "a/side.svelte.ts"])).toHaveLength(1);
+    expect(checkNames(["a/Side.svelte", "a/side.ts", "b/side.svelte.ts"])).toEqual([]);
+    expect(checkNames(["a/days.ts", "a/days.test.ts", "a/Days.ts"])).not.toEqual([]);
   });
 
   it("does not take a private method or a character for a color", () => {

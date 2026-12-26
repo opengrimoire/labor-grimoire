@@ -9,7 +9,7 @@
   import Dot from "$lib/ui/Dot.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import type { DotShape } from "$lib/ui/shapes";
-  import { extension } from "./extension.svelte";
+  import { extension } from "./browsers.svelte";
 
   const t = $derived(words.t.settings.extension);
 
