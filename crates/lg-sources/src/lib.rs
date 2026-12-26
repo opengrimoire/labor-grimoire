@@ -1,0 +1,113 @@
+//! Public sites with jobs: a polite client, the boards of companies in known form systems, and the job of any page.
+//!
+//! This is the only crate of the app that opens a connection to the internet. What a site answers is data, never
+//! instructions, and all of it has limits.
+
+pub mod companies;
+pub mod follow;
+pub mod net;
+pub mod systems;
+
+mod data;
+mod html;
+mod page;
+mod words;
+
+use jiff::civil::Date;
+
+use net::{Address, Ask, Asker, Format, Fresh, Got, Refusal, Sites};
+use systems::{Board, link};
+
+/// The largest page of one job.
+const LARGEST_PAGE: usize = 5_000_000;
+
+/// The largest answer with all the jobs of a company.
+pub const LARGEST_LIST: usize = 30_000_000;
+
+/// What a site says about one job. An empty text is unknown.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Posting {
+    /// Name of the job.
+    pub title: String,
+    /// Name of the company.
+    pub company: String,
+    /// Where the job is.
+    pub place: String,
+    /// What it pays.
+    pub salary: String,
+    /// Type of contract.
+    pub contract: String,
+    /// Day of the posting.
+    pub posted: Option<Date>,
+    /// The text of the posting.
+    pub text: String,
+}
+
+/// Why a link did not give a job.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum LinkError {
+    /// The site could not be read.
+    #[error(transparent)]
+    Site(#[from] Refusal),
+    /// The system of the company says that the job is not open.
+    #[error("the job is not open any more")]
+    Closed,
+    /// The page has no text of a job, or the person has to sign in to see it.
+    #[error("the page has no job that the app can read")]
+    NoJob,
+}
+
+/// Reads the job of a link that a person gives, with one request for a known system and also one for another page.
+///
+/// # Errors
+///
+/// Fails when the site cannot be read or when it has no job there. Pasting the text always works.
+pub async fn read_link(net: &dyn Sites, address: &Address) -> Result<Posting, LinkError> {
+    if let Some(link) = link(address)
+        && let Some(job) = &link.job
+    {
+        let from = link.board.job(job)?;
+        let fresh = match ask(net, from, link.board.format(), LARGEST_LIST).await {
+            // The system has no page for a job that closed, nor for a company that left.
+            Err(LinkError::Site(Refusal::NotFound)) => return Err(LinkError::Closed),
+            other => other?,
+        };
+        return match link.board.read_job(job, &fresh.bytes) {
+            Ok(Some(posting)) => Ok(named(posting, &link.board)),
+            Ok(None) => Err(LinkError::Closed),
+            Err(_) => Err(LinkError::NoJob),
+        };
+    }
+    let fresh = ask(net, address.clone(), Format::Page, LARGEST_PAGE).await?;
+    page::read(&fresh).ok_or(LinkError::NoJob)
+}
+
+async fn ask(
+    net: &dyn Sites,
+    address: Address,
+    format: Format,
+    most: usize,
+) -> Result<Fresh, LinkError> {
+    let ask = Ask {
+        address,
+        format,
+        most,
+        known: None,
+        asker: Asker::Person,
+    };
+    match net.get(&ask).await {
+        Ok(Got::Fresh(fresh)) => Ok(fresh),
+        // Nothing was known, so nothing can be the same.
+        Ok(Got::Same) => Err(LinkError::NoJob),
+        Err(refusal) => Err(refusal.into()),
+    }
+}
+
+/// Some systems do not say the name of the company, but the list of the app may have it.
+fn named(posting: Posting, board: &Board) -> Posting {
+    if posting.company.is_empty() {
+        let company = companies::name_of(board).unwrap_or_default().to_owned();
+        return Posting { company, ..posting };
+    }
+    posting
+}

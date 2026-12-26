@@ -74,6 +74,12 @@ fn country(code: &str) -> Option<&'static Country> {
     COUNTRIES.iter().find(|country| country.code == code)
 }
 
+/// The code of a country as the app keeps it, when the text is one.
+#[must_use]
+pub fn code(text: &str) -> Option<&'static str> {
+    country(text).map(|country| country.code.as_str())
+}
+
 /// Whether the text is the code of a country, as two capital letters of ISO 3166.
 #[must_use]
 pub fn is_code(text: &str) -> bool {

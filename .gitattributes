@@ -5,6 +5,7 @@
 *.otf binary
 *.pdf binary
 *.docx binary
+*.gz binary
 # Test data is compared letter by letter, so Git must never change it.
 fixtures/** -text
 **/fixtures/** -text
