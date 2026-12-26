@@ -1,0 +1,14 @@
+{
+  "files": [
+    { "name": "Lucía Ferrer CV.pdf", "document": "cv", "kind": "pdf" },
+    { "name": "Lucía Ferrer CV.docx", "document": "cv", "kind": "docx" },
+    { "name": "Lucía Ferrer Carta de presentación.pdf", "document": "letter", "kind": "pdf" },
+    { "name": "Lucía Ferrer Carta de presentación.docx", "document": "letter", "kind": "docx" }
+  ],
+  "cv": "Lucía Ferrer\nGuadalajara, Jalisco | +52 33 5550 0142 | lucia.ferrer@example.com | example.com/lucia\nPerfil profesional\nRecepcionista con cinco años de experiencia.\nExperiencia laboral\nRecepcionista\tmar 2021 – actualidad\nHotel Mirador, Zapopan, Jalisco\nRegistré hasta 80 llegadas al día\nRegistré hasta 80 llegadas al día.\nCafé Tres Ríos\t2017\nPapelería Olmo\t2015\nEducación\nUniversidad del Valle Verde\t2019 – jun 2018\nProyectos\nBlog de recetas\nCursos\nCurso de Excel\tfeb 2020\nEscuela Abierta\nVoluntariado\nHuerto del barrio\nHabilidades\nExcel\nIdiomas\nEspañol nativo, Náhuatl\nCertificaciones y licencias\nPrimeros auxilios, Cruz Azul, may 2024\nLicencia de conducir tipo B",
+  "letter": "Hola, Casa Nube:\n\nMe dirijo a ustedes para postularme al puesto de Cocinera de línea en Casa Nube.\n\nMe gusta el orden en la cocina.\n\nDe mi experiencia, esto responde a lo que piden:\n\n- Registré hasta 80 llegadas al día\n\nVivo cerca.\n\nAtentamente,\n\nLucía Ferrer",
+  "answers": [
+    { "section": "", "question": "Correo electrónico", "answer": "lucia.ferrer@example.com" },
+    { "section": "", "question": "Pretensión salarial", "answer": "14,000 MXN al mes, neto" }
+  ]
+}

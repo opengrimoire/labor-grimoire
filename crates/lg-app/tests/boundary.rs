@@ -22,6 +22,7 @@ const ANSWERS: &str = include_str!("../../../fixtures/boundary/new-answers.json"
 const SIGNS: &str = include_str!("../../../fixtures/boundary/signs.json");
 const HAPPENED: &str = include_str!("../../../fixtures/boundary/happened.json");
 const REMINDS: &str = include_str!("../../../fixtures/boundary/reminds.json");
+const SENT_VIEW: &str = include_str!("../../../fixtures/boundary/sent-view.json");
 const JOURNAL_VIEW: &str = include_str!("../../../fixtures/boundary/journal-view.json");
 const JOURNAL_CHANGES: &str = include_str!("../../../fixtures/boundary/journal-changes.json");
 const LIFE: &str = include_str!("../../../fixtures/boundary/life.json");
@@ -349,12 +350,18 @@ async fn the_interface_gets_the_questions_in_the_shape_that_it_knows() {
     let library = view(serde_json::to_value(&library).expect("a view"));
     let files = app.files(&id, |error| panic!("{error}")).await;
     let files = view(serde_json::to_value(files.expect("the files")).expect("a view"));
+    app.happen(std::slice::from_ref(&id), Happened::Send { on: None })
+        .await
+        .expect("an application");
+    let sent = app.sent(&id).await.expect("what was sent");
+    let sent = serde_json::to_value(sent).expect("a view");
     for (view, expected) in [
         (sheet, SHEET_VIEW),
         (waiting, TODAY_VIEW),
         (library, LIBRARY_VIEW),
         (letter, LETTER_VIEW),
         (files, FILES_VIEW),
+        (sent, SENT_VIEW),
     ] {
         let expected: Value = serde_json::from_str(expected).expect("a view");
         assert_eq!(view, expected, "the view is now {view}");

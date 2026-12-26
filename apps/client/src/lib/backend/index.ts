@@ -10,6 +10,7 @@ export type * from "./job";
 export type * from "./journal";
 export type * from "./letter";
 export type * from "./profile";
+export type * from "./sent";
 export type * from "./types";
 export { DETAILS, ENTRY_KINDS, LANGUAGES, LEVELS } from "./profile";
 export { FILE_KINDS } from "./cv";

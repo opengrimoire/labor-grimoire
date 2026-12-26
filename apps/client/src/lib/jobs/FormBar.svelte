@@ -1,26 +1,25 @@
 <script lang="ts">
-  import { tick } from "svelte";
   import type { JobView, SheetView } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import { copyOf, shownAddress, waitingIn } from "./form";
   import { form } from "./form.svelte";
-  import { stateText } from "./life";
   import { jobs } from "./store.svelte";
 
   interface Props {
     job: JobView;
     view: SheetView;
+    /** The person sent it, so this bar goes away. */
+    onsent: () => void;
     /** The person goes to the next application of the review. */
     onnext: () => void;
   }
 
-  const { job, view, onnext }: Props = $props();
+  const { job, view, onsent, onnext }: Props = $props();
   const t = $derived(words.t.jobs.form);
   const address = $derived(job.about.address);
   const waiting = $derived(waitingIn(view));
-  let bar = $state<HTMLElement>();
 
   const canSend = $derived(job.state !== "saved" && job.can.includes("send"));
   const hasNext = $derived(jobs.neighbor(1) !== undefined);
@@ -37,23 +36,17 @@
     // After a change, the clipboard has another answer than the page.
     const isNow = view.fields.some((field) => field.key === copied?.key && copyOf(field) === copied.text);
     if (copied && isNow) return copied.isThere ? t.copied : t.uncopied;
-    if (job.sent !== null) return stateText(words.t.jobs.life, job);
     return waiting === 0 ? "" : `${t.waiting}: ${String(waiting)}`;
   });
 
-  /** The person sent it. The button goes away, so the keyboard goes to what comes next. */
+  /** The page is where the keyboard goes next. */
   async function send(): Promise<void> {
     await jobs.happen([job.id], { event: "send", on: null });
-    await tick();
-    if (document.activeElement === document.body) (bar?.querySelector("button") ?? bar)?.focus();
+    onsent();
   }
 </script>
 
-<div
-  bind:this={bar}
-  tabindex="-1"
-  class="flex flex-wrap items-end gap-2 border-t border-rule bg-frame py-2 pr-6 pl-8 outline-none"
->
+<div class="flex flex-wrap items-end gap-2 border-t border-rule bg-frame py-2 pr-6 pl-8">
   <div class="min-w-0 flex-1 self-center pr-2">
     <p role="status" class="max-w-prose text-text-2">{about}</p>
     <div role="alert">

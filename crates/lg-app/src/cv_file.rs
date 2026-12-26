@@ -3,8 +3,9 @@
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use lg_core::language::Language;
 use lg_core::text::is_invisible;
-use lg_document::model::Document;
+use lg_document::model::{Document, Kind};
 use lg_document::read_back::{Difference, compare};
 use lg_document::{DocumentError, docx, pdf};
 use serde::{Deserialize, Serialize};
@@ -92,6 +93,20 @@ pub(crate) const UNFINISHED: &str = ".lg-unfinished-";
 /// Files with the same name before the app gives up.
 const MOST_NUMBERS: usize = 1000;
 
+/// Writes a file in the place of the one that is there. A failure leaves the old one.
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    unfinished(path, bytes)?.persist(path)?;
+    Ok(())
+}
+
+/// The whole content on the disk, beside the place where it goes.
+fn unfinished(path: &Path, bytes: &[u8]) -> io::Result<NamedTempFile> {
+    let mut file = new_file(path.parent().unwrap_or(Path::new("")))?;
+    file.write_all(bytes)?;
+    file.as_file().sync_all()?;
+    Ok(file)
+}
+
 /// A file with a name of its own in this folder. Others can read it as any file that the person saves, and not only the
 /// person, which is the rule for temporary files.
 #[cfg(unix)]
@@ -109,6 +124,24 @@ fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
     tempfile::Builder::new()
         .prefix(UNFINISHED)
         .tempfile_in(folder)
+}
+
+/// What a file with a name of [`file_name`] is. Another name gives nothing.
+pub(crate) fn named(name: &str) -> Option<(Kind, FileKind)> {
+    let (stem, extension) = name.rsplit_once('.')?;
+    let kind = FileKind::ALL
+        .into_iter()
+        .find(|kind| kind.extension() == extension)?;
+    let is = |document: Kind| {
+        [Language::Es, Language::En].into_iter().any(|language| {
+            stem.strip_suffix(document.word(language))
+                .is_some_and(|person| person.is_empty() || person.ends_with(' '))
+        })
+    };
+    [Kind::Cv, Kind::Letter]
+        .into_iter()
+        .find(|document| is(*document))
+        .map(|document| (document, kind))
 }
 
 /// A name that every system accepts.
@@ -156,9 +189,7 @@ impl CvFile {
     }
 
     pub(crate) fn write(&self, path: &Path) -> io::Result<PathBuf> {
-        let mut file = new_file(path.parent().unwrap_or(Path::new("")))?;
-        file.write_all(&self.bytes)?;
-        file.as_file().sync_all()?;
+        let mut file = unfinished(path, &self.bytes)?;
         let end = self.kind.extension();
         if path
             .extension()
@@ -228,6 +259,30 @@ mod tests {
             "{}",
             long.len()
         );
+    }
+
+    #[test]
+    fn a_name_says_what_a_file_is() {
+        for person in ["", "Lucía Ferrer", "Ana CV", "Cover letter"] {
+            for document in [Kind::Cv, Kind::Letter] {
+                for language in [Language::Es, Language::En] {
+                    for kind in FileKind::ALL {
+                        let name = file_name(person, document.word(language), kind);
+                        assert_eq!(named(&name), Some((document, kind)), "{name}");
+                    }
+                }
+            }
+        }
+        for name in [
+            "",
+            "CV",
+            "notes.pdf",
+            "Ana CV.txt",
+            "AnaCV.pdf",
+            "CV Ana.pdf",
+        ] {
+            assert_eq!(named(name), None, "{name}");
+        }
     }
 
     #[test]

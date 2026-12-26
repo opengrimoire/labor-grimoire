@@ -18,6 +18,7 @@ use tokio::time::timeout;
 use crate::cv::{Maker, spawn};
 use crate::cv_file::UNFINISHED;
 use crate::folder::create_private;
+use crate::sent::{SENT, files_of as files_of_copy, lay_out};
 use crate::{App, AppError, CvFile, FileKind, JobRow, open};
 
 /// Name of the folder of the documents in the folder of the app.
@@ -310,7 +311,7 @@ impl App {
     /// meanwhile, it makes them again. Gives whether it stored something. The caller has the lock of the folder.
     ///
     /// With `anew` it writes files that are already there and up to date too.
-    async fn make(
+    pub(crate) async fn make(
         &self,
         id: &str,
         anew: bool,
@@ -354,20 +355,33 @@ impl App {
     }
 
     /// The files of an application, ready to use. When the CV or the letter changed after they were made, or one is
-    /// gone, a prepared application gets new ones. Nothing is made for a job that is only saved, and what was sent stays
-    /// as it was. `report` gets an error of the app in a document.
+    /// gone, a prepared application gets new ones. Nothing is made for a job that is only saved. After the sending they
+    /// are the files of the copy. `report` gets an error of the app in a document.
     ///
     /// # Errors
     ///
-    /// Fails if the job does not exist or the data cannot be read or stored.
+    /// Fails if the job does not exist, the copy of what was sent is gone, or the data cannot be read or stored.
     pub async fn files(&self, id: &str, report: impl Fn(&AppError)) -> Result<FilesView, AppError> {
         let _folder = self.folder.lock().await;
+        self.files_now(id, &report).await
+    }
+
+    /// [`App::files`], for a caller that has the lock of the folder.
+    async fn files_now(
+        &self,
+        id: &str,
+        report: &impl Fn(&AppError),
+    ) -> Result<FilesView, AppError> {
         if self.saved_job(id).await?.life.is_prepared() {
-            self.make(id, false, &report).await?;
+            self.make(id, false, report).await?;
         }
         let session = self.session.lock().await;
         let saved = self.saved_job(id).await?;
         let row = self.row_of(&self.answering(&session), &saved);
+        if let Some(copy) = self.sent_copy(&saved.life).await? {
+            let files = files_of_copy(&copy);
+            return Ok(FilesView { row, files });
+        }
         let folder = self.documents.of(id);
         let files = match saved.files {
             // The last ones can say something else than the CV on the screen.
@@ -380,21 +394,30 @@ impl App {
     }
 
     /// Shows the files of an application in their folder, after it made them again if that was necessary. Without files
-    /// it opens nothing.
+    /// it opens nothing. What was sent has a folder of its own, with the files of the copy.
     ///
     /// # Errors
     ///
-    /// Fails like [`App::files`], or if the system cannot show a folder.
+    /// Fails like [`App::files`], or if the files of the copy cannot be written or the system cannot show a folder.
     pub async fn show_files(
         &self,
         id: &str,
         report: impl Fn(&AppError),
     ) -> Result<FilesView, AppError> {
-        let view = self.files(id, report).await?;
-        if let Some(first) = view.files.first() {
-            let file = self.documents.of(id).join(&first.name);
-            self.opener.open(&open::Target::File(file)).await?;
+        let guard = self.folder.lock().await;
+        let view = self.files_now(id, &report).await?;
+        let Some(first) = view.files.first() else {
+            return Ok(view);
+        };
+        let mut folder = self.documents.of(id);
+        if let Some(copy) = self.sent_copy(&self.saved_job(id).await?.life).await? {
+            folder.push(SENT);
+            let place = folder.clone();
+            spawn(move || lay_out(&place, &copy).map_err(AppError::Save)).await?;
         }
+        drop(guard);
+        let file = folder.join(&first.name);
+        self.opener.open(&open::Target::File(file)).await?;
         Ok(view)
     }
 

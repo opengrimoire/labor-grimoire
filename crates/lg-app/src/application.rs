@@ -26,6 +26,11 @@ pub enum Happened {
         /// The day.
         on: Option<Date>,
     },
+    /// The person sent it on another day than the app says.
+    Correct {
+        /// The right day.
+        on: Date,
+    },
     /// The employer answered.
     Talk,
     /// It ended.
@@ -74,7 +79,9 @@ impl App {
     /// be stored. Everything is then as before.
     pub async fn happen(&self, ids: &[Id], happened: Happened) -> Result<Rows, AppError> {
         let today = self.now().date();
-        if let Happened::Send { on: Some(day) } | Happened::Close { on: Some(day), .. } = happened
+        if let Happened::Send { on: Some(day) }
+        | Happened::Correct { on: day }
+        | Happened::Close { on: Some(day), .. } = happened
             && day > today
         {
             return Err(ChangeError::Unfit.into());
@@ -97,6 +104,7 @@ impl App {
                     on: on.unwrap_or(today),
                     copy: new_id('c')?,
                 }),
+                Happened::Correct { on } => Event::Correct(on),
                 Happened::Talk => Event::Talk,
                 Happened::Close { outcome, on } => Event::Close(Closed {
                     outcome,
@@ -119,7 +127,10 @@ impl App {
                 }
                 next => next,
             };
-            if let Ok(next) = next {
+            // The same day again is not a step.
+            if let Ok(next) = next
+                && next != saved.life
+            {
                 if let Some(copy) = sent {
                     copies.push(self.copy_of(&answering, &saved, copy).await?);
                 }
@@ -230,6 +241,7 @@ fn sent_answers(answering: &Answering, saved: &SavedJob) -> Vec<SentAnswer> {
 
 #[cfg(test)]
 mod tests {
+    use jiff::ToSpan;
     use jiff::civil::date;
     use lg_core::change::Change;
     use lg_core::dossier::Detail;
@@ -365,7 +377,10 @@ mod tests {
         let app = app().await.at(morning.expect("a moment"));
         let id = job(&app).await;
         let on = Some(date(2026, 3, 11));
-        for happened in [Happened::Send { on }, end(on)] {
+        let correct = Happened::Correct {
+            on: date(2026, 3, 11),
+        };
+        for happened in [Happened::Send { on }, correct, end(on)] {
             let refused = app.happen(std::slice::from_ref(&id), happened).await;
             assert!(matches!(refused, Err(AppError::Change(ChangeError::Unfit))));
         }
@@ -391,6 +406,24 @@ mod tests {
         assert_eq!(row.state, Shown::Saved);
         app.redo().await.expect("a redo");
         assert_eq!(copy(&app, &id).await, sent);
+    }
+
+    #[tokio::test]
+    async fn another_day_of_sending_keeps_the_copy() {
+        let app = app().await;
+        let id = job(&app).await;
+        let today = app.now().date();
+        let earlier = today.saturating_sub(7.days());
+        happen(&app, &id, Happened::Send { on: None }).await;
+        let sent = copy(&app, &id).await;
+        let row = happen(&app, &id, Happened::Correct { on: earlier }).await;
+        assert_eq!((row.sent, row.next), (Some(earlier), Some(today)));
+        assert_eq!(copy(&app, &id).await, sent);
+        // The same day again is no step, so one undo takes back the change.
+        happen(&app, &id, Happened::Correct { on: earlier }).await;
+        app.undo().await.expect("an undo");
+        let row = app.job(&id).await.expect("a job").row;
+        assert_eq!((row.state, row.sent), (Shown::Sent, Some(today)));
     }
 
     #[tokio::test]

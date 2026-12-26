@@ -149,6 +149,7 @@ The last section of the profile has the answers that go to more than one form. E
 
 The job stands at the left. At the right stands the CV, the letter or the answers for the form, with a switch over them. Below 1200 px all of them share one place, with the switch on top, and each one keeps where it was.
 
+- The state of the application stands above the job. It is the same menu as in the list.
 - The text of the job is as it was pasted. The words of a requirement have a thin underline, and a press on them selects the requirement.
 - The margin has one note for each requirement, at the height of its words. When the page is narrow, the note stands under its line.
 - A note says "Shown", "Only in your profile", "Unclear" or "Missing". The app never says "Missing" by itself. It says "Unclear" until the person decides, and proposes what is close.
@@ -206,6 +207,17 @@ The notes belong to one application, and the app puts nothing from them in a doc
 - Below them are the contacts, up to 20. Each one has a name, a role, an email and a phone, and all of them can be empty.
 - Enter goes to the next field of a contact, and from the last field to the next contact.
 - A contact goes away without a question, because undo brings it back.
+
+### What was sent
+
+"Sent" keeps a copy of the files, the letter and the ready answers. After that, the page of the job shows this copy, and never what the app would make now.
+
+- The CV, the letter and the answers are texts that nobody can change. The text of the CV comes from the file that was sent. The names of the files stand above it.
+- When something did not go through the app, its page says so in one sentence. A copy that the app cannot read is a problem with "Try again", and never an empty page.
+- The bar at the bottom has the day of sending, which the person can correct until the application ends. A day that did not come cannot be chosen.
+- "Show in the folder" opens a folder with only the files that were sent.
+- One step back in the menu of the state opens the application again, with the documents as they were before.
+- The notes stay as they are, and the person can always write in them.
 
 ## Original beside the draft
 

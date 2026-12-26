@@ -2,6 +2,7 @@
   { "event": "prepare" },
   { "event": "send", "on": null },
   { "event": "send", "on": "2026-03-09" },
+  { "event": "correct", "on": "2026-03-08" },
   { "event": "talk" },
   { "event": "close", "outcome": "no_answer", "on": null },
   { "event": "close", "outcome": "offer_accepted", "on": "2026-03-10" },

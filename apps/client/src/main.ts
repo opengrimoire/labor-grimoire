@@ -8,6 +8,7 @@ import { cv } from "$lib/jobs/cv.svelte";
 import { files } from "$lib/jobs/files.svelte";
 import { form } from "$lib/jobs/form.svelte";
 import { journal } from "$lib/jobs/journal.svelte";
+import { sent } from "$lib/jobs/sent.svelte";
 import { letter } from "$lib/jobs/letter.svelte";
 import { jobs } from "$lib/jobs/store.svelte";
 import { profile } from "$lib/profile/store.svelte";
@@ -30,6 +31,7 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   files.start(backend);
   form.start(backend);
   journal.start(backend);
+  sent.start(backend);
   letter.start(backend);
   library.start(backend);
   today.start(backend);

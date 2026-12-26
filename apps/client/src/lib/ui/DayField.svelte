@@ -14,9 +14,11 @@
     labelHidden?: boolean;
     /** Days before this one cannot be chosen. */
     from?: string;
+    /** Days after this one cannot be chosen. */
+    until?: string;
   }
 
-  const { label, value, onselect, labelHidden = false, from }: Props = $props();
+  const { label, value, onselect, labelHidden = false, from, until }: Props = $props();
   const id = $props.id();
   const t = $derived(words.t.calendar);
   const firstDay = $derived(firstDayOf(words.locale));
@@ -31,7 +33,12 @@
     value === null ? "" : dayText(value, words.locale, { day: "numeric", month: "long", year: "numeric" }),
   );
 
-  const isPossible = (day: string): boolean => from === undefined || day >= from;
+  /** The nearest day that can be chosen. */
+  function nearest(day: string): string {
+    if (from !== undefined && day < from) return from;
+    return until !== undefined && day > until ? until : day;
+  }
+  const isPossible = (day: string): boolean => nearest(day) === day;
 
   async function focus(): Promise<void> {
     await tick();
@@ -39,8 +46,7 @@
   }
 
   async function show(): Promise<void> {
-    const start = value ?? today();
-    active = isPossible(start) ? start : (from ?? start);
+    active = nearest(value ?? today());
     open = true;
     await focus();
   }
@@ -56,8 +62,7 @@
     const next = moveDay(event, active, firstDay);
     if (next === undefined) return;
     event.preventDefault();
-    if (isPossible(next)) active = next;
-    else if (from !== undefined && next < active) active = from;
+    active = nearest(next);
     void focus();
   }
 </script>

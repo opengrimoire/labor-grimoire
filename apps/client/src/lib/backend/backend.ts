@@ -5,6 +5,7 @@ import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } 
 import type { JournalChange, JournalView } from "./journal";
 import type { LetterChange, LetterView } from "./letter";
 import type { Change, Language, ProfileView, Received } from "./profile";
+import type { SentView } from "./sent";
 import type { Preferences, Setting } from "./types";
 
 /** What the interface can ask of the core. The desktop app and the page in a browser both offer it. */
@@ -98,6 +99,8 @@ export interface Backend {
    * @param writing - Name of the field where the person writes, as in `change`.
    */
   changeLibrary(change: LibraryChange, language: Language, writing?: string): Promise<LibraryView>;
+  /** Reads what was sent to a job, from the copy of that day. */
+  sent(id: string): Promise<SentView>;
   /** Reads the notes and the contacts of an application. */
   journal(id: string): Promise<JournalView>;
   /** Changes the notes or the contacts. It is one step of undo. `writing` is as in `changeLetter`. */

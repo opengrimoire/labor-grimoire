@@ -123,6 +123,9 @@ enum Command {
         language: Language,
         writing: Option<String>,
     },
+    Sent {
+        id: String,
+    },
     Journal {
         id: String,
     },
@@ -242,6 +245,7 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
             app.change_library(change, language, writing.as_deref())
                 .await,
         ),
+        Command::Sent { id } => Answer::of(app.sent(&id).await),
         Command::Journal { id } => Answer::of(app.journal(&id).await),
         Command::ChangeJournal {
             id,

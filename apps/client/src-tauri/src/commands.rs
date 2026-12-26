@@ -4,7 +4,7 @@ use lg_app::{
     AddedJob, App, AppError, Change, CvText, CvView, Failure, FileBytes, FileKind, FilesView,
     Happened, Id, JobChange, JobView, JobsView, JournalChange, JournalView, Language, LetterChange,
     LetterView, LibraryChange, LibraryView, Moved, NewAnswer, Preferences, ProfileView, Progress,
-    Received, Remind, Reply, Rows, SavedCv, Setting, SheetView, Target, TodayView,
+    Received, Remind, Reply, Rows, SavedCv, SentView, Setting, SheetView, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -245,6 +245,12 @@ pub async fn change_library(
     Ok(app
         .change_library(change, language, writing.as_deref())
         .await?)
+}
+
+/// Reads what was sent to a job, from the copy of that day.
+#[tauri::command]
+pub async fn sent(app: State<'_, App>, id: String) -> Result<SentView, CommandError> {
+    Ok(app.sent(&id).await?)
 }
 
 /// Reads the notes and the contacts of an application.

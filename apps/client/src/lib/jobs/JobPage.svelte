@@ -18,9 +18,13 @@
   import { letter } from "./letter.svelte";
   import LetterBar from "./LetterBar.svelte";
   import LetterSheet from "./LetterSheet.svelte";
+  import LifeMenu from "./LifeMenu.svelte";
   import NotesSheet from "./NotesSheet.svelte";
   import Sheet from "./Sheet.svelte";
   import Posting from "./Posting.svelte";
+  import { sent } from "./sent.svelte";
+  import SentBar from "./SentBar.svelte";
+  import SentSheet from "./SentSheet.svelte";
   import { jobs, type PaperName, type Way } from "./store.svelte";
 
   interface Props {
@@ -31,9 +35,14 @@
 
   const { job, back }: Props = $props();
   const t = $derived(words.t.jobs);
-  const links = new Links(() => cv.view);
+  /** The app keeps a copy of what was sent, and nobody can change it. */
+  const isSent = $derived(job.sent !== null);
+  /** What the app would send now. */
+  const shown = $derived(isSent ? undefined : cv.view);
+  const links = new Links(() => shown);
 
   const PAPERS: readonly PaperName[] = ["cv", "letter", "form", "notes"];
+  const SENT_PAPERS = ["cv", "letter", "form"] as const;
   /** What the person came for. */
   const first = untrack(() => jobs.paper);
 
@@ -46,6 +55,7 @@
   let hasForm = $state(first === "form");
   let hasNotes = $state(first === "notes");
   let posting = $state<Posting>();
+  let sentBar = $state<SentBar>();
   let root = $state<HTMLElement>();
 
   onMount(() => {
@@ -90,6 +100,7 @@
     letter.close();
     form.close();
     journal.close();
+    sent.close();
   });
 
   /** Shows a requirement of a line. A narrow window goes to the job for it. */
@@ -103,14 +114,30 @@
   /** What decides all of them, besides the job. */
   const looks = $derived({ profile: profile.view, design: preferences.design });
 
+  // Its CV, its letter and its answers are the ones of that day, and not what the app would make now.
   $effect(() => {
-    void cv.show({ job, ...looks });
+    const { id } = job;
+    if (!isSent) {
+      untrack(() => {
+        sent.close();
+      });
+      return;
+    }
+    untrack(() => {
+      letter.close();
+      form.close();
+      void sent.show(id);
+    });
+  });
+
+  $effect(() => {
+    if (!isSent) void cv.show({ job, ...looks });
   });
 
   // The same things decide the letter, when the person looks at it.
   $effect(() => {
     const { id } = job;
-    if (hasLetter && looks.profile) untrack(() => void letter.show(id));
+    if (hasLetter && !isSent && looks.profile) untrack(() => void letter.show(id));
   });
 
   $effect(() => {
@@ -121,18 +148,36 @@
   // A letter that changed is an answer too, so the questions are read each time that the person comes back to them.
   $effect(() => {
     const { id } = job;
-    if (paper === "form" && looks.profile) untrack(() => void form.show(id));
+    if (paper === "form" && !isSent && looks.profile) untrack(() => void form.show(id));
   });
 
   const standing = $derived(job.state);
 
   // The files come after the questions, because the app can have to make them.
   $effect(() => {
-    if (paper === "form" && standing !== "preparing") untrack(() => void form.readFiles());
+    if (paper === "form" && !isSent && standing !== "preparing") untrack(() => void form.readFiles());
   });
+
+  /** The questions make place for what was sent, so the keyboard goes there. */
+  async function onsent(): Promise<void> {
+    await tick();
+    if (document.activeElement === document.body) sentBar?.focus();
+  }
 </script>
 
 <svelte:window {onkeydown} />
+
+{#snippet trouble(isThere: boolean, text: string, again: () => void)}
+  <div role="alert">
+    {#if isThere}
+      <div class="flex flex-wrap items-center gap-2 border-t border-rule px-8 py-2">
+        <span class="text-caution"><Icon name="caution" /></span>
+        <p class="max-w-prose">{text}</p>
+        <Button onclick={again}>{words.t.steps.again}</Button>
+      </div>
+    {/if}
+  </div>
+{/snippet}
 
 {#snippet choice(label: string, isShown: boolean, onselect: () => void)}
   <button
@@ -196,53 +241,23 @@
       </div>
     {/if}
     <StepButtons />
+    <LifeMenu row={job} />
     <div role="group" aria-label={t.sides.label} class="ml-auto flex gap-2 min-[75rem]:hidden">
       {@render choice(t.sides.job, side === "job", () => (side = "job"))}
       {@render papers(side === "paper")}
     </div>
   </div>
-  <div role="alert">
-    {#if cv.hasFailed}
-      <div class="flex flex-wrap items-center gap-2 border-t border-rule px-8 py-2">
-        <span class="text-caution"><Icon name="caution" /></span>
-        <p class="max-w-prose">{cv.view ? t.old : t.undrawn}</p>
-        <Button onclick={() => void cv.again()}>{words.t.steps.again}</Button>
-      </div>
-    {/if}
-  </div>
-  <div role="alert">
-    {#if letter.isUnread}
-      <div class="flex flex-wrap items-center gap-2 border-t border-rule px-8 py-2">
-        <span class="text-caution"><Icon name="caution" /></span>
-        <p class="max-w-prose">{t.letter.unread}</p>
-        <Button onclick={() => void letter.show(job.id)}>{words.t.steps.again}</Button>
-      </div>
-    {/if}
-  </div>
-  <div role="alert">
-    {#if form.isUnread}
-      <div class="flex flex-wrap items-center gap-2 border-t border-rule px-8 py-2">
-        <span class="text-caution"><Icon name="caution" /></span>
-        <p class="max-w-prose">{t.form.unread}</p>
-        <Button onclick={() => void form.show(job.id)}>{words.t.steps.again}</Button>
-      </div>
-    {/if}
-  </div>
-  <div role="alert">
-    {#if journal.isUnread}
-      <div class="flex flex-wrap items-center gap-2 border-t border-rule px-8 py-2">
-        <span class="text-caution"><Icon name="caution" /></span>
-        <p class="max-w-prose">{t.notes.unread}</p>
-        <Button onclick={() => void journal.show(job.id)}>{words.t.steps.again}</Button>
-      </div>
-    {/if}
-  </div>
+  {@render trouble(cv.hasFailed && !isSent, cv.view ? t.old : t.undrawn, () => void cv.again())}
+  {@render trouble(letter.isUnread, t.letter.unread, () => void letter.show(job.id))}
+  {@render trouble(form.isUnread, t.form.unread, () => void form.show(job.id))}
+  {@render trouble(journal.isUnread, t.notes.unread, () => void journal.show(job.id))}
+  {@render trouble(sent.isUnread, t.sent.unread, () => void sent.show(job.id))}
   <!-- In a narrow window both sides are in the same place, so each one keeps where it was. -->
   <div
     class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 min-[75rem]:grid-cols-[minmax(0,1fr)_clamp(26rem,40%,42rem)]"
   >
     <div class={["col-start-1 row-start-1 min-h-0 min-w-0", side === "paper" && "max-[75rem]:invisible"]}>
-      <Posting bind:this={posting} {job} {links} view={cv.view} />
+      <Posting bind:this={posting} {job} {links} view={shown} />
     </div>
     <div
       class={[
@@ -259,18 +274,6 @@
       </div>
       <!-- These are in the same place too. -->
       <div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1">
-        <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "cv" && "invisible"]}>
-          {#if cv.view}
-            <Sheet {job} view={cv.view} {links} onrequirement={(id: string) => void onrequirement(id)} />
-          {/if}
-        </div>
-        {#if hasLetter}
-          <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "letter" && "invisible"]}>
-            {#if letter.view}
-              <LetterSheet job={job.id} view={letter.view} />
-            {/if}
-          </div>
-        {/if}
         {#if hasNotes}
           <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "notes" && "invisible"]}>
             {#if journal.view}
@@ -278,27 +281,60 @@
             {/if}
           </div>
         {/if}
-        {#if hasForm}
-          <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "form" && "invisible"]}>
-            {#if form.view}
-              <FormSheet
-                {job}
-                view={form.view}
-                onletter={() => {
-                  show("letter");
-                }}
-              />
+        {#if isSent}
+          {#if sent.view}
+            {#each SENT_PAPERS as one (one)}
+              <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== one && "invisible"]}>
+                <SentSheet view={sent.view} paper={one} language={job.about.language} />
+              </div>
+            {/each}
+          {/if}
+        {:else}
+          <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "cv" && "invisible"]}>
+            {#if cv.view}
+              <Sheet {job} view={cv.view} {links} onrequirement={(id: string) => void onrequirement(id)} />
             {/if}
           </div>
+          {#if hasLetter}
+            <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "letter" && "invisible"]}>
+              {#if letter.view}
+                <LetterSheet job={job.id} view={letter.view} />
+              {/if}
+            </div>
+          {/if}
+          {#if hasForm}
+            <div class={["col-start-1 row-start-1 min-h-0 min-w-0", paper !== "form" && "invisible"]}>
+              {#if form.view}
+                <FormSheet
+                  {job}
+                  view={form.view}
+                  onletter={() => {
+                    show("letter");
+                  }}
+                />
+              {/if}
+            </div>
+          {/if}
         {/if}
       </div>
     </div>
   </div>
-  {#if paper === "form"}
+  {#if job.sent !== null}
+    <SentBar
+      bind:this={sentBar}
+      {job}
+      on={job.sent}
+      view={sent.view}
+      onnext={() => {
+        go(1);
+      }}
+    />
+  {:else if paper === "form"}
     {#if form.view}
       <FormBar
         {job}
         view={form.view}
+        onsent={() => void onsent()}
         onnext={() => {
           go(1);
         }}

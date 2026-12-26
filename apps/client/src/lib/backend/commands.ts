@@ -8,6 +8,7 @@ import { journalView } from "./journal";
 import { letterView } from "./letter";
 import { profileView, received } from "./profile";
 import { nothing, nullable, type Schema } from "./schema";
+import { sentView } from "./sent";
 import { preferences } from "./types";
 
 /** The commands that every core has, wherever it runs. Each answer is checked before the interface uses it. */
@@ -55,6 +56,7 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     library: (language) => ask("library", libraryView, { language }),
     changeLibrary: (change, language, writing) =>
       ask("change_library", libraryView, { change, language, writing: writing ?? null }),
+    sent: (id) => ask("sent", sentView, { id }),
     journal: (id) => ask("journal", journalView, { id }),
     changeJournal: (id, change, writing) =>
       ask("change_journal", journalView, { id, change, writing: writing ?? null }),

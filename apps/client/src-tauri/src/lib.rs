@@ -73,6 +73,7 @@ pub fn run() -> tauri::Result<()> {
             commands::today,
             commands::library,
             commands::change_library,
+            commands::sent,
             commands::journal,
             commands::change_journal,
             commands::letter,

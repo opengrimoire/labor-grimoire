@@ -98,6 +98,8 @@ pub enum Event {
     Finish(Option<Failed>),
     /// The person sent it. They can send it with open questions, because they can answer on the page of the employer.
     Send(Sending),
+    /// It was sent on another day. The copy stays the same.
+    Correct(Date),
     /// The employer answered.
     Talk,
     /// It ended.
@@ -181,6 +183,14 @@ impl Life {
             (Stage::Saved | Stage::Prepared { .. }, None, Event::Send(sending)) => {
                 Stage::Sent(sending)
             }
+            (Stage::Sent(sending), None, Event::Correct(on)) => Stage::Sent(Sending {
+                on,
+                copy: sending.copy.clone(),
+            }),
+            (Stage::Talking(sending), None, Event::Correct(on)) => Stage::Talking(Sending {
+                on,
+                copy: sending.copy.clone(),
+            }),
             (Stage::Sent(sending), None, Event::Talk) => Stage::Talking(sending.clone()),
             (Stage::Talking(sending), None, Event::Back) => Stage::Sent(sending.clone()),
             (Stage::Sent(_), None, Event::Back) => Stage::Prepared { failed: None },
@@ -287,7 +297,22 @@ mod tests {
     fn each_event_does_one_thing_or_is_refused() {
         let ready = || Some(Stage::Prepared { failed: None });
         let failed = Some(Failed::Signs);
-        let table: [(Event, [Option<Stage>; 6]); 6] = [
+        let other = Sending {
+            on: date(2026, 3, 8),
+            ..sending()
+        };
+        let table: [(Event, [Option<Stage>; 6]); 7] = [
+            (
+                Event::Correct(other.on),
+                [
+                    None,
+                    None,
+                    None,
+                    None,
+                    Some(Stage::Sent(other.clone())),
+                    Some(Stage::Talking(other)),
+                ],
+            ),
             (
                 Event::Prepare,
                 [
@@ -371,6 +396,7 @@ mod tests {
                 Event::Prepare,
                 Event::Finish(None),
                 Event::Send(sending()),
+                Event::Correct(date(2026, 3, 8)),
                 Event::Talk,
                 Event::Close(end()),
             ] {

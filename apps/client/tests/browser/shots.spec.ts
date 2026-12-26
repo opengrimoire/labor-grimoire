@@ -281,6 +281,24 @@ for (const width of WIDTHS) {
         await page.getByRole("textbox", { name: "Notas", exact: true }).waitFor();
       }));
 
+    for (const [language, locale] of LANGUAGES) {
+      test(`sent ${look} ${language}`, ({ browser }) =>
+        shoot(browser, `sent-${look}-${language}`, { width, theme, locale }, async (page) => {
+          const id = randomUUID();
+          await page.goto(`/?page=${id}&person=mariana-lopez`);
+          await addJobs(page, id, [posting("mariana-lopez-2")]);
+          const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
+          const ids = jobs.map((job) => job.id);
+          await prepareJobs(page, id, ids);
+          await askCore(page, id, "happen", { ids, happened: { event: "send", on: null } });
+          await openList(page);
+          await page.getByRole("grid").getByRole("row").nth(1).click();
+          const side = page.getByRole("button", { name: "CV", exact: true });
+          await side.click();
+          await page.getByRole("region", { name: "CV", exact: true }).waitFor();
+        }));
+    }
+
     test(`files ${look}`, ({ browser }) =>
       shoot(browser, `files-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
         const id = randomUUID();

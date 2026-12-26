@@ -171,6 +171,8 @@ export type Happened =
   | { readonly event: "prepare" | "talk" | "back" }
   /** Without a day it is today. */
   | { readonly event: "send"; readonly on: string | null }
+  /** The person sent it on another day than the app says. */
+  | { readonly event: "correct"; readonly on: string }
   | { readonly event: "close"; readonly outcome: Outcome; readonly on: string | null };
 
 /** When the person wants to think of an application again. It matches `Remind` in `crates/lg-app/src/application.rs`. */
