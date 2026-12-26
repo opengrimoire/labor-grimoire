@@ -61,6 +61,17 @@ test("a form is filled, confirmed and undone from the popup", async ({ desk }) =
   expect(await marks(page)).toBe(0);
 });
 
+test("an undo names the field that the page does not give back", async ({ desk }) => {
+  const { page, job } = await openForm(desk, "greenhouse.html");
+  const popup = await fillFromPopup(desk, page, job.title);
+  await popup.shows("Filled");
+  await popup.press("Undo");
+  const text = await popup.shows("except these fields");
+  expect(text).toContain("Resume/CV");
+  expect(text).not.toContain("had before.");
+  await expect(page.getByLabel("Email")).toHaveValue("");
+});
+
 test("a popup that opens during a fill shows how it ends", async ({ desk }) => {
   const { page, job } = await openForm(desk);
   const first = await fillFromPopup(desk, page, job.title);

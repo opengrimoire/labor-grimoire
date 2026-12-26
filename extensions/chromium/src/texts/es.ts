@@ -75,7 +75,7 @@ export const es: Texts = {
   undo: "Deshacer",
   again: "Llenar de nuevo",
   undone: "El formulario tiene lo que tenía antes.",
-  left: "Estos campos no volvieron a como estaban. Revísalos en la página:",
+  left: "El formulario tiene lo que tenía antes, salvo estos campos. Revísalos en la página:",
   failures,
   problems,
 };

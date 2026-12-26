@@ -157,9 +157,8 @@
       {@render toForm(t.again)}
     </div>
   {:else}
-    <p>{t.undone}</p>
+    <p>{view.left.length === 0 ? t.undone : t.left}</p>
     {#if view.left.length > 0}
-      <p class="mt-2">{t.left}</p>
       <ul class="mt-1 list-disc pl-5">
         {#each view.left as label, index (index)}
           <li class="break-words">{label === "" ? t.unnamed : label}</li>

@@ -79,7 +79,7 @@ export const en = {
   undo: "Undo",
   again: "Fill again",
   undone: "The form has what it had before.",
-  left: "These fields did not come back. Look at them on the page:",
+  left: "The form has what it had before, except these fields. Look at them on the page:",
   problems,
 };
 
