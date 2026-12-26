@@ -7,8 +7,28 @@
   "browsers": ["chrome", "chromium", "brave", "edge"],
   "asks": [
     { "ask": "hello", "browser": null },
-    { "ask": "hello", "browser": "brave" }
+    { "ask": "hello", "browser": "brave" },
+    {
+      "ask": "save_job",
+      "address": "https://jobs.bakery.example/jobs/12",
+      "text": "Bakes bread for the neighborhood.",
+      "title": "Head baker",
+      "company": "Roble Bakery",
+      "place": "Puebla, Mexico",
+      "salary": "18,000 - 22,000 MXN / month",
+      "contract": "Full time",
+      "posted": "2026-03-02"
+    }
   ],
+  "saved": {
+    "job": {
+      "id": "018f3a1c-0000-7000-8000-000000000001",
+      "title": "Head baker",
+      "company": "Roble Bakery",
+      "is_here": false
+    },
+    "is_new": true
+  },
   "answers": [
     { "version": 1, "id": 1, "result": { "is": "done", "value": { "app": "0.1.0" } } },
     { "version": 1, "id": 2, "result": { "is": "waits" } },

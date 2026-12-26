@@ -1,4 +1,14 @@
-import { integer, object, oneOf, string, variant, type Infer, type Schema } from "$lib/backend/schema";
+import {
+  boolean,
+  integer,
+  object,
+  oneOf,
+  string,
+  text,
+  variant,
+  type Infer,
+  type Schema,
+} from "$lib/backend/schema";
 
 /** Version of the messages. It matches `VERSION` in `crates/lg-host/src/message.rs`. */
 export const VERSION = 1;
@@ -6,12 +16,6 @@ export const VERSION = 1;
 /** The browsers that the app has a name for. It matches `Browser` in `crates/lg-app/src/extension.rs`. */
 export const BROWSERS = ["chrome", "chromium", "brave", "edge"] as const;
 export type Browser = (typeof BROWSERS)[number];
-
-/** What the extension asks the app for. It matches `Ask` in `crates/lg-app/src/browser.rs`. */
-export interface Ask {
-  readonly ask: "hello";
-  readonly browser: Browser | null;
-}
 
 /** Why the app did not do something. It matches `Failure` in `crates/lg-host/src/message.rs`. */
 export const FAILURES = [
@@ -49,3 +53,43 @@ export const answer = object({ version: integer, id: integer, result: outcome })
 
 /** The app, as it says hello. */
 export const hello = object({ app: string });
+
+/** The job that a page shows. It is what the script in the page answers. */
+const fields = {
+  text: string,
+  title: string,
+  company: string,
+  place: string,
+  salary: string,
+  contract: string,
+  /** A day, or an empty text. */
+  posted: text(/^(?:\d{4}-\d{2}-\d{2})?$/u, "a day"),
+};
+export const pageJob = object(fields);
+export type PageJob = Infer<typeof pageJob>;
+
+/** A job with the address of its page. It matches `FoundJob` in `crates/lg-host/src/message.rs`. */
+const foundJob = { address: string, ...fields };
+export type FoundJob = PageJob & { readonly address: string };
+
+const request = variant("ask", {
+  hello: object({ ask: oneOf("hello") }),
+  save_job: object({ ask: oneOf("save_job"), ...foundJob }),
+});
+
+/** What the popup asks the worker for. */
+export type Request = Infer<typeof request>;
+
+/** Reads a request of the popup. */
+export const readRequest: Schema<Request> = request;
+
+/** What the extension asks the app for. It matches `Ask` in `crates/lg-app/src/browser.rs`. */
+export type Ask =
+  { readonly ask: "hello"; readonly browser: Browser | null } | Exclude<Request, { readonly ask: "hello" }>;
+
+/** The app has the job. It matches `Saved` in `crates/lg-app/src/browser.rs`. */
+export const saved = object({
+  job: object({ id: string, title: string, company: string, is_here: boolean }),
+  /** The job was not there before. */
+  is_new: boolean,
+});

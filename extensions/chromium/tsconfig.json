@@ -4,5 +4,5 @@
     "types": ["vite/client", "node", "chrome"],
     "paths": { "$lib/*": ["../../apps/client/src/lib/*"] }
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.svelte", "tests/**/*.ts", "*.ts"]
 }

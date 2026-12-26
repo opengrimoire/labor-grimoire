@@ -9,11 +9,21 @@
     kind?: "main" | "plain" | "quiet";
     /** The action runs. The button keeps its label, its width and the focus. */
     pending?: boolean;
+    /** `submit` sends the form around the button. */
+    type?: "button" | "submit";
     /** Gives the element to a parent, for example to place a menu beside it. */
     attach?: Attachment<HTMLButtonElement>;
   }
 
-  const { children, kind = "plain", pending = false, attach, onclick, ...rest }: Props = $props();
+  const {
+    children,
+    kind = "plain",
+    pending = false,
+    type = "button",
+    attach,
+    onclick,
+    ...rest
+  }: Props = $props();
 
   const KINDS = {
     main: "bg-text font-semibold text-on-text",
@@ -25,7 +35,7 @@
 <button
   {...rest}
   {@attach attach}
-  type="button"
+  {type}
   aria-disabled={pending || undefined}
   aria-busy={pending || undefined}
   class={[

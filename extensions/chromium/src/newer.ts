@@ -1,24 +1,3 @@
-import { readOutcome, UNCONNECTED, type Failure, hello } from "./messages";
-
-/** The message of the popup to the worker when it opens. */
-export const HELLO = "hello";
-
-/** Whether the app answers. */
-export type Reach =
-  { readonly is: "open"; readonly app: string } | { readonly is: "failed"; readonly why: Failure };
-
-/** Asks the worker whether the app is there. */
-export async function reach(send: (message: string) => Promise<unknown>): Promise<Reach> {
-  try {
-    const outcome = readOutcome(await send(HELLO), "outcome");
-    if (outcome.is === "done") return { is: "open", app: hello(outcome.value, "hello").app };
-    return { is: "failed", why: outcome.is === "failed" ? outcome.why : "closed" };
-  } catch (error) {
-    console.error(error);
-    return { is: "failed", why: UNCONNECTED };
-  }
-}
-
 /** Reads which version a manifest has, with the mark of its files. */
 function versionOf(manifest: unknown): string | undefined {
   if (typeof manifest !== "object" || manifest === null || !("version_name" in manifest)) return undefined;

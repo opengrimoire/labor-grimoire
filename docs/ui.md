@@ -242,6 +242,9 @@ The profile has the openings and closings that the person keeps, after the answe
 - A browser that the system keeps apart from other programs says so, and has no steps.
 - While the app keeps nothing, the part is not there. The message about the data is on every page.
 - The popup of the extension is 340 px wide, with the same tokens and font. It shows one thing and one main action.
+- "Save this job" shows what the page says about its job before it saves. The person can correct the name and the company there, and the rest in the app. What the page does not say is not there.
+- A job can wait for a closed app, and the popup says so before and after. A job that was already there is not saved twice, and the popup says that too.
+- On a site that forbids programs, and on a page that the extension cannot read, the popup says how to bring the text by hand. It reads nothing from the first kind.
 
 ## Two languages
 

@@ -39,6 +39,7 @@ mod tests {
             "manifest.json",
             "popup.html",
             "popup.js",
+            "page.js",
             "worker.js",
             "icons/128.png",
             "_locales/en/messages.json",

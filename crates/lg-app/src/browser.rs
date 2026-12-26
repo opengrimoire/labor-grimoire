@@ -657,6 +657,22 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_extension_understands_a_saved_job() {
+        let file = include_str!("../../../fixtures/boundary/extensions.json");
+        let file: serde_json::Value = serde_json::from_str(file).expect("a file");
+        let saved = Saved {
+            job: Choice {
+                id: serde_json::from_value(file["saved"]["job"]["id"].clone()).expect("an id"),
+                title: "Head baker".into(),
+                company: "Roble Bakery".into(),
+                is_here: false,
+            },
+            is_new: true,
+        };
+        assert_eq!(serde_json::to_value(saved).expect("a value"), file["saved"]);
+    }
+
     #[tokio::test]
     async fn a_browser_that_speaks_is_shown_as_connected() {
         let home = Home::new(&[Browser::Chromium]);

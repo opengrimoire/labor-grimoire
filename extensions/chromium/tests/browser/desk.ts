@@ -1,0 +1,275 @@
+import { chromium, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { Core } from "../../../../apps/client/core.ts";
+
+const REPOSITORY = fileURLToPath(new URL("../../../..", import.meta.url));
+const BUILT = fileURLToPath(new URL("../../dist", import.meta.url));
+/** The longest time for something that a person would see at once. */
+const PATIENCE = 10_000;
+/** The most output of cargo, which is one line for each package. */
+const LONGEST_OUTPUT = 50_000_000;
+
+/** Repeats a look until it finds something. */
+async function patiently<T>(what: string, look: () => Promise<T | undefined>): Promise<T> {
+  const end = Date.now() + PATIENCE;
+  for (;;) {
+    const found = await look();
+    if (found !== undefined) return found;
+    if (Date.now() > end) throw new Error(`${what}: nothing after ${String(PATIENCE)} ms`);
+    await wait(50);
+  }
+}
+
+/** Builds the program that a browser starts, and returns its path. */
+async function buildHost(): Promise<string> {
+  const input = ["build", "--quiet", "--locked", "--package", "lg-host", "--message-format", "json"];
+  const { stdout } = await promisify(execFile)("cargo", input, {
+    cwd: REPOSITORY,
+    maxBuffer: LONGEST_OUTPUT,
+  });
+  for (const line of stdout.split("\n").filter(Boolean)) {
+    const { executable } = JSON.parse(line) as { executable?: string | null };
+    if (executable) return executable;
+  }
+  throw new Error("cargo built no program");
+}
+
+/** The popup of the extension, which only the protocol of the browser reaches. */
+export class OpenPopup {
+  readonly #browser: CDPSession;
+  readonly #session: string;
+  #last = 0;
+
+  constructor(browser: CDPSession, session: string) {
+    this.#browser = browser;
+    this.#session = session;
+  }
+
+  /** Sends a command of the protocol to the popup. */
+  async #send<T>(method: string, params: object): Promise<T> {
+    this.#last += 1;
+    const id = this.#last;
+    const answer = new Promise<string>((resolve) => {
+      const hear = (event: { sessionId: string; message: string }): void => {
+        if (event.sessionId !== this.#session) return;
+        if ((JSON.parse(event.message) as { id?: number }).id !== id) return;
+        this.#browser.off("Target.receivedMessageFromTarget", hear);
+        resolve(event.message);
+      };
+      this.#browser.on("Target.receivedMessageFromTarget", hear);
+    });
+    await this.#browser.send("Target.sendMessageToTarget", {
+      sessionId: this.#session,
+      message: JSON.stringify({ id, method, params }),
+    });
+    const { result, error } = JSON.parse(await answer) as { result?: T; error?: { message: string } };
+    if (!result) throw new Error(`the popup refused ${method}: ${error?.message ?? "no reason"}`);
+    return result;
+  }
+
+  /** Runs an expression in the popup. */
+  async run(expression: string): Promise<unknown> {
+    const { result, exceptionDetails } = await this.#send<{
+      result?: { value?: unknown };
+      exceptionDetails?: { exception?: { description?: string } };
+    }>("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (exceptionDetails) {
+      const why = exceptionDetails.exception?.description ?? "no reason";
+      throw new Error(`the popup cannot run ${expression}: ${why}`);
+    }
+    return result?.value;
+  }
+
+  /** A picture of the popup, as PNG. */
+  async picture(): Promise<Buffer> {
+    const { data } = await this.#send<{ data: string }>("Page.captureScreenshot", { format: "png" });
+    return Buffer.from(data, "base64");
+  }
+
+  /** What a person reads in the popup, with the texts of its fields. */
+  async text(): Promise<string> {
+    const text = await this.run(
+      `[document.body?.innerText ?? "", ...[...document.querySelectorAll("input")].map((one) => one.value)].join("\\n")`,
+    );
+    return String(text);
+  }
+
+  /** Waits until the popup shows a text, and returns everything that it shows. */
+  async shows(text: string): Promise<string> {
+    let last = "";
+    try {
+      return await patiently(text, async () => {
+        last = await this.text();
+        return last.includes(text) ? last : undefined;
+      });
+    } catch (error) {
+      throw new Error(`the popup does not show "${text}" but "${last}"`, { cause: error });
+    }
+  }
+
+  async press(name: string): Promise<void> {
+    await patiently(name, async () => {
+      const isPressed = await this.run(`(() => {
+        const button = [...document.querySelectorAll("button")].find((one) => one.innerText.trim() === ${JSON.stringify(name)});
+        button?.click();
+        return button !== undefined;
+      })()`);
+      return isPressed === true || undefined;
+    });
+  }
+
+  /** Writes over the field with this label. */
+  async write(label: string, text: string): Promise<void> {
+    await this.run(`(() => {
+      const field = [...document.querySelectorAll("label")].find((one) => one.innerText.trim() === ${JSON.stringify(label)}).control;
+      field.value = ${JSON.stringify(text)};
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+  }
+}
+
+/** The pages of a test, by address. */
+export type Pages = Readonly<Record<string, string>>;
+
+/**
+ * A computer with the app, a real browser with the extension, and the real program between them. The browser reaches
+ * only the pages of the test.
+ */
+export class Desk {
+  /** Addresses that a page or the extension wanted and that no test gave. Nothing answered them. */
+  readonly outside: string[] = [];
+  /** Everything that a page sent and that is not a visit. */
+  readonly sent: string[] = [];
+  readonly #folder: string;
+  readonly #program: string;
+  readonly #pages = new Map<string, string>();
+  #core: Core | undefined;
+  #context: BrowserContext | undefined;
+  #browser: CDPSession | undefined;
+  #id = "";
+
+  private constructor(folder: string, program: string) {
+    this.#folder = folder;
+    this.#program = program;
+  }
+
+  /**
+   * Opens the app, installs the extension as the app does, and opens a browser with it.
+   *
+   * @param channel - Which Chromium it is, as Playwright names it.
+   */
+  static async open(channel: string | undefined): Promise<Desk> {
+    const program = await buildHost();
+    const desk = new Desk(await mkdtemp(path.join(tmpdir(), "lg-desk-")), program);
+    try {
+      await desk.openApp();
+      await desk.ask("connect_browsers");
+      await desk.#openBrowser(channel);
+    } catch (error) {
+      await desk.close();
+      throw error;
+    }
+    return desk;
+  }
+
+  async openApp(): Promise<void> {
+    this.#core = new Core(["--desk", this.#folder, BUILT, this.#program]);
+    await this.ask("jobs");
+  }
+
+  async closeApp(): Promise<void> {
+    await this.#core?.close();
+    this.#core = undefined;
+  }
+
+  /** Runs a command of the app, as its window does. */
+  async ask(command: string, input: unknown = {}): Promise<unknown> {
+    if (!this.#core) throw new Error("the app is closed");
+    const answer = await this.#core.ask(JSON.stringify({ page: { id: "desk" }, command, input }));
+    if ("done" in answer) return answer.done;
+    throw new Error(`${command}: ${JSON.stringify(answer)}`);
+  }
+
+  /** Opens a page of the test. The other pages can be its frames. */
+  async visit(address: string, pages: Pages): Promise<Page> {
+    if (!this.#context) throw new Error("the browser is closed");
+    this.#pages.clear();
+    for (const [one, html] of Object.entries(pages)) this.#pages.set(one, html);
+    const page = await this.#context.newPage();
+    await page.goto(address);
+    return page;
+  }
+
+  /** Presses the button of the extension on a page, as a person does. Only that gives it the page. */
+  async press(page: Page): Promise<OpenPopup> {
+    const browser = this.#browser;
+    if (!browser) throw new Error("the browser is closed");
+    await page.bringToFront();
+    const { targetInfos } = await browser.send("Target.getTargets", { filter: [{ type: "tab" }] });
+    const tab = targetInfos.find((target) => target.url === page.url());
+    if (!tab) throw new Error("the page has no tab");
+    // The protocol of the installed types is older than this command.
+    const send = browser.send.bind(browser) as (method: string, params: object) => Promise<unknown>;
+    await send("Extensions.triggerAction", { id: this.#id, targetId: tab.targetId });
+    const popup = await patiently("the popup", async () => {
+      const all = await browser.send("Target.getTargets", { filter: [{}] });
+      return all.targetInfos.find((one) => one.type === "page" && one.url.endsWith(`${this.#id}/popup.html`));
+    });
+    const { sessionId } = await browser.send("Target.attachToTarget", {
+      targetId: popup.targetId,
+      flatten: false,
+    });
+    return new OpenPopup(browser, sessionId);
+  }
+
+  async close(): Promise<void> {
+    await this.#context?.close();
+    await this.closeApp();
+    await rm(this.#folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+
+  async #openBrowser(channel: string | undefined): Promise<void> {
+    const extension = path.join(this.#folder, "data/extension/labor-grimoire");
+    const profile = path.join(this.#folder, "settings/chromium");
+    // A person who loads a folder has the developer mode on.
+    await mkdir(path.join(profile, "Default"), { recursive: true });
+    const preferences = { extensions: { ui: { developer_mode: true } } };
+    await writeFile(path.join(profile, "Default/Preferences"), JSON.stringify(preferences));
+    const context = await chromium.launchPersistentContext(profile, {
+      ...(channel !== undefined && { channel }),
+      headless: true,
+      locale: "en-US",
+      args: [
+        `--disable-extensions-except=${extension}`,
+        `--load-extension=${extension}`,
+        "--enable-unsafe-extension-debugging",
+        // The second wall: no name has an address.
+        "--host-resolver-rules=MAP * ~NOTFOUND",
+      ],
+    });
+    this.#context = context;
+    await context.route(/^https?:/u, async (route) => {
+      const request = route.request();
+      const address = request.url();
+      const html = this.#pages.get(address);
+      if (request.method() !== "GET") this.sent.push(`${request.method()} ${address}`);
+      if (html !== undefined && request.method() === "GET") {
+        await route.fulfill({ contentType: "text/html; charset=utf-8", body: html });
+        return;
+      }
+      if (html === undefined) this.outside.push(address);
+      await route.abort();
+    });
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    this.#id = new URL(worker.url()).host;
+    const browser = context.browser();
+    if (!browser) throw new Error("the browser has no protocol");
+    this.#browser = await browser.newBrowserCDPSession();
+  }
+}

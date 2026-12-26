@@ -21,7 +21,7 @@
     "check:audit": "pnpm audit && cargo audit --deny warnings",
     "test:rust": "cargo test --workspace --locked",
     "test:web": "vitest run && pnpm --dir apps/client test && pnpm --dir extensions/chromium test",
-    "test:browser": "pnpm --dir apps/client test:browser",
+    "test:browser": "pnpm --dir apps/client test:browser && pnpm --dir extensions/chromium test:browser",
     "test": "pnpm run test:rust && pnpm run test:web && pnpm run test:browser",
     "build:web": "pnpm --dir extensions/chromium build && pnpm --dir apps/client build",
     "build": "pnpm run build:web && cargo build --workspace --locked",

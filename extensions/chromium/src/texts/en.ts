@@ -16,9 +16,19 @@ const failures: Readonly<Record<Failure, string>> = {
 };
 
 export const en = {
-  open: "Connected to Labor Grimoire.",
   old: "The app has a new version of this extension.",
   renew: "Use the new version",
+  closedSite: (site: string): string => `${site} does not allow programs to read its pages.`,
+  unread: "This page has no text of a job that the extension can read.",
+  paste: "Select the text of the job, copy it, and paste it in Labor Grimoire under Jobs.",
+  title: "Job",
+  company: "Company",
+  posted: (day: string): string => `Published on ${day}`,
+  save: "Save this job",
+  willWait: "Labor Grimoire is closed. The job waits, and comes in when you open the app.",
+  saved: "Saved in Labor Grimoire.",
+  known: "This job was already in Labor Grimoire.",
+  waits: "The job waits. It comes in when you open Labor Grimoire.",
   failures,
 };
 
