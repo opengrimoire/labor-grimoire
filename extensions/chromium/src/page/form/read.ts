@@ -142,6 +142,13 @@ const isDemanded = ({ elements }: Control): boolean =>
   elements.some((element) => element.matches(":required, [aria-required=true]")) ||
   closest(elements[0], "[role=radiogroup], [role=group]")?.getAttribute("aria-required") === "true";
 
+/** Tells whether a field for a file refuses a PDF and takes a Word file. */
+function takesOnlyWord({ way, elements: [first] }: Control): boolean {
+  if (way !== "file") return false;
+  const accepted = (first.getAttribute("accept") ?? "").toLowerCase();
+  return /\.docx|wordprocessingml/u.test(accepted) && !/pdf|\*\/\*|application\/\*/u.test(accepted);
+}
+
 /** The sites of the frames that a person sees, because a form can be in one. */
 function framesOf(elements: readonly Element[]): string[] {
   const sites = elements
@@ -196,5 +203,7 @@ export function readForm(id: number): Reading {
   });
   const questions = fields.map(({ question }) => question);
   if (JSON.stringify(questions).length > MOST_LETTERS) return { form: { is: "too_big" }, fields: [] };
-  return { form: { is: "form", id, questions, frames }, fields };
+  const docx = fields.flatMap(({ control }, position) => (takesOnlyWord(control) ? [position] : []));
+  const page = `${location.origin}${location.pathname}`;
+  return { form: { is: "form", id, page, questions, docx, frames }, fields };
 }

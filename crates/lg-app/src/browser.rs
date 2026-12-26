@@ -708,6 +708,45 @@ mod tests {
         assert_eq!(serde_json::to_value(saved).expect("a value"), file["saved"]);
     }
 
+    #[test]
+    fn the_extension_understands_what_goes_in_a_form() {
+        let file = include_str!("../../../fixtures/boundary/extensions.json");
+        let file: serde_json::Value = serde_json::from_str(file).expect("a file");
+        let written = |text: &str, written| (text.to_owned(), written);
+        let ready = |(text, written)| Fill::Ready { written, text };
+        let look = |(text, written)| Fill::Look { written, text };
+        let fills = [
+            ready(written("Ana", Written::Text { text: "Ana".into() })),
+            look(written("No", Written::Options { options: vec![1] })),
+            look(written("", Written::Checked { checked: true })),
+            ready(written("", Written::Cv)),
+            ready(written("", Written::Letter)),
+            Fill::Open,
+            Fill::Yours {
+                group: Yours::MaritalStatus,
+            },
+            Fill::Unknown,
+        ];
+        let fields = fills.into_iter().zip(1..).map(|(fill, number)| Place {
+            key: format!("k{number}"),
+            fill,
+        });
+        let filling = Filling {
+            fields: fields.collect(),
+        };
+        let lists = Lists { open: vec![0, 3] };
+        let part = Part {
+            name: "Ana Roble CV.pdf".into(),
+            revision: "abc".into(),
+            parts: 2,
+            data: "JVBERg==".into(),
+        };
+        let value = |value: Result<serde_json::Value, _>| value.expect("a value");
+        assert_eq!(value(serde_json::to_value(filling)), file["filling"]);
+        assert_eq!(value(serde_json::to_value(lists)), file["lists"]);
+        assert_eq!(value(serde_json::to_value(part)), file["part"]);
+    }
+
     #[tokio::test]
     async fn a_browser_that_speaks_is_shown_as_connected() {
         let home = Home::new(&[Browser::Chromium]);

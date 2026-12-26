@@ -2,6 +2,7 @@ import {
   array,
   boolean,
   integer,
+  nullable,
   object,
   oneOf,
   string,
@@ -73,9 +74,21 @@ export type PageJob = Infer<typeof pageJob>;
 const foundJob = { address: string, ...fields };
 export type FoundJob = PageJob & { readonly address: string };
 
+const chosenJob = object({ id: string, title: string, company: string });
+
 const request = variant("ask", {
   hello: object({ ask: oneOf("hello") }),
   save_job: object({ ask: oneOf("save_job"), ...foundJob }),
+  jobs: object({ ask: oneOf("jobs"), address: string }),
+  /** Fills the form of a tab. */
+  fill: object({ ask: oneOf("fill"), tab: integer, job: chosenJob }),
+  /** Writes a proposal that the person accepts. */
+  use: object({ ask: oneOf("use"), tab: integer, position: integer }),
+  undo: object({ ask: oneOf("undo"), tab: integer }),
+  /** What the last fill left in a tab. */
+  filled: object({ ask: oneOf("filled"), tab: integer }),
+  go_to: object({ ask: oneOf("go_to"), tab: integer, position: integer }),
+  unmark: object({ ask: oneOf("unmark"), tab: integer }),
 });
 
 /** What the popup asks the worker for. */
@@ -84,13 +97,37 @@ export type Request = Infer<typeof request>;
 /** Reads a request of the popup. */
 export const readRequest: Schema<Request> = request;
 
+/** What the worker sends to the app as the popup says it. */
+type Passed = Extract<Request, { readonly ask: "save_job" | "jobs" }>;
+
 /** What the extension asks the app for. It matches `Ask` in `crates/lg-app/src/browser.rs`. */
 export type Ask =
-  { readonly ask: "hello"; readonly browser: Browser | null } | Exclude<Request, { readonly ask: "hello" }>;
+  | Passed
+  | { readonly ask: "hello"; readonly browser: Browser | null }
+  | { readonly ask: "lists"; readonly questions: readonly Question[] }
+  | {
+      readonly ask: "plan";
+      readonly job: string;
+      readonly page: string;
+      readonly questions: readonly Question[];
+    }
+  | {
+      readonly ask: "file";
+      readonly job: string;
+      readonly document: "cv" | "letter";
+      readonly kind: "pdf" | "docx";
+      readonly revision: string | null;
+      readonly part: number;
+    }
+  | { readonly ask: "accept"; readonly job: string; readonly key: string };
+
+/** An application that a form can belong to. It matches `Choice` in `crates/lg-app/src/browser.rs`. */
+const choice = object({ id: string, title: string, company: string, is_here: boolean });
+export const choices = array(choice);
 
 /** The app has the job. It matches `Saved` in `crates/lg-app/src/browser.rs`. */
 export const saved = object({
-  job: object({ id: string, title: string, company: string, is_here: boolean }),
+  job: choice,
   /** The job was not there before. */
   is_new: boolean,
 });
@@ -116,10 +153,116 @@ export const pageForm = variant("is", {
     is: oneOf("form"),
     /** The number of this reading. Only the last one can be filled. */
     id: integer,
+    /** The address of the page or the frame, without what comes after its path. */
+    page: string,
     questions: array(question),
+    /** The file fields that take a Word file and no PDF. */
+    docx: array(integer),
     /** Other sites with a part of this page. The form can be in one of them. */
     frames: array(string),
   }),
   too_big: object({ is: oneOf("too_big") }),
 });
 export type PageForm = Infer<typeof pageForm>;
+
+/** What goes in a field. It matches `Written` in `crates/lg-forms/src/answer.rs`. */
+const written = variant("as", {
+  text: object({ as: oneOf("text"), text: string }),
+  options: object({ as: oneOf("options"), options: array(integer) }),
+  checked: object({ as: oneOf("checked"), checked: boolean }),
+  cv: object({ as: oneOf("cv") }),
+  letter: object({ as: oneOf("letter") }),
+});
+export type Written = Infer<typeof written>;
+
+/** The lists of a page that have to open. It matches `Lists` in `crates/lg-app/src/browser.rs`. */
+export const lists = object({ open: array(integer) });
+
+/** What the app says about each question. It matches `Filling` in `crates/lg-app/src/browser.rs`. */
+export const filling = object({
+  fields: array(
+    variant("is", {
+      ready: object({ key: string, is: oneOf("ready"), written, text: string }),
+      look: object({ key: string, is: oneOf("look"), written, text: string }),
+      open: object({ key: string, is: oneOf("open") }),
+      yours: object({ key: string, is: oneOf("yours"), group: string }),
+      unknown: object({ key: string, is: oneOf("unknown") }),
+    }),
+  ),
+});
+export type Filling = Infer<typeof filling>;
+
+/** A part of a file. It matches `Part` in `crates/lg-app/src/browser.rs`. */
+export const part = object({ name: string, revision: string, parts: integer, data: string });
+export type Part = Infer<typeof part>;
+
+/** A file for a field of a page. */
+export interface Attachment {
+  readonly name: string;
+  readonly type: string;
+  /** The bytes in base64. */
+  readonly data: string;
+}
+
+/** An answer on its way to a field. */
+export interface Writing {
+  /** The position of the question in the form that the page showed. */
+  readonly position: number;
+  readonly written: Written;
+  /** The file, when the answer is one. */
+  readonly file?: Attachment;
+}
+
+/**
+ * How a field is.
+ *
+ * - `filled`: it has what the extension wrote.
+ * - `empty`: it has nothing.
+ * - `has_value`: it has something that the extension did not write.
+ * - `not_kept`: the page did not take the answer, or changed it.
+ * - `by_hand`: the extension cannot write there.
+ * - `gone`: the page does not have it any more.
+ */
+export const FIELD_STATES = ["filled", "empty", "has_value", "not_kept", "by_hand", "gone"] as const;
+export type FieldState = (typeof FIELD_STATES)[number];
+export const fieldStates = array(oneOf(...FIELD_STATES));
+export const positions = array(integer);
+
+/** A field after a fill, for the popup. */
+const filledField = object({
+  key: string,
+  label: string,
+  is: oneOf("ready", "look", "open", "yours", "unknown"),
+  /** Which kind of question only the person answers, or an empty text. */
+  group: string,
+  written: nullable(written),
+  /** The answer as the person reads it. */
+  text: string,
+  /** How the field is. It is nothing for a field that the extension does not look at. */
+  state: nullable(oneOf(...FIELD_STATES, "no_file")),
+});
+export type FilledField = Infer<typeof filledField>;
+
+/** What a fill left in a page, with the fields in the order of the page. */
+export const filledForm = object({
+  is: oneOf("filled"),
+  form: integer,
+  job: chosenJob,
+  /** The file fields that take only a Word file. */
+  docx: array(integer),
+  fields: array(filledField),
+});
+export type FilledForm = Infer<typeof filledForm>;
+
+/** What the worker tells the popup about the form of a tab. */
+export const fillResult = variant("is", {
+  filled: filledForm,
+  /** The fields have what they had before, but not the ones with these names. */
+  undone: object({ is: oneOf("undone"), left: array(string) }),
+  /** The page has no form. One of these sites has a part of it. */
+  no_form: object({ is: oneOf("no_form"), sites: array(string) }),
+  too_big: object({ is: oneOf("too_big") }),
+  /** The extension cannot work on the page, or the page changed. */
+  unread: object({ is: oneOf("unread") }),
+});
+export type FillResult = Infer<typeof fillResult>;

@@ -212,6 +212,6 @@ test("the page names the other sites that it shows", async ({ page }) => {
 for (const [name, questions] of Object.entries(forms)) {
   test(`all the questions of ${name} are read`, async ({ page }) => {
     const reader = await showForm(page, name);
-    expect(await reader.read()).toEqual({ is: "form", id: 1, questions, frames: [] });
+    expect(await reader.read()).toMatchObject({ is: "form", id: 1, questions, frames: [] });
   });
 }

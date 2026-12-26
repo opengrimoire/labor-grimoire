@@ -134,7 +134,10 @@ export class OpenPopup {
   }
 }
 
-/** The pages of a test, by address. */
+/** The invented person who uses the computer. */
+const PERSON = "ben-carter";
+
+/** The pages of a test with their scripts, by address. */
 export type Pages = Readonly<Record<string, string>>;
 
 /**
@@ -191,7 +194,9 @@ export class Desk {
   /** Runs a command of the app, as its window does. */
   async ask(command: string, input: unknown = {}): Promise<unknown> {
     if (!this.#core) throw new Error("the app is closed");
-    const answer = await this.#core.ask(JSON.stringify({ page: { id: "desk" }, command, input }));
+    const answer = await this.#core.ask(
+      JSON.stringify({ page: { id: "desk", person: PERSON }, command, input }),
+    );
     if ("done" in answer) return answer.done;
     throw new Error(`${command}: ${JSON.stringify(answer)}`);
   }
@@ -260,7 +265,8 @@ export class Desk {
       const html = this.#pages.get(address);
       if (request.method() !== "GET") this.sent.push(`${request.method()} ${address}`);
       if (html !== undefined && request.method() === "GET") {
-        await route.fulfill({ contentType: "text/html; charset=utf-8", body: html });
+        const type = address.endsWith(".js") ? "text/javascript" : "text/html";
+        await route.fulfill({ contentType: `${type}; charset=utf-8`, body: html });
         return;
       }
       if (html === undefined) this.outside.push(address);

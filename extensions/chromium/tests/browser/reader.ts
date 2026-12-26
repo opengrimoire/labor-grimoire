@@ -1,14 +1,20 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { PageForm, Question } from "../../src/messages.ts";
+import type { PageTools } from "../../src/page/tools.ts";
 
 const SCRIPT = readFileSync(new URL("../../dist/page.js", import.meta.url), "utf8");
 const FORMS = new URL("../../../../fixtures/forms/", import.meta.url);
 const ADDRESS = "https://jobs.example/apply";
 
+type Tool = Exclude<keyof PageTools, "version">;
+type Used<K extends Tool> = Awaited<ReturnType<PageTools[K]>>;
+
 /** The tools of the extension in a page, in their own world, as the browser runs them. */
 export interface Reader {
   readonly read: () => Promise<PageForm>;
+  /** Uses one of the tools. */
+  readonly use: <K extends Tool>(tool: K, ...input: Parameters<PageTools[K]>) => Promise<Used<K>>;
 }
 
 /** Shows a page without a network, and brings the tools to it. */
@@ -46,13 +52,16 @@ async function open(page: Page, address: string, files: ReadonlyMap<string, stri
       expression,
       contextId: executionContextId,
       returnByValue: true,
+      awaitPromise: true,
     });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
   await run('globalThis.chrome = { runtime: { getManifest: () => ({ version_name: "test" }) } }; 0');
   await run(`${SCRIPT}\n;0`);
-  return { read: async () => (await run("laborGrimoire.readForm()")) as PageForm };
+  const use: Reader["use"] = async (tool, ...input) =>
+    (await run(`laborGrimoire.${tool}(...${JSON.stringify(input)})`)) as never;
+  return { read: () => use("readForm"), use };
 }
 
 /** The questions of a page that has a form. */

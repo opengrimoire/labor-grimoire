@@ -36,6 +36,10 @@ const NAMED_COLOR =
   /(?:color|background|border[a-z-]*|fill|stroke|outline|shadow)\s*:[^;{}"]*(?<![\w-])(?:black|white|red|green|blue|yellow|orange|purple|pink|gr[ae]y|silver|gold|navy|teal)(?![\w-])/giu;
 const NATIVE_DIALOG =
   /\b(?:window|globalThis)\s*\.\s*(?:confirm|alert|prompt)\b|(?<![.\w])(?:confirm|alert|prompt)\(/gu;
+/** The only file of the extension that can press something in a page. */
+const ACTS = "extensions/chromium/src/page/form/act.ts";
+const PRESS = /\.click\(|\bdispatchEvent\b/gu;
+const SUBMIT = /\b(?:requestSubmit|submit)\s*\(|["'`]Enter["'`]/gu;
 const LETTER = /\p{L}/u;
 
 /** Returns the 1-based line of a character position. */
@@ -142,6 +146,10 @@ export function checkFile(file: string, source: string): Problem[] {
     }
   }
   if (/\.(?:svelte|ts)$/u.test(file)) problems.push(...matches(file, source, NATIVE_DIALOG, "native dialog"));
+  if (file.startsWith("extensions/chromium/src/")) {
+    problems.push(...matches(file, source, SUBMIT, "a way to send a form"));
+    if (file !== ACTS) problems.push(...matches(file, source, PRESS, `press outside ${ACTS}`));
+  }
   if (file.endsWith(".svelte") && !file.startsWith(DEVELOPMENT_PAGES)) {
     problems.push(...checkTemplate(file, source));
   }

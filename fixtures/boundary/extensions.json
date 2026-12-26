@@ -18,7 +18,55 @@
       "salary": "18,000 - 22,000 MXN / month",
       "contract": "Full time",
       "posted": "2026-03-02"
-    }
+    },
+    { "ask": "jobs", "address": "https://jobs.bakery.example/jobs/12" },
+    {
+      "ask": "lists",
+      "questions": [
+        {
+          "section": "",
+          "label": "Country",
+          "description": "",
+          "options": [],
+          "input": "choice",
+          "is_required": true,
+          "is_cut": false
+        }
+      ]
+    },
+    {
+      "ask": "plan",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "page": "https://jobs.bakery.example/jobs/12/apply",
+      "questions": [
+        {
+          "section": "About you",
+          "label": "Resume",
+          "description": "Only PDF.",
+          "options": [],
+          "input": "file",
+          "is_required": true,
+          "is_cut": false
+        }
+      ]
+    },
+    {
+      "ask": "file",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "document": "cv",
+      "kind": "pdf",
+      "revision": null,
+      "part": 0
+    },
+    {
+      "ask": "file",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "document": "letter",
+      "kind": "docx",
+      "revision": "abc",
+      "part": 1
+    },
+    { "ask": "accept", "job": "018f3a1c-0000-7000-8000-000000000001", "key": "k1" }
   ],
   "saved": {
     "job": {
@@ -29,6 +77,20 @@
     },
     "is_new": true
   },
+  "lists": { "open": [0, 3] },
+  "filling": {
+    "fields": [
+      { "key": "k1", "is": "ready", "written": { "as": "text", "text": "Ana" }, "text": "Ana" },
+      { "key": "k2", "is": "look", "written": { "as": "options", "options": [1] }, "text": "No" },
+      { "key": "k3", "is": "look", "written": { "as": "checked", "checked": true }, "text": "" },
+      { "key": "k4", "is": "ready", "written": { "as": "cv" }, "text": "" },
+      { "key": "k5", "is": "ready", "written": { "as": "letter" }, "text": "" },
+      { "key": "k6", "is": "open" },
+      { "key": "k7", "is": "yours", "group": "marital_status" },
+      { "key": "k8", "is": "unknown" }
+    ]
+  },
+  "part": { "name": "Ana Roble CV.pdf", "revision": "abc", "parts": 2, "data": "JVBERg==" },
   "answers": [
     { "version": 1, "id": 1, "result": { "is": "done", "value": { "app": "0.1.0" } } },
     { "version": 1, "id": 2, "result": { "is": "waits" } },

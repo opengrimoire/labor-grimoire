@@ -38,6 +38,19 @@ describe("repository rules", () => {
     expect(messages("apps/client/src/a.ts", "dialog.confirm(text)")).toEqual([]);
   });
 
+  it("finds a press of the extension outside its module, and any way to send a form", () => {
+    const [act, other] = ["extensions/chromium/src/page/form/act.ts", "extensions/chromium/src/worker.ts"];
+    for (const code of ["button.click()", 'field.dispatchEvent(new Event("input"))']) {
+      expect(messages(act, code)).toEqual([]);
+      expect(messages(other, code)).toHaveLength(1);
+    }
+    for (const code of ["form.submit()", "form.requestSubmit()", 'press(field, "Enter")']) {
+      expect(messages(act, code)).toHaveLength(1);
+      expect(messages(other, code)).toHaveLength(1);
+      expect(messages("apps/client/src/a.ts", code)).toEqual([]);
+    }
+  });
+
   it("finds a text outside the catalogs", () => {
     expect(messages("apps/client/src/A.svelte", `<p>{open ? "Close" : t.open}</p>`)).toHaveLength(1);
     expect(messages("apps/client/src/A.svelte", "<p title={`Close ${a}`}></p>")).toHaveLength(1);
