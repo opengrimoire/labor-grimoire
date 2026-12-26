@@ -10,7 +10,6 @@ use lg_document::model::Kind;
 use lg_store::{Copy, SentAnswer, StoreError};
 use serde::Serialize;
 
-use crate::cv::spawn;
 use crate::cv_file::{UNFINISHED, named, replace};
 use crate::folder::create_private;
 use crate::{App, AppError, FileKind, ReadyFile};
@@ -44,11 +43,7 @@ impl App {
         let life = self.saved_job(id).await?.life;
         let copy = self.sent_copy(&life).await?.ok_or(ChangeError::Unfit)?;
         let files = files_of(&copy);
-        let (copy, cv) = spawn(move || {
-            let cv = text_of(&copy);
-            Ok::<_, AppError>((copy, cv))
-        })
-        .await?;
+        let cv = self.text_of(&copy).await;
         Ok(SentView {
             files,
             cv,
@@ -56,6 +51,22 @@ impl App {
             answers: copy.content.answers,
             has_old_files: copy.content.has_old_files,
         })
+    }
+
+    /// The text of the CV that was sent. The DOCX has whole paragraphs, so the PDF is only for when it is missing. A
+    /// copy can come from a backup of someone else, so the process that reads files reads this one too.
+    async fn text_of(&self, copy: &Copy) -> Option<String> {
+        for kind in [FileKind::Docx, FileKind::Pdf] {
+            let is_it = |name: &str| named(name) == Some((Kind::Cv, kind));
+            let Some(file) = copy.files.iter().find(|file| is_it(&file.name)) else {
+                continue;
+            };
+            // The page says that it has no text to show, and still gives the file.
+            if let Ok(read) = self.reader.read(&file.bytes).await {
+                return Some(read.lines.join("\n"));
+            }
+        }
+        None
     }
 
     /// The copy of an application that was sent, or nothing before that. A copy that is gone is an error, because the
@@ -102,8 +113,9 @@ pub(crate) fn lay_out(folder: &Path, copy: &Copy) -> io::Result<()> {
         }
     }
     for file in &copy.files {
-        // A name from the database never leads out of the folder.
-        if Path::new(&file.name).file_name() != Some(file.name.as_ref()) {
+        // A name from the database never leads out of the folder, and never makes another type of file.
+        let is_plain = Path::new(&file.name).file_name() == Some(file.name.as_ref());
+        if !is_plain || named(&file.name).is_none() {
             return Err(io::ErrorKind::InvalidFilename.into());
         }
         let path = folder.join(&file.name);
@@ -112,25 +124,6 @@ pub(crate) fn lay_out(folder: &Path, copy: &Copy) -> io::Result<()> {
         }
     }
     Ok(())
-}
-
-/// The text of the CV that was sent. The DOCX has whole paragraphs, so the PDF is only for when it is missing.
-fn text_of(copy: &Copy) -> Option<String> {
-    [FileKind::Docx, FileKind::Pdf]
-        .into_iter()
-        .find_map(|kind| {
-            let file = copy
-                .files
-                .iter()
-                .find(|file| named(&file.name) == Some((Kind::Cv, kind)))?;
-            let sheet = lg_import::read(&file.bytes).ok()?;
-            let lines: Vec<String> = sheet
-                .lines
-                .iter()
-                .map(lg_import::sheet::Line::text)
-                .collect();
-            Some(lines.join("\n"))
-        })
 }
 
 #[cfg(test)]
@@ -202,11 +195,6 @@ mod tests {
             names(&sent.files),
             ["Lucía Ferrer CV.pdf", "Lucía Ferrer CV.docx"]
         );
-        assert!(
-            sent.cv
-                .as_ref()
-                .is_some_and(|cv| cv.starts_with("Lucía Ferrer"))
-        );
 
         // A mistake, new files with another name, and the first sending again.
         happen(&app, &id, Happened::Back).await;
@@ -273,10 +261,18 @@ mod tests {
     }
 
     #[test]
-    fn a_name_never_leads_out_of_the_folder() {
+    fn only_names_that_the_app_gives_reach_the_folder() {
         let place = tempfile::tempdir().expect("a folder");
         let folder = place.path().join(SENT);
-        for name in ["../Ana CV.pdf", "/Ana CV.pdf", "a/Ana CV.pdf", ".."] {
+        for name in [
+            "../Ana CV.pdf",
+            "/Ana CV.pdf",
+            "a/Ana CV.pdf",
+            "..",
+            "Ana CV.pdf.exe",
+            "Ana CV.desktop",
+            "Ana.pdf",
+        ] {
             let copy = Copy {
                 id: "c1".to_owned(),
                 content: lg_store::Sent {

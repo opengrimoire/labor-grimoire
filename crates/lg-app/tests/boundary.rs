@@ -8,8 +8,8 @@ use lg_app::{
     FoundJob, Happened, Help, HelpAsk, HelpMark, HelpProblem, HelpStep, Id, JobChange, JobFilter,
     JobView, JobsView, JournalChange, KeyPlace, Language, Left, LetterChange, LibraryChange,
     LinkProblem, LinkedJob, LocalCompanies, ModelView, NewAnswer, NewServer, NewTruth, OpeningRow,
-    Proposal, Remind, RemoteRow, RemoteSearch, RemoteView, Reply, ServerInfo, ServerProblem,
-    ServerStep, ServerView, Setting, Spot, Target,
+    Proposal, Reader, Remind, RemoteRow, RemoteSearch, RemoteView, Reply, ServerInfo,
+    ServerProblem, ServerStep, ServerView, Setting, Spot, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -289,11 +289,14 @@ fn named(mut view: Value, names: &[(&str, &str)]) -> Value {
 async fn the_interface_gets_the_questions_in_the_shape_that_it_knows() {
     let expected: Value = serde_json::from_str(VIEW).expect("a view");
     let dossier: Dossier = serde_json::from_value(expected["dossier"].clone()).expect("a dossier");
-    let app = App::sample(&dossier, None).await.expect("an app").at(
-        "2026-03-10T09:00:00-06:00[America/Mexico_City]"
+    let reader = env!("CARGO_BIN_EXE_lg-reader").into();
+    let app = App::sample(&dossier, None)
+        .await
+        .expect("an app")
+        .reading_with(Reader::new(reader))
+        .at("2026-03-10T09:00:00-06:00[America/Mexico_City]"
             .parse()
-            .expect("a time"),
-    );
+            .expect("a time"));
     let id = app.add_job(POSTING).await.expect("a job").view.row.id;
     let form: FormData = serde_json::from_str(PAGE).expect("a form");
     let fields = app.receive_form(&id, form).await.expect("a sheet").fields;
