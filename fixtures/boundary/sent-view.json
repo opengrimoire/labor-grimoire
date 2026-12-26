@@ -10,5 +10,6 @@
   "answers": [
     { "section": "", "question": "Correo electrónico", "answer": "lucia.ferrer@example.com" },
     { "section": "", "question": "Pretensión salarial", "answer": "14,000 MXN al mes, neto" }
-  ]
+  ],
+  "has_old_files": false
 }

@@ -12,7 +12,8 @@ use lg_store::{Copy, SavedJob, Sent, SentAnswer, Write};
 use serde::{Deserialize, Serialize};
 
 use crate::answers::{Answering, Application};
-use crate::session::{JobStep, Step};
+use crate::prepare::is_current;
+use crate::session::{JobStep, Session, Step};
 use crate::{App, AppError, JobRow, Steps, new_id};
 
 /// Something that the person says about applications. Without a day it is today.
@@ -132,7 +133,7 @@ impl App {
                 && next != saved.life
             {
                 if let Some(copy) = sent {
-                    copies.push(self.copy_of(&answering, &saved, copy).await?);
+                    copies.push(self.copy_of(&session, &answering, &saved, copy).await?);
                 }
                 let last = std::mem::replace(&mut saved.life, next);
                 before.push(JobStep::Life(saved.id.clone(), last));
@@ -147,7 +148,16 @@ impl App {
         }
         if !before.is_empty() {
             let lives = jobs.iter().map(|saved| Write::Life(&saved.id, &saved.life));
-            let writes: Vec<Write<'_>> = copies.iter().map(Write::Copy).chain(lives).collect();
+            let reminders = before.iter().filter_map(|step| match step {
+                JobStep::Reminder(id, _) => Some(Write::Reminder(id, Reminder::Usual)),
+                _ => None,
+            });
+            let writes: Vec<Write<'_>> = copies
+                .iter()
+                .map(Write::Copy)
+                .chain(lives)
+                .chain(reminders)
+                .collect();
             self.store.write(&writes).await?;
             session.remember(Step::jobs(before), None);
             self.wake.notify_one();
@@ -199,15 +209,26 @@ impl App {
 
     /// The files and the answers that exist now, as they are. Nothing is made again here, because the person already
     /// sent them.
+    ///
+    /// After a failure the app shows no files, so the person cannot have sent one of them. Files that are older than the
+    /// last change are the ones that the person had, and the copy says it.
     async fn copy_of(
         &self,
+        session: &Session,
         answering: &Answering,
         saved: &SavedJob,
         id: Id,
     ) -> Result<Copy, AppError> {
-        let files = match &saved.files {
-            Some(files) => self.documents.read(&saved.id, files.clone()).await?,
-            None => Vec::new(),
+        let failed = matches!(saved.life.stage, Stage::Prepared { failed: Some(_) });
+        let (files, has_old_files) = match &saved.files {
+            Some(files) if !failed => {
+                let maker = self.maker_now(session, &saved.id).await?;
+                let is_current = is_current(maker, files.clone()).await?;
+                let found = self.documents.read(&saved.id, files.clone()).await?;
+                let has_old = !is_current && !found.is_empty();
+                (found, has_old)
+            }
+            _ => (Vec::new(), false),
         };
         Ok(Copy {
             id,
@@ -216,6 +237,7 @@ impl App {
                 posting: saved.posting.to_string(),
                 answers: sent_answers(answering, saved),
                 letter: answering.letter(&Application::from(saved)).text(),
+                has_old_files,
             },
             files,
         })
@@ -434,5 +456,81 @@ mod tests {
         assert!(copy(&app, &id).await.files.is_empty());
         let row = happen(&app, &id, Happened::Back).await;
         assert_eq!(row.state, Shown::Saved);
+    }
+
+    async fn files(app: &App, id: &Id) -> Vec<String> {
+        let view = app.files(id, |_| ()).await.expect("the files");
+        view.files.into_iter().map(|file| file.name).collect()
+    }
+
+    #[tokio::test]
+    async fn a_copy_says_when_its_files_are_older_than_the_last_change() {
+        let app = app().await;
+        let id = job(&app).await;
+        prepare(&app, &id, 0).await;
+        name(&app, "Lucía Ferrer Montes").await;
+        happen(&app, &id, Happened::Send { on: None }).await;
+        let old = copy(&app, &id).await;
+        assert_eq!(old.files[1].name, "Lucía Ferrer CV.pdf");
+        assert!(old.content.has_old_files);
+
+        // A job that is only saved gets no new files, and it does not offer the old ones as if they were of today.
+        for _ in 0..2 {
+            happen(&app, &id, Happened::Back).await;
+        }
+        assert!(files(&app, &id).await.is_empty());
+        name(&app, "Lucía Ferrer").await;
+        assert_eq!(files(&app, &id).await.len(), 2);
+        happen(&app, &id, Happened::Send { on: None }).await;
+        assert!(!copy(&app, &id).await.content.has_old_files);
+    }
+
+    #[tokio::test]
+    async fn after_a_failure_the_copy_has_no_files() {
+        let app = app().await;
+        let id = job(&app).await;
+        prepare(&app, &id, 0).await;
+        name(&app, "Lucía Ferrer Montes").await;
+        let place = app.documents.of(&id).join("Lucía Ferrer Montes CV.docx");
+        std::fs::create_dir(&place).expect("a folder in the place of a file");
+        assert!(files(&app, &id).await.is_empty());
+        happen(&app, &id, Happened::Send { on: None }).await;
+        let sent = copy(&app, &id).await;
+        assert_eq!((sent.files.len(), sent.content.has_old_files), (0, false));
+    }
+
+    #[tokio::test]
+    async fn files_of_a_job_that_went_back_meanwhile_are_known() {
+        let app = app().await;
+        let id = job(&app).await;
+        prepare(&app, &id, 0).await;
+        name(&app, "Lucía Ferrer Montes").await;
+        happen(&app, &id, Happened::Back).await;
+        // The work started before the step back.
+        let stored = app
+            .make(&id, false, &|error: &AppError| panic!("{error}"))
+            .await;
+        assert!(!stored.expect("the work"));
+        let expected = ["Lucía Ferrer Montes CV.pdf", "Lucía Ferrer Montes CV.docx"];
+        assert_eq!(files(&app, &id).await, expected);
+        let row = app.saved_job(&id).await.expect("a job").life;
+        assert_eq!(row.stage, Stage::Saved);
+    }
+
+    #[tokio::test]
+    async fn a_new_event_forgets_the_day_of_the_reminder() {
+        let app = app().await;
+        let id = job(&app).await;
+        let reminder = async || app.saved_job(&id).await.expect("a job").reminder;
+        happen(&app, &id, Happened::Send { on: None }).await;
+        app.remind(&id, Remind::Never).await.expect("no reminder");
+        assert_eq!(reminder().await, Reminder::None);
+        happen(&app, &id, Happened::Talk).await;
+        assert_eq!(reminder().await, Reminder::Usual);
+        app.undo().await.expect("the step before");
+        assert_eq!(reminder().await, Reminder::None);
+        happen(&app, &id, Happened::Back).await;
+        happen(&app, &id, Happened::Send { on: None }).await;
+        assert_eq!(reminder().await, Reminder::Usual);
     }
 }

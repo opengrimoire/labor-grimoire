@@ -464,6 +464,19 @@ pub(crate) async fn write_reminder(
     Ok(())
 }
 
+pub(crate) async fn write_files(
+    database: &mut SqliteConnection,
+    id: &str,
+    files: &Files,
+) -> Result<(), StoreError> {
+    sqlx::query("UPDATE applications SET files = ?2 WHERE job = ?1")
+        .bind(id)
+        .bind(serde_json::to_string(files)?)
+        .execute(database)
+        .await?;
+    Ok(())
+}
+
 pub(crate) async fn write_journal(
     database: &mut SqliteConnection,
     id: &str,
@@ -755,6 +768,7 @@ mod tests {
                 posting: saved.posting.to_string(),
                 letter: None,
                 answers: Vec::new(),
+                has_old_files: false,
             },
             files: vec![CopiedFile {
                 name: "Lucía Ferrer CV.pdf".to_owned(),
@@ -803,6 +817,7 @@ mod tests {
                 posting: String::new(),
                 letter: None,
                 answers: Vec::new(),
+                has_old_files: false,
             },
             files: Vec::new(),
         };

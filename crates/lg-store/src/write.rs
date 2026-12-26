@@ -12,8 +12,8 @@ use lg_forms::form::Form;
 use crate::copy::{Copy, write_copy};
 use crate::dossier::write_dossier;
 use crate::job::{
-    SavedJob, delete_job, write_form, write_job, write_journal, write_letter, write_life,
-    write_reminder,
+    Files, SavedJob, delete_job, write_files, write_form, write_job, write_journal, write_letter,
+    write_life, write_reminder,
 };
 use crate::library::write_library;
 use crate::{Store, StoreError};
@@ -31,6 +31,8 @@ pub enum Write<'a> {
     Life(&'a Id, &'a Life),
     /// The form of the application to a job.
     Form(&'a Id, &'a Form),
+    /// The files of the application to a job.
+    Files(&'a Id, &'a Files),
     /// The letter of the application to a job.
     Letter(&'a Id, &'a Letter),
     /// When the app reminds the person of the application to a job.
@@ -58,6 +60,7 @@ impl Store {
                 Write::Job(saved) => write_job(&mut transaction, saved).await?,
                 Write::Life(id, life) => write_life(&mut transaction, id, life).await?,
                 Write::Form(id, form) => write_form(&mut transaction, id, form).await?,
+                Write::Files(id, files) => write_files(&mut transaction, id, files).await?,
                 Write::Letter(id, letter) => write_letter(&mut transaction, id, letter).await?,
                 Write::Reminder(id, reminder) => {
                     write_reminder(&mut transaction, id, *reminder).await?;

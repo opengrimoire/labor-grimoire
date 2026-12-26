@@ -257,6 +257,7 @@ export const es: Texts = {
     },
     sent: {
       on: "Enviada el",
+      oldFiles: "Estos archivos son de antes de tus últimos cambios.",
       noCv: "Enviaste esta postulación sin un CV de la app.",
       unreadCv: "La app no puede leer el texto de este CV. El archivo está en la carpeta.",
       noLetter: "Enviaste esta postulación sin una carta de la app.",
@@ -573,6 +574,7 @@ export const es: Texts = {
       basis: "Impuestos",
       bases: { gross: "bruto", net: "neto" },
       badAmount: "Escribe solo la cantidad, como 25,000 o 17.50.",
+      needsCurrency: "Elige la moneda.",
       needsBasis: "Elige si es bruto o neto.",
     },
     start: {

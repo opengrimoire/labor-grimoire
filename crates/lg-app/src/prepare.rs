@@ -10,13 +10,13 @@ use lg_core::life::{Event, Failed};
 use lg_core::profile::Id;
 use lg_document::DocumentError;
 use lg_document::model::{Document, Kind};
-use lg_store::{CopiedFile, Files, LetterFiles};
+use lg_store::{CopiedFile, Files, LetterFiles, Write};
 use serde::Serialize;
 use tempfile::TempDir;
 use tokio::time::timeout;
 
 use crate::cv::{Maker, spawn};
-use crate::cv_file::UNFINISHED;
+use crate::cv_file::{UNFINISHED, unfinished};
 use crate::folder::create_private;
 use crate::sent::{SENT, files_of as files_of_copy, lay_out};
 use crate::{App, AppError, CvFile, FileKind, JobRow, open};
@@ -192,18 +192,18 @@ fn files_of(document: &Document) -> Result<Vec<CvFile>, Failed> {
     Ok(files)
 }
 
-/// Writes the files of a job. All of them are ready before one goes to the disk. Without `anew`, files that say the same as
-/// the documents now stay as they are.
+/// Makes and writes the files of a job. Without `anew`, files that say the same as the documents now stay as they are.
+///
+/// The files of a job always come from one moment. All the new ones are whole on the disk before the first old one goes,
+/// and all the old ones are gone before the first new one gets its name. After an end in the middle, one is missing, so
+/// the next try makes all of them again.
 fn write(maker: &Maker, folder: &Path, last: Option<&Files>, anew: bool) -> Result<Files, Failed> {
-    let revision =
-        |document: &Document| document.revision().map_err(|error| failed_document(&error));
     let cv = maker.cv().map_err(|error| failed_document(&error))?;
-    let source = revision(&cv.document)?;
-    let letter_source = maker.letter.as_ref().map(revision).transpose()?;
+    let sources = Sources::of(&cv.document, maker.letter.as_ref())
+        .map_err(|error| failed_document(&error))?;
     if !anew
         && let Some(last) = last
-        && last.source == source
-        && last.letter.as_ref().map(|letter| &letter.source) == letter_source.as_ref()
+        && sources.made(last)
         && last.all_names().all(|name| folder.join(name).is_file())
     {
         return Ok(last.clone());
@@ -212,9 +212,9 @@ fn write(maker: &Maker, folder: &Path, last: Option<&Files>, anew: bool) -> Resu
     let letter_files = maker.letter.as_ref().map(files_of).transpose()?;
     let names = |files: &[CvFile]| files.iter().map(|file| file.name.clone()).collect();
     let files = Files {
-        source,
+        source: sources.cv,
         names: names(&cv_files),
-        letter: match (letter_source, &letter_files) {
+        letter: match (sources.letter, &letter_files) {
             (Some(source), Some(files)) => Some(LetterFiles {
                 source,
                 names: names(files),
@@ -222,24 +222,70 @@ fn write(maker: &Maker, folder: &Path, last: Option<&Files>, anew: bool) -> Resu
             _ => None,
         },
     };
-    create_private(folder).map_err(|error| failed_to_write(&error))?;
-    for file in cv_files.iter().chain(letter_files.iter().flatten()) {
-        file.write(&folder.join(&file.name))
-            .map_err(|error| failed_to_write(&error))?;
-    }
-    // After a change of the name of the person, or without the letter, old files would stay beside the new ones.
-    let now: BTreeSet<&String> = files.all_names().collect();
-    for old in last.iter().flat_map(|files| files.all_names()) {
-        if !now.contains(old) {
-            match std::fs::remove_file(folder.join(old)) {
-                Err(error) if error.kind() != io::ErrorKind::NotFound => {
-                    return Err(failed_to_write(&error));
-                }
-                _ => {}
-            }
+    let all = cv_files.iter().chain(letter_files.iter().flatten());
+    swap(folder, last, all).map_err(|error| failed_to_write(&error))?;
+    Ok(files)
+}
+
+/// Puts the new files of a job in the place of the last ones, which can have other names.
+fn swap<'a>(
+    folder: &Path,
+    last: Option<&Files>,
+    files: impl Iterator<Item = &'a CvFile>,
+) -> io::Result<()> {
+    create_private(folder)?;
+    let ready = files
+        .map(|file| {
+            let path = folder.join(&file.name);
+            Ok((unfinished(&path, &file.bytes)?, path))
+        })
+        .collect::<io::Result<Vec<_>>>()?;
+    let old = last
+        .iter()
+        .flat_map(|files| files.all_names())
+        .map(|name| folder.join(name));
+    for path in old.chain(ready.iter().map(|(_, path)| path.clone())) {
+        match std::fs::remove_file(path) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
         }
     }
-    Ok(files)
+    for (file, path) in ready {
+        file.persist(path)?;
+    }
+    Ok(())
+}
+
+/// The revisions of the documents that files come from.
+struct Sources {
+    cv: String,
+    letter: Option<String>,
+}
+
+impl Sources {
+    fn of(cv: &Document, letter: Option<&Document>) -> Result<Self, DocumentError> {
+        Ok(Self {
+            cv: cv.revision()?,
+            letter: letter.map(Document::revision).transpose()?,
+        })
+    }
+
+    /// Whether files say the same as these documents.
+    fn made(&self, files: &Files) -> bool {
+        let letter = files.letter.as_ref().map(|letter| &letter.source);
+        files.source == self.cv && letter == self.letter.as_ref()
+    }
+}
+
+/// Whether the files of an application say the same as its documents now. Documents that cannot be made say nothing.
+pub(crate) async fn is_current(maker: Maker, files: Files) -> Result<bool, AppError> {
+    spawn(move || {
+        let sources = maker
+            .cv()
+            .and_then(|cv| Sources::of(&cv.document, maker.letter.as_ref()));
+        Ok::<_, AppError>(sources.is_ok_and(|sources| sources.made(&files)))
+    })
+    .await
 }
 
 impl App {
@@ -343,8 +389,15 @@ impl App {
                 Ok(files) => (Some(files), None),
                 Err(failed) => (None, Some(failed)),
             };
-            // The person can have stopped it or sent it meanwhile.
+            // The person can have stopped it meanwhile. The new files took the place of the last ones anyway.
             let Ok(life) = now.saved.life.next(Event::Finish(failed)) else {
+                if let Some(files) = &files
+                    && now.saved.files.as_ref() != Some(files)
+                {
+                    self.store
+                        .write(&[Write::Files(&now.saved.id, files)])
+                        .await?;
+                }
                 return Ok(false);
             };
             if life == now.saved.life && (files.is_none() || files == now.saved.files) {
@@ -383,9 +436,16 @@ impl App {
             return Ok(FilesView { row, files });
         }
         let folder = self.documents.of(id);
+        // The last ones can say something else than the CV on the screen, and only a prepared application gets new ones.
+        let is_current = match &saved.files {
+            Some(files) if row.failed.is_none() => {
+                saved.life.is_prepared()
+                    || is_current(self.maker_now(&session, id).await?, files.clone()).await?
+            }
+            _ => false,
+        };
         let files = match saved.files {
-            // The last ones can say something else than the CV on the screen.
-            Some(files) if row.failed.is_none() => ready_files(&files)
+            Some(files) if is_current => ready_files(&files)
                 .filter(|file| folder.join(&file.name).is_file())
                 .collect(),
             _ => Vec::new(),

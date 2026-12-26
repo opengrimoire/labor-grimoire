@@ -255,6 +255,7 @@ export const en = {
     },
     sent: {
       on: "Sent on",
+      oldFiles: "These files are from before your last changes.",
       noCv: "You sent this application without a CV from the app.",
       unreadCv: "The app cannot read the text of this CV. The file is in the folder.",
       noLetter: "You sent this application without a letter from the app.",
@@ -567,6 +568,7 @@ export const en = {
       basis: "Taxes",
       bases: { gross: "before taxes", net: "after taxes" },
       badAmount: "Write only the amount, such as 25,000 or 17.50.",
+      needsCurrency: "Choose the currency.",
       needsBasis: "Choose whether it is before or after taxes.",
     },
     start: {

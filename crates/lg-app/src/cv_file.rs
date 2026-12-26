@@ -100,7 +100,7 @@ pub(crate) fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// The whole content on the disk, beside the place where it goes.
-fn unfinished(path: &Path, bytes: &[u8]) -> io::Result<NamedTempFile> {
+pub(crate) fn unfinished(path: &Path, bytes: &[u8]) -> io::Result<NamedTempFile> {
     let mut file = new_file(path.parent().unwrap_or(Path::new("")))?;
     file.write_all(bytes)?;
     file.as_file().sync_all()?;

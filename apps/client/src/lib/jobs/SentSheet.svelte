@@ -35,6 +35,7 @@
           <li class="wrap-anywhere">{name}</li>
         {/each}
       </ul>
+      {#if view.has_old_files}<p class="max-w-prose text-text-2">{t.sent.oldFiles}</p>{/if}
     {/if}
     {#if paper === "form" && view.answers.length > 0}
       <dl class="grid gap-3">

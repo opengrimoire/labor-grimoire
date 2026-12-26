@@ -32,6 +32,9 @@ pub struct Sent {
     /// The text of the letter, when it was ready.
     #[serde(default)]
     pub letter: Option<String>,
+    /// Whether the documents changed after the files were made, so the files say something older.
+    #[serde(default)]
+    pub has_old_files: bool,
 }
 
 /// One question of the form with its answer.

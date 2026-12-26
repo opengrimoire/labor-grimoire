@@ -30,6 +30,8 @@ pub struct SentView {
     pub letter: Option<String>,
     /// The answers that were ready.
     pub answers: Vec<SentAnswer>,
+    /// Whether the files are from before a change that the person made until that day.
+    pub has_old_files: bool,
 }
 
 impl App {
@@ -52,6 +54,7 @@ impl App {
             cv,
             letter: copy.content.letter,
             answers: copy.content.answers,
+            has_old_files: copy.content.has_old_files,
         })
     }
 
@@ -281,6 +284,7 @@ mod tests {
                     posting: String::new(),
                     answers: Vec::new(),
                     letter: None,
+                    has_old_files: false,
                 },
                 files: vec![lg_store::CopiedFile {
                     name: name.to_owned(),

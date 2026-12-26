@@ -153,9 +153,10 @@
 
   const standing = $derived(job.state);
 
-  // The files come after the questions, because the app can have to make them.
+  // The files come after the questions, because the app can have to make them. An undo can make them old.
   $effect(() => {
-    if (paper === "form" && !isSent && standing !== "preparing") untrack(() => void form.readFiles());
+    if (paper === "form" && !isSent && standing !== "preparing" && form.steps.turn >= 0)
+      untrack(() => void form.readFiles());
   });
 
   /** The questions make place for what was sent, so the keyboard goes there. */
