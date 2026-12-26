@@ -7,7 +7,7 @@ use lg_jobs::job::Asked;
 use lg_jobs::requirement::Condition;
 use serde::{Deserialize, Serialize};
 
-use crate::terms::{Terms, Weights, asks_for_depth, languages};
+use crate::terms::{Terms, Weights, asks_for_depth, is_a_choice, languages};
 
 /// From this part of its terms on, a fact answers a requirement.
 const SHOWN: f64 = 0.6;
@@ -129,6 +129,7 @@ impl<'a> Comparison<'a> {
             condition: asked.requirement.condition,
             languages,
             level,
+            is_a_choice: is_a_choice(text),
             answers: asked
                 .answers
                 .as_ref()
@@ -157,6 +158,25 @@ impl<'a> Comparison<'a> {
         own + around * (with_entry - own)
     }
 
+    /// Whether the person lacks one of several languages that a requirement asks for together. Then the others are only
+    /// a part of the answer.
+    fn lacks_a_language(&self, need: &Need<'_>) -> bool {
+        let asks_for_all = need.condition == Some(Condition::Language)
+            && need.answers.is_none()
+            && need.languages.len() > 1
+            && !need.is_a_choice;
+        let has = |wanted: &str| {
+            self.known.iter().any(|known| {
+                matches!(
+                    known.fact.map(|fact| &fact.kind),
+                    Some(FactKind::Language { language, level })
+                        if *language == wanted && need.fit_of_language(language, *level) >= 1.0
+                )
+            })
+        };
+        asks_for_all && !need.languages.iter().all(|language| has(language))
+    }
+
     /// Returns how close two texts are, from 0 to 1.
     pub(crate) fn how_close(&self, one: &Terms, other: &Terms) -> f64 {
         self.weights.closeness(one, other)
@@ -176,6 +196,8 @@ pub(crate) struct Need<'a> {
     asks_for_depth: bool,
     languages: Vec<&'static str>,
     level: Option<Level>,
+    /// One of the things that it names is enough.
+    is_a_choice: bool,
     /// What the person says that answers it.
     answers: Option<&'a BTreeSet<Id>>,
 }
@@ -230,11 +252,16 @@ pub fn cover(profile: &Confirmed, posting: &str, requirements: &[Asked]) -> Vec<
         .filter(|asked| asked.relevant)
         .map(|asked| {
             let need = comparison.need(posting, asked);
+            let most = if comparison.lacks_a_language(&need) {
+                IN_PART
+            } else {
+                need.most()
+            };
             let mut fits: Vec<(f64, &Id)> = comparison
                 .known
                 .iter()
                 .chain(&entries)
-                .map(|known| (comparison.fit(known, &need).min(need.most()), known.id))
+                .map(|known| (comparison.fit(known, &need).min(most), known.id))
                 .filter(|(fit, _)| *fit >= CLOSE)
                 .collect();
             // The sort is stable, so equal facts keep the order of the person.
@@ -347,6 +374,15 @@ mod tests {
         let found = answers("Requisitos\n- Inglés avanzado\n- Inglés básico");
         assert_eq!(found[0].0, Answer::Unclear);
         assert_eq!(found[1].0, Answer::Shown);
+    }
+
+    #[test]
+    fn one_of_two_languages_is_only_a_part_of_the_answer() {
+        let found = |line: &str| answers(&format!("Requisitos\n- {line}"))[0].clone();
+        assert_eq!(found("Inglés básico y francés"), (Answer::Unclear, vec![]));
+        assert_eq!(found("Inglés básico o francés").0, Answer::Shown);
+        assert_eq!(found("Inglés básico y/o francés").0, Answer::Shown);
+        assert_eq!(found("Inglés básico").0, Answer::Shown);
     }
 
     #[test]

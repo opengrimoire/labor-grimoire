@@ -140,6 +140,12 @@ pub(crate) fn asks_for_depth(text: &str) -> bool {
         .any(|phrase| phrase.find(&words).is_some())
 }
 
+/// Whether a requirement offers one thing or another.
+pub(crate) fn is_a_choice(text: &str) -> bool {
+    text.split(|sign: char| !sign.is_alphanumeric())
+        .any(|word| matches!(word.to_lowercase().as_str(), "or" | "o" | "u"))
+}
+
 /// A language that a requirement names, with its level.
 pub(crate) fn languages(text: &str) -> (Vec<&'static str>, Option<Level>) {
     let words = words(text);
