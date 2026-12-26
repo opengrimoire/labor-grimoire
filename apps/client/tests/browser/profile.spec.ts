@@ -136,11 +136,11 @@ test("the menu of a line marks it as important, moves it and removes it", async 
   const count = await all.count();
   const choose = async (action: string): Promise<void> => {
     await skills.getByRole("listitem").first().getByRole("button", { name: "Options" }).click();
-    await page.getByRole("menuitem", { name: action }).click();
+    await page.getByRole("menuitem", { name: action, exact: true }).click();
   };
   const star = skills.getByRole("listitem").first().getByRole("button", { pressed: true });
   const had = await star.count();
-  await choose(had === 0 ? "Mark as important" : "Not so important");
+  await choose(had === 0 ? "Mark as important" : "Remove the important mark");
   await expect(star).toHaveCount(had === 0 ? 1 : 0);
   await choose("Move down");
   await expect(all.first()).toHaveValue(second);
@@ -215,9 +215,9 @@ test("a link needs the address of a page", async ({ page }) => {
   await field(page, "Name of the link").click();
   await page.keyboard.press("Enter");
   await page.keyboard.type("javascript:alert(1)");
-  await expect(page.getByText("This is not the address of a page.")).toBeVisible();
+  await expect(page.getByText("This is not a web address.")).toBeVisible();
   await field(page, "Address of the link").fill("example.com/elena");
-  await expect(page.getByText("This is not the address of a page.")).toHaveCount(0);
+  await expect(page.getByText("This is not a web address.")).toHaveCount(0);
   await field(page, "Your name").click();
   await openAgain(page);
   await expect(field(page, "Name of the link")).toHaveValue("Portfolio");

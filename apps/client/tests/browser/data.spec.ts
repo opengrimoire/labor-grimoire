@@ -67,7 +67,7 @@ test("everything goes away only after a question, and the app begins again", asy
   await settings(page);
   await pick(page, "Page size", "A4");
   await button(data(page), "Delete everything").click();
-  await expect(dialog(page)).toContainText("Undo does not bring them back.");
+  await expect(dialog(page)).toContainText("You cannot undo this.");
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
   expect(await askCore(page, id, "jobs", {})).toMatchObject({ jobs: [{}] });
@@ -76,7 +76,7 @@ test("everything goes away only after a question, and the app begins again", asy
   await loadedAgain(page, () => button(dialog(page), "Delete everything").click());
   expect(await askCore(page, id, "jobs", {})).toMatchObject({ jobs: [] });
   await settings(page);
-  await expect(page.getByRole("combobox", { name: "Page size" })).toContainText("The usual one");
+  await expect(page.getByRole("combobox", { name: "Page size" })).toContainText("The usual size");
   await expect(page.getByRole("combobox", { name: /^Your country/u })).toContainText("Not chosen");
 });
 
@@ -125,14 +125,14 @@ test("the page size and the days before a reminder change the applications", asy
   await page.reload();
   await settings(page);
   await expect(page.getByRole("combobox", { name: "Page size" })).toContainText("A4");
-  await pick(page, "Remind me to write again", "14 days after I apply");
+  await pick(page, "Remind me to follow up", "14 days after I apply");
   expect(await askCore(page, id, "preferences", {})).toMatchObject({ paper: "a4", interval: 14 });
 });
 
 test("the settings say what the app contacts, and show the licenses of its parts", async ({ page }) => {
   await page.goto("/");
   await settings(page);
-  const hosts = page.getByRole("region", { name: "What the app contacts" });
+  const hosts = page.getByRole("region", { name: "Sites that the app connects to" });
   await expect(hosts).toContainText("boards-api.greenhouse.io");
   await expect(hosts).toContainText("himalayas.app");
 

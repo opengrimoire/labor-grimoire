@@ -215,7 +215,7 @@ fn salary_text(
         (Period::Week, Language::Es) => "a la semana",
         (Period::Week, Language::En) => "per week",
         (Period::Fortnight, Language::Es) => "a la quincena",
-        (Period::Fortnight, Language::En) => "every two weeks",
+        (Period::Fortnight, Language::En) => "twice a month",
         (Period::Month, Language::Es) => "al mes",
         (Period::Month, Language::En) => "per month",
         (Period::Year, Language::Es) => "al año",

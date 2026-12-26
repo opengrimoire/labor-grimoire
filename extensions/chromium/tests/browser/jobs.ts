@@ -47,11 +47,11 @@ export async function preparedJob(desk: Desk): Promise<PreparedJob> {
 /** Goes from the press on the button of the extension to the fill, for the job with this title. */
 export async function fillFromPopup(desk: Desk, page: Page, title: string): Promise<OpenPopup> {
   const popup = await desk.press(page);
-  await popup.shows("Fill th");
-  if (!(await popup.text()).includes("Application of this form"))
-    await popup.press("Fill the form of this page");
+  await popup.shows("Fill in th");
+  if (!(await popup.text()).includes("Application for this form"))
+    await popup.press("Fill in the form on this page");
   await popup.choose(title);
-  expect(await popup.shows("Undo cannot take that back.")).toContain(title);
-  await popup.press("Fill this form");
+  expect(await popup.shows("Undo cannot reverse that.")).toContain(title);
+  await popup.press("Fill in this form");
   return popup;
 }

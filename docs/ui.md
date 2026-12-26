@@ -112,9 +112,9 @@ The page has what needs the person, in one order, and nothing else. It opens fir
 - "Questions" has each question once for all the applications that ask it, with their names. One answer is enough. Questions that ask for a different country or in another language stay apart.
 - A question that was on the page stays there with its answer until the person leaves the page, so the page does not jump and the answer can be corrected.
 - "Letters to finish" leads to the letter. The app never asks for the words of a letter here.
-- "Without files" says why the files of an application could not be made, and prepares it again.
+- "Files not made" says why the files of an application could not be made, and prepares it again.
 - "Ready to send" has the main button of the page, "Review". A review goes through the applications that were ready when it began, and its place stands over the page, such as "2 of 5".
-- "Follow up" has each application whose day to write again came, with the day when it was sent. The first day is some days after the sending. "I wrote to them again today" moves it on, and the menu of the state can end the application or its reminder. The app writes to nobody.
+- "Follow up" has each application whose day to follow up came, with the day when it was sent. The first day is some days after the sending. "I followed up today" moves it on, and the menu of the state can end the application or its reminder. The app writes to nobody.
 - An empty part is not there. When all are empty, one sentence says so.
 - A job that opens here goes back here.
 
@@ -129,7 +129,7 @@ The page has one field on top, "Paste the text or the link of a job here", and b
 - One link of a job that is saved already opens that job when the address is enough to know it. In any other case the link says that the job is in the list, and offers to open it.
 - A job without a title shows its first words in another style, so nobody takes them for a title.
 - "Remove" is in the menu of a row. It does not ask, because undo brings the job back.
-- A row shows the state of the application, as a shape and a word. The state is a menu with only what can happen next: "Prepare", "I sent it", "They answered", how it ended, and one step back.
+- A row shows the state of the application, as a shape and a word. The state is a menu with only what can happen next: "Prepare", "I sent it", "They replied", how it ended, and one step back.
 - "Follow up" is the day on which an application comes back to "Today". A wide window also shows the day when the job was saved.
 - Each row has a checkbox. While jobs are selected, a bar at the bottom has "Prepare" with the number of those that can be prepared now. The app prepares them one after another, and the state of each row follows.
 - "Find in your jobs" keeps the rows that have all the typed words in the title, the company, the place or the state. Accents and capital letters do not matter. A selected job that is hidden is not in the number of the bar, and no button changes it.
@@ -175,8 +175,8 @@ The job stands at the left. At the right stands the CV, the letter or the answer
 - The state of the application stands above the job. It is the same menu as in the list.
 - The text of the job is as it was pasted. The words of a requirement have a thin underline, and a press on them selects the requirement.
 - The margin has one note for each requirement, at the height of its words. When the page is narrow, the note stands under its line.
-- A note says "Shown", "Only in your profile", "Unclear" or "Missing". The app never says "Missing" by itself. It says "Unclear" until the person decides, and proposes what is close.
-- "Shown" needs the same thing, and not one like it: Docker is only close to Kubernetes. What only the person can say, such as a schedule, a permit or how well they know something, is also only close.
+- A note says "On the CV", "Only in your profile", "Unclear" or "Missing". The app never says "Missing" by itself. It says "Unclear" until the person decides, and proposes what is close.
+- "On the CV" needs the same thing, and not one like it: Docker is only close to Kubernetes. What only the person can say, such as a schedule, a permit or how well they know something, is also only close.
 - A selected note shows its facts and lets the person correct them, add a new fact, or say that the requirement does not matter. Everything has a way back.
 - "Check first" lists on top what can exclude a person: schedule, place, permit, license, studies, years, age and gender.
 - "Signs of a scam" stands above it when the text asks for money, for private data or to move money of others, or promises easy money. Each line leads to the words. The page never says that a job has no signs, because the app does not find all of them.
@@ -192,7 +192,7 @@ The job stands at the left. At the right stands the CV, the letter or the answer
 - When a CV cannot be made, the last one stays, and a line on top says so.
 - "Save the CV" or "Save the letter" stands at the bottom and offers PDF and Word. The dialog of the system asks for the place, and proposes the name of the person. After that, the bar says the name of the file until the CV changes. To close the dialog says nothing.
 - The app reads each file that it makes with the same reader that brings in files, and compares it with the CV. When they differ, the file is still saved, and the bar shows both texts at the first difference.
-- "What a machine reads" shows the text that comes out of the file in the place of the page. The page keeps where it was.
+- "What a program reads in this file" shows the text that comes out of the file in the place of the page. The page keeps where it was.
 - A PDF refuses a sign that its letters do not have, so that nobody gets an empty box. A line over the page names each sign and leads to its text. A file for Word can have any sign.
 
 ### The letter
@@ -202,7 +202,7 @@ A letter is optional. A line on top says whether the form asks for one, or that 
 - The letter is written on its own page. Each part is a field: the greeting, the purpose, the opening, the facts, why this company, the closing and the farewell.
 - The app proposes the usual words, the paragraphs that the person keeps and at most three facts that clearly answer a requirement. It proposes no fact when it is not sure. "More of your experience" lists the others, and those that are closest to the job are first.
 - "Why this company" starts empty, and a note says that only the person can write it. The letter is not ready before that.
-- The menu of a part keeps a paragraph for other letters, puts the usual words back or takes the part out. "Start again" leaves the letter as the app proposes it, and undo brings the words of the person back.
+- The menu of a part keeps a paragraph for other letters, puts the standard text back or takes the part out. "Start the letter over" leaves the letter as the app proposes it, and undo brings the words of the person back.
 - A part in another language stays visible with a note, and the letter is not ready until it is written in the language of the letter or taken out.
 - The bar at the bottom saves the file or copies the text. When the letter is not ready, it says the one thing that comes next.
 
@@ -261,7 +261,7 @@ The profile has the openings and closings that the person keeps, after the answe
 The page has its parts in this order: the theme, the language and the days until a reminder, the documents, the browser extension, the help from an AI, what the app contacts, the data of the person, and the version with the licenses. A choice is stored at once.
 
 - The page size follows the country of the person until they choose one. It counts for each new file, and a file that was sent stays as it is.
-- "What the app contacts" lists every address, and what each one is for. The server of an AI is there only while one is connected.
+- "Sites that the app connects to" lists every address, and what each one is for. The server of an AI is there only while one is connected.
 - "Restore a backup" reads the whole file first. Then a question names the person and counts the jobs in it, and says that what the app has now goes away.
 - "Delete everything" says what goes away and what stays in other places. When something could not be deleted, the next window says what it is and what to do.
 - A backup is not encrypted, and the page says so. The key of an AI is never in it.
@@ -279,12 +279,12 @@ The page has its parts in this order: the theme, the language and the days until
 - A job can wait for a closed app, and the popup says so before and after. A job that was already there is not saved twice, and the popup says that too.
 - A page can show another job at the address of a saved one. "Save as another job" is then beside the main action, because the popup only knows the address.
 - On a site that forbids programs, and on a page that the extension cannot read, the popup says how to bring the text by hand. It reads nothing from the first kind.
-- "Fill this form" is the main action on the page of a job that the app has. On another page the person chooses the application first, and nothing is chosen before. The popup says beside the button what an undo cannot take back.
+- "Fill in this form" is the main action on the page of a job that the app has. On another page the person chooses the application first, and nothing is chosen before. The popup says beside the button what an undo cannot take back.
 - A form can be in a frame of another site. The popup then names the site, and the browser asks the person before the extension works there. Only the known sites of forms can be asked for, one at a time, and only when the person fills.
 - After a fill, the popup shows up to four groups: filled, to confirm, open and yours. The first one is closed, because it asks for nothing. A group without fields is not there, and an open field says why it is open. A field without a name has its place in the form as a name.
 - An undo also takes the questions of that page out of the application. The answers of the person stay in the app.
 - A press on a field moves the page to it. "Use" writes one proposal over what the page has, and never without that press. When the answer changed in the app after the popup showed it, nothing is written and the popup says so.
-- An answer that the person wrote on the page stays there, unless they press "Keep". Then it helps in other forms. The popup offers it only for a question that comes back in other forms, never for those that only the person answers, and not for a salary or a date, which need more than the field says.
+- An answer that the person wrote on the page stays there, unless they press "Keep the answer". Then it helps in other forms. The popup offers it only for a question that comes back in other forms, never for those that only the person answers, and not for a salary or a date, which need more than the field says.
 - On the page, a filled field has only a thin line. It goes away when the person changes the field or closes the popup. The popup never says that the page refused an answer that the person changed. A popup that opens again shows the last fill of the page.
 
 ## Two languages
@@ -297,7 +297,7 @@ A profile has one or two languages. "Languages" in the toolbar adds the second o
 - When two lines say the same in two languages, the person can make them one: in the empty place of a line, or in the menu of a job. The app never joins them alone.
 - Side by side, an empty text goes away alone. The line goes with its last text.
 
-## Help from an AI
+## AI help
 
 A switch in the settings turns the help on, and it is off at the start. While it is off, no page mentions it, and every page is complete.
 
@@ -307,9 +307,9 @@ A switch in the settings turns the help on, and it is off at the start. While it
 - With a model chosen, the main button of the window is "Send to" and the name of the server. The same text stands above it, and copy and paste stays as the other way. While the model writes, "Stop" takes the place of "Close".
 - A problem of the service is one sentence in the window, with a button that opens the settings.
 - Each proposal is a note beside the thing that it changes. It shows the words of now with what goes away crossed out, and the proposed words, which the person can change there.
-- "Use" puts the words on the page. "Leave" forgets the proposal. Nothing else happens by itself, and one undo takes back what was used. A proposal never replaces words that the person wrote after asking: its note says that they changed.
-- Words that no confirmed fact supports have a line in pencil under them, and the note names them. Then "Use" is not there. The person takes the words out, or says "It is true" and adds the fact.
-- Words of a consent, or about the private life of the person, never become a fact from here. The note says that only the person can say them, and it has no "It is true".
+- "Use" puts the words on the page. "Discard" forgets the proposal. Nothing else happens by itself, and one undo takes back what was used. A proposal never replaces words that the person wrote after asking: its note says that they changed.
+- Words that no confirmed fact supports have a line in pencil under them, and the note names them. Then "Use" is not there. The person takes the words out, or presses "It is true, add it" to add the fact.
+- Words of a consent, or about the private life of the person, never become a fact from here. The note says that only the person can say them, and it has no "It is true, add it".
 - The questions that only the person answers never offer help.
 - Proposals live in the open window of the app only. Closing the app forgets them.
 

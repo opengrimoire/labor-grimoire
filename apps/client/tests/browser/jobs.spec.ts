@@ -63,7 +63,7 @@ test("a pasted link brings its job, and the field is free while the site answers
   // The link stays while the person looks at another page.
   await page.getByRole("button", { name: "Profile", exact: true }).click();
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
-  await links(page).getByRole("button", { name: "Take this link away" }).click();
+  await links(page).getByRole("button", { name: "Remove this link" }).click();
   await expect(links(page)).toHaveCount(0);
   await expect(field(page)).toBeFocused();
   await page.keyboard.press("ControlOrMeta+Z");
@@ -83,15 +83,15 @@ test("a link without a job says why, and what to do", async ({ page }) => {
   );
   const items = links(page).getByRole("listitem");
   await expect(items.nth(0)).toContainText("LinkedIn does not let apps read its pages.");
-  await expect(items.nth(1)).toContainText("The app found no job that it can read there.");
+  await expect(items.nth(1)).toContainText("The app could not find a job posting there.");
   await expect(items.nth(2)).toContainText("This page does not exist, or the job is closed.");
-  await expect(items.nth(3)).toContainText("The site gets too many requests now.");
+  await expect(items.nth(3)).toContainText("The site is too busy now.");
   await expect(rows(page)).toHaveCount(0);
   await expect(links(page).getByRole("button", { name: "Try again" })).toHaveCount(1);
   const again = items.nth(3).getByRole("button", { name: "Try again" });
   await again.focus();
   await page.keyboard.press("Enter");
-  await expect(items.nth(3)).toContainText("The site gets too many requests now.");
+  await expect(items.nth(3)).toContainText("The site is too busy now.");
   await expect(again).toBeFocused();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
@@ -231,11 +231,11 @@ test("the state of a job changes in its row, and goes back", async ({ page }) =>
   await expect(page.getByRole("menuitem")).toHaveText(["Prepare", "I sent it", "I do not want this job"]);
   await page.getByRole("menuitem", { name: "I sent it" }).click();
   await state(row, "Sent").click();
-  await page.getByRole("menuitem", { name: "They answered" }).click();
+  await page.getByRole("menuitem", { name: "They replied" }).click();
   await state(row, "In contact").click();
   await page.getByRole("menuitem", { name: "They said no" }).click();
   await state(row, "They said no").click();
-  await expect(page.getByRole("menuitem")).toHaveText(["One step back"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Go back to the previous status"]);
   await page.keyboard.press("Enter");
   await expect(state(row, "In contact")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Z");
@@ -269,7 +269,9 @@ test("a job whose files cannot be made says why in its row", async ({ page }) =>
   });
   await state(rows(page).first(), "Saved").click();
   await page.getByRole("menuitem", { name: "Prepare" }).click();
-  await expect(rows(page).first()).toContainText("A PDF cannot show one of the signs", { timeout: 20_000 });
+  await expect(rows(page).first()).toContainText("A PDF cannot show one of the characters", {
+    timeout: 20_000,
+  });
   await expect(state(rows(page).first(), "Needs you")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

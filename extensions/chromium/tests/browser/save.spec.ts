@@ -52,9 +52,7 @@ test("a job goes from its page to the app with what the page says about it", asy
   const shown = await popup.shows("Save this job");
   expect(shown).toContain("Head baker");
   expect(shown).toContain("Roble Bakery");
-  expect(shown).toContain(
-    "Puebla, Mexico · 18,000 - 22,000 MXN / month · Full time · Published on Mar 2, 2026",
-  );
+  expect(shown).toContain("Puebla, Mexico · 18,000 - 22,000 MXN / month · Full time · Posted on Mar 2, 2026");
   await popup.press("Save this job");
   await popup.shows("Saved in Labor Grimoire.");
   expect(await savedFrom(desk, address)).toMatchObject({
@@ -181,7 +179,7 @@ test("a job waits for a closed app, and is there when it opens", async ({ desk }
     const popup = await desk.press(page);
     await popup.shows("Labor Grimoire is closed.");
     await popup.press("Save this job");
-    await popup.shows("The job waits.");
+    await popup.shows("The job will be added when you open");
   } finally {
     await desk.openApp();
   }
@@ -216,7 +214,7 @@ test("a page that attacks its reader gets nothing, and nothing of it runs in the
 test("a page that cannot be read says how to bring the job", async ({ desk }) => {
   const empty = "https://empty.example/";
   const popup = await desk.press(await desk.visit(empty, { [empty]: "<!doctype html><title>Empty</title>" }));
-  await popup.shows("This page has no text of a job");
+  await popup.shows("The extension found no job posting on this page.");
 
   const long = "https://long.example/";
   const words = `<h1>Everything</h1><main>${"All our jobs. ".repeat(10_000)}</main>`;

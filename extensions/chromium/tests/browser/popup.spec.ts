@@ -31,12 +31,12 @@ test("a form is filled, confirmed and undone from the popup", async ({ desk }) =
   await page.getByLabel("First name").fill("Benjamin");
   await page.getByLabel("Last name").fill("Carter Lee");
   const popup = await fillFromPopup(desk, page, job.title);
-  await popup.shows("Filled:");
+  await popup.shows("Filled in:");
   await picture(popup, "filled");
   const shown = await popup.shows("To confirm: 2");
   expect(shown).toContain("The field has something else.");
   expect(shown).not.toContain("ben.carter@example.com");
-  await popup.press(shown.match(/Filled: \d+/u)?.[0] ?? "");
+  await popup.press(shown.match(/Filled in: \d+/u)?.[0] ?? "");
   await popup.shows("ben.carter@example.com");
   await picture(popup, "filled-open");
   await expect(page.getByLabel("First name")).toHaveValue("Benjamin");
@@ -55,11 +55,33 @@ test("a form is filled, confirmed and undone from the popup", async ({ desk }) =
 
   await popup.press("Undo");
   // This page draws the name of the file in place of its field.
-  expect(await popup.shows("except these fields")).toContain("Resume");
+  expect(await popup.shows("except for these fields")).toContain("Resume");
   await picture(popup, "undone");
   await expect(page.getByLabel("First name")).toHaveValue("Benjamin");
   await expect(page.getByLabel("Email")).toHaveValue("");
   expect(await marks(page)).toBe(0);
+});
+
+test("a form is filled, confirmed and undone with the keyboard only", async ({ desk }) => {
+  const { page, job } = await openForm(desk);
+  await page.getByLabel("First name").fill("Benjamin");
+  const popup = await desk.press(page);
+  await popup.shows("Fill in the form on this page");
+  const stops = [];
+  for (const [name, then] of [
+    ["Fill in the form on this page", job.title],
+    [job.title, "Fill in this form"],
+    ["Fill in this form", "To confirm: 1"],
+    ["Use the answer for: First name", "Undo"],
+    ["Undo", "except for these fields"],
+  ] as const) {
+    stops.push(...(await popup.pressWithKeys(name)));
+    await popup.shows(then);
+    // The next key goes on from where the person was, not from the top.
+    expect((await popup.focused()).isPage, `after ${name}`).toBe(false);
+  }
+  expect(stops.filter((stop) => stop.name === "" || (!stop.isPage && !stop.isSeen))).toEqual([]);
+  await expect(page.getByLabel("First name")).toHaveValue("Benjamin");
 });
 
 test("an undo names the field that the page does not give back", async ({ desk }) => {
@@ -67,7 +89,7 @@ test("an undo names the field that the page does not give back", async ({ desk }
   const popup = await fillFromPopup(desk, page, job.title);
   await popup.shows("Filled");
   await popup.press("Undo");
-  const text = await popup.shows("except these fields");
+  const text = await popup.shows("except for these fields");
   expect(text).toContain("Resume/CV");
   expect(text).not.toContain("had before.");
   await expect(page.getByLabel("Email")).toHaveValue("");
@@ -78,7 +100,7 @@ test("a popup that opens during a fill shows how it ends", async ({ desk }) => {
   const first = await fillFromPopup(desk, page, job.title);
   await first.close();
   const second = await desk.press(page);
-  await second.shows("Filled:");
+  await second.shows("Filled in:");
   await expect(page.getByLabel("Email")).toHaveValue("ben.carter@example.com");
   expect(await marks(page)).toBeGreaterThan(0);
   await second.close();
@@ -100,7 +122,7 @@ test("a page without a form says so", async ({ desk }) => {
   const page = await desk.visit(address, { [address]: "<!doctype html><title>Soon</title>" });
   const job = await preparedJob(desk);
   const popup = await fillFromPopup(desk, page, job.title);
-  const shown = await popup.shows("This page shows no form that the extension can fill.");
+  const shown = await popup.shows("This page shows no form that the extension can fill in.");
   expect(shown).toContain("paste it in Labor Grimoire");
   await picture(popup, "no-form");
 });
@@ -110,7 +132,7 @@ test("an answer from a page helps in the form of another job", async ({ desk }) 
   const other = await desk.ask("add_job", { text: OTHER_JOB });
   expect(other).toMatchObject({ view: { about: { title: "Baker" } } });
   const popup = await fillFromPopup(desk, page, job.title);
-  await popup.shows("Filled:");
+  await popup.shows("Filled in:");
   await popup.close();
 
   const yes = page.getByRole("radiogroup").getByText("Yes", { exact: true });
@@ -120,9 +142,9 @@ test("an answer from a page helps in the form of another job", async ({ desk }) 
   await again.shows("It can help in other forms.");
   await picture(again, "keep");
   await expect(
-    again.press("Keep for other forms the answer for: What are your salary expectations for this position?"),
+    again.press("Keep the answer for other forms: What are your salary expectations for this position?"),
   ).rejects.toThrow();
-  await again.press("Keep for other forms the answer for: Do you have a forklift license?");
+  await again.press("Keep the answer for other forms: Do you have a forklift license?");
   await again.shows("Answered on the page, and kept for other forms.");
   await picture(again, "kept");
 
@@ -133,6 +155,6 @@ test("an answer from a page helps in the form of another job", async ({ desk }) 
   await next.press("Use the answer for: Do you have a forklift license?");
   await expect(page.locator("#CA_1_1")).toBeChecked();
   // Its row closes with the other filled ones, and only its name stays. Other questions can still wait.
-  await expect.poll(() => next.text()).toMatch(/Filled: \d+\n+[^\n]*Do you have a forklift license\?/u);
+  await expect.poll(() => next.text()).toMatch(/Filled in: \d+\n+[^\n]*Do you have a forklift license\?/u);
   await expect(next.press("Use the answer for: Do you have a forklift license?")).rejects.toThrow();
 });

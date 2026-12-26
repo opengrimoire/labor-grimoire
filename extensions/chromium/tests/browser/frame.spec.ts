@@ -29,16 +29,16 @@ test("a form in the frame of another site is filled after the person allows it, 
     await expect(form.locator("#firstname")).toBeVisible();
     const job = await preparedJob(desk);
     const popup = await desk.press(page);
-    await popup.press("Fill the form of this page");
+    await popup.press("Fill in the form on this page");
     await popup.choose(job.title);
-    await popup.press("Fill this form");
-    await popup.shows("The form of this page is from boards.greenhouse.io.");
+    await popup.press("Fill in this form");
+    await popup.shows("The form on this page is from boards.greenhouse.io.");
     await expect(form.locator("#email")).toHaveValue("");
 
     if (process.env["POPUP_PICTURES"] !== undefined)
       await writeFile(`${process.env["POPUP_PICTURES"]}/frame.png`, await popup.picture());
-    await popup.press("Allow and fill");
-    await popup.shows("Filled:");
+    await popup.press("Allow and fill in");
+    await popup.shows("Filled in:");
     await expect(form.locator("#email")).not.toHaveValue("");
     await expect(page.locator("[name=news]")).toHaveValue("");
     await popup.close();
@@ -51,10 +51,10 @@ test("a form in the frame of another site is filled after the person allows it, 
       [OWN]: FIELDS,
     });
     const other = await desk.press(trap);
-    await other.press("Fill the form of this page");
+    await other.press("Fill in the form on this page");
     await other.choose(job.title);
-    await other.press("Fill this form");
-    await other.shows("Filled: 1");
+    await other.press("Fill in this form");
+    await other.shows("Filled in: 1");
     await expect(trap.locator("[name=email]")).not.toHaveValue("");
     for (const frame of trap.frames().slice(1)) {
       for (const field of await frame.locator("input").all()) await expect(field).toHaveValue("");

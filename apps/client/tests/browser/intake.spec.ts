@@ -130,8 +130,8 @@ test("another CV comes in from the profile, and the same one says that nothing i
   await field(page, PASTE).fill(CV);
   await button(page, "Read the text").click();
   await expect(company(page)).toHaveValue("Tienda Roble");
-  await button(page, "Bring in a CV").click();
-  const dialog = page.getByRole("dialog", { name: "Bring in a CV" });
+  await button(page, "Add a CV").click();
+  const dialog = page.getByRole("dialog", { name: "Add a CV" });
   await dialog.getByRole("textbox").fill(CV);
   await dialog.getByRole("button", { name: "Read the text" }).click();
   await expect(dialog.getByRole("status")).toContainText("already in your profile");

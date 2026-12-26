@@ -32,7 +32,7 @@ async function open(page: Page, text = JOB, address = ""): Promise<void> {
 
 test("a requirement and its note select each other, and Escape selects nothing", async ({ page }) => {
   await open(page);
-  await expect(state(page, "Python")).toContainText("Shown");
+  await expect(state(page, "Python")).toContainText("On the CV");
   await said(page, "Python").click();
   await expect(state(page, "Python")).toHaveAttribute("aria-pressed", "true");
   await state(page, "falconry").click();
@@ -59,7 +59,7 @@ test("a new fact answers the requirement and is in the CV and in the profile", a
   await note(page, "falconry").getByRole("button", { name: "Add a fact" }).click();
   await page.keyboard.type("Falconry");
   await page.keyboard.press("Enter");
-  await expect(state(page, "falconry")).toContainText("Shown");
+  await expect(state(page, "falconry")).toContainText("On the CV");
   await expect(state(page, "falconry")).toBeFocused();
   await page.getByRole("button", { name: "Profile", exact: true }).click();
   const texts = (): Promise<string[]> =>
@@ -77,13 +77,13 @@ test("words that the profile has are offered, so that nobody writes them twice",
   await note(page, "Kubernetes").getByRole("button", { name: "Add a fact" }).click();
   await page.keyboard.type("docker");
   await note(page, "Kubernetes").getByRole("button", { name: "Docker" }).click();
-  await expect(state(page, "Kubernetes")).toContainText("Shown");
+  await expect(state(page, "Kubernetes")).toContainText("On the CV");
 });
 
 test("two answers that go away at once are both gone", async ({ page }) => {
   await open(page);
   await state(page, "Python").click();
-  const wrong = note(page, "Python").getByRole("button", { name: "It does not answer this" });
+  const wrong = note(page, "Python").getByRole("button", { name: "No, it does not" });
   const count = await wrong.count();
   expect(count).toBeGreaterThan(1);
   // Both clicks happen before the page can show the first one.
@@ -99,11 +99,11 @@ test("the person says that something is missing, or does not matter, and can go 
   await note(page, "falconry").getByRole("button", { name: "I do not have it" }).click();
   await expect(state(page, "falconry")).toContainText("Missing");
   await expect(state(page, "falconry")).toBeFocused();
-  await note(page, "falconry").getByRole("button", { name: "Propose again" }).click();
+  await note(page, "falconry").getByRole("button", { name: "Let the app choose" }).click();
   await expect(state(page, "falconry")).toContainText("Unclear");
-  await note(page, "falconry").getByRole("button", { name: "Does not matter", exact: true }).last().click();
-  await expect(state(page, "falconry")).toContainText("Does not matter");
-  await note(page, "falconry").getByRole("button", { name: "It matters" }).click();
+  await note(page, "falconry").getByRole("button", { name: "Ignore this", exact: true }).last().click();
+  await expect(state(page, "falconry")).toContainText("Ignored");
+  await note(page, "falconry").getByRole("button", { name: "Stop ignoring" }).click();
   await expect(state(page, "falconry")).toContainText("Unclear");
 });
 
@@ -175,7 +175,7 @@ test("a CV that cannot be made says so, and the page keeps the last one", async 
   });
   await state(page, "falconry").click();
   await note(page, "falconry").getByRole("button", { name: "I do not have it" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "could not make the CV" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "could not update the CV" })).toBeVisible();
   await expect(page.locator("[data-page] img")).toBeVisible();
   isBroken = false;
   await page.getByRole("button", { name: "Try again" }).click();
@@ -257,7 +257,7 @@ test("the CV changes its language, length and letters", async ({ page }) => {
     await expect(page.getByRole("combobox", { name: list })).toContainText(option);
     if (list !== "Length of the CV") await expect.poll(() => image.getAttribute("src")).not.toBe(old);
   };
-  await changes("Letters", "Book");
+  await changes("Font", "Book");
   await changes("Length of the CV", "2 pages");
   await changes("Language of the CV", "Español");
   await expect(page.locator("button[data-line]").first()).toHaveAttribute("lang", "es");
@@ -320,15 +320,15 @@ test("a place that refuses the file says what to do, and a closed dialog says no
 
 test("the text that a machine reads follows the CV and the type of file", async ({ page }) => {
   await open(page);
-  const read = page.getByRole("button", { name: "What a machine reads" });
+  const read = page.getByRole("button", { name: "What a program reads in this file" });
   await read.click();
-  const text = page.getByRole("region", { name: "What a machine reads" });
+  const text = page.getByRole("region", { name: "What a program reads in this file" });
   await expect(text).toContainText("Ben Carter");
   await expect(text).toContainText("Python");
   await page.getByRole("combobox", { name: "Type of file" }).click();
   await page.getByRole("option", { name: "Word" }).click();
   await expect(text).toContainText("Ben Carter");
-  await page.getByRole("combobox", { name: "Letters" }).click();
+  await page.getByRole("combobox", { name: "Font" }).click();
   await page.getByRole("option", { name: "Book", exact: true }).click();
   await expect(text).toContainText("Python");
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -344,7 +344,7 @@ test("a sign that a PDF cannot show leads to its line", async ({ page }) => {
   await note(page, "falconry").getByRole("button", { name: "Add a fact" }).click();
   await page.keyboard.insertText("Falconry \u{1F985}");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("A PDF cannot show these signs", { exact: false })).toBeVisible();
+  await expect(page.getByText("A PDF cannot show these characters", { exact: false })).toBeVisible();
   await page.locator("[data-sheet] li").getByRole("button", { name: "Falconry" }).click();
   await expect(line(page, "Falconry").first()).toHaveAttribute("aria-pressed", "true");
   await save(page, "PDF");
@@ -366,18 +366,18 @@ test("warnings stay on the page without a CV, and when the requirement does not 
   await expect(page.getByText("The app could not make the CV for this job.", { exact: false })).toBeVisible();
   const signs = page.getByRole("region", { name: "Signs of a scam" });
   await expect(signs).toContainText("Asks you for money: Pagar $350");
-  await expect(state(page, "for their age")).toContainText("Federal Labor Law, articles 3 and 133");
+  await expect(state(page, "because of their age")).toContainText("Federal Labor Law, articles 3 and 133");
   await page.unroute("**/core");
 
   await page.getByRole("button", { name: "Try again" }).click();
   const age = state(page, "Edad de 18 a 28 años");
   await age.click();
   await note(page, "Edad de 18 a 28 años")
-    .getByRole("button", { name: "Does not matter", exact: true })
+    .getByRole("button", { name: "Ignore this", exact: true })
     .last()
     .click();
-  await expect(age).toContainText("Does not matter");
-  await expect(state(page, "for their age")).toBeVisible();
+  await expect(age).toContainText("Ignored");
+  await expect(state(page, "because of their age")).toBeVisible();
 });
 
 test("a sign of a scam leads to its words and says why", async ({ page }) => {

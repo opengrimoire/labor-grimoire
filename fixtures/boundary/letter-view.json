@@ -62,7 +62,7 @@
       },
       "language": "es",
       "place": "lead",
-      "text": "De mi experiencia, esto responde a lo que piden:",
+      "text": "Mi experiencia relacionada con este puesto:",
       "trouble": null
     },
     {
@@ -94,8 +94,8 @@
     }
   ],
   "ready": {
-    "revision": "a86794cd84298a35a2d737ae6726d45f",
-    "text": "Hola, Casa Nube:\n\nMe dirijo a ustedes para postularme al puesto de Cocinera de línea en Casa Nube.\n\nMe gusta el orden en la cocina.\n\nDe mi experiencia, esto responde a lo que piden:\n\n- Registré hasta 80 llegadas al día\n\nVivo cerca.\n\nAtentamente,\n\nLucía Ferrer"
+    "revision": "759b4822cefba26ac7275f64dbe8a7e5",
+    "text": "Hola, Casa Nube:\n\nMe dirijo a ustedes para postularme al puesto de Cocinera de línea en Casa Nube.\n\nMe gusta el orden en la cocina.\n\nMi experiencia relacionada con este puesto:\n\n- Registré hasta 80 llegadas al día\n\nVivo cerca.\n\nAtentamente,\n\nLucía Ferrer"
   },
   "row": {
     "about": {
@@ -118,5 +118,5 @@
     "next": null,
     "state": "needs_you"
   },
-  "words": 46
+  "words": 43
 }

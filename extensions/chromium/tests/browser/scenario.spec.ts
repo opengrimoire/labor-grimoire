@@ -77,8 +77,8 @@ for (const job of JOBS) {
     const { address, pages } = formPage(job.form);
     const page = await desk.visit(address, pages);
     const popup = await fillFromPopup(desk, page, job.title);
-    const shown = await popup.shows("Filled:");
-    annotations.push({ type: "result", description: /Filled: \d+/u.exec(shown)?.[0].toLowerCase() ?? "" });
+    const shown = await popup.shows("Filled in:");
+    annotations.push({ type: "result", description: /Filled in: \d+/u.exec(shown)?.[0].toLowerCase() ?? "" });
     await expect(page.getByLabel(/email/iu)).toHaveValue("ben.carter@example.com");
     await expect(page.getByText(/^Ben Carter CV\.pdf/u)).toBeVisible();
     expect((await saved(desk, job)).state).not.toBe("sent");

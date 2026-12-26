@@ -45,14 +45,14 @@ test("a followed company shows its open jobs in the country of the person", asyn
   await expect(followed(page)).toContainText("4 jobs");
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText("Panadera de turno matutino");
-  await page.getByRole("button", { name: "Also show 1 job that names no country" }).click();
+  await page.getByRole("button", { name: "Also show 1 job that does not name a country" }).click();
   await expect(rows(page)).toHaveCount(3);
   await choose(page, "Country", "Any country");
   await expect(rows(page)).toHaveCount(4);
   await page.getByRole("checkbox", { name: "Remote" }).click();
   await expect(rows(page)).toHaveCount(1);
   await page.getByRole("searchbox", { name: "Search in these jobs" }).fill("panadera");
-  await expect(page.getByText("No job fits this choice.")).toBeVisible();
+  await expect(page.getByText("No jobs match these filters.")).toBeVisible();
   await page.getByRole("button", { name: "Show all jobs" }).click();
   await expect(rows(page)).toHaveCount(4);
   await choose(page, "Language", "Español");
@@ -181,7 +181,7 @@ test("the companies with jobs in the country of the person are one press away", 
   await expect(here.getByRole("listitem")).toHaveCount(80);
   const second = here.getByRole("listitem").nth(1);
   await second.getByRole("button").click();
-  await expect(second).toContainText("You follow it");
+  await expect(second).toContainText("Following");
   await expect(second).toBeFocused();
   // A name in the field is another question, and the list comes back when the field is empty.
   await field(page).fill("bosch");
@@ -200,7 +200,7 @@ test("a link that writes the name of a board in another way finds the same compa
   await follow(page, BOARD);
   await expect(followed(page)).toContainText("4 jobs");
   await field(page).fill("https://jobs.lever.co/Casa-Nube");
-  await expect(page.getByText("You follow it", { exact: true })).toBeVisible();
+  await expect(page.getByText("Following", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Follow / })).toHaveCount(0);
 });
 

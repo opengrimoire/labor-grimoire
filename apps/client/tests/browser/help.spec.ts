@@ -24,7 +24,7 @@ const dialog = (page: Page): Locator => page.getByRole("dialog");
 /** Turns the help on in the settings. */
 async function turnOn(page: Page): Promise<void> {
   await button(page, "Settings").click();
-  await page.getByRole("checkbox", { name: "Offer the help of an AI" }).check();
+  await page.getByRole("checkbox", { name: "Offer AI help" }).check();
 }
 
 /** Opens the job at Marrow Pay with the help on. */
@@ -60,7 +60,7 @@ async function asked(page: Page): Promise<Asked> {
 async function answer(page: Page, code: string, rest: object): Promise<void> {
   const json = JSON.stringify({ request: code, ...rest }, null, 2);
   await dialog(page)
-    .getByRole("textbox", { name: "Answer of the chat" })
+    .getByRole("textbox", { name: "Answer from the chat" })
     .fill(`Sure! Here it is:\n\n\`\`\`json\n${json}\n\`\`\`\nTell me if you want changes.`);
   await button(dialog(page), "Read the answer").click();
 }
@@ -83,7 +83,7 @@ test("with the help off no page offers it, and turning it off takes its proposal
   await expect(offers(page, "fact")).toHaveCount(1);
 
   await button(page, "Settings").click();
-  await page.getByRole("checkbox", { name: "Offer the help of an AI" }).uncheck();
+  await page.getByRole("checkbox", { name: "Offer AI help" }).uncheck();
   await button(page, "Jobs").click();
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Marrow Pay" }).click();
   await expect(page.locator("[data-page] img")).toHaveCount(1);
@@ -112,7 +112,7 @@ test("a wrong answer says what to do, and the window waits for a better one", as
   await openJob(page);
   await button(page, "Reword with an AI").click();
   const { code, numbered } = await asked(page);
-  const field = dialog(page).getByRole("textbox", { name: "Answer of the chat" });
+  const field = dialog(page).getByRole("textbox", { name: "Answer from the chat" });
   const says = async (said: string, reason: RegExp): Promise<void> => {
     await field.fill(said);
     await button(dialog(page), "Read the answer").click();
@@ -168,7 +168,7 @@ test("what is true becomes a fact, and then the proposal can be used", async ({ 
   const { code } = await asked(page);
   await answer(page, code, { lines: [{ fact: 1, text: "Built things for 975 shops" }] });
   const offer = offers(page, "fact").first();
-  await button(offer, "It is true").click();
+  await button(offer, "It is true, add it").click();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
   await offer.getByRole("button", { name: /^Add/u }).click();
@@ -184,9 +184,9 @@ test("a consent has no way to become a fact", async ({ page }) => {
   await answer(page, code, { lines: [{ fact: 1, text: "I agree to the privacy policy" }] });
   const offer = offers(page, "fact").first();
   await expect(offer.getByText("Only you can say this:")).toBeVisible();
-  await expect(button(offer, "It is true")).toHaveCount(0);
+  await expect(button(offer, "It is true, add it")).toHaveCount(0);
   await expect(button(offer, "Use")).toHaveCount(0);
-  await button(offer, "Leave").click();
+  await button(offer, "Discard").click();
   await expect(offers(page, "fact")).toHaveCount(0);
 });
 
@@ -318,7 +318,7 @@ test("a file that was hard to read gets another reading, and an undo takes it ba
     skills: [{ text: "Excel", lines: [at("Excel")] }],
   });
   const offer = offers(page, "cv");
-  await expect(offer.getByText("Jobs and studies")).toBeVisible();
+  await expect(offer.getByText("Jobs and education")).toBeVisible();
   await button(offer, "Use").click();
   await expect(offers(page, "cv")).toHaveCount(0);
   const role = page.getByRole("textbox", { name: "Your position" }).first();

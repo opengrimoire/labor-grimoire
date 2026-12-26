@@ -48,7 +48,7 @@ test("a job that was sent shows what was sent, and not the profile of today", as
 
   // One step back is the application that the person can change again.
   await button(page, "Sent").click();
-  await page.getByRole("menuitem", { name: "One step back" }).click();
+  await page.getByRole("menuitem", { name: "Go back to the previous status" }).click();
   await expect(button(page, "Save the CV")).toBeVisible();
   await expect(day(page)).toHaveCount(0);
   await button(page, "Undo").click();

@@ -35,7 +35,9 @@ test("the letter is ready when the person writes why, and an undo takes that bac
   await open(page);
   await expect(page.getByText("The app does not know yet if the form takes a letter.")).toBeVisible();
   await expect(save(page)).toBeDisabled();
-  await expect(page.getByText("The letter still needs why you want to work at this company.")).toBeVisible();
+  await expect(
+    page.getByText("The letter still needs to say why you want to work at this company."),
+  ).toBeVisible();
   await part(page, "Why this company").fill(WHY);
   await expect(save(page)).toBeEnabled();
   await page.getByRole("button", { name: "CV", exact: true }).click();
@@ -71,7 +73,7 @@ test("a file of the letter is old after another typeface", async ({ page }) => {
   await page.getByRole("menuitem", { name: "PDF" }).click();
   await expect(page.getByText(/Saved as .*Cover letter\.pdf/u)).toBeVisible();
   await page.getByRole("button", { name: "CV", exact: true }).click();
-  await page.getByRole("combobox", { name: "Letters" }).click();
+  await page.getByRole("combobox", { name: "Font" }).click();
   await page.getByRole("option", { name: "Book" }).click();
   await page.getByRole("button", { name: "Cover letter", exact: true }).click();
   await expect(save(page)).toBeEnabled();
@@ -142,10 +144,10 @@ test("a paragraph can be written, translated and removed in the profile", async 
 test("to start again leaves the letter as the app proposes it", async ({ page }) => {
   await open(page);
   const greeting = await part(page, "Greeting").inputValue();
-  await expect(page.getByRole("button", { name: "Start again" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start the letter over" })).toHaveCount(0);
   await part(page, "Greeting").fill("Hello,");
   await part(page, "Why this company").fill(WHY);
-  await page.getByRole("button", { name: "Start again" }).click();
+  await page.getByRole("button", { name: "Start the letter over" }).click();
   await expect(part(page, "Greeting")).toHaveValue(greeting);
   await expect(part(page, "Why this company")).toHaveValue("");
   await expect(letter(page)).toBeFocused();

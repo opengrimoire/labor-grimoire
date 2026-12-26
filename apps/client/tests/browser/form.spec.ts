@@ -87,7 +87,7 @@ test("an answer to other words is only a proposal, and goes back to one when the
   await salary.getByRole("button", { name: "Use", exact: true }).click();
   await expect(copyIt).toBeVisible();
   await salary.getByRole("button", { name: /^Options/u }).click();
-  await page.getByRole("menuitem", { name: "Take back the answer" }).click();
+  await page.getByRole("menuitem", { name: "Remove the answer" }).click();
   await expect(salary.getByText("Your answer to")).toBeVisible();
   await expect(copyIt).toHaveCount(0);
 });
@@ -95,7 +95,9 @@ test("an answer to other words is only a proposal, and goes back to one when the
 test("the app proposes nothing for a private question or one that it does not know", async ({ page }) => {
   await open(page);
   await expect(row(page, "Gender")).toContainText("Only you can answer this, on the page.");
-  await expect(row(page, "piglets")).toContainText("Not recognized. Answer it on the page.");
+  await expect(row(page, "piglets")).toContainText(
+    "The app does not recognize this question. Answer it on the page.",
+  );
   await expect(row(page, "Gender").getByRole("button")).toHaveCount(0);
   await expect(row(page, "piglets").getByRole("button")).toHaveCount(0);
 });
@@ -111,7 +113,7 @@ test("the address comes from the posting, and a text that is none stays to be co
   await page.getByRole("button", { name: /^Where you apply/u }).click();
   await page.getByRole("textbox", { name: "Where you apply" }).fill("call us");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert").getByText("This is not the address of a page")).toBeVisible();
+  await expect(page.getByRole("alert").getByText("This is not a web address")).toBeVisible();
   await page.getByRole("button", { name: /^Where you apply/u }).click();
   await page.getByRole("textbox", { name: "Where you apply" }).fill("jobs.marrowpay.example.com/backend");
   await page.keyboard.press("Enter");

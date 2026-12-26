@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { enlargeText, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
+import { askTravel, prepareJobs } from "./forms";
 import { addJobs, LONG_JOB, posting } from "./postings";
 
 async function openTwoLanguages(page: Page): Promise<void> {
@@ -62,6 +63,30 @@ async function openLongJob(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: /^(All jobs|Todas las vacantes)$/u })).toBeVisible();
 }
 
+/** Jobs with questions, a letter to finish and one job that was sent, on the page of the day. */
+async function openToday(page: Page): Promise<void> {
+  const id = randomUUID();
+  await page.goto(`/?person=ben-carter&page=${id}`);
+  await addJobs(page, id, [posting("ben-carter-1"), LONG_JOB]);
+  await prepareJobs(page, id, await askTravel(page, id));
+  await page.reload();
+  await expect(page.getByRole("region", { name: /^(Questions|Preguntas)$/u })).toBeVisible();
+}
+
+async function openLetter(page: Page): Promise<void> {
+  await openLongJob(page);
+  await page.getByRole("button", { name: /^(Cover letter|Carta de presentación|Carta)$/u }).click();
+  await expect(page.getByRole("button", { name: /^(Save the letter|Guardar la carta)$/u })).toBeVisible();
+}
+
+/** The settings with each of their parts open. */
+async function openSettings(page: Page): Promise<void> {
+  await page.goto(`/?person=ben-carter&page=${randomUUID()}`);
+  await goTo(page, /^(Settings|Ajustes)$/u);
+  await page.getByRole("checkbox", { name: /^(Offer AI help|Ofrecer la ayuda de una IA)$/u }).check();
+  await page.getByRole("button", { name: /^(Prepare the extension|Preparar la extensión)$/u }).click();
+  await expect(page.getByText(/“(Developer mode|Modo de desarrollador)”/u)).toBeVisible();
+}
 const CASES: readonly (readonly [string, (page: Page) => Promise<unknown>])[] = [
   ["the first page", (page) => page.goto("/")],
   ["a person without jobs", (page) => openResume(page, WITHOUT_JOBS)],
@@ -72,6 +97,9 @@ const CASES: readonly (readonly [string, (page: Page) => Promise<unknown>])[] = 
   ["an application to a very long job", openLongJob],
   ["the jobs of a company", openCompanies],
   ["a search of remote jobs", openRemote],
+  ["the page of the day", openToday],
+  ["a letter", openLetter],
+  ["the settings", openSettings],
 ];
 
 /** The elements whose text goes out of the window or out of their own box. */
@@ -105,6 +133,12 @@ function wideChildren(page: Page): Promise<string[]> {
   );
 }
 
+/** What axe finds that keeps a person from using the page. */
+async function seriousProblems(page: Page): Promise<unknown[]> {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+}
+
 /** Opens a hard case in windows of three widths, with text of the usual size and twice as large. */
 function checkCase(name: string, open: (page: Page) => Promise<unknown>): void {
   for (const isLarge of [false, true]) {
@@ -115,10 +149,11 @@ function checkCase(name: string, open: (page: Page) => Promise<unknown>): void {
         await page.setViewportSize({ width, height: 900 });
         expect(await cutElements(page), String(width)).toEqual([]);
         expect(await wideChildren(page), String(width)).toEqual([]);
-        const { violations } = await new AxeBuilder({ page }).analyze();
-        const serious = violations.filter(({ impact }) => impact === "serious" || impact === "critical");
-        expect(serious, String(width)).toEqual([]);
+        expect(await seriousProblems(page), String(width)).toEqual([]);
       }
+      await page.emulateMedia({ colorScheme: "dark" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      expect(await seriousProblems(page), "the dark theme").toEqual([]);
     });
   }
 }
@@ -132,4 +167,7 @@ test.describe("in Spanish", () => {
   checkCase("an application to a very long job", openLongJob);
   checkCase("the jobs of a company", openCompanies);
   checkCase("a search of remote jobs", openRemote);
+  checkCase("the page of the day", openToday);
+  checkCase("a letter", openLetter);
+  checkCase("the settings", openSettings);
 });

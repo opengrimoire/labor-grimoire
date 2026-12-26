@@ -95,8 +95,10 @@ test("a letter that a form asks for, and files that could not be made, are on th
   });
   await prepareJobs(page, id, ids.slice(1, 2));
   await page.reload();
-  await expect(part(page, "Without files")).toContainText("A PDF cannot show one of the signs");
-  await expect(part(page, "Without files").getByRole("button", { name: "Prepare again" })).toBeVisible();
+  await expect(part(page, "Files not made")).toContainText("A PDF cannot show one of the characters");
+  await expect(
+    part(page, "Files not made").getByRole("button", { name: "Make the files again" }),
+  ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const letter = part(page, "Letters to finish").getByRole("button", { name: /^Driver/u });
   await letter.click();
@@ -111,7 +113,7 @@ test("without a job the profile is first, and an empty page says that nothing wa
   await expect(button(page, "Profile")).toHaveAttribute("aria-current", "page");
   await expect(today(page)).toHaveText("Today");
   await today(page).click();
-  await expect(page.getByText("Nothing needs you now.")).toBeVisible();
+  await expect(page.getByText("Nothing needs your attention now.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -143,7 +145,7 @@ test("an application that waits too long for an answer comes back, until the per
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
 
-  await baker.getByRole("button", { name: "I wrote to them again today" }).click();
+  await baker.getByRole("button", { name: "I followed up today" }).click();
   await expect(baker).toHaveCount(0);
   await expect(today(page)).toHaveText(/Today\s*1$/u);
   await expect(heading(page, "Today")).toBeFocused();
@@ -151,10 +153,10 @@ test("an application that waits too long for an answer comes back, until the per
   await expect(baker).toBeVisible();
 
   await baker.getByRole("button", { name: "Sent", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Nobody answered" }).click();
+  await page.getByRole("menuitem", { name: "They did not reply" }).click();
   await expect(baker).toHaveCount(0);
   await again.getByRole("button", { name: "Sent", exact: true }).click();
   await page.getByRole("menuitem", { name: "Do not remind me" }).click();
   await expect(again).toHaveCount(0);
-  await expect(page.getByText("Nothing needs you now.")).toBeVisible();
+  await expect(page.getByText("Nothing needs your attention now.")).toBeVisible();
 });

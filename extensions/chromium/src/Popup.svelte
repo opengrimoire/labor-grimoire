@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Language } from "$lib/backend/profile";
   import { showDay } from "$lib/jobs/days";
   import Button from "$lib/ui/Button.svelte";
@@ -19,6 +20,7 @@
 
   const { t, language, popup, onrenew }: Props = $props();
   const view = $derived(popup.view);
+  const kind = $derived(view.is);
   const details = $derived(view.is === "found" ? detailsOf(view.job) : "");
 
   /** What the person wrote over the fields of the page. */
@@ -28,6 +30,16 @@
   function detailsOf({ place, salary, contract, posted }: FoundJob): string {
     const day = posted === "" ? "" : t.posted(showDay(posted, language));
     return [place, salary, contract, day].filter((text) => text !== "").join(" · ");
+  }
+
+  /** Puts the keyboard at the start of another view, because the button that had the focus went away with the old one. */
+  function startAt(part: HTMLElement): void {
+    let last = untrack(() => kind);
+    $effect(() => {
+      if (kind === last) return;
+      last = kind;
+      if (document.activeElement === document.body) part.focus();
+    });
   }
 </script>
 
@@ -41,7 +53,7 @@
   </Button>
 {/snippet}
 
-<div class="p-4" aria-live="polite">
+<div class="p-4 outline-none" aria-live="polite" tabindex="-1" {@attach startAt}>
   {#if view.is === "looking"}
     <p class="late text-text-2">{t.working}</p>
   {:else if view.is === "old"}

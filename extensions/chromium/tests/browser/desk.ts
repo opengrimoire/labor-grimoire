@@ -40,6 +40,24 @@ async function buildHost(): Promise<string> {
   throw new Error("cargo built no program");
 }
 
+/** The most presses of Tab that a person needs in the popup. */
+const MOST_STOPS = 40;
+
+/** The keys that move in the popup, as the protocol of the browser names them. */
+const KEYS = {
+  Tab: { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, text: "" },
+  Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
+  Space: { key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " " },
+} as const;
+
+/** Where the focus is in the popup. */
+export interface FocusStop {
+  readonly name: string;
+  readonly isPage: boolean;
+  readonly isRadio: boolean;
+  readonly isSeen: boolean;
+}
+
 /** The popup of the extension, which only the protocol of the browser reaches. */
 export class OpenPopup {
   readonly #browser: CDPSession;
@@ -135,6 +153,43 @@ export class OpenPopup {
       })()`);
       return isPressed === true || undefined;
     });
+  }
+
+  /** Goes with Tab to the control with these words, presses it with its key, and returns what every stop showed. */
+  async pressWithKeys(name: string): Promise<readonly FocusStop[]> {
+    const stops: FocusStop[] = [];
+    for (let step = 0; step < MOST_STOPS; step += 1) {
+      await this.#key("Tab");
+      const stop = await this.focused();
+      stops.push(stop);
+      if (stop.name.startsWith(name)) {
+        await this.#key(stop.isRadio ? "Space" : "Enter");
+        return stops;
+      }
+    }
+    throw new Error(`Tab does not reach "${name}", only ${stops.map((stop) => stop.name).join(", ")}`);
+  }
+
+  /** The control that has the focus, and if a person can see that it has it. */
+  async focused(): Promise<FocusStop> {
+    const stop = await this.run(`(() => {
+      const one = document.activeElement ?? document.body;
+      // A radio button is invisible, and its row has the line.
+      const style = getComputedStyle(one.type === "radio" ? one.closest("label") : one);
+      return {
+        name: (one.ariaLabel ?? one.labels?.[0]?.innerText ?? one.innerText).trim(),
+        isPage: one === document.body,
+        isRadio: one.type === "radio",
+        isSeen: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0,
+      };
+    })()`);
+    return stop as FocusStop;
+  }
+
+  async #key(code: keyof typeof KEYS): Promise<void> {
+    const { text, ...event } = KEYS[code];
+    await this.#send("Input.dispatchKeyEvent", { ...event, type: text ? "keyDown" : "rawKeyDown", text });
+    await this.#send("Input.dispatchKeyEvent", { ...event, type: "keyUp" });
   }
 
   /** Closes the popup, as a press on the page does. */

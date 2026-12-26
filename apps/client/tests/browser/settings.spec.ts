@@ -24,7 +24,7 @@ test("the app prepares the extension and says how to load it", async ({ page, co
 
   await part.getByRole("button", { name: "Copy brave://extensions" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("brave://extensions");
-  await part.getByRole("button", { name: "Copy the folder" }).click();
+  await part.getByRole("button", { name: "Copy the folder path" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/labor-grimoire$/u);
 });
 

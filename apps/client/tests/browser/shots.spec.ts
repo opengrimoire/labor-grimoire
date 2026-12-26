@@ -393,7 +393,7 @@ for (const width of WIDTHS) {
         await page.locator("[data-page] img").first().waitFor({ state: "attached" });
         const side = page.getByRole("button", { name: "CV", exact: true });
         if (await side.isVisible()) await side.click();
-        await page.getByRole("button", { name: "Lo que lee una máquina" }).click();
+        await page.getByRole("button", { name: "Lo que un programa lee en este archivo" }).click();
         await page.getByRole("button", { name: "Guardar el CV" }).click();
         await page.getByRole("menuitem", { name: "PDF" }).click();
         await page.getByText("Se guardó como").waitFor();
@@ -451,7 +451,7 @@ for (const width of WIDTHS) {
     test(`bring ${look}`, ({ browser }) =>
       shoot(browser, `bring-${look}`, { width, theme }, async (page) => {
         await page.goto("/?person=ben-carter");
-        await page.getByRole("button", { name: "Bring in a CV" }).click();
+        await page.getByRole("button", { name: "Add a CV" }).click();
         await page.getByRole("dialog").waitFor();
       }));
 

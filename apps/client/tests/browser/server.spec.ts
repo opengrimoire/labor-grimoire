@@ -16,7 +16,8 @@ const KEY = "an-invented-key";
 const button = (page: Page | Locator, name: string): Locator =>
   page.getByRole("button", { name, exact: true });
 const dialog = (page: Page): Locator => page.getByRole("dialog");
-const settings = (page: Page): Locator => page.getByRole("region", { name: "Your own key" });
+const settings = (page: Page): Locator =>
+  page.getByRole("region", { name: "Connect an AI with your own key" });
 
 /** Opens the settings with the help on. */
 async function begin(page: Page): Promise<void> {
@@ -24,7 +25,7 @@ async function begin(page: Page): Promise<void> {
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, [JOB]);
   await button(page, "Settings").click();
-  await page.getByRole("checkbox", { name: "Offer the help of an AI" }).check();
+  await page.getByRole("checkbox", { name: "Offer AI help" }).check();
 }
 
 /** Types a server in its form. */
@@ -53,7 +54,7 @@ test("a server is connected in the settings, and its key does not come back", as
   await connect(page, "http://models.example", KEY);
   await expect(settings(page).getByText(/must start with https/u)).toBeVisible();
   await connect(page, "https://nobody.example", KEY);
-  await expect(settings(page).getByText(/cannot reach the service/u)).toBeVisible();
+  await expect(settings(page).getByText(/cannot connect to the service/u)).toBeVisible();
   await connect(page, "https://models.example", "wrong-key");
   await expect(settings(page).getByText("The service does not accept the key.")).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).analyze();

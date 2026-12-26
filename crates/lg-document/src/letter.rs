@@ -20,10 +20,8 @@ pub fn usual(place: Place, title: &str, company: &str, language: Language) -> Op
         (Place::Purpose, _) => return Some(purpose(&clean(title), &clean(company), language)),
         (Place::Greeting, Language::Es) => "A quien corresponda:",
         (Place::Greeting, Language::En) => "Dear hiring team,",
-        (Place::Lead, Language::Es) => "De mi experiencia, esto responde a lo que piden:",
-        (Place::Lead, Language::En) => {
-            "This is the part of my experience that fits what you ask for:"
-        }
+        (Place::Lead, Language::Es) => "Mi experiencia relacionada con este puesto:",
+        (Place::Lead, Language::En) => "My experience related to this position:",
         (Place::Farewell, Language::Es) => "Atentamente,",
         (Place::Farewell, Language::En) => "Kind regards,",
         (Place::Opening | Place::Why | Place::Closing, _) => return None,

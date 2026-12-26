@@ -85,8 +85,8 @@ const fn headings(language: Language) -> [&'static str; 13] {
             "Company",
             "Place",
             "Salary",
-            "Type of contract",
-            "State",
+            "Contract type",
+            "Status",
             "Saved on",
             "Sent on",
             "Ended on",
@@ -148,7 +148,7 @@ fn contacts(contacts: &[Contact]) -> String {
 /// The words of the interface for a state.
 const fn state(state: Shown, language: Language) -> &'static str {
     match (state, language) {
-        (Shown::NeedsYou, Language::Es) => "Te espera",
+        (Shown::NeedsYou, Language::Es) => "Con pendientes",
         (Shown::NeedsYou, Language::En) => "Needs you",
         (Shown::Ready, Language::Es) => "Lista",
         (Shown::Ready, Language::En) => "Ready",
@@ -174,10 +174,10 @@ const fn ended(outcome: Outcome, language: Language) -> &'static str {
         (Outcome::OfferDeclined, Language::En) => "Offer declined",
         (Outcome::Rejected, Language::Es) => "Dijeron que no",
         (Outcome::Rejected, Language::En) => "They said no",
-        (Outcome::Withdrawn, Language::Es) => "La dejaste",
-        (Outcome::Withdrawn, Language::En) => "Left by you",
+        (Outcome::Withdrawn, Language::Es) => "La descartaste",
+        (Outcome::Withdrawn, Language::En) => "You dropped it",
         (Outcome::NoAnswer, Language::Es) => "Sin respuesta",
-        (Outcome::NoAnswer, Language::En) => "No answer",
+        (Outcome::NoAnswer, Language::En) => "No reply",
     }
 }
 
