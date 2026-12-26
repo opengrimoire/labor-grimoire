@@ -18,6 +18,7 @@ missing_docs = "warn"
 unwrap_used = "warn"
 
 [workspace.dependencies]
+lg-ai = { path = "crates/lg-ai" }
 lg-app = { path = "crates/lg-app" }
 lg-core = { path = "crates/lg-core" }
 lg-document = { path = "crates/lg-document" }

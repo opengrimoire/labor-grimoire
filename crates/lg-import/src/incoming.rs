@@ -31,6 +31,16 @@ pub fn incoming(sheet: &Sheet) -> Incoming {
         .map(|line| spaced(&line.text()))
         .collect();
     let details = details(&draft, &lines);
+    finished(&draft, language, lines, details)
+}
+
+/// What a dossier receives from a draft. Each line that nothing has is in "not placed".
+pub(crate) fn finished(
+    draft: &Draft,
+    language: Language,
+    lines: Vec<String>,
+    details: Vec<IncomingDetail>,
+) -> Incoming {
     let mut unplaced = Vec::new();
     let mut entries = Vec::new();
     for entry in &draft.entries {

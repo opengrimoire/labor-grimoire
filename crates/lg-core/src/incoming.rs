@@ -91,6 +91,39 @@ pub struct Incoming {
     pub unplaced: Vec<Passage>,
 }
 
+/// A job, a study or something similar in an [`Arrangement`]. An empty text is unknown.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ArrangedEntry {
+    /// What it is.
+    pub kind: EntryKind,
+    /// The position or the degree.
+    pub role: String,
+    /// The employer or the school.
+    pub organization: String,
+    /// City and state.
+    pub place: String,
+    /// The lines that name it and say its dates.
+    pub lines: Vec<usize>,
+    /// What the person did.
+    pub facts: Vec<Passage>,
+}
+
+/// Where the lines of a file belong, as somebody else says, such as a model. It is only a claim: the import compares
+/// each text with its lines.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Arrangement {
+    /// Paragraphs about the person.
+    pub introductions: Vec<Passage>,
+    /// Jobs, studies and similar.
+    pub entries: Vec<ArrangedEntry>,
+    /// What the person can do or use.
+    pub skills: Vec<Passage>,
+    /// Languages, with their level.
+    pub languages: Vec<Passage>,
+    /// Certificates.
+    pub certificates: Vec<Passage>,
+}
+
 impl Incoming {
     /// Whether each thing points at lines that exist.
     fn has_its_lines(&self) -> bool {

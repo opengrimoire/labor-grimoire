@@ -4,6 +4,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::time::Instant;
 
 mod archive;
+mod arranged;
 pub mod dates;
 mod details;
 mod docx;
@@ -18,6 +19,7 @@ mod rules;
 pub mod sheet;
 mod text;
 
+pub use arranged::arranged;
 use lg_core::incoming::Incoming;
 use serde::{Deserialize, Serialize};
 use sheet::Sheet;
