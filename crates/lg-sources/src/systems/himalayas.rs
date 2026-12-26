@@ -3,7 +3,7 @@
 //! Its terms for programs, clause 113 of <https://himalayas.app/terms>, ask for a visible link to the site, for its own
 //! link to apply without a change, for few requests, and that a job goes away when it expires.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use jiff::Timestamp;
 use jiff::civil::Date;
@@ -152,7 +152,7 @@ impl Given {
             title: self.title,
             company: self.company_name,
             places: self.location_restrictions.unwrap_or_default(),
-            is_remote: true,
+            is_remote: Some(true),
             contract: self.employment_type.into_iter().collect(),
             parts: vec![(String::new(), self.description.unwrap_or_default())],
             ..Raw::default()
@@ -218,7 +218,8 @@ fn address(search: &Search) -> Result<Address, Refusal> {
     Address::read(url.as_str())
 }
 
-/// The jobs of one part of an answer, without those that could not be read. Nothing when there are no more parts.
+/// The jobs of one part of an answer, each one once, without those that could not be read. Nothing when there are no
+/// more parts.
 fn read(bytes: &[u8]) -> Result<Option<Vec<RemoteJob>>, Unreadable> {
     let Answer { jobs } = serde_json::from_slice(bytes).map_err(|_| Unreadable)?;
     if jobs.is_empty() {
@@ -233,6 +234,11 @@ fn read(bytes: &[u8]) -> Result<Option<Vec<RemoteJob>>, Unreadable> {
     if read.is_empty() && all > 0 {
         return Err(Unreadable);
     }
+    let mut there = HashSet::new();
+    let read = read
+        .into_iter()
+        .filter(|job| there.insert(job.address.clone()))
+        .collect();
     Ok(Some(read))
 }
 
@@ -297,7 +303,7 @@ mod tests {
 
     #[test]
     fn a_job_keeps_the_link_of_the_site_and_names_who_can_do_it() {
-        let answer = format!(r#"{{"jobs":[{JOB},{{"title":"Broken"}}]}}"#);
+        let answer = format!(r#"{{"jobs":[{JOB},{JOB},{{"title":"Broken"}}]}}"#);
         let jobs = read(answer.as_bytes()).expect("an answer").expect("jobs");
         let [job] = &jobs[..] else {
             panic!("one job can be read: {jobs:?}")

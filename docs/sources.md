@@ -7,8 +7,8 @@ The app gets jobs from five places, in this order of value: text that the person
 `crates/lg-sources/src/net` keeps these rules, and nothing else in the app can open a connection to a site. `pnpm run check:rules` refuses network code in any other place.
 
 - The app asks a site only for something that the person did: a link that they pasted, a company that they follow, or a search.
-- It makes one request at a time to a service, and waits at least one second between two of them. The addresses of one service share this wait, also when each company has its own name there.
-- When a site asks to wait, the app waits as long as the site says. Without a time it waits 1, 5 and then 30 minutes. It never tries again by itself inside one request.
+- It makes one request at a time to an address of a service, and waits at least one second between two of them. At Recruitee and Personio each company has its own address, and all of them share this wait.
+- When a site asks to wait, the app waits as long as the site says, up to 7 days. Without a time it waits 1, 5 and then 30 minutes. It never tries again by itself inside one request.
 - It keeps the mark of the last answer (`ETag`), so a list that did not change is not sent again.
 - It says that it is a program, with a general name. It sends no cookies, no account and nothing about the person. A search sends its words and its country.
 - It reads only `https` and public addresses. It checks each step again when a site sends it to another address.
@@ -35,7 +35,7 @@ Each system gives the open jobs of a company to programs, without a key. The app
 
 These systems ask for no credit. The page "Find" still shows the name of the system of each job, with a link to the job.
 
-When Recruitee asks for its token, a followed company there says that the app could not read its jobs, and keeps the last ones with their day. A link of one job still works, because the app then reads the public page of the job. The same happens with any system that starts to want a key. Before that day, decide if the companies of Recruitee stay in the list.
+When Recruitee asks for its token, a followed company there says that the app could not read its jobs, and keeps the last ones with their day. A link of one job still works, because the app then reads the public page of the job. The same happens with any system that starts to answer that it wants a key (HTTP 401). After another refusal the app asks the person to paste the text. Before that day, decide if the companies of Recruitee stay in the list.
 
 ## Any other page
 

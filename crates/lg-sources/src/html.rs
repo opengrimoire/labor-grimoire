@@ -156,6 +156,8 @@ impl Lines {
 /// A mark that is open, and how many of the same name are open inside it.
 struct Open {
     name: String,
+    /// Lists that are open inside it.
+    lists: usize,
     count: usize,
 }
 
@@ -163,6 +165,7 @@ impl Open {
     fn new(name: &str) -> Self {
         Self {
             name: name.to_owned(),
+            lists: 0,
             count: 1,
         }
     }
@@ -176,6 +179,26 @@ impl Open {
             }
         }
         self.count == 0
+    }
+
+    /// Whether a mark ends this one without closing it. A page does not have to close a paragraph or an item of a list.
+    fn is_left_by(&mut self, name: &str, kind: TagKind) -> bool {
+        let is_start = kind == TagKind::StartTag;
+        match self.name.as_str() {
+            "p" => (is_start || name != "p") && (APART.contains(&name) || BLOCKS.contains(&name)),
+            "li" if matches!(name, "ul" | "ol") => {
+                if is_start {
+                    self.lists += 1;
+                    return false;
+                }
+                // The end of the list around it.
+                let is_around = self.lists == 0;
+                self.lists = self.lists.saturating_sub(1);
+                is_around
+            }
+            "li" => is_start && name == "li" && self.lists == 0,
+            _ => false,
+        }
     }
 }
 
@@ -301,11 +324,14 @@ impl State {
     fn tag(&mut self, tag: &Tag) {
         let name = &*tag.name;
         if let Some(silent) = &mut self.silent {
-            if silent.is_closed_by(name, tag.kind) {
+            let is_left = silent.is_left_by(name, tag.kind);
+            if is_left || silent.is_closed_by(name, tag.kind) {
                 self.silent = None;
                 self.is_data = false;
             }
-            return;
+            if !is_left {
+                return;
+            }
         }
         // The part and the title do not count the mark that opens them.
         for part in &mut self.parts {
@@ -493,6 +519,17 @@ mod tests {
             text(html),
             "What you do\n\nYou bake bread & cakes.\nEvery day.\n\n- Two years\n\n- Food handling\n\nDays\tMonday to Friday"
         );
+    }
+
+    #[test]
+    fn a_hidden_part_that_the_page_does_not_close_ends_where_it_should() {
+        assert_eq!(text("<p hidden>no<b>no</b><p>Seen"), "Seen");
+        assert_eq!(text("<div><p hidden>no</div>Seen"), "Seen");
+        assert_eq!(
+            text("<ul><li hidden>no<ul><li>no<li>no</ul><li>Seen</ul>"),
+            "- Seen"
+        );
+        assert_eq!(text("<ul><li hidden>no</ul><p>Seen</p>"), "Seen");
     }
 
     #[test]

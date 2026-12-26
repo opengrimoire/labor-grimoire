@@ -7,7 +7,7 @@ use crate::net::{Ask, Asker, Got, Refusal, Sites};
 use crate::systems::Board;
 
 /// The version of the readers of the systems. A change in what they read raises it, and then every list is read again.
-pub const READER: u32 = 1;
+pub const READER: u32 = 2;
 
 /// The most parts of one list. A list of a system with parts has 100 jobs in each one.
 const MOST_PARTS: usize = 30;

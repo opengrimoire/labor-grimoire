@@ -218,7 +218,7 @@ impl Application<'_> {
     /// leaves no doubt about.
     fn country(&self) -> Option<&str> {
         let chosen = self.form.answers.country.as_deref();
-        let named = country::named_in(&self.about.place);
+        let named = country::of_place(&self.about.place);
         let named = named.first().copied().filter(|_| named.len() == 1);
         chosen
             .or(named)

@@ -15,6 +15,10 @@ use crate::text::{Word, words};
 const OTHER_PLACE: [&str; 3] = ["new", "nuevo", "nueva"];
 /// The code of the country that shares its name with a state of the United States.
 const GEORGIA: &str = "GE";
+/// Countries with a name that is also a city or a region somewhere else, such as Granada in Spain.
+const ALSO_A_CITY: [&str; 16] = [
+    "BL", "DM", "GD", "GG", "GP", "JE", "JM", "JO", "LB", "LC", "MF", "MS", "RE", "SH", "SM", "WS",
+];
 /// A name with no more letters than this counts only in capital letters, because "us" is also a word.
 const LONGEST_SHORT_NAME: usize = 3;
 
@@ -143,6 +147,27 @@ pub fn named_in(text: &str) -> BTreeSet<&'static str> {
     found
 }
 
+/// The countries of a place as a job writes it, such as "Granada, España". A name that is also a city or a region
+/// counts only at the end of a longer place, such as "Beirut, Lebanon".
+#[must_use]
+pub fn of_place(text: &str) -> BTreeSet<&'static str> {
+    let mut found = BTreeSet::new();
+    for place in text.split(';') {
+        let mut parts = place
+            .split([',', '/', '|', '(', ')', '\u{2013}', '\u{2014}'])
+            .flat_map(|part| part.split(" - "))
+            .filter(|part| !words(part).is_empty());
+        let has_start = parts.next().is_some();
+        let last = parts.last().filter(|_| has_start).and_then(of_name);
+        found.extend(
+            named_in(place)
+                .into_iter()
+                .filter(|code| !ALSO_A_CITY.contains(code) || last == Some(*code)),
+        );
+    }
+    found
+}
+
 /// The code of a country from a text that is only its name, such as a field of a site. Here "Georgia" is a country.
 #[must_use]
 pub fn of_name(text: &str) -> Option<&'static str> {
@@ -209,6 +234,30 @@ mod tests {
             codes("Authorized to work in the US or Canada?"),
             ["CA", "US"]
         );
+    }
+
+    #[test]
+    fn a_city_with_the_name_of_a_country_is_not_the_country() {
+        let codes = |text| of_place(text).into_iter().collect::<Vec<_>>();
+        for text in [
+            "Guadalupe, Nuevo León",
+            "Jersey City, NJ",
+            "Lebanon, NH",
+            "Granada",
+            "Jamaica, NY",
+            "Santa Lucía",
+            "Atlanta, Georgia",
+            "",
+        ] {
+            assert_eq!(codes(text), [""; 0], "{text}");
+        }
+        assert_eq!(codes("Granada, España"), ["ES"]);
+        assert_eq!(codes("Beirut, Lebanon"), ["LB"]);
+        assert_eq!(codes("Remote (Jamaica)"), ["JM"]);
+        assert_eq!(codes("Ciudad de México"), ["MX"]);
+        assert_eq!(codes("Remote - Mexico"), ["MX"]);
+        assert_eq!(codes("USA; Kingston, Jamaica"), ["JM", "US"]);
+        assert_eq!(codes("Mexico, Colombia"), ["CO", "MX"]);
     }
 
     #[test]

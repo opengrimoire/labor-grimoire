@@ -207,6 +207,16 @@ impl Board {
         &self.name
     }
 
+    /// The name of the board in words, for a company whose own name is not known.
+    #[must_use]
+    pub fn words(&self) -> String {
+        // The reader of forms also undoes the signs that an address cannot have.
+        let name = url::form_urlencoded::parse(self.name.as_bytes())
+            .next()
+            .map_or_else(String::new, |(name, _)| name.into_owned());
+        name.replace(['-', '_'], " ")
+    }
+
     /// The page of the board, for a person.
     ///
     /// # Errors
@@ -379,8 +389,10 @@ pub fn link(address: &Address) -> Option<Link> {
             [name] => found(System::SmartRecruiters, Place::Main, name, None),
             [name, job, ..] => {
                 // The title follows the number of the job: `744000012345-analyst`.
-                let number = job.split('-').next().unwrap_or_default();
-                found(System::SmartRecruiters, Place::Main, name, Some(number))
+                let number = job.split('-').next()?;
+                // Other pages of the site have words there: `oneclick-ui/company/...`.
+                let is_job = number.starts_with(|sign: char| sign.is_ascii_digit());
+                is_job.then(|| found(System::SmartRecruiters, Place::Main, name, Some(number)))?
             }
             [] => None,
         },
@@ -540,6 +552,7 @@ mod tests {
         for text in [
             "https://example.com/nube/jobs/42",
             "https://boards.greenhouse.io/",
+            "https://jobs.smartrecruiters.com/oneclick-ui/company/NubeAzul/publication/abc",
             "https://boards.greenhouse.io/embed/other?for=nube",
             "https://apply.workable.com/api/v1",
             "https://a.b.recruitee.com/o/analyst",

@@ -76,12 +76,16 @@ pub(super) fn read(system: System, bytes: &[u8]) -> Result<Answer, Unreadable> {
             );
             let mut jobs = jobs_in(answer, "content")?;
             let end = start.saturating_add(jobs.len());
-            let has_more = !jobs.is_empty() && end < total;
+            // An empty part before the end is a fault of the site, and the jobs after it are not closed.
+            let is_cut = jobs.is_empty() && end < total;
             jobs.retain(|job| job.get("active") != Some(&Value::Bool(false)));
-            Ok(Answer {
-                next: has_more.then_some(end),
-                ..each::<Smart>(jobs)
-            })
+            let mut read = each::<Smart>(jobs);
+            if is_cut {
+                read.unreadable += 1;
+            } else {
+                read.next = (end < total).then_some(end);
+            }
+            Ok(read)
         }
         System::Workable => {
             let company = answer
@@ -184,7 +188,11 @@ impl From<Lever> for Raw {
             id: job.id,
             title: job.text,
             countries: job.country.into_iter().collect(),
-            is_remote: job.workplace_type.as_deref() == Some("remote"),
+            is_remote: match job.workplace_type.as_deref() {
+                Some("remote") => Some(true),
+                Some("onsite" | "on-site" | "hybrid") => Some(false),
+                _ => None,
+            },
             posted: job
                 .created_at
                 .and_then(|time| Timestamp::from_millisecond(time).ok())
@@ -288,8 +296,10 @@ impl From<Ashby> for Raw {
             title: job.title,
             places,
             // A job with some days in the office is marked as remote too.
-            is_remote: job.is_remote == Some(true)
-                && matches!(job.workplace_type.as_deref(), None | Some("Remote")),
+            is_remote: match job.workplace_type.as_deref() {
+                None | Some("Remote") => job.is_remote,
+                Some(_) => Some(false),
+            },
             contract: job.employment_type.into_iter().collect(),
             salary: text(job.compensation.and_then(|pay| {
                 pay.scrapeable_compensation_salary_summary
@@ -374,7 +384,7 @@ impl From<Smart> for Raw {
             );
             raw.places.push(name);
             raw.countries.extend(found.country);
-            raw.is_remote = found.remote == Some(true);
+            raw.is_remote = found.remote;
         }
         if let Some(ad) = job.job_ad {
             let sections = ad.sections;
@@ -421,7 +431,7 @@ impl From<Workable> for Raw {
         let mut raw = Self {
             id: job.shortcode,
             title: job.title,
-            is_remote: job.telecommuting == Some(true),
+            is_remote: job.telecommuting,
             contract: job.employment_type.into_iter().collect(),
             posted: day_of(job.published_on),
             address: text(job.url),
@@ -478,7 +488,7 @@ impl From<Recruitee> for Raw {
             id: job.slug,
             title: job.title,
             company: text(job.company_name),
-            is_remote: job.remote == Some(true),
+            is_remote: job.remote,
             contract: job.employment_type_code.into_iter().collect(),
             posted: day_of(job.published_at),
             closes: day_of(job.close_at),

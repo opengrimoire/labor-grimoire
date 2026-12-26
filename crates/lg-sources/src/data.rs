@@ -95,7 +95,8 @@ fn pay(value: Option<&Value>, language: Language) -> String {
     let amounts = if limits.iter().flatten().any(|amount| *amount > 0.0) {
         limits
     } else {
-        [number(range.get("value")), None]
+        let exact = number(range.get("value"));
+        [exact, exact]
     };
     let unit = range.get("unitText").or_else(|| whole.get("unitText"));
     salary(amounts, &name(whole.get("currency")), &name(unit), language)

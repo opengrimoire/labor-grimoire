@@ -1,5 +1,7 @@
 //! Fields of a job from the codes and numbers that sites write for programs.
 
+use std::collections::HashSet;
+
 use lg_core::language::Language;
 use lg_core::text::{comparable, words};
 
@@ -7,6 +9,8 @@ use crate::html::one_line;
 
 /// The longest text of a field. It matches `LONGEST_FIELD` in `lg-jobs`.
 const LONGEST_FIELD: usize = 300;
+/// How many texts of one field are looked at. A real job has far fewer places.
+const MOST_JOINED: usize = 500;
 
 /// Types of contract: the letters of the code, and its words in English and in Spanish.
 const CONTRACTS: [(&str, &str, &str); 14] = [
@@ -70,12 +74,14 @@ pub(crate) fn short(text: &str) -> String {
     }
 }
 
-/// Joins the known texts, each one once. When they are too many, the end says how many others there are.
+/// Joins the known texts, each one once. When they are too many, the end says how many others there are, up to the
+/// [`MOST_JOINED`] that it looks at.
 pub(crate) fn join(texts: impl IntoIterator<Item = String>, sign: &str) -> String {
     let mut all: Vec<String> = Vec::new();
-    for text in texts {
+    let mut there = HashSet::new();
+    for text in texts.into_iter().take(MOST_JOINED) {
         let text = short(&text);
-        if !text.is_empty() && !all.iter().any(|one| comparable(one) == comparable(&text)) {
+        if !text.is_empty() && there.insert(comparable(&text)) {
             all.push(text);
         }
     }
@@ -92,6 +98,14 @@ pub(crate) fn join(texts: impl IntoIterator<Item = String>, sign: &str) -> Strin
         joined.push_str(text);
     }
     joined
+}
+/// Whether a title has a part of its own that says that the work is remote, such as "Cook (Remote)". The word in the
+/// middle of a title can be a trade, such as remote sensing.
+pub(crate) fn names_remote(title: &str) -> bool {
+    title
+        .split([',', '/', '|', '(', ')', '[', ']', ':', '\u{2013}', '\u{2014}'])
+        .flat_map(|part| part.split(" - "))
+        .any(|part| matches!(words(part).as_slice(), [word] if REMOTE.contains(&word.plain.as_str())))
 }
 
 /// Whether a text says that the work is remote.
@@ -155,17 +169,23 @@ fn amount(value: f64) -> Option<String> {
     Some(apart)
 }
 
-/// A salary such as "30,000 - 40,000 MXN / month". Nothing when no amount is known.
+/// A salary from its lowest and its highest amount, such as "30,000 - 40,000 MXN / month". It says when only one of
+/// them is known. An exact amount is both.
 pub(crate) fn salary(
     amounts: [Option<f64>; 2],
     currency: &str,
     unit: &str,
     language: Language,
 ) -> String {
-    let known_amounts = join(amounts.into_iter().flatten().filter_map(amount), " - ");
-    if known_amounts.is_empty() {
-        return String::new();
-    }
+    let known_amounts = match (amounts.map(|value| value.and_then(amount)), language) {
+        ([None, None], _) => return String::new(),
+        ([Some(least), Some(most)], _) if least == most => least,
+        ([Some(least), Some(most)], _) => format!("{least} - {most}"),
+        ([Some(least), None], Language::En) => format!("From {least}"),
+        ([Some(least), None], Language::Es) => format!("Desde {least}"),
+        ([None, Some(most)], Language::En) => format!("Up to {most}"),
+        ([None, Some(most)], Language::Es) => format!("Hasta {most}"),
+    };
     let unit = known(&UNITS, unit, language).map_or(String::new(), |unit| format!("/ {unit}"));
     short(&format!("{known_amounts} {} {unit}", short(currency)))
 }
@@ -202,6 +222,14 @@ mod tests {
         );
         assert_eq!(salary([Some(0.0), None], "MXN", "MONTH", Language::En), "");
         assert_eq!(
+            salary([Some(500.0), Some(0.0)], "MXN", "DAY", Language::Es),
+            "Desde 500 MXN / día"
+        );
+        assert_eq!(
+            salary([None, Some(500.0)], "USD", "", Language::En),
+            "Up to 500 USD"
+        );
+        assert_eq!(
             salary([Some(f64::NAN), Some(1e300)], "", "", Language::En),
             ""
         );
@@ -226,4 +254,22 @@ mod tests {
         assert!(is_remote("Trabajo remoto"));
         assert!(!is_remote("Remotely Street"));
     }
+}
+
+#[test]
+fn a_title_is_remote_only_with_a_part_of_its_own() {
+    for title in ["Cook (Remote)", "Cook - Remoto", "Remote | Cook"] {
+        assert!(names_remote(title), "{title}");
+    }
+    for title in ["Remote Sensing Analyst", "Cook", ""] {
+        assert!(!names_remote(title), "{title}");
+    }
+}
+
+#[test]
+fn a_page_with_too_many_places_is_read_at_once() {
+    let places = (1..=200_000).map(|number| format!("Place number {number}"));
+    let start = std::time::Instant::now();
+    assert!(join(places, "; ").chars().count() <= LONGEST_FIELD);
+    assert!(start.elapsed().as_secs() < 5);
 }

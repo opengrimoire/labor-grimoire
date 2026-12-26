@@ -21,7 +21,7 @@ pub use board::{Board, Link, Place, System, link};
 
 use crate::Posting;
 use crate::net::Address;
-use crate::words::{contract, is_remote, join, remote, salary, short};
+use crate::words::{contract, is_remote, join, names_remote, remote, salary, short};
 
 /// The answer of a system about all the open jobs of a company.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -64,7 +64,8 @@ struct Raw {
     places: Vec<String>,
     /// Codes of countries.
     countries: Vec<String>,
-    is_remote: bool,
+    /// Nothing when the system does not say it.
+    is_remote: Option<bool>,
     /// Codes or words of the contract.
     contract: Vec<String>,
     /// The salary in the words of the company.
@@ -97,15 +98,21 @@ impl Raw {
         if known.is_empty() {
             self.places
                 .iter()
-                .flat_map(|place| country::named_in(place))
+                .flat_map(|place| country::of_place(place))
                 .collect()
         } else {
             known
         }
     }
 
+    /// Whether the system or a place of the job says that it is remote.
     fn is_remote(&self) -> bool {
-        self.is_remote || self.places.iter().any(|place| is_remote(place)) || is_remote(&self.title)
+        self.is_remote == Some(true) || self.places.iter().any(|place| is_remote(place))
+    }
+
+    /// Whether the job is remote for a search. A title such as "Cook (Remote)" counts when the system says nothing.
+    fn seems_remote(&self) -> bool {
+        self.is_remote() || (self.is_remote.is_none() && names_remote(&self.title))
     }
 
     fn opening(self, board: &Board) -> Option<Opening> {
@@ -115,7 +122,7 @@ impl Raw {
             title,
             place: join(self.places.iter().cloned(), "; "),
             countries: self.countries().into_iter().map(str::to_owned).collect(),
-            is_remote: self.is_remote(),
+            is_remote: self.seems_remote(),
             posted: self.posted,
             closes: self.closes,
             address: Address::read(&self.address)
@@ -145,7 +152,7 @@ impl Raw {
         let named: BTreeSet<&str> = self
             .places
             .iter()
-            .flat_map(|place| country::named_in(place))
+            .flat_map(|place| country::of_place(place))
             .collect();
         let missing = self
             .countries()

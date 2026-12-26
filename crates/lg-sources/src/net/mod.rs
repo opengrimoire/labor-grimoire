@@ -15,6 +15,7 @@ use std::time::Duration;
 use jiff::{SignedDuration, Timestamp};
 use reqwest::header::{self, HeaderMap};
 use reqwest::{Client, Response, StatusCode, redirect};
+use tokio::time::Instant;
 
 pub use address::Address;
 use clock::Clock;
@@ -26,7 +27,7 @@ const CLIENT_NAME: &str = "jobs-client/1.0";
 /// How long a connection may take to open.
 const CONNECT: Duration = Duration::from_secs(10);
 
-/// How long a request may take in total, from its turn.
+/// How long a request may take in total with every address that it goes to, without the time that it waits for its turn.
 const TOTAL: Duration = Duration::from_secs(30);
 
 /// How many times a site can send the app to another address.
@@ -209,6 +210,7 @@ impl Net {
     ///
     /// Fails when a rule of the app or of the site forbids it, or when no good answer comes.
     pub async fn get(&self, ask: &Ask) -> Result<Got, Refusal> {
+        let mut left = TOTAL;
         let mut address = ask.address.clone();
         for _ in 0..=MOST_STEPS {
             let turn = self
@@ -216,9 +218,11 @@ impl Net {
                 .turn(&address.service(), ask.asker)
                 .await
                 .map_err(|wait| Refusal::Busy { until: after(wait) })?;
-            let step = tokio::time::timeout(TOTAL, self.step(&address, ask))
+            let start = Instant::now();
+            let step = tokio::time::timeout(left, self.step(&address, ask))
                 .await
                 .unwrap_or(Err(Problem::Known(Refusal::TooSlow)));
+            left = left.saturating_sub(start.elapsed());
             match step {
                 Ok(Step::End(got)) => {
                     turn.went_well();

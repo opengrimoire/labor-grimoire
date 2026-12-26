@@ -134,7 +134,7 @@ fn each_system_gives_the_fields_and_the_text_of_a_job() {
                 "Cook",
                 "Nube Azul",
                 "Utrecht, Netherlands",
-                "2,400 EUR / month",
+                "From 2,400 EUR / month",
                 "Part time, Fixed term",
             ],
             date(2026, 12, 23),
@@ -230,6 +230,23 @@ fn a_part_of_a_list_says_where_the_next_one_starts() {
         r#"{"offset":5,"totalFound":9,"content":[]}"#,
     );
     assert_eq!(empty.next, None);
+    // The jobs that did not come are not closed.
+    assert!(!empty.is_complete());
+    let end = r#"{"offset":9,"totalFound":9,"content":[]}"#;
+    assert!(list(System::SmartRecruiters, end).is_complete());
+}
+
+#[test]
+fn a_title_does_not_change_the_place() {
+    for (title, is_remote) in [("Remote Sensing Analyst", false), ("Cook (Remote)", true)] {
+        let answer = GREENHOUSE.replace("Analista de datos ", title);
+        let found = list(System::Greenhouse, &format!(r#"{{"jobs":[{answer}]}}"#));
+        assert_eq!(found.openings[0].is_remote, is_remote, "{title}");
+        assert_eq!(
+            job(System::Greenhouse, "42", &answer).place,
+            job(System::Greenhouse, "42", GREENHOUSE).place
+        );
+    }
 }
 
 #[test]
