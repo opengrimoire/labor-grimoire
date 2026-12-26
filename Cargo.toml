@@ -39,6 +39,8 @@ hayro-interpret = "0.7.0"
 getrandom = { version = "0.4.4", features = ["std"] }
 html5ever = "0.40.1"
 jiff = { version = "1.1.1", default-features = false, features = ["alloc", "serde"] }
+# The key of a model provider goes to the storage of the system: Credential Manager or Secret Service.
+keyring = "4.2"
 kurbo = "0.13.0"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 quick-xml = "0.42.0"

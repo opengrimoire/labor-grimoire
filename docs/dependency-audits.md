@@ -41,3 +41,18 @@ These notices report that nobody maintains the package. None of them reports a v
 | RUSTSEC-2026-0192 | `ttf-parser` 0.25.1     | Reads fonts                    | Only the fonts of the app                      |
 
 Remove each one when Typst does not need the package.
+
+## Keyring
+
+Reviewed on 2026-12-26 with `keyring` 4.2.0, the latest stable release. It puts the key of a model provider in the storage of the system. On Linux it reaches the Secret Service through `zbus` 5.
+
+### RUSTSEC-2026-0370, RUSTSEC-2026-0371 and RUSTSEC-2026-0372, zvariant, zbus_names and zvariant_derive
+
+These notices report that nobody maintains the three packages alone, because `zbus` 6 contains them. None of them reports a vulnerability. `keyring` 4 needs `zbus` 5, and only a test release of `keyring` 5 exists.
+
+- The packages read and write the messages between the app and the message bus of the session of the user. Only programs of the same user, and the bus itself, can send there. Such a program can already read the files of the app.
+- `zvariant_derive` works only while the app compiles.
+- No posting, page, imported file or answer of a model goes through them. The only text that the app gives them is the key and its address, and the person writes both.
+- Windows does not use them.
+
+Remove these exceptions when a stable `keyring` uses `zbus` 6.
