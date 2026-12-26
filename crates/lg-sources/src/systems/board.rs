@@ -279,7 +279,7 @@ impl Board {
         let name = &self.name;
         let is_main = self.place == Place::Main;
         Address::read(&match self.system {
-            System::Greenhouse => format!("{}/{name}/jobs", self.greenhouse()),
+            System::Greenhouse => format!("{}/{name}/jobs", Self::GREENHOUSE),
             System::Lever => format!("{}/{name}?mode=json", self.lever()),
             System::Ashby => format!(
                 "https://api.ashbyhq.com/posting-api/job-board/{name}?includeCompensation=true"
@@ -309,7 +309,7 @@ impl Board {
         }
         let name = &self.name;
         Address::read(&match self.system {
-            System::Greenhouse => format!("{}/{name}/jobs/{job}", self.greenhouse()),
+            System::Greenhouse => format!("{}/{name}/jobs/{job}", Self::GREENHOUSE),
             System::Lever => format!("{}/{name}/{job}", self.lever()),
             System::SmartRecruiters => {
                 format!("https://api.smartrecruiters.com/v1/companies/{name}/postings/{job}")
@@ -322,12 +322,8 @@ impl Board {
         })
     }
 
-    const fn greenhouse(&self) -> &'static str {
-        match self.place {
-            Place::Main => "https://boards-api.greenhouse.io/v1/boards",
-            Place::Other => "https://boards-api.eu.greenhouse.io/v1/boards",
-        }
-    }
+    /// Where Greenhouse gives its data. The boards with a page in Europe are there too, and have no host of their own.
+    const GREENHOUSE: &str = "https://boards-api.greenhouse.io/v1/boards";
 
     const fn lever(&self) -> &'static str {
         match self.place {
@@ -605,7 +601,7 @@ mod tests {
         let job = board.and_then(|board| board.job("42")).ok();
         assert_eq!(
             job.map(|one| one.as_str().to_owned()).as_deref(),
-            Some("https://boards-api.eu.greenhouse.io/v1/boards/nube/jobs/42")
+            Some("https://boards-api.greenhouse.io/v1/boards/nube/jobs/42")
         );
     }
 }
