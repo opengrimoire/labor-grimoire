@@ -1,5 +1,6 @@
 //! The database of Labor Grimoire. It is one SQLite file on the device of the user.
 
+mod company;
 mod copy;
 mod dossier;
 mod error;
@@ -229,6 +230,8 @@ mod tests {
             .await
             .expect("a save");
         for old in [
+            "DROP TABLE openings",
+            "DROP TABLE companies",
             "DROP TABLE library",
             "DROP TABLE applications",
             "DROP TABLE copy_files",
@@ -253,6 +256,8 @@ mod tests {
         let place = folder();
         let store = Store::open(&place.path).await.expect("a new database");
         for old in [
+            "DROP TABLE openings",
+            "DROP TABLE companies",
             "DROP TABLE library",
             "DROP TABLE applications",
             "DROP TABLE copy_files",
@@ -284,6 +289,8 @@ mod tests {
         let place = folder();
         let store = Store::open(&place.path).await.expect("a new database");
         for old in [
+            "DROP TABLE openings",
+            "DROP TABLE companies",
             "DROP TABLE library",
             "ALTER TABLE applications DROP COLUMN form",
             "ALTER TABLE applications DROP COLUMN letter",

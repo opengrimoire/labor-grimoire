@@ -1,5 +1,6 @@
 //! Languages of the interface and of the documents.
 
+use std::cmp::Ordering;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
@@ -12,6 +13,131 @@ const SPANISH: [&str; 14] = [
 ];
 const ENGLISH: [&str; 12] = [
     "the", "and", "of", "for", "with", "to", "in", "my", "from", "an", "by", "at",
+];
+/// Words of names of jobs that one language has and the other does not. A word that both use, or that names of jobs in
+/// Spanish take from English, is in no list.
+const SPANISH_WORK: [&str; 64] = [
+    "abogada",
+    "abogado",
+    "administrativa",
+    "administrativo",
+    "agente",
+    "almacen",
+    "analista",
+    "asesor",
+    "asesora",
+    "asistente",
+    "atencion",
+    "auxiliar",
+    "ayudante",
+    "cajera",
+    "cajero",
+    "calidad",
+    "chofer",
+    "cliente",
+    "clientes",
+    "cobranza",
+    "cocinera",
+    "cocinero",
+    "compras",
+    "comercial",
+    "contabilidad",
+    "contador",
+    "contadora",
+    "coordinador",
+    "coordinadora",
+    "datos",
+    "desarrollador",
+    "desarrolladora",
+    "disenador",
+    "disenadora",
+    "ejecutiva",
+    "ejecutivo",
+    "encargada",
+    "encargado",
+    "enfermera",
+    "enfermero",
+    "especialista",
+    "gerente",
+    "ingeniera",
+    "ingeniero",
+    "jefa",
+    "jefe",
+    "mantenimiento",
+    "mercadotecnia",
+    "nomina",
+    "obra",
+    "operador",
+    "operadora",
+    "pasante",
+    "practicante",
+    "produccion",
+    "promotor",
+    "promotora",
+    "recepcionista",
+    "recursos",
+    "soporte",
+    "tecnico",
+    "vendedor",
+    "vendedora",
+    "ventas",
+];
+const ENGLISH_WORK: [&str; 55] = [
+    "accountant",
+    "accounting",
+    "administrative",
+    "advisor",
+    "analyst",
+    "apprentice",
+    "architect",
+    "assistant",
+    "associate",
+    "bookkeeper",
+    "buyer",
+    "care",
+    "clerk",
+    "consultant",
+    "cook",
+    "coordinator",
+    "customer",
+    "delivery",
+    "designer",
+    "developer",
+    "development",
+    "driver",
+    "electrician",
+    "engineer",
+    "engineering",
+    "executive",
+    "head",
+    "human",
+    "intern",
+    "internship",
+    "lawyer",
+    "learning",
+    "nurse",
+    "officer",
+    "operations",
+    "operator",
+    "planner",
+    "president",
+    "receptionist",
+    "recruiter",
+    "representative",
+    "research",
+    "researcher",
+    "resources",
+    "sales",
+    "scientist",
+    "security",
+    "services",
+    "specialist",
+    "strategy",
+    "teacher",
+    "technician",
+    "warehouse",
+    "worker",
+    "writer",
 ];
 const SPANISH_LETTERS: [char; 14] = [
     'á', 'é', 'í', 'ó', 'ú', 'ñ', 'Á', 'É', 'Í', 'Ó', 'Ú', 'Ñ', '¿', '¡',
@@ -47,6 +173,25 @@ impl Language {
             Self::Es
         } else {
             Self::En
+        }
+    }
+
+    /// The language of a short name, such as the name of a job. Nothing when its words do not tell it.
+    #[must_use]
+    pub fn of_name(name: &str) -> Option<Self> {
+        let words = words(name);
+        let count = |all: &[&[&str]]| {
+            words
+                .iter()
+                .filter(|word| all.iter().any(|some| some.contains(&word.plain.as_str())))
+                .count()
+        };
+        let spanish = count(&[&SPANISH, &SPANISH_WORK]);
+        let english = count(&[&ENGLISH, &ENGLISH_WORK]);
+        match spanish.cmp(&english) {
+            Ordering::Greater => Some(Self::Es),
+            Ordering::Less => Some(Self::En),
+            Ordering::Equal => None,
         }
     }
 
@@ -159,6 +304,22 @@ pub fn spoken_name(code: &str, language: Language, text: &str) -> Words {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_name_of_a_job_tells_its_language_or_nothing() {
+        for (name, language) in [
+            ("Ejecutivo de Ventas", Some(Language::Es)),
+            ("Técnico en Mantenimiento", Some(Language::Es)),
+            ("Ingeniera de datos", Some(Language::Es)),
+            ("Senior Software Engineer", Some(Language::En)),
+            ("Customer Care Representative (Mérida)", Some(Language::En)),
+            ("Product Manager", None),
+            ("Pflegefachkraft (m/w/d)", None),
+            ("", None),
+        ] {
+            assert_eq!(Language::of_name(name), language, "{name}");
+        }
+    }
 
     #[test]
     fn a_missing_wording_falls_back_to_the_other_language_and_says_so() {

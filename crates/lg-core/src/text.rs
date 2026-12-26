@@ -38,6 +38,24 @@ pub fn is_same(one: &str, other: &str) -> bool {
     comparable(one) == comparable(other)
 }
 
+/// Whether a text has all the words of a search. A word of the search can be only the start of one. Both come from
+/// [`comparable`].
+#[must_use]
+pub fn has_words(text: &str, search: &str) -> bool {
+    let starts = |word: &str| {
+        text.match_indices(word).any(|(place, _)| {
+            !text[..place]
+                .chars()
+                .next_back()
+                .is_some_and(char::is_alphanumeric)
+        })
+    };
+    search
+        .split(' ')
+        .filter(|word| !word.is_empty())
+        .all(starts)
+}
+
 /// The address of a page without the parts that people leave out. Two addresses with the same one are the same page.
 #[must_use]
 pub fn comparable_address(url: &str) -> String {
@@ -402,6 +420,17 @@ fn match_parts(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_search_finds_the_start_of_words() {
+        let text = comparable("Técnica de Mantenimiento, Mérida");
+        for search in ["tecnica", "mant tec", "merida", ""] {
+            assert!(has_words(&text, search), "{search}");
+        }
+        for search in ["ecnica", "tecnica puebla"] {
+            assert!(!has_words(&text, search), "{search}");
+        }
+    }
 
     fn plain_words(text: &str) -> Vec<String> {
         words(text).into_iter().map(|word| word.plain).collect()

@@ -4,11 +4,13 @@ use lg_core::dossier::Dossier;
 use lg_core::journal::Journal;
 use lg_core::letter::Letter;
 use lg_core::life::Life;
+use lg_core::opening::{Company, Followed};
 use lg_core::profile::Id;
 use lg_core::reminder::Reminder;
 use lg_forms::answer::Library;
 use lg_forms::form::Form;
 
+use crate::company::{delete_company, write_company, write_followed};
 use crate::copy::{Copy, write_copy};
 use crate::dossier::write_dossier;
 use crate::job::{
@@ -43,6 +45,12 @@ pub enum Write<'a> {
     Copy(&'a Copy),
     /// Deletes a job with its posting and its application. Without the job nothing happens.
     NoJob(&'a Id),
+    /// A company that the person follows. Its jobs stay as they are.
+    Company(&'a Company),
+    /// A company that the person follows with its jobs, in place of the last ones.
+    Followed(&'a Followed),
+    /// Deletes a company with its jobs. Without the company nothing happens.
+    NoCompany(&'a str),
 }
 
 impl Store {
@@ -70,6 +78,9 @@ impl Store {
                 }
                 Write::Copy(copy) => write_copy(&mut transaction, copy).await?,
                 Write::NoJob(id) => delete_job(&mut transaction, id).await?,
+                Write::Company(company) => write_company(&mut transaction, company).await?,
+                Write::Followed(followed) => write_followed(&mut transaction, followed).await?,
+                Write::NoCompany(board) => delete_company(&mut transaction, board).await?,
             }
         }
         transaction.commit().await?;

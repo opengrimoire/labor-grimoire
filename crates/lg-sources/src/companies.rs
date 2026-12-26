@@ -5,7 +5,7 @@
 use std::cmp::Reverse;
 use std::sync::LazyLock;
 
-use lg_core::text::comparable;
+use lg_core::text::{comparable, has_words};
 
 use crate::systems::{Board, Place, System};
 
@@ -71,21 +71,12 @@ pub fn all() -> impl Iterator<Item = Found> {
 #[must_use]
 pub fn search(text: &str, most: usize) -> Vec<Found> {
     let text = comparable(text);
-    let words: Vec<&str> = text.split(' ').filter(|word| !word.is_empty()).collect();
-    if words.is_empty() {
+    if text.is_empty() {
         return Vec::new();
     }
-    let starts = |name: &str, word: &str| {
-        name.match_indices(word).any(|(place, _)| {
-            !name[..place]
-                .chars()
-                .next_back()
-                .is_some_and(char::is_alphanumeric)
-        })
-    };
     let mut found: Vec<&(String, Company)> = COMPANIES
         .iter()
-        .filter(|(name, _)| words.iter().all(|word| starts(name, word)))
+        .filter(|(name, _)| has_words(name, &text))
         .collect();
     found.sort_by_key(|(name, _)| {
         (
