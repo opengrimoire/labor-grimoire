@@ -18,7 +18,8 @@
     isCopied?: boolean;
     /** The form says which questions need an answer. */
     hasOptional?: boolean;
-    onreply: (reply: Reply) => void;
+    /** Gives whether the core has it now. */
+    onreply: (reply: Reply) => Promise<boolean>;
     oncopy?: (text: string) => void;
     /** The person goes to the letter. */
     onletter: () => void;
@@ -52,7 +53,7 @@
         {
           label: t.use,
           onselect: () => {
-            onreply({ reply: "write", value: { is: "text", text: before }, here: false });
+            void onreply({ reply: "write", value: { is: "text", text: before }, here: false });
           },
         },
       ];
@@ -61,7 +62,7 @@
       {
         label: t.use,
         onselect: () => {
-          onreply({ reply: "accept" });
+          void onreply({ reply: "accept" });
         },
       },
     ];
@@ -72,7 +73,7 @@
     const back: MenuItem = {
       label: t.takeBack,
       onselect: () => {
-        onreply({ reply: "clear" });
+        void onreply({ reply: "clear" });
       },
     };
     if (isHere) return [back];
@@ -81,7 +82,7 @@
     const here: MenuItem = {
       label: t.onlyHere,
       onselect: () => {
-        onreply({ reply: "write", value, here: true });
+        void onreply({ reply: "write", value, here: true });
       },
     };
     // The answer to other words is here only because the person accepted it for this question.
@@ -126,9 +127,8 @@
     {turn}
     text={row.text}
     isSure={row.isSure}
-    onanswer={(value: Answer | null) => {
-      onreply(value === null ? { reply: "clear" } : { reply: "write", value, here: isHere });
-    }}
+    onanswer={(value: Answer | null) =>
+      onreply(value === null ? { reply: "clear" } : { reply: "write", value, here: isHere })}
     {about}
   >
     {#snippet details()}

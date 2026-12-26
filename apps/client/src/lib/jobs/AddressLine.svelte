@@ -24,8 +24,11 @@
     is_cut: false,
   });
 
-  async function write(next: string): Promise<void> {
-    refused = (await jobs.writeAddress(job.id, next)) === "refused" ? next : undefined;
+  async function write(next: string): Promise<boolean> {
+    const result = await jobs.writeAddress(job.id, next);
+    refused = result === "refused" ? next : undefined;
+    // A text that is no address stays on the line, with the reason.
+    return result !== "not_saved";
   }
 </script>
 
@@ -38,7 +41,7 @@
   turn={jobs.steps.turn}
   {text}
   empty={t.writeAddress}
-  onanswer={(answer: Answer | null) => void write(answer?.is === "text" ? answer.text : "")}
+  onanswer={(answer: Answer | null) => write(answer?.is === "text" ? answer.text : "")}
 >
   {#snippet details()}
     {#if refused !== undefined}<p class="px-2.5 text-caution" role="alert">{t.badAddress}</p>{/if}

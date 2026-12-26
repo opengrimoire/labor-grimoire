@@ -74,7 +74,7 @@ export class FormStore {
       rows.jobs.forEach(this.#onrow);
       await this.#read(job);
       return rows;
-    });
+    }, `answer ${job} ${key}`);
   }
 
   /** Says in which country a job is, or that nobody knows it. */

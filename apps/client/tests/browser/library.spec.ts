@@ -64,3 +64,47 @@ test("the questions have no serious problem of accessibility", async ({ page }) 
   const { violations } = await new AxeBuilder({ page }).include("main").analyze();
   expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
 });
+
+test("a salary that is not whole stays when the person leaves it, and says what is missing", async ({
+  page,
+}) => {
+  await open(page);
+  await line(page, "Expected salary").click();
+  const amount = answers(page).getByRole("textbox", { name: "Amount" });
+  await amount.fill("95000");
+  await line(page, "When can you start\\?").click();
+  await expect(amount).toHaveValue("95000");
+  await expect(answers(page).getByText("Choose whether it is before or after taxes.")).toBeVisible();
+});
+
+test("an answer that cannot be stored stays on the screen, and can be given again", async ({ page }) => {
+  let isBroken = true;
+  await page.route("**/core", async (route) => {
+    const { command } = route.request().postDataJSON() as { command: string };
+    if (command === "change_library" && isBroken)
+      await route.fulfill({ status: 422, json: { kind: "refused", detail: "unfit" } });
+    else await route.continue();
+  });
+  await open(page);
+  await line(page, "Expected salary").click();
+  const amount = answers(page).getByRole("textbox", { name: "Amount" });
+  await amount.fill("95000");
+  await choose(page, "Taxes", "before taxes");
+  await expect(page.getByText("The last change was not saved.")).toBeVisible();
+  await expect(amount).toHaveValue(/^95,?000/u);
+
+  isBroken = false;
+  await amount.press("Enter");
+  await expect(line(page, "Expected salary")).toContainText("95,000");
+});
+
+test("a new paragraph waits for the person while they look at another page", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Write who you are" }).click();
+  const text = page.getByRole("textbox", { name: "Who you are", exact: true });
+  await text.fill("I build tools for people who grow food.");
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await expect(text).toHaveCount(0);
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await expect(text).toHaveValue("I build tools for people who grow food.");
+});

@@ -3,6 +3,7 @@
   import type { Answer, FormQuestion } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import AnswerEditor from "./AnswerEditor.svelte";
+  import { editorOf } from "./editor";
 
   interface Props {
     question: FormQuestion;
@@ -13,7 +14,8 @@
     turn: number;
     /** The answer as a text, or an empty one when there is none. */
     text: string;
-    onanswer: (answer: Answer | null) => void;
+    /** Stores the answer, and gives whether it is stored. The line stays open until then, so nothing that was typed is lost. */
+    onanswer: (answer: Answer | null) => Promise<boolean>;
     /** What stands after the question, such as its country. */
     about?: Snippet;
     actions?: Snippet;
@@ -44,8 +46,26 @@
 
   let root = $state<HTMLElement>();
   let isOpen = $state(false);
+  /** What the person answered, until it is stored. A step back takes it away, as every text that waits. */
+  let given = $state.raw<{
+    readonly value: Answer | null;
+    readonly turn: number;
+    readonly isRefused: boolean;
+  }>();
+  const waits = $derived(given?.turn === turn ? given : undefined);
 
   const FIELD = "input, textarea, button";
+
+  async function store(answer: Answer | null): Promise<void> {
+    const mine = { value: answer, turn, isRefused: false };
+    given = mine;
+    const isStored = await onanswer(answer);
+    // The person answered again meanwhile.
+    if (given !== mine) return;
+    given = isStored ? undefined : { ...mine, isRefused: true };
+    // Of several options the person can want more than one.
+    if (isStored && editorOf(question, kind) !== "several") await close();
+  }
 
   async function open(): Promise<void> {
     isOpen = true;
@@ -65,12 +85,16 @@
   function onfocusout({ relatedTarget }: FocusEvent): void {
     if (!isOpen || !(relatedTarget instanceof Node) || root?.contains(relatedTarget)) return;
     if (relatedTarget instanceof Element && relatedTarget.closest(".floating")) return;
+    // What is not stored or not whole stays on the screen.
+    if (waits || root?.querySelector("[data-unfinished]")) return;
     isOpen = false;
   }
 
   function onkeydown(event: KeyboardEvent): void {
     if (!isOpen || event.key !== "Escape" || event.defaultPrevented) return;
     event.preventDefault();
+    if (waits && !waits.isRefused) return;
+    given = undefined;
     void close();
   }
 </script>
@@ -84,14 +108,12 @@
         <AnswerEditor
           {question}
           {kind}
-          {value}
+          value={waits ? waits.value : value}
           {country}
           {lang}
           {turn}
-          onanswer={(answer: Answer | null) => {
-            onanswer(answer);
-            void close();
-          }}
+          isRefused={waits?.isRefused === true}
+          onanswer={(answer: Answer | null) => void store(answer)}
         />
       </div>
     {:else}

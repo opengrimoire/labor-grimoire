@@ -42,4 +42,4 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   mount(App, { target });
 }
 flushSync();
-await Promise.all([closing.watch(backend, [preferences, steps]), backend.showWindow()]);
+await Promise.all([closing.watch(backend, [preferences, steps, library]), backend.showWindow()]);

@@ -10,10 +10,12 @@
     value: Answer | null;
     country: string | null;
     turn: number;
+    /** The last salary could not be stored, so the same one can be given again. */
+    isRefused: boolean;
     onanswer: (answer: Answer | null) => void;
   }
 
-  const { label, value, country, turn, onanswer }: Props = $props();
+  const { label, value, country, turn, isRefused, onanswer }: Props = $props();
   const t = $derived(words.t.answers.salary);
 
   /** The parts belong to the person until they are a whole salary. */
@@ -21,7 +23,15 @@
   const pay = $derived(draft?.turn === turn ? draft.pay : payOf(value, country));
   let hasLeft = $state(false);
   const isBad = $derived(hasLeft && pay.amount.trim() !== "" && centsOf(pay.amount) === undefined);
-  const needsBasis = $derived(centsOf(pay.amount) !== undefined && pay.basis === "");
+  const isUnfinished = $derived(
+    draft?.turn === turn && draft.pay.amount.trim() !== "" && salaryOf(draft.pay) === undefined,
+  );
+  const missing = $derived.by(() => {
+    if (isBad) return t.badAmount;
+    if (centsOf(pay.amount) === undefined) return "";
+    if (pay.currency === "") return t.needsCurrency;
+    return pay.basis === "" ? t.needsBasis : "";
+  });
 
   const currencies = $derived.by(() => {
     const names = new Intl.DisplayNames(words.locale, { type: "currency" });
@@ -38,10 +48,10 @@
 
   /** Gives the salary when it is whole, or takes it away when the amount is empty. */
   function finish(): void {
-    if (draft?.turn !== turn) return;
-    const salary = salaryOf(draft.pay);
+    if (draft?.turn !== turn && !isRefused) return;
+    const salary = salaryOf(pay);
     if (salary) onanswer(salary);
-    else if (draft.pay.amount.trim() === "") onanswer(null);
+    else if (pay.amount.trim() === "") onanswer(null);
     else return;
     draft = undefined;
   }
@@ -52,7 +62,8 @@
   }
 </script>
 
-<fieldset class="grid gap-1">
+<!-- An open line stays open while it has something that is not an answer yet. -->
+<fieldset class="grid gap-1" data-unfinished={isUnfinished ? "" : undefined}>
   <legend class="pb-1 text-text-2">{label}</legend>
   <div class="flex flex-wrap items-start gap-2">
     <div class="w-32">
@@ -110,6 +121,6 @@
     />
   </div>
   <p role="status" class="text-note text-text-2">
-    {#if isBad}{t.badAmount}{:else if needsBasis}{t.needsBasis}{/if}
+    {missing}
   </p>
 </fieldset>

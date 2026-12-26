@@ -20,8 +20,8 @@
     untrack(() => void library.load());
   });
 
-  function write({ id }: SavedAnswer, value: Answer | null): void {
-    void library.change(value === null ? { change: "remove", id } : { change: "write", id, value });
+  function write({ id }: SavedAnswer, value: Answer | null): Promise<boolean> {
+    return library.answer(value === null ? { change: "remove", id } : { change: "write", id, value });
   }
 </script>
 
@@ -47,9 +47,7 @@
           lang={words.language}
           turn={library.steps.turn}
           text={saved.text}
-          onanswer={(value: Answer | null) => {
-            write(saved, value);
-          }}
+          onanswer={(value: Answer | null) => write(saved, value)}
         >
           {#snippet about()}{@render place(saved.country)}{/snippet}
           {#snippet actions()}
@@ -60,7 +58,7 @@
                 {
                   label: t.forget,
                   onselect: () => {
-                    write(saved, null);
+                    void write(saved, null);
                   },
                 },
               ]}
@@ -79,9 +77,8 @@
           lang={words.language}
           turn={library.steps.turn}
           text=""
-          onanswer={(value: Answer | null) => {
-            if (value) void library.change({ change: "add", key: offer.key, value });
-          }}
+          onanswer={(value: Answer | null) =>
+            value ? library.answer({ change: "add", key: offer.key, value }) : Promise.resolve(true)}
         >
           {#snippet about()}{@render place(offer.country)}{/snippet}
         </AnswerLine>

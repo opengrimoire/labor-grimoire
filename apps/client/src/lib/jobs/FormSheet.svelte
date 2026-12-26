@@ -82,7 +82,7 @@
                     isCopied={form.copied?.isThere === true &&
                       form.copied.key === field.key &&
                       form.copied.text === copyOf(field)}
-                    onreply={(reply: Reply) => void form.reply(job.id, field.key, reply)}
+                    onreply={(reply: Reply) => form.reply(job.id, field.key, reply)}
                     oncopy={(text: string) => void form.copy(field.key, text)}
                     {onletter}
                   />

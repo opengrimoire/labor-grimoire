@@ -142,7 +142,7 @@ The page has one field on top, "Paste the text of a job here", and below it the 
 
 The last section of the profile has the answers that go to more than one form. Each one is there once, and a correction reaches every application that uses it.
 
-- A question shows its answer as a text. A press opens the field in its place, and the text comes back when the answer is complete.
+- A question shows its answer as a text. A press opens the field in its place, and the text comes back when the answer is complete. An answer that is not stored or not complete stays in its field.
 - A salary needs its amount, currency, period and whether it is before or after taxes. The app never chooses the last one.
 - An answer about a permission belongs to one country, and the country stands beside the question.
 - Questions that most forms ask are there before a form asks them.
@@ -214,7 +214,7 @@ The notes belong to one application, and the app puts nothing from them in a doc
 
 "Sent" keeps a copy of the files, the letter and the ready answers. After that, the page of the job shows this copy, and never what the app would make now.
 
-- The CV, the letter and the answers are texts that nobody can change. The text of the CV comes from the file that was sent. The names of the files stand above it.
+- The CV, the letter and the answers are texts that nobody can change. The text of the CV comes from the file that was sent. The names of the files stand above it. When they are older than the last change, a sentence says so.
 - When something did not go through the app, its page says so in one sentence. A copy that the app cannot read is a problem with "Try again", and never an empty page.
 - The bar at the bottom has the day of sending, which the person can correct until the application ends. A day that did not come cannot be chosen.
 - "Show in the folder" opens a folder with only the files that were sent.
@@ -233,7 +233,7 @@ After a file comes in, its text stands beside the profile. From a window of 992 
 
 ## Paragraphs for letters
 
-The profile has the openings and closings that the person keeps, after the answers for forms. Each one can have a text in both languages. A correction reaches every letter that uses it and was not sent.
+The profile has the openings and closings that the person keeps, after the answers for forms. Each one can have a text in both languages. A correction reaches every letter that uses it and was not sent. A new text waits when the person looks at another page, and the window asks before it closes without it.
 
 ## Two languages
 

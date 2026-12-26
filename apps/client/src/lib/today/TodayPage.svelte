@@ -126,7 +126,7 @@
           field={waiting.field}
           lang={waiting.language}
           turn={today.steps.turn}
-          onreply={(reply: Reply) => void today.reply(waiting, reply)}
+          onreply={(reply: Reply) => today.reply(waiting, reply)}
           onletter={() => {
             openLetter(waiting);
           }}

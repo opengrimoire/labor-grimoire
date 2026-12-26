@@ -22,11 +22,13 @@
     lang: string;
     /** A new number shows the stored answer again. */
     turn: number;
+    /** The last answer could not be stored. The same one can be given again then. */
+    isRefused: boolean;
     /** Takes a complete answer, or nothing when the person emptied it. */
     onanswer: (answer: Answer | null) => void;
   }
 
-  const { question, kind, value, country, lang, turn, onanswer }: Props = $props();
+  const { question, kind, value, country, lang, turn, isRefused, onanswer }: Props = $props();
   const t = $derived(words.t.answers);
 
   /** Letters that the core accepts in an answer. It matches `LONGEST_ANSWER` in `crates/lg-forms/src/answer.rs`. */
@@ -45,12 +47,12 @@
   ]);
 
   function answer(next: Answer | null): void {
-    if (next === null ? value !== null : !isSameAnswer(value, next)) onanswer(next);
+    if (isRefused || (next === null ? value !== null : !isSameAnswer(value, next))) onanswer(next);
   }
 
   function leave(): void {
-    if (draft?.turn !== turn) return;
-    const written = draft.text.trim();
+    if (draft?.turn !== turn && !isRefused) return;
+    const written = text.trim();
     draft = undefined;
     answer(written === "" ? null : { is: "text", text: written });
   }
@@ -105,7 +107,7 @@
     {/each}
   </fieldset>
 {:else if editor === "salary"}
-  <SalaryField label={question.label} {value} {country} {turn} onanswer={answer} />
+  <SalaryField label={question.label} {value} {country} {turn} {isRefused} onanswer={answer} />
 {:else if editor === "start"}
   <StartField label={question.label} {value} onanswer={answer} />
 {:else if editor === "day"}

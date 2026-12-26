@@ -12,8 +12,7 @@
   const paragraphs = $derived(library.view?.paragraphs ?? []);
 
   let root = $state<HTMLElement>();
-  /** A new paragraph, until the person saves it. */
-  let draft = $state<{ readonly place: KeptPlace; text: string }>();
+  const draft = $derived(library.draft);
   /** The person writes a paragraph in one more language. */
   let added = $state.raw<{ readonly id: string; readonly language: Language }>();
 
@@ -48,16 +47,9 @@
   }
 
   async function open(place: KeptPlace): Promise<void> {
-    draft = { place, text: "" };
+    library.draft = { place, text: "" };
     await tick();
     root?.querySelector<HTMLElement>("[data-draft] textarea")?.focus();
-  }
-
-  async function save(): Promise<void> {
-    if (!draft || draft.text.trim() === "") return;
-    const { place, text } = draft;
-    const change = { change: "add_paragraph", place, language: words.language, text } as const;
-    if (await library.change(change)) draft = undefined;
   }
 </script>
 
@@ -90,10 +82,14 @@
   </ul>
   {#if draft}
     <div data-draft class="grid max-w-prose gap-2 pl-2.5">
-      <TextArea label={t.places[draft.place]} lang={words.language} bind:value={draft.text} />
+      <TextArea
+        label={t.places[draft.place]}
+        lang={words.language}
+        bind:value={() => draft.text, (text) => (library.draft = { place: draft.place, text })}
+      />
       <div class="flex gap-1">
-        <Button disabled={draft.text.trim() === ""} onclick={() => void save()}>{t.save}</Button>
-        <Button kind="quiet" onclick={() => (draft = undefined)}>{t.cancel}</Button>
+        <Button disabled={draft.text.trim() === ""} onclick={() => void library.saveDraft()}>{t.save}</Button>
+        <Button kind="quiet" onclick={() => (library.draft = undefined)}>{t.cancel}</Button>
       </div>
     </div>
   {:else}
