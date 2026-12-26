@@ -182,7 +182,7 @@ The job stands at the left. At the right stands the CV, the letter or the answer
 - "Signs of a scam" stands above it when the text asks for money, for private data or to move money of others, or promises easy money. Each line leads to the words. The page never says that a job has no signs, because the app does not find all of them.
 - A limit on who can apply, such as age or gender, has its own note with the reason, or with the law where the app knows it. [Warnings](warnings.md) has the rules and the sources. A warning never blocks anything, and does not depend on the CV or on what the person says about a requirement.
 - "This company" says when the same job is saved twice, when the person applied to the company before, and when several applications to it are open now. Each name opens its job. Nothing is blocked, and a job without a company says nothing.
-- The title, the company and the other fields are written in place. An empty one offers the first lines of the text.
+- The title, the company and the other fields are written in place. An empty one offers the first lines of the text, and the parts of a line that signs separate.
 - Selected words of the text can become a requirement. A press on a requirement that the app marked by mistake can say that it does not matter.
 - The CV is the page that the other person gets, white in both themes. A press on a line selects it, marks the requirements that it has to do with, and shows its note under the page. A press on a requirement marks its lines. Each side brings the first mark into view.
 - The note of a line says why it is there. The person can always keep it, leave it out, move it inside its job or section, or let the app choose again.
@@ -258,7 +258,7 @@ The profile has the openings and closings that the person keeps, after the answe
 
 ## Settings
 
-The page has its parts in this order: the theme, the language and the days until a reminder, the documents, the browser extension, the help from an AI, what the app contacts, the data of the person, and the version with the licenses. A choice is stored at once.
+The page has its parts in this order: the theme, the language and the days until a reminder, the documents, the browser extension, the help from an AI, what the app contacts, the data of the person, and the version with the source code and the licenses. A choice is stored at once.
 
 - The page size follows the country of the person until they choose one. It counts for each new file, and a file that was sent stays as it is.
 - "Sites that the app connects to" lists every address, and what each one is for. The server of an AI is there only while one is connected.
