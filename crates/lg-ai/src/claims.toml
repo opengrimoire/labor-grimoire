@@ -43,6 +43,8 @@ held = ["(as|como|am|was|soy|fui|era|became|fungi|desempene) (a|an|the|un|una|el
 usual = [
   "(dear|estimado|estimada|estimados|estimadas) (hiring|recruitment|gerente|jefe|jefa)? (manager|director|team|equipo|de|del)? (contratacion|recursos humanos|seleccion)?",
   "(best|kind|warm) regards",
+  "dias? habiles",
+  "(excellent|perfect|outstanding|exceptional|excelente|perfecto|perfecta|excepcional) (opportunity|fit|match|place|reputation|team|chance|oportunidad|lugar|equipo|reputacion|ambiente|opcion|dia|tarde)",
 ]
 
 # Before the name of a job, these say that it is the job of the posting.
@@ -84,7 +86,7 @@ any = ["(advanced|avanzado*|avanzada*|c1)"]
 kind = "level"
 name = "fluent"
 is_of_subject = true
-any = ["(fluent|fluently|fluency|fluido|fluida|fluidez|proficient|proficiency|c2)", "(domino|dominio total|full command|dominio completo)"]
+any = ["(fluent|fluently|fluency|fluido|fluida|fluidez|con soltura|proficient|proficiency|c2)", "(dominio total|full command|dominio completo)"]
 
 [[group]]
 kind = "level"
@@ -102,7 +104,71 @@ any = ["(bilingual|bilingue|bilingues|trilingual|trilingue)"]
 kind = "level"
 name = "expert"
 is_of_subject = true
-any = ["(expert|experts|expertly|expertise|experto|experta|expertos|specialist|specialized|specialised|especialista|especialistas|especializado|especializada|mastery|mastered|virtuoso|guru)", "(in depth|a fondo|deep knowledge|extensive|extensively|amplio conocimiento|amplia experiencia|highly skilled|highly experienced|altamente)"]
+any = ["(expert|experts|expertly|expertise|experto|experta|expertos|specialist|specialized|specialised|especialista|especialistas|especializado|especializada|mastered|virtuoso|guru)", "(in depth|a fondo|extensive|extensively|amplio conocimiento|amplia experiencia|highly skilled|highly experienced|altamente)"]
+
+[[group]]
+kind = "level"
+name = "command"
+is_of_subject = true
+any = ["(command of|mastery|domino|dominar|dominando|dominio)"]
+also = ["fluent", "expert", "advanced", "strong", "excellent", "skilled"]
+
+[[group]]
+kind = "level"
+name = "professional"
+is_of_subject = true
+any = [
+  "(professional|business|full professional|professional working|commercial) (level|proficiency|fluency|working|competence)",
+  "(nivel|competencia|dominio) (profesional|de negocios|laboral|comercial) (completa|completo|plena|pleno)?",
+  "(professional|business) (english|spanish|french|german|italian|portuguese|chinese|mandarin|japanese|korean|russian|arabic|dutch|polish|finnish|swedish|norwegian|danish|greek|turkish|hindi)",
+  "(ingles|espanol|frances|aleman|italiano|portugues|chino|mandarin|japones|coreano|ruso|arabe|neerlandes|holandes|polaco|finlandes|sueco|noruego|danes|griego|turco|hindi) (profesional|de negocios)",
+]
+
+[[group]]
+kind = "level"
+name = "strong"
+is_of_subject = true
+any = [
+  "(strong|solid|deep|thorough|comprehensive|sound|robust|firm) (working)? (command|grounding|knowledge|grasp|skills|skill|background|understanding|foundation|foundations|experience|base|level)",
+  "(solido|solida|solidos|solidas|profundo|profundos|profunda|fuerte|vasto|vasta) (dominio|conocimiento|conocimientos|manejo|base|bases|formacion|experiencia|comprension|nivel)",
+  "(dominio|conocimiento|conocimientos|manejo|base|bases|formacion|experiencia|comprension) (solido|solida|solidos|solidas|profundo|profundos|profunda|amplio|amplios|amplia)",
+  "(strong|solid) (in|at|with)",
+]
+also = ["expert", "excellent"]
+
+[[group]]
+kind = "level"
+name = "excellent"
+is_of_subject = true
+any = ["(excellent|excellently|excelente|excelentes|outstanding|exceptional|exceptionally|superb|flawless|flawlessly|perfect|perfectly|perfecto|perfecta|perfectamente|a la perfeccion|impecable|sobresaliente|excepcional)"]
+also = ["expert"]
+
+[[group]]
+kind = "level"
+name = "good"
+is_of_subject = true
+any = [
+  "very? good (working)? (command|knowledge|level|skills|skill|spoken|written|grasp|understanding|english|spanish|french|german)",
+  "(good|great) (command|knowledge|level|skills|skill|spoken|written|grasp|understanding)",
+  "(buen|buena|buenos|buenas) (dominio|manejo|nivel|conocimiento|conocimientos|base|bases|comprension)",
+  "(muy bien|muy bueno|muy buena|very well)",
+  "(high level|nivel alto|alto nivel)",
+]
+also = ["excellent", "strong", "advanced", "expert", "command", "fluent", "skilled"]
+
+[[group]]
+kind = "level"
+name = "skilled"
+is_of_subject = true
+any = ["(skilled|adept|competent|competente|competentes|diestro|diestra|habil|habiles|confident user|power user)"]
+also = ["expert", "excellent", "advanced", "command", "strong", "good"]
+
+[[group]]
+kind = "title"
+name = "graduate"
+needs_end = true
+any = ["(graduate|graduates|graduated|egresado|egresada|egresados|titulado|titulada|licenciado|licenciada)"]
+also = ["bachelor", "degree", "associate", "master", "doctor", "engineering", "diploma"]
 
 [[group]]
 kind = "level"
@@ -127,15 +193,15 @@ any = ["(honors|honours|honores|distinction|laude|mencion honorifica|award|award
 [[group]]
 kind = "title"
 name = "bachelor"
-any = ["(bachelor|bachelors|ba|bsc|bs|beng|bba|licenciatura|licenciaturas|licenciado|licenciada|graduate|graduated|undergraduate|universitario|universitaria)", "(carrera universitaria|estudios universitarios)"]
-also = ["engineer"]
+any = ["(bachelor|bachelors|ba|bsc|bs|beng|bba|licenciatura|licenciaturas|licenciado|licenciada|undergraduate|universitario|universitaria)", "(carrera universitaria|estudios universitarios)"]
+also = ["engineer", "engineering", "graduate"]
 
 
 [[group]]
 kind = "title"
 name = "degree"
 any = ["(degree|degrees|carrera (de|en)|titulo (de|en))"]
-also = ["bachelor", "associate", "master", "doctor", "engineer"]
+also = ["bachelor", "associate", "master", "doctor", "engineer", "engineering", "graduate"]
 [[group]]
 kind = "title"
 name = "associate"
@@ -149,7 +215,7 @@ any = ["(master|masters|msc|ma|mba|meng|maestria|maestrias|postgraduate|posgrado
 [[group]]
 kind = "title"
 name = "doctor"
-any = ["(phd|doctorate|doctorado|doctoral|ph d)"]
+any = ["(phd|doctorate|doctorado|doctoral|ph d)", "(doctor|doctora) (en|in|of philosophy)"]
 
 [[group]]
 kind = "title"
@@ -199,7 +265,15 @@ any = ["(consultant|consultants|consultor|consultora|advisor|adviser|asesor|ases
 [[group]]
 kind = "title"
 name = "engineer"
-any = ["(engineer|engineers|engineering|ingeniero|ingeniera|ingenieros|ingenieria)"]
+needs_end = true
+any = ["(engineer|engineers|ingeniero|ingeniera|ingenieros)"]
+also = ["engineering"]
+
+[[group]]
+kind = "title"
+name = "engineering"
+any = ["(engineering|ingenieria|ingenierias)"]
+also = ["engineer"]
 
 [[group]]
 kind = "title"
@@ -219,7 +293,8 @@ any = ["(nurse|nurses|enfermero|enfermera|enfermeros|enfermeras)"]
 [[group]]
 kind = "title"
 name = "physician"
-any = ["(physician|surgeon|surgeons|cirujano|cirujana|medico|medica|doctor|doctora)"]
+any = ["(physician|paediatrician|pediatrician|pediatra|surgeon|surgeons|cirujano|cirujana|medico|medica|doctor|doctora)"]
+also = ["doctor"]
 
 [[group]]
 kind = "title"
@@ -346,7 +421,7 @@ any = [
   "(led|lead|leading|headed|heading|directed|directing|managed|managing|oversaw|overseeing|ran|running|spearhead*|chaired|founded|owned|commanded)",
   "(in charge|responsible for|took charge|accountable for)",
   "(dirig*|direccion de|lider*|encabec*|encabez*|gestione|gestionaba|gestionar|gestionando|supervis*|coordine|coordinaba|coordinar|coordinando|coordinated|coordinating|funde|fundar|capitan*)",
-  "(me encargue|me encargaba|encargad*|a cargo|responsable|al frente|jefe|jefa|manager|gerente|leader|head)",
+  "(me encargue|me encargaba|encargad*|a cargo|responsable|al frente|jefe|jefa|manager|gerente|subgerente|leader|head)",
 ]
 
 # Tools that people also write without a capital letter.
@@ -397,6 +472,11 @@ any = ["(chinese|mandarin|chino|china)"]
 kind = "name"
 name = "japanese"
 any = ["(japanese|japones|japonesa|japon)"]
+
+[[group]]
+kind = "name"
+name = "finnish"
+any = ["(finnish|finlandes)"]
 
 [[group]]
 kind = "name"

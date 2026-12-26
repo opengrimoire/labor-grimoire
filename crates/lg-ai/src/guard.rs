@@ -84,6 +84,8 @@ pub struct Mark {
 struct Known {
     /// The words of the facts and of their entries.
     all: Vec<Vec<Word>>,
+    /// The same, without the entries that go on and their facts.
+    ended: Vec<Vec<Word>>,
     /// The levels of each text, and what they are about.
     rated: Vec<Rated>,
     /// The words of the names of the entries.
@@ -110,6 +112,12 @@ struct Known {
 
 /// The most words of a name that initials can stand for.
 const MOST_INITIALS: usize = 10;
+
+/// The fewest letters that a word shares with the same one in the other language.
+const COGNATE: usize = 5;
+
+/// How many words before "a day" can say how many.
+const RATE: usize = 4;
 
 /// Small words that initials leave out.
 const SMALL: [&str; 14] = [
@@ -212,6 +220,7 @@ impl Known {
     fn of(evidence: &Evidence<'_>) -> Self {
         let mut known = Self {
             all: Vec::new(),
+            ended: Vec::new(),
             rated: Vec::new(),
             entries: Vec::new(),
             names: BTreeSet::new(),
@@ -230,8 +239,12 @@ impl Known {
         let mut total = 0;
         let mut entries: Vec<&Entry> = Vec::new();
         for source in &evidence.sources {
+            let goes_on = source.entry.as_ref().is_some_and(|entry| entry.is_open);
             for text in &source.texts {
                 known.add(text);
+                if !goes_on {
+                    known.ended.push(words(text));
+                }
             }
             let Some(entry) = &source.entry else { continue };
             let is_known = entries.iter().any(|other| {
@@ -244,6 +257,9 @@ impl Known {
             for name in &entry.names {
                 known.add(name);
                 known.entries.push(words(name));
+                if !goes_on {
+                    known.ended.push(words(name));
+                }
             }
             let end = if entry.is_open {
                 Some(evidence.today)
@@ -319,10 +335,15 @@ impl Known {
     }
 
     fn is_supported(&self, group: &Group, texts: &[Vec<Word>]) -> bool {
+        let others = if group.needs_end {
+            &self.ended[..]
+        } else {
+            texts
+        };
         let names = |name: &String| {
-            LEXICON
-                .group(name)
-                .is_some_and(|other| self.is_supported(other, texts))
+            LEXICON.group(name).is_some_and(|other| {
+                (other.is_open && self.is_open) || others.iter().any(|list| other.is_in(list))
+            })
         };
         (group.is_open && self.is_open)
             || texts.iter().any(|list| group.is_in(list))
@@ -351,6 +372,19 @@ impl Known {
                 .strip_suffix('s')
                 .is_some_and(|one| self.names.contains(one))
             || self.names.contains(&format!("{name}s"))
+    }
+
+    /// Whether a source has a word that is almost surely the same in the other language: "Geología" and "Geology".
+    fn has_cognate(&self, word: &str) -> bool {
+        let letters = word.chars().count();
+        self.names_written.iter().any(|other| {
+            let shared = word
+                .chars()
+                .zip(other.chars())
+                .take_while(|(one, other)| one == other)
+                .count();
+            shared >= COGNATE && shared * 5 >= letters.max(other.chars().count()) * 3
+        })
     }
 
     /// Whether the entries last so many years or months.
@@ -538,7 +572,9 @@ impl Reader<'_> {
         let known = self.known;
         for (place, month, year) in moments(self.line, self.list) {
             self.read(place.clone());
-            if !known.moments.contains(&(month, year)) || !self.fits_side(place.start, year) {
+            // A month with its year says enough, so the years of the fact do not matter.
+            let fits = self.side(place.start, year).unwrap_or(true);
+            if !known.moments.contains(&(month, year)) || !fits {
                 self.mark(place, Kind::Date);
             }
         }
@@ -560,14 +596,21 @@ impl Reader<'_> {
     /// Whether a year is the side of the work that the word before it says. When the fact itself says a year, a year
     /// without such a word can only be that one.
     fn fits_side(&self, index: usize, year: i16) -> bool {
+        let said = &self.known.said_years;
+        self.side(index, year)
+            .unwrap_or_else(|| said.is_empty() || said.contains(&year))
+    }
+
+    /// The same, or nothing when no word before the year says a side.
+    fn side(&self, index: usize, year: i16) -> Option<bool> {
         let before = index
             .checked_sub(1)
             .map(|before| self.list[before].plain.as_str());
         match before {
-            Some("since" | "desde") => self.known.starts.contains(&year),
-            Some("until" | "till" | "hasta") => self.known.ends.contains(&year),
-            Some("from" | "to" | "and" | "a" | "al" | "y" | "between" | "entre") => true,
-            _ => self.known.said_years.is_empty() || self.known.said_years.contains(&year),
+            Some("since" | "desde") => Some(self.known.starts.contains(&year)),
+            Some("until" | "till" | "hasta") => Some(self.known.ends.contains(&year)),
+            Some("from" | "to" | "and" | "a" | "al" | "y" | "between" | "entre") => Some(true),
+            _ => None,
         }
     }
 
@@ -633,7 +676,8 @@ impl Reader<'_> {
                         .iter()
                         .any(|end| (*end..end + 3).contains(&place.start));
                 let is_own = !is_claimed || self.known.was(group);
-                if is_known && is_own && is_name {
+                let is_rate = group.kind == Kind::Date && self.follows_number(place.start);
+                if is_known && is_own && is_name || is_rate {
                     self.read(place);
                 } else if !(is_other || is_known && is_own || group.is_common) {
                     self.read(place.clone());
@@ -641,6 +685,16 @@ impl Reader<'_> {
                 }
             }
         }
+    }
+
+    /// Whether a number with a mark is just before: in "90 people a day", the mark of the number is enough.
+    fn follows_number(&self, index: usize) -> bool {
+        let first = index.saturating_sub(RATE);
+        let from = self.list[first].place.start;
+        let until = self.list[index].place.start;
+        self.found
+            .iter()
+            .any(|mark| mark.kind == Kind::Number && (from..until).contains(&mark.place.start))
     }
 
     fn names(&mut self) {
@@ -657,6 +711,7 @@ impl Reader<'_> {
             let is_common = word.starts_sentence || LEXICON.capitals.contains(&word.plain);
             let is_claim = is_name || is_tool || (has_capital && !is_common);
             let is_known = self.known.has_name(&word.plain)
+                || (!is_name && !is_tool && self.known.has_cognate(&word.plain))
                 || self.is_place(index)
                 || self.is_long_form(index)
                 || self
@@ -952,6 +1007,80 @@ mod tests {
         assert_eq!(
             marked("Francés fluido e inglés fluido", Language::Es, &both),
             []
+        );
+    }
+
+    #[test]
+    fn a_level_counts_in_other_words() {
+        let sources = [
+            fact("Dominio de Word y conocimientos elementales de Access"),
+            fact("Ruso básico"),
+        ];
+        for line in [
+            "Mastery of Word and elementary knowledge of Access",
+            "Basic Russian",
+        ] {
+            assert_eq!(marked(line, Language::En, &sources), [], "{line}");
+        }
+        for (line, language, level) in [
+            ("Excellent spoken Russian", Language::En, "Excellent"),
+            ("Hablo ruso con soltura", Language::Es, "con soltura"),
+            (
+                "Ruso de nivel profesional",
+                Language::Es,
+                "nivel profesional",
+            ),
+            ("Mastery of Access", Language::En, "Mastery"),
+        ] {
+            let expected = one(level, Kind::Level);
+            assert_eq!(marked(line, language, &sources), expected, "{line}");
+        }
+        assert_eq!(
+            marked("Basic Finnish", Language::En, &sources),
+            one("Finnish", Kind::Name)
+        );
+    }
+
+    #[test]
+    fn a_study_that_goes_on_makes_no_graduate() {
+        let line = "Soy ingeniera química";
+        let now = [job(
+            "Curso el sexto semestre",
+            "Ingeniería Química",
+            (2023, 8),
+            None,
+        )];
+        assert_eq!(
+            marked(line, Language::Es, &now),
+            one("ingeniera", Kind::Title)
+        );
+        let before = [job(
+            "Tesis sobre harinas",
+            "Ingeniería Química",
+            (2018, 8),
+            Some((2022, 6)),
+        )];
+        assert_eq!(marked(line, Language::Es, &before), []);
+    }
+
+    #[test]
+    fn a_word_that_both_languages_share_is_the_same_name() {
+        let sources = [fact("MSc in Geology, University of Wandoo")];
+        assert_eq!(
+            marked(
+                "Maestría en Geología, Universidad de Wandoo",
+                Language::Es,
+                &sources
+            ),
+            []
+        );
+        assert_eq!(
+            marked(
+                "Maestría en Robótica, Universidad de Wandoo",
+                Language::Es,
+                &sources
+            ),
+            one("Robótica", Kind::Name)
         );
     }
 

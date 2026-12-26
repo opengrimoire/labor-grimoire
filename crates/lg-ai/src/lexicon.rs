@@ -2,11 +2,12 @@
 
 use std::sync::LazyLock;
 
-use lg_core::text::{Phrase, PhraseError, Word};
-use serde::Deserialize;
+use lg_core::language::spoken_names;
+use lg_core::text::{Phrase, PhraseError, Word, words};
+use serde::{Deserialize, Serialize};
 
 /// What a mark is about.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     /// A number.
@@ -43,6 +44,8 @@ struct GroupFile {
     only_supports: bool,
     #[serde(default)]
     is_of_subject: bool,
+    #[serde(default)]
+    needs_end: bool,
 }
 
 #[derive(Deserialize)]
@@ -74,6 +77,8 @@ pub(crate) struct Group {
     pub only_supports: bool,
     /// Whether it says how well the person knows a language or a tool.
     pub is_of_subject: bool,
+    /// Whether it names what a person is after a study, so a study that goes on does not support it.
+    pub needs_end: bool,
 }
 
 impl Group {
@@ -133,6 +138,32 @@ fn read() -> Result<Lexicon, Box<dyn std::error::Error>> {
             is_common: group.is_common,
             only_supports: group.only_supports,
             is_of_subject: group.is_of_subject,
+            needs_end: group.needs_end,
+        });
+    }
+    // The languages that have no group of their own in the file.
+    for (code, es, en) in spoken_names() {
+        let (es, en) = (words(es), words(en));
+        let has_group = groups
+            .iter()
+            .any(|group| group.kind == Kind::Name && (group.is_in(&es) || group.is_in(&en)));
+        if has_group {
+            continue;
+        }
+        let phrase = |list: &[Word]| {
+            let plain: Vec<&str> = list.iter().map(|word| word.plain.as_str()).collect();
+            Phrase::parse(&plain.join(" "))
+        };
+        groups.push(Group {
+            kind: Kind::Name,
+            name: format!("language {code}"),
+            any: vec![phrase(&es)?, phrase(&en)?],
+            also: Vec::new(),
+            is_open: false,
+            is_common: false,
+            only_supports: false,
+            is_of_subject: false,
+            needs_end: false,
         });
     }
     Ok(Lexicon {

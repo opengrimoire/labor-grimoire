@@ -281,6 +281,13 @@ static SPOKEN: LazyLock<Vec<Spoken>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("spoken.json")).expect("a test reads the same table")
 });
 
+/// The spoken languages that the app knows: the code of each one, and its name in Spanish and in English.
+pub fn spoken_names() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    SPOKEN
+        .iter()
+        .map(|spoken| (spoken.code.as_str(), spoken.es.as_str(), spoken.en.as_str()))
+}
+
 /// The name of a spoken language in every language of the documents, when a text is only that name. A text that says more
 /// than the name stays as it is, because nothing here can translate it.
 ///

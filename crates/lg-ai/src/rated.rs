@@ -8,6 +8,9 @@ use crate::lexicon::{Group, Kind, LEXICON};
 /// How many words farther a thing seems when a comma or another sentence is between.
 const APART: usize = 10;
 
+/// The words that join two things of a list.
+const JOINS: [&str; 6] = ["and", "but", "y", "e", "pero", "aunque"];
+
 /// Something that a text names, and where.
 struct Named {
     name: String,
@@ -63,6 +66,20 @@ impl Rated {
             if LEXICON.tools.contains(&tool.plain) || LEXICON.rated.contains(&tool.plain) {
                 let name = tool.plain.clone();
                 subjects.push(Named { name, word });
+            }
+        }
+        // "Mastery of Word and elementary knowledge of Access" has two parts, "fluent in English and French" one.
+        for join in (0..list.len()).filter(|&word| JOINS.contains(&list[word].plain.as_str())) {
+            let part = parts[join];
+            let is_whole = |side: &dyn Fn(usize) -> bool| {
+                let is_here = |word: usize| parts[word] == part && side(word);
+                levels.iter().any(|level| is_here(level.word))
+                    && subjects.iter().any(|subject| is_here(subject.word))
+            };
+            if is_whole(&|word| word < join) && is_whole(&|word| word > join) {
+                for later in &mut parts[join..] {
+                    *later += 1;
+                }
             }
         }
         Self {
