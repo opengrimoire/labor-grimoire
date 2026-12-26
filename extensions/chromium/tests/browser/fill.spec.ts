@@ -267,6 +267,30 @@ test("the country of a phone is filled when the page shows only its prefix", asy
   expect(await write(reader, at(0, options(0)))).toEqual(["filled"]);
 });
 
+test("a list that gets its options only when it opens takes the text of an answer", async ({ page }) => {
+  const reader = await show(
+    page,
+    `<div style="border:1px solid"><span id="shown"></span><input role="combobox" aria-label="Degree" aria-controls="list"></div>
+     <div id="list" role="listbox"></div>
+     <script>
+       const list = document.querySelector("#list"), shown = document.querySelector("#shown");
+       document.querySelector("input").addEventListener("keydown", ({ key }) => {
+         if (key !== "ArrowDown") return;
+         setTimeout(() => {
+           list.innerHTML = '<div role="option">Bachelor</div><div role="option">Master</div>';
+           for (const one of list.children)
+             one.addEventListener("click", () => { shown.textContent = one.textContent; list.textContent = ""; });
+         }, 100);
+       });
+     </script>`,
+  );
+  await reader.read();
+  expect(await write(reader, at(0, text("Doctor")))).toEqual(["not_kept"]);
+  await expect(page.locator("#shown")).toHaveText("");
+  expect(await write(reader, at(0, text("Master")))).toEqual(["filled"]);
+  await expect(page.locator("#shown")).toHaveText("Master");
+});
+
 test("a field that already has the answer is filled, and undo leaves it", async ({ page }) => {
   const reader = await show(page, `<label>Name <input value="Mariana"></label><label>City <input></label>`);
   await reader.read();

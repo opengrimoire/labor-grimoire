@@ -303,7 +303,11 @@ export class OpenForm {
         return true;
       case "text":
         if (!isTextField(first)) return false;
-        if (way === "list") return this.#choose(first, () => listOptions(first), written.text);
+        if (way === "list") {
+          const isFound = await this.#choose(first, () => listOptions(first), written.text);
+          // Some lists ask their server only when they open, and typed words alone find nothing.
+          return isFound || this.#takeFromList(first, written.text);
+        }
         if (way !== "text" || (first.maxLength >= 0 && written.text.length > first.maxLength)) return false;
         for (const { field: known, options } of SUGGESTING) {
           if (!first.matches(known)) continue;
@@ -320,15 +324,7 @@ export class OpenForm {
     const [first] = control.elements;
     if (control.way === "list") {
       const words = chosen.length === 1 && chosen[0] !== undefined ? question.options[chosen[0]] : undefined;
-      const option = words === undefined ? undefined : only(await this.#open(first), words);
-      if (!option) {
-        act.leave(first);
-        return false;
-      }
-      act.take(option, first);
-      await pause(BLINK);
-      act.leave(first);
-      return true;
+      return words !== undefined && this.#takeFromList(first, words);
     }
     const wanted = chosen.map((position) => options[position]);
     if (first instanceof HTMLSelectElement) {
@@ -342,6 +338,16 @@ export class OpenForm {
     for (const box of boxes)
       if (box.type === "checkbox" || wanted.includes(box)) act.turn(box, wanted.includes(box));
     return true;
+  }
+
+  /** Opens a list and takes the option with these words. */
+  async #takeFromList(field: HTMLElement, words: string): Promise<boolean> {
+    await this.#open(field);
+    const option = await until(() => only(listOptions(field).filter(isSeen), words), OPEN_BY_KEY);
+    if (option) act.take(option, field);
+    await pause(BLINK);
+    act.leave(field);
+    return option !== undefined;
   }
 
   /** Writes a text and takes the option with the same words. Without one, the field is empty again. */
