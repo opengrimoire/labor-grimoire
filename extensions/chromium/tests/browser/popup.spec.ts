@@ -54,7 +54,8 @@ test("a form is filled, confirmed and undone from the popup", async ({ desk }) =
   await expect.poll(() => popup.text()).not.toContain("To confirm");
 
   await popup.press("Undo");
-  await popup.shows("The form has what it had before.");
+  // This page draws the name of the file in place of its field.
+  expect(await popup.shows("except these fields")).toContain("Resume");
   await picture(popup, "undone");
   await expect(page.getByLabel("First name")).toHaveValue("Benjamin");
   await expect(page.getByLabel("Email")).toHaveValue("");
@@ -130,6 +131,7 @@ test("an answer from a page helps in the form of another job", async ({ desk }) 
   await next.shows("To confirm");
   await expect(page.getByRole("radiogroup").getByRole("radio", { checked: true })).toHaveCount(0);
   await next.press("Use the answer for: Do you have a forklift license?");
-  await expect.poll(() => next.text()).not.toContain("To confirm");
   await expect(page.locator("#CA_1_1")).toBeChecked();
+  // Its row closes with the other filled ones. Other questions can still wait for the person.
+  await expect.poll(() => next.text()).not.toContain("Do you have a forklift license?");
 });
