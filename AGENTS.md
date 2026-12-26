@@ -84,5 +84,5 @@ All through `pnpm run`, from the root. Run `pnpm install` and then `setup` once 
 - `validate`: everything that a pull request needs.
 - `build`: the interface, the extension and all crates. `build:web` leaves the crates out.
 - `shots`: screenshots of each page in both languages and themes, outside the repository.
-- `scenario`: one invented person from an empty home to sent applications, and then forms of four systems that the extension fills in a real browser. It prints one line for each check.
+- `scenario`: one invented person from an empty home to sent applications without AI, one application with answers of an AI pasted by hand, and then forms of four systems that the extension fills in a real browser. It prints one line for each check.
 - `drive:app`: operates a built app on a virtual display, with one click and one typed text.

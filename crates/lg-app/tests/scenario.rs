@@ -1,5 +1,6 @@
 //! One person looks for work, from an empty home to applications that were sent. `pnpm run scenario` prints one line for
-//! each check. The person, the jobs and the forms are invented, and nothing here uses a network or an AI.
+//! each check. The person, the jobs, the forms and the answers of an AI are invented, and nothing here uses a network. The
+//! first run has no AI at all. The second one copies a text and pastes an answer.
 
 mod common;
 
@@ -12,7 +13,8 @@ use common::{confirm_everything, details, empty_home, one_profile, people, reade
 use jiff::civil::date;
 use jiff::tz::TimeZone;
 use lg_app::{
-    App, Change, FileKind, FormData, Happened, LetterChange, Moved, PartFrom, Reply, Waiting,
+    App, AppError, Change, FileKind, FormData, Happened, Help, HelpAsk, HelpProblem, LetterChange,
+    Moved, PartFrom, Reply, Setting, Waiting,
 };
 use lg_core::dossier::{Detail, Dossier};
 use lg_core::language::Language;
@@ -592,11 +594,188 @@ async fn states_of_applications(
     checks.same("everything is the same after a restart", &after, &before);
 }
 
+/// The answer of a model that this test wrote, as a person pastes it.
+fn pasted(help: &Help, rest: &str) -> String {
+    let code = &help.id[help.id.len() - 6..];
+    format!("Claro, aquí está:\n```json\n{{\"request\":\"{code}\",{rest}}}\n```\n")
+}
+
+/// The number that a fact has in the text of a request.
+fn number_of(help: &Help, fact: &str) -> usize {
+    let line = help.text.lines().find(|line| line.contains(fact));
+    line.and_then(|line| line.split('.').next()?.parse().ok())
+        .expect("a fact with a number")
+}
+
+/// The same person and one job, with an AI that the person asks by hand. The app only copies a text and reads another.
+async fn run_with_help(checks: &mut Checks, home: &Path) {
+    let app = open(home).await;
+    import(&app, &person().confirmed()).await;
+    let row = app.add_job(JOBS[5]).await.expect("a job").view.row;
+    let job = row.id;
+    let question = Question {
+        label: "¿Por qué te interesa este puesto?".to_owned(),
+        input: Input::LongText,
+        ..Question::default()
+    };
+    let form = FormData::Page {
+        questions: vec![question],
+    };
+    let sheet = app.receive_form(&job, form).await.expect("a form");
+    let key = sheet.fields[0].asked.key.clone();
+    let reword = HelpAsk::Reword {
+        job: job.clone(),
+        facts: Vec::new(),
+    };
+    let letter = HelpAsk::Letter { job: job.clone() };
+    let reply = HelpAsk::Answer {
+        job: job.clone(),
+        key,
+    };
+
+    let refused = app.ask_help(reword.clone(), Language::Es).await;
+    checks.same(
+        "with AI: the help is off until the person turns it on",
+        &matches!(refused, Err(AppError::Help(HelpProblem::Off))),
+        &true,
+    );
+    app.save_setting(Setting::Help(true))
+        .await
+        .expect("a stored switch");
+
+    let mut helps = Vec::new();
+    for ask in [reword, letter, reply] {
+        helps.push(app.ask_help(ask, Language::Es).await.expect("a request"));
+    }
+    let contact = person().person;
+    let told: Vec<String> = [contact.name, contact.email, contact.phone]
+        .into_iter()
+        .filter(|private| helps.iter().any(|help| help.text.contains(private)))
+        .collect();
+    checks.same(
+        "with AI: no text to copy has the name, the email or the phone",
+        &told,
+        &Vec::new(),
+    );
+
+    let [reword, letter, reply] = &helps[..] else {
+        panic!("3 requests")
+    };
+    let old = "Presenté declaraciones anuales y recuperé saldos a favor para nueve clientes";
+    let new = "Para nueve clientes presenté declaraciones anuales y recuperé saldos a favor";
+    let false_line = "Presenté declaraciones anuales para 90 clientes de Deloitte";
+    let from = number_of(reword, old);
+    let line = |text| {
+        pasted(
+            reword,
+            &format!(r#""lines":[{{"fact":{from},"text":"{text}"}}]"#),
+        )
+    };
+
+    let read = app.read_help(&reword.id, &line(false_line)).await;
+    let marks = read.expect("a proposal")[0].marks.len();
+    let step = app.use_help(&reword.id, 0, false_line).await;
+    let is_kept_out = step.expect("a look").moved.is_none();
+    let words = facts(&app.profile().await.dossier.profile, Language::Es);
+    checks.same(
+        "with AI: a line with an invented number and company cannot be used",
+        &(marks > 0, is_kept_out, words.contains(&comparable(old))),
+        &(true, true, true),
+    );
+
+    let opening = "Soy contadora y presenté declaraciones anuales para nueve clientes.";
+    let because = "Presenté declaraciones anuales y pasé a cinco clientes al RESICO.";
+    let declared = number_of(letter, old);
+    let moved = number_of(reply, "Pasé a cinco clientes al RESICO");
+    let answered = number_of(reply, old);
+    let answers = [
+        (
+            letter,
+            pasted(
+                letter,
+                &format!(
+                    r#""parts":[{{"part":"opening","text":"{opening}","facts":[{declared}]}}]"#
+                ),
+            ),
+        ),
+        (
+            reply,
+            pasted(
+                reply,
+                &format!(r#""text":"{because}","facts":[{moved},{answered}]"#),
+            ),
+        ),
+        (reword, line(new)),
+    ];
+    let mut problems = Vec::new();
+    for (help, answer) in answers {
+        let offers = app.read_help(&help.id, &answer).await.expect("proposals");
+        let text = &offers[0].after;
+        let step = app.use_help(&help.id, 0, text).await.expect("a step");
+        if step.moved.is_none() {
+            problems.push(format!("{text:?} has marks: {:?}", step.marks));
+        }
+    }
+    checks.check(
+        "with AI: a new wording, a letter and an answer with only true facts are used",
+        &problems,
+    );
+    let rest = format!(r#""parts":[{{"part":"opening","text":"{old}.","facts":[{declared}]}}]"#);
+    let late = pasted(letter, &rest);
+    let late = app.read_help(&letter.id, &late).await;
+    checks.same(
+        "with AI: an answer about words that changed since is refused",
+        &matches!(late, Err(AppError::Help(HelpProblem::Old))),
+        &true,
+    );
+
+    let ids = [job.clone()];
+    // The reason is never in a proposal, so the person writes it.
+    let reason = "Quiero llevar la contabilidad de personas que apenas empiezan su negocio.";
+    write(&app, &job, Place::Why, reason).await;
+    app.happen(&ids, Happened::Prepare).await.expect("a start");
+    let worker = app.clone();
+    let work = tokio::spawn(async move { worker.work(|error| panic!("{error}")).await });
+    app.progress(0).await.expect("the files");
+    let view = app.files(&job, |error| panic!("{error}")).await;
+    let count = view.expect("the files").files.len();
+    checks.same("with AI: the CV and the letter have 4 files", &count, &4);
+    let truth = app.profile().await.dossier.profile.confirmed();
+    let folder = home.join("documents").join(&job);
+    let (content, mut problems) = read_back(&folder, &truth, Language::Es).await;
+    if !content.contains(&comparable(new)) || content.contains(&comparable(old)) {
+        problems.push("the CV does not have the new wording".to_owned());
+    }
+    for said in [opening, reason] {
+        problems.extend(read_letter(&app, &job, said, &truth).await);
+    }
+    checks.check(
+        "with AI: the files read back with the new words and only confirmed facts",
+        &problems,
+    );
+    checks.same(
+        "with AI: the application is ready",
+        &states(&app, &ids).await,
+        &vec![Shown::Ready],
+    );
+    let on = Some(date(2026, 3, 2));
+    app.happen(&ids, Happened::Send { on })
+        .await
+        .expect("a day");
+    checks.same(
+        "with AI: the application is sent when the person says it",
+        &states(&app, &ids).await,
+        &vec![Shown::Sent],
+    );
+    work.abort();
+}
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     let folder = tempfile::tempdir().expect("a folder");
     let mut checks = Checks::default();
     run(&mut checks, &folder.path().join("home")).await;
+    run_with_help(&mut checks, &folder.path().join("helped")).await;
     println!(
         "{} of {} checks passed",
         checks.done - checks.failed,
