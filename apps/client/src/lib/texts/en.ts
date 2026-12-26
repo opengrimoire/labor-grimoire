@@ -375,6 +375,7 @@ export const en = {
       unmade: "The app could not make this file. Try the other type.",
       unsaved:
         "The app could not save the file there. If another program has it open, close it there, or choose another folder.",
+      behind: "The app did not make the file, because your last change is not saved yet. Try again.",
       read: "What a program reads in this file",
       different: {
         cv: "This file does not say exactly what the CV says. Look at it before you send it.",

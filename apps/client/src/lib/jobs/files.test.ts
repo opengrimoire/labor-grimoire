@@ -4,7 +4,7 @@ import { FileStore, type Paper } from "./files.svelte";
 
 const cv = (job = "j1"): Paper => ({ job, is: "cv" });
 
-const rest = (): Promise<unknown> => Promise.resolve();
+const rest = (): Promise<boolean> => Promise.resolve(true);
 
 function store(saveCv: Backend["saveCv"]): FileStore {
   const files = new FileStore();
@@ -25,14 +25,22 @@ test("a saved file is only a file of the CV that it was made from", async () => 
   expect(files.of(cv("j2"), "r1")).toEqual({ is: "nothing" });
 });
 
+test("no file is made without the last changes", async () => {
+  const saveCv = vi.fn(() => Promise.resolve(null));
+  const files = store(saveCv);
+  await files.save(cv(), "pdf", "Save", () => Promise.resolve(false));
+  expect(files.of(cv(), "r1").is).toBe("behind");
+  expect(saveCv).not.toHaveBeenCalled();
+});
+
 test("a file waits for the last changes", async () => {
-  const last = Promise.withResolvers<undefined>();
+  const last = Promise.withResolvers<boolean>();
   const saveCv = vi.fn(() => Promise.resolve(null));
   const files = store(saveCv);
   const saved = files.save(cv(), "pdf", "Save", () => last.promise);
   expect(files.of(cv(), "r1")).toEqual({ is: "saving" });
   expect(saveCv).not.toHaveBeenCalled();
-  last.resolve(undefined);
+  last.resolve(true);
   await saved;
   expect(saveCv).toHaveBeenCalledTimes(1);
 });

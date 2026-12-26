@@ -11,8 +11,11 @@ export type Outcome =
   | { readonly is: "nothing" }
   | { readonly is: "saving" }
   | { readonly is: "saved"; readonly paper: Paper; readonly file: SavedCv }
-  /** `unmade` is a problem with the file, and `unsaved` one with the place that the person chose. */
-  | { readonly is: "unmade" | "unsaved"; readonly paper: Paper };
+  /**
+   * `unmade` is a problem with the file, and `unsaved` one with the place that the person chose. With `behind`, the last
+   * changes are only on the page, so the file would not have them.
+   */
+  | { readonly is: "unmade" | "unsaved" | "behind"; readonly paper: Paper };
 
 const NOTHING: Outcome = { is: "nothing" };
 
@@ -42,13 +45,12 @@ export class FileStore {
    * Asks the person for a place, and saves the document there. To close the dialog is not a failure.
    *
    * @param title - The title of the dialog.
-   * @param rest - Ends when every change until now is in the core, so the file has them too.
+   * @param rest - Ends with whether every change until now is in the core, so the file has them too.
    */
-  async save(paper: Paper, kind: FileKind, title: string, rest: () => Promise<unknown>): Promise<void> {
+  async save(paper: Paper, kind: FileKind, title: string, rest: () => Promise<boolean>): Promise<void> {
     if (this.#outcome.is === "saving") return;
     this.#outcome = { is: "saving" };
-    await rest();
-    this.#outcome = await this.#try(paper, kind, title);
+    this.#outcome = (await rest()) ? await this.#try(paper, kind, title) : { is: "behind", paper };
   }
 
   async #try(paper: Paper, kind: FileKind, title: string): Promise<Outcome> {

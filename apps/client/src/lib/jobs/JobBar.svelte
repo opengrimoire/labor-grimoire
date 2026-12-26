@@ -35,7 +35,7 @@
       {/if}
     </div>
     <div role="alert">
-      {#if outcome.is === "unmade" || outcome.is === "unsaved"}
+      {#if outcome.is === "unmade" || outcome.is === "unsaved" || outcome.is === "behind"}
         <div class="flex items-start gap-2">
           <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
           <p class="max-w-prose">{t[outcome.is]}</p>

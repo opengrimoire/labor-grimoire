@@ -377,6 +377,7 @@ export const es: Texts = {
       unmade: "La app no pudo hacer este archivo. Prueba el otro tipo.",
       unsaved:
         "La app no pudo guardar el archivo ahí. Si otro programa lo tiene abierto, ciérralo ahí, o elige otra carpeta.",
+      behind: "La app no hizo el archivo, porque tu último cambio todavía no se guarda. Prueba otra vez.",
       read: "Lo que un programa lee en este archivo",
       different: {
         cv: "Este archivo no dice exactamente lo que dice el CV. Míralo antes de enviarlo.",
