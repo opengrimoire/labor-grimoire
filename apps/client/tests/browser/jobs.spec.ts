@@ -305,10 +305,10 @@ test("a long list draws its rows when they come near, and the keyboard reaches t
   const texts = Array.from({ length: 450 }, (_, at) => `Cook ${String(at)}\n\nRequirements\n- Likes soup\n`);
   await addJobs(page, id, texts);
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
-  await expect(rows(page)).toHaveCount(200);
+  await expect(rows(page)).toHaveCount(60);
   await expect(page.getByRole("grid", { name: "Jobs" })).toHaveAttribute("aria-rowcount", "451");
-  await rows(page).nth(199).scrollIntoViewIfNeeded();
-  await expect(rows(page)).toHaveCount(400);
+  await rows(page).nth(59).scrollIntoViewIfNeeded();
+  await expect(rows(page)).toHaveCount(120);
   await rows(page).first().focus();
   await page.keyboard.press("End");
   await expect(rows(page)).toHaveCount(450);

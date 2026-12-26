@@ -66,6 +66,23 @@ const HABITS: Readonly<Record<string, Pick<Pay, "currency" | "period">>> = {
 };
 const ELSEWHERE = { currency: "", period: "month" } as const;
 
+/** The currencies that a country uses today (ISO 4217). The list of the browser also has the ones that ended. */
+const IN_USE =
+  "AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY " +
+  "COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR " +
+  "ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK " +
+  "MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF " +
+  "SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS " +
+  "VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG";
+
+/** The currencies to choose from: first those of the regions that the app knows, then the other ones by code. */
+export function currenciesFor(chosen: string): readonly string[] {
+  const usual = Object.values(HABITS).map(({ currency }) => currency);
+  // A saved salary can have a currency that ended meanwhile.
+  const kept = chosen === "" ? [] : [chosen];
+  return [...new Set([...usual, ...IN_USE.split(" "), ...kept])];
+}
+
 /** The parts of a saved salary, or the ones that a country usually has. */
 export function payOf(value: Answer | null, country: string | null): Pay {
   if (value?.is !== "salary") return { amount: "", basis: "", ...(HABITS[country ?? ""] ?? ELSEWHERE) };

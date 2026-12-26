@@ -3,7 +3,7 @@
   import { words } from "$lib/texts/index.svelte";
   import Select from "$lib/ui/Select.svelte";
   import TextField from "$lib/ui/TextField.svelte";
-  import { centsOf, payOf, salaryOf, type Pay } from "./editor";
+  import { centsOf, currenciesFor, payOf, salaryOf, type Pay } from "./editor";
 
   interface Props {
     label: string;
@@ -35,7 +35,7 @@
 
   const currencies = $derived.by(() => {
     const names = new Intl.DisplayNames(words.locale, { type: "currency" });
-    return Intl.supportedValuesOf("currency").map((code) => ({
+    return currenciesFor(pay.currency).map((code) => ({
       value: code,
       label: `${code}, ${names.of(code) ?? code}`,
       short: code,

@@ -76,6 +76,12 @@ test("a salary that is not whole stays when the person leaves it, and says what 
   await line(page, "When can you start\\?").click();
   await expect(amount).toHaveValue("95000");
   await expect(answers(page).getByText("Choose whether it is before or after taxes.")).toBeVisible();
+  // Escape in an open list closes only the list.
+  await answers(page).getByRole("combobox", { name: "Currency" }).press("Enter");
+  await expect(page.getByRole("option", { name: "USD, US Dollar" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(amount).toHaveValue("95000");
 });
 
 test("an answer that cannot be stored stays on the screen, and can be given again", async ({ page }) => {

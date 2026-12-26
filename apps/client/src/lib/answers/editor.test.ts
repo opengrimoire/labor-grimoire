@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import view from "../../../../../fixtures/boundary/sheet-view.json";
 import { sheetView, type FormQuestion } from "$lib/backend/forms";
-import { amountText, centsOf, editorOf, isSameAnswer, payOf, salaryOf } from "./editor";
+import { amountText, centsOf, currenciesFor, editorOf, isSameAnswer, payOf, salaryOf } from "./editor";
 
 const question = (changes: Partial<FormQuestion>): FormQuestion => ({
   section: "",
@@ -65,6 +65,16 @@ describe("a salary", () => {
     const whole = salaryOf({ ...pay, basis: "net" });
     expect(whole).toEqual({ is: "salary", cents: 1_400_000, currency: "MXN", period: "month", basis: "net" });
     expect(whole && salaryOf(payOf(whole, null))).toEqual(whole);
+  });
+
+  it("offers the currencies in use, first the usual ones, and keeps a saved one that ended", () => {
+    const offered = currenciesFor("");
+    expect(offered.slice(0, 2)).toEqual(["MXN", "USD"]);
+    expect(offered).not.toContain("ATS");
+    expect(new Set(offered).size).toBe(offered.length);
+    const known = new Set(Intl.supportedValuesOf("currency"));
+    expect(offered.filter((code) => !known.has(code) && !["XCG", "ZWG"].includes(code))).toEqual([]);
+    expect(currenciesFor("ATS")).toContain("ATS");
   });
 
   it("is the same in any order of its parts", () => {

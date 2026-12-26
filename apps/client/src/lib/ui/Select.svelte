@@ -55,6 +55,9 @@
       show();
     } else if (key === "Enter" || key === " ") {
       choose(active);
+    } else if (key === "Escape") {
+      // Only the list closes, not the editor or the dialog that holds the field.
+      open = false;
     } else if (key === "Tab") {
       open = false;
       return;
