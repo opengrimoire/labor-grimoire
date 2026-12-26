@@ -239,6 +239,34 @@ pub fn first_lines(posting: &str) -> Vec<String> {
         .collect()
 }
 
+/// What a person can choose from the first lines for an empty field: each line, and then its parts when signs separate
+/// them, as in "Northfield Cold Storage - Columbus, OH".
+#[must_use]
+pub fn offered(posting: &str) -> Vec<String> {
+    let mut offers: Vec<String> = Vec::new();
+    for line in first_lines(posting) {
+        let parts: Vec<String> = parts_of(&line)
+            .filter(|part| part.contains(char::is_alphanumeric))
+            .map(str::to_owned)
+            .collect();
+        for offer in std::iter::once(line).chain(parts) {
+            if !offers.contains(&offer) {
+                offers.push(offer);
+            }
+        }
+    }
+    offers
+}
+
+/// A dash separates only with a space on both sides, because "Coca-Cola" is one name.
+fn parts_of(line: &str) -> impl Iterator<Item = &str> {
+    line.split(['|', '·', '•'])
+        .flat_map(|part| part.split(" - "))
+        .flat_map(|part| part.split(" – "))
+        .flat_map(|part| part.split(" — "))
+        .map(str::trim)
+}
+
 fn first_words(line: &str) -> String {
     let mut short = String::new();
     let mut letters = 0;
@@ -688,6 +716,25 @@ mod tests {
         let old = r#"{ "id": "q1", "place": { "start": 0, "end": 8 }, "condition": null, "weight": "required", "relevant": true }"#;
         let asked: Asked = serde_json::from_str(old).expect("a requirement");
         assert_eq!((asked.is_confirmed, asked.answers), (false, None));
+    }
+
+    #[test]
+    fn a_line_with_the_company_and_its_place_offers_both() {
+        let offers = offered(
+            "Receiving Supervisor\nNorthfield Cold Storage - Columbus, OH\nCoca-Cola | Puebla\n",
+        );
+        assert_eq!(
+            offers,
+            [
+                "Receiving Supervisor",
+                "Northfield Cold Storage - Columbus, OH",
+                "Northfield Cold Storage",
+                "Columbus, OH",
+                "Coca-Cola | Puebla",
+                "Coca-Cola",
+                "Puebla"
+            ]
+        );
     }
 
     #[test]

@@ -16,7 +16,7 @@ use lg_core::reminder::{Interval, Reminder};
 use lg_core::text::{comparable, is_same};
 use lg_forms::form::Form;
 use lg_jobs::address::{address, addresses};
-use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, posting};
+use lg_jobs::job::{About, Asked, Job, JobChange, first_lines, offered, posting};
 use lg_jobs::plan::Decision;
 use lg_jobs::requirement::{Condition, Weight};
 use lg_jobs::warning::{Region, Sign, Warning, region, warnings};
@@ -335,7 +335,7 @@ impl App {
                 })
                 .collect(),
             region: region(about, &saved.posting),
-            lines: first_lines(&saved.posting),
+            lines: offered(&saved.posting),
             addresses: addresses(&saved.posting),
             steps: session.steps(),
         }
