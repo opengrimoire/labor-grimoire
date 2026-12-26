@@ -11,8 +11,8 @@ use std::sync::{Arc, OnceLock};
 use lg_app::{
     App, AppError, Browser, Change, Computer, Connector, CvFile, Dossier, Failure, FileBytes,
     FileKind, FormData, FoundJob, Happened, HelpAsk, Id, JobChange, JobFilter, JournalChange,
-    Language, LetterChange, LibraryChange, NewAnswer, NewTruth, NotKept, Opener, READ_FILE, Remind,
-    RemoteSearch, Reply, SavedCv, Setting, Target, read_file,
+    Language, LetterChange, LibraryChange, NewAnswer, NewServer, NewTruth, NotKept, Opener,
+    READ_FILE, Remind, RemoteSearch, Reply, SavedCv, Setting, Target, read_file,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -20,6 +20,7 @@ use tempfile::TempDir;
 use tokio::sync::mpsc;
 use tokio::task::JoinSet;
 
+mod models;
 mod sites;
 
 use sites::Invented;
@@ -215,6 +216,22 @@ enum Command {
         text: String,
         truth: NewTruth,
     },
+    Server {},
+    ConnectServer {
+        server: NewServer,
+    },
+    ServerModels {},
+    ChooseModel {
+        id: String,
+    },
+    DisconnectServer {},
+    SendHelp {
+        id: String,
+        address: String,
+    },
+    StopHelp {
+        id: String,
+    },
     EndHelp {
         id: String,
     },
@@ -367,6 +384,16 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
             text,
             truth,
         } => Answer::of(app.affirm_help(&id, index, &text, truth).await),
+        Command::Server {} => Answer::of(app.server().await),
+        Command::ConnectServer { server } => Answer::of(app.connect_server(server).await),
+        Command::ServerModels {} => Answer::of(app.server_models().await),
+        Command::ChooseModel { id } => Answer::of(app.choose_model(&id).await),
+        Command::DisconnectServer {} => Answer::of(app.disconnect_server().await),
+        Command::SendHelp { id, address } => Answer::of(app.send_help(&id, &address).await),
+        Command::StopHelp { id } => {
+            app.stop_help(&id).await;
+            Answer::of(Ok(()))
+        }
         Command::EndHelp { id } => {
             app.end_help(&id).await;
             Answer::of(Ok(()))
@@ -402,7 +429,8 @@ async fn open(page: &Page) -> Result<(App, Option<TempDir>), AnyError> {
     let app = App::sample(&dossier, page.not_kept).await?;
     let app = app
         .opening_with(Opener::with(|_| Ok(None)))
-        .asking(Arc::new(Invented::read()?));
+        .asking(Arc::new(Invented::read()?))
+        .asking_models(Arc::new(models::Invented));
     if page.not_kept.is_some() {
         return Ok((app, None));
     }

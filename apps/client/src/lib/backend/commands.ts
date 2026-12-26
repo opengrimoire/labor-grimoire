@@ -8,6 +8,7 @@ import { libraryView, sheetView, todayView } from "./forms";
 import { addedJob, linkedJob, jobsView, jobView, moved, progress, rows, stepsView } from "./job";
 import { journalView } from "./journal";
 import { help, helpMarks, helpStep, proposals } from "./help";
+import { models, serverStep, serverView } from "./server";
 import { letterView } from "./letter";
 import { profileView, received } from "./profile";
 import { nothing, nullable, string, type Schema } from "./schema";
@@ -87,6 +88,13 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     useHelp: (id, index, text) => ask("use_help", helpStep, { id, index, text }),
     affirmHelp: (id, index, text, truth) => ask("affirm_help", helpStep, { id, index, text, truth }),
     endHelp: (id) => ask("end_help", nothing, { id }),
+    server: () => ask("server", serverView),
+    connectServer: (server) => ask("connect_server", serverStep, { server }),
+    serverModels: () => ask("server_models", models),
+    chooseModel: (id) => ask("choose_model", serverView, { id }),
+    disconnectServer: () => ask("disconnect_server", serverStep),
+    sendHelp: (id, address) => ask("send_help", proposals, { id, address }),
+    stopHelp: (id) => ask("stop_help", nothing, { id }),
     saveTable: (language, title) => ask("save_table", nullable(string), { language, title }),
     removeJob: (id) => ask("remove_job", jobsView, { id }),
   };

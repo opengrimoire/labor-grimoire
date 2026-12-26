@@ -291,6 +291,9 @@ A switch in the settings turns the help on, and it is off at the start. While it
 
 - Each place has one quiet button or menu entry for its task: "Reword with an AI" over the CV and in the note of a line, "Draft with an AI" over the letter and in the menu of an open question, "Find requirements with an AI" over the posting, "Translate with an AI" over a language that lacks texts, and "Read it again with an AI" over a file.
 - A window shows the whole text that leaves, with a button that copies it, and a field for the answer. A pasted answer is read at once. When it cannot be read, the field says what to do, and the window stays.
+- With an own key, the settings have a section under the switch: the type of service, its address, the key, and then the model from the list of the service. Nothing is asked from the network when the settings open. The key never comes back to the page, and the section says where it is kept.
+- With a model chosen, the main button of the window is "Send to" and the name of the server. The same text stands above it, and copy and paste stays as the other way. While the model writes, "Stop" takes the place of "Close".
+- A problem of the service is one sentence in the window, with a button that opens the settings.
 - Each proposal is a note beside the thing that it changes. It shows the words of now with what goes away crossed out, and the proposed words, which the person can change there.
 - "Use" puts the words on the page. "Leave" forgets the proposal. Nothing else happens by itself, and one undo takes back what was used.
 - Words that no confirmed fact supports have a line in pencil under them, and the note names them. Then "Use" is not there. The person takes the words out, or says "It is true" and adds the fact.

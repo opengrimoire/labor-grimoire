@@ -13,6 +13,7 @@ import {
   type Language,
 } from "$lib/backend";
 import type { AnswerDraft } from "$lib/jobs/drafts.svelte";
+import { serverTrouble, type ServerTrouble } from "./server.svelte";
 
 /** Why something of the help did not happen. `failed` is everything that is not about the help. */
 export type HelpTrouble = HelpProblem | "failed";
@@ -23,6 +24,10 @@ export interface HelpRequest {
   /** The text that leaves. It is not there when the core refused the request. */
   readonly help: Help | undefined;
   readonly trouble: HelpTrouble | undefined;
+  /** The server of a model has the text, and the app waits for its answer. */
+  readonly isSending: boolean;
+  /** Why the server gave nothing to use. */
+  readonly refusal: ServerTrouble | "no_answer" | undefined;
 }
 
 const troubleOf = (error: unknown): HelpTrouble =>
@@ -105,39 +110,83 @@ export class HelpStore {
   /** Writes a request, and opens its window. Nothing leaves the device here. */
   async ask(ask: HelpAsk, language: Language): Promise<void> {
     this.close();
+    const request = { ask, help: undefined, trouble: undefined, isSending: false, refusal: undefined };
     try {
       // What the person wrote just now counts too.
       await this.#steps.rest();
-      this.request = { ask, help: await this.#core.askHelp(ask, language), trouble: undefined };
+      this.request = { ...request, help: await this.#core.askHelp(ask, language) };
     } catch (error) {
       console.error(error);
-      this.request = { ask, help: undefined, trouble: troubleOf(error) };
+      this.request = { ...request, trouble: troubleOf(error) };
     }
   }
 
   /** Reads the answer of the model. Its proposals then stand at their places, and the window closes. */
   async read(answer: string): Promise<boolean> {
     const { request } = this;
-    if (!request?.help) return false;
-    const { ask, help } = request;
+    if (!request?.help || request.isSending) return false;
+    const { help } = request;
     try {
       const found = await this.#core.readHelp(help.id, answer);
       // The person closed the window in the meantime.
       if (this.request?.help !== help) return false;
       if (found.length === 0) {
-        this.request = { ...request, trouble: "nothing" };
+        this.request = { ...request, trouble: "nothing", refusal: undefined };
         return false;
       }
-      const offers = found.map((proposal, index) => new Offer(ask, help.id, index, proposal));
-      this.request = undefined;
-      const places = offers.map(({ place }) => place);
-      this.leave(this.offers.filter(({ place }) => places.includes(place)));
-      this.offers = [...this.offers, ...offers];
+      this.#offer(request.ask, help, found);
       return true;
     } catch (error) {
       console.error(error);
-      if (this.request?.help === help) this.request = { ...request, trouble: troubleOf(error) };
+      if (this.request?.help === help)
+        this.request = { ...request, trouble: troubleOf(error), refusal: undefined };
       return false;
+    }
+  }
+
+  /**
+   * Sends the text to the server of a model, and reads its answer. It ends as `read` does.
+   *
+   * @param address - The server that the person sees in the window.
+   */
+  async send(address: string): Promise<void> {
+    const { request } = this;
+    if (!request?.help || request.isSending) return;
+    const { ask, help } = request;
+    const show = (refusal: HelpRequest["refusal"], trouble?: HelpTrouble): void => {
+      if (this.request?.help === help) this.request = { ask, help, trouble, isSending: false, refusal };
+    };
+    this.request = { ask, help, trouble: undefined, isSending: true, refusal: undefined };
+    try {
+      const found = await this.#core.sendHelp(help.id, address);
+      if (this.request.help !== help) return;
+      if (found.length === 0) show("no_answer");
+      else this.#offer(ask, help, found);
+    } catch (error) {
+      const trouble = troubleOf(error);
+      if (trouble === "failed") {
+        const refusal = serverTrouble(error);
+        const isStopped = typeof refusal === "object" && refusal.why === "stopped";
+        if (!isStopped) console.error(error);
+        show(isStopped ? undefined : refusal);
+        return;
+      }
+      console.error(error);
+      // What is wrong with the request itself has its own sentence. The rest is about the words of the model.
+      const isAboutRequest = trouble === "off" || trouble === "gone" || trouble === "old";
+      if (isAboutRequest) show(undefined, trouble);
+      else show("no_answer");
+    }
+  }
+
+  /** Stops the sending. The window stays, so the person can send the text again or copy it. */
+  async stop(): Promise<void> {
+    const { request } = this;
+    if (!request?.help || !request.isSending) return;
+    try {
+      await this.#core.stopHelp(request.help.id);
+    } catch (error) {
+      console.error(error);
     }
   }
 
@@ -202,6 +251,15 @@ export class HelpStore {
   clear(): void {
     this.request = undefined;
     this.offers = [];
+  }
+
+  /** Puts proposals at their places, instead of the older ones there, and closes the window. */
+  #offer(ask: HelpAsk, help: Help, found: readonly HelpProposal[]): void {
+    const offers = found.map((proposal, index) => new Offer(ask, help.id, index, proposal));
+    this.request = undefined;
+    const places = offers.map(({ place }) => place);
+    this.leave(this.offers.filter(({ place }) => places.includes(place)));
+    this.offers = [...this.offers, ...offers];
   }
 
   async #change(offer: Offer, work: Parameters<Steps["change"]>[0]): Promise<boolean> {

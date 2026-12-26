@@ -5,9 +5,10 @@ use lg_ai::{Kind, Task};
 use lg_app::{
     App, Browser, BrowserState, BrowserView, Change, CompanyOffer, CompanyRow, CvView, Dossier,
     ExtensionView, Failure, FindView, FormData, FoundJob, Happened, Help, HelpAsk, HelpMark,
-    HelpProblem, HelpStep, Id, JobChange, JobFilter, JobView, JobsView, JournalChange, Language,
-    LetterChange, LibraryChange, LinkProblem, LinkedJob, LocalCompanies, NewAnswer, NewTruth,
-    OpeningRow, Proposal, Remind, RemoteRow, RemoteSearch, RemoteView, Reply, Spot, Target,
+    HelpProblem, HelpStep, Id, JobChange, JobFilter, JobView, JobsView, JournalChange, KeyPlace,
+    Language, LetterChange, LibraryChange, LinkProblem, LinkedJob, LocalCompanies, ModelView,
+    NewAnswer, NewServer, NewTruth, OpeningRow, Proposal, Remind, RemoteRow, RemoteSearch,
+    RemoteView, Reply, ServerInfo, ServerProblem, ServerStep, ServerView, Spot, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -15,6 +16,7 @@ use lg_core::opening::Trouble;
 use lg_document::image::Area;
 use lg_jobs::plan::Decision;
 use lg_jobs::warning::{Region, Sign};
+use lg_sources::net::model::{Dialect, ModelError};
 use serde_json::{Value, json};
 
 const VIEW: &str = include_str!("../../../fixtures/boundary/profile-view.json");
@@ -42,6 +44,7 @@ const FILES_VIEW: &str = include_str!("../../../fixtures/boundary/files-view.jso
 const EXTENSION_VIEW: &str = include_str!("../../../fixtures/boundary/extension-view.json");
 const EXTENSIONS: &str = include_str!("../../../fixtures/boundary/extensions.json");
 const HELP: &str = include_str!("../../../fixtures/boundary/help.json");
+const SERVER: &str = include_str!("../../../fixtures/boundary/server.json");
 const LINKED_JOBS: &str = include_str!("../../../fixtures/boundary/linked-jobs.json");
 const FIND_VIEW: &str = include_str!("../../../fixtures/boundary/find-view.json");
 const REMOTE_VIEW: &str = include_str!("../../../fixtures/boundary/remote-view.json");
@@ -671,6 +674,80 @@ fn the_interface_can_ask_for_help_and_reads_every_proposal_and_problem() {
         "proposals": proposals,
         "step": HelpStep { marks: vec![mark(0, 4, Kind::Name)], moved: None },
         "problems": problems.map(Failure::Help),
+    });
+    assert_eq!(view, expected, "the view is now {view}");
+}
+
+#[test]
+fn the_interface_can_connect_a_server_and_reads_every_state_and_problem() {
+    let expected: Value = serde_json::from_str(SERVER).expect("a file");
+    let new: NewServer = serde_json::from_value(expected["new"].clone()).expect("a new server");
+    assert_eq!(
+        (new.dialect, new.address.as_str(), new.key.as_str()),
+        (Dialect::Compatible, "http://localhost:11434", "")
+    );
+    let home = ServerInfo {
+        dialect: Dialect::Compatible,
+        address: "http://localhost:11434/v1".into(),
+        host: "localhost:11434".into(),
+        key: KeyPlace::None,
+    };
+    let away = |key| ServerInfo {
+        dialect: Dialect::Anthropic,
+        address: "https://models.example/v1".into(),
+        host: "models.example".into(),
+        key,
+    };
+    let views = [
+        ServerView::None,
+        ServerView::NoModel { server: home },
+        ServerView::Ready {
+            server: away(KeyPlace::System),
+            model: ModelView {
+                id: "good".into(),
+                name: "Good".into(),
+            },
+        },
+        ServerView::KeyMissing {
+            server: away(KeyPlace::Memory),
+        },
+    ];
+    let of_the_app = [
+        ServerProblem::NoServer,
+        ServerProblem::NoModel,
+        ServerProblem::KeyGone,
+        ServerProblem::KeyLocked,
+        ServerProblem::Stopped,
+        ServerProblem::QuestionCut,
+    ];
+    let of_the_server = [
+        ModelError::Address,
+        ModelError::NotSafe,
+        ModelError::NoKey,
+        ModelError::Key,
+        ModelError::Credit,
+        ModelError::NotFound,
+        ModelError::Busy,
+        ModelError::TooLong,
+        ModelError::Cut,
+        ModelError::Declined,
+        ModelError::TooLarge,
+        ModelError::TooSlow,
+        ModelError::Unreadable,
+        ModelError::Unreachable,
+        ModelError::Refused { status: 418 },
+    ]
+    .map(ServerProblem::Model);
+    let problems: Vec<Failure> = of_the_app
+        .into_iter()
+        .chain(of_the_server)
+        .map(Failure::Server)
+        .collect();
+    let view = json!({
+        "new": expected["new"],
+        "views": views,
+        "step": ServerStep { server: ServerView::None, is_key_left: true },
+        "problems": problems,
     });
     assert_eq!(view, expected, "the view is now {view}");
 }

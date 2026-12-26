@@ -271,6 +271,12 @@ impl App {
 
         let _turn = self.servers.turn.lock().await;
         let before = self.chosen().await?;
+        // With only a new key, the model stays.
+        let model = before
+            .as_ref()
+            .filter(|before| before.address == server.address && before.dialect == server.dialect)
+            .and_then(|before| before.model.clone())
+            .filter(|model| models.iter().any(|other| other.id == model.id));
         let before = before.map_or(KeyPlace::None, |before| before.key);
         let place = match server.key {
             Some(key) => self.servers.keys.keep(&server.address, key).await,
@@ -280,7 +286,7 @@ impl App {
             dialect: server.dialect,
             address: server.address,
             key: place,
-            model: None,
+            model,
         };
         self.store.save_server(Some(&chosen.stored())).await?;
         // A key in the system took the place of the one before it.

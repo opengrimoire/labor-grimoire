@@ -64,7 +64,15 @@
 
 <ClosingQuestion />
 {#if help.request}
-  {#key help.request.ask}<HelpDialog request={help.request} />{/key}
+  {#key help.request.ask}
+    <HelpDialog
+      request={help.request}
+      onsettings={() => {
+        help.close();
+        page = "settings";
+      }}
+    />
+  {/key}
 {/if}
 {#if preferences.help}
   <p role="status" class="sr-only">

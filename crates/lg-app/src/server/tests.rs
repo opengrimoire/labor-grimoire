@@ -474,3 +474,16 @@ async fn no_file_and_no_message_has_the_key() {
     }
     assert!(files > 1, "the database and its log");
 }
+
+#[tokio::test]
+async fn a_new_key_for_the_same_server_keeps_the_model() {
+    let app = ready(False::new(better, 0)).await;
+    app.connect_server(new(ADDRESS, "another-key"))
+        .await
+        .expect("a server");
+    assert_eq!(now(&app).await, "ready");
+    app.connect_server(new("https://other.example/v1", KEY))
+        .await
+        .expect("a server");
+    assert_eq!(now(&app).await, "no_model");
+}

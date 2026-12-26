@@ -701,7 +701,7 @@ export const en = {
   help: {
     switch: "Offer the help of an AI",
     about:
-      "You copy a text to the chat that you use, and paste its answer here. The app itself sends nothing.",
+      "You copy a text to the chat that you use, and paste its answer here. You always see the text first.",
     title: "Help from an AI",
     ask: {
       cv: "Read it again with an AI",
@@ -729,6 +729,68 @@ export const en = {
     paste: "Paste the answer here",
     read: "Read the answer",
     close: "Close",
+    sendThis: (host: string, model: string): string =>
+      `The app sends this text to ${host}, for the model ${model}. Your name, email, phone and address are not in it.`,
+    sendTo: (host: string): string => `Send to ${host}`,
+    sending: "The model is writing. It can take some minutes.",
+    stop: "Stop",
+    lockedOut: (host: string): string => `To send it to ${host}, write your key again in Settings.`,
+    openSettings: "Open Settings",
+    server: {
+      title: "Your own key",
+      about:
+        "The app can also send the text for you, to a service where you have a key or to a model on this computer. It sends only when you press the button.",
+      dialect: "Type of service",
+      dialects: { compatible: "OpenAI or compatible", anthropic: "Anthropic" },
+      address: "Address",
+      addressNote: "Ollama on this computer: http://localhost:11434",
+      key: "Key",
+      keyNote: "Leave it empty if the service needs none.",
+      connect: "Connect",
+      cancel: "Cancel",
+      connected: (host: string): string => `Connected to ${host}.`,
+      model: "Model",
+      noModels: "This service lists no models.",
+      showModels: "Choose a model",
+      changeModel: "Change the model",
+      places: {
+        system: "The system of this computer keeps the key safe.",
+        memory: "The app has the key only until it closes.",
+      },
+      missing: (host: string): string =>
+        `The app does not have the key for ${host} any more. Write it again.`,
+      changeKey: "Change the key",
+      disconnect: "Disconnect",
+      keyLeft:
+        "The system did not delete the old key. Look for “org.opengrimoire.labor” in its passwords, and delete it there.",
+      problems: {
+        no_server: "The app is not connected to this service any more. Connect it again in Settings.",
+        no_model: "Choose a model first.",
+        key_gone: "The key is not on this computer any more. Write it again in Settings.",
+        key_locked: "The system does not give the key. Unlock its passwords, and try again.",
+        stopped: "You stopped it.",
+        question_cut:
+          "The text was too long for this model, so it answered without all of it. Choose another model.",
+        address: "This is not a web address.",
+        not_safe:
+          "The address must start with https://, because others could read your key. Only this computer can use http://.",
+        no_key: "This cannot be a key. Copy it again without spaces.",
+        key: "The service does not accept the key.",
+        credit: "Your account there has no credit left, or reached its limit.",
+        not_found: "The service does not know this address or this model.",
+        busy: "The service has too much work now. Try again in some minutes.",
+        too_long: "The text is too long for this model. Choose another one.",
+        cut: "The answer of the model stopped before its end. Try again, or choose another model.",
+        declined: "The model does not want to answer this. Try another model.",
+        too_large: "The answer is too long to read.",
+        too_slow: "The service took too long. Try again.",
+        unreadable: "This address answers, but not as a service of models does.",
+        unreachable: "The app cannot reach the service. Check the address and your connection.",
+      },
+      refused: (status: string): string => `The service refused with the number ${status}.`,
+      failed: "That did not work. Try again.",
+      noAnswer: "The model gave nothing that the app can use. Try again, or choose another model.",
+    },
     problems: {
       off: "The help of an AI is off. Turn it on in Settings.",
       gone: "The app does not have this request any more. Ask again.",

@@ -9,6 +9,8 @@ export type * from "./files";
 export type * from "./find";
 export type * from "./forms";
 export type * from "./help";
+export type * from "./server";
+export { DIALECTS } from "./server";
 export type * from "./job";
 export type * from "./journal";
 export type * from "./letter";

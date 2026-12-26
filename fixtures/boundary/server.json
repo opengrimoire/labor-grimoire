@@ -1,0 +1,58 @@
+{
+  "new": { "dialect": "compatible", "address": "http://localhost:11434", "key": "" },
+  "views": [
+    { "state": "none" },
+    {
+      "state": "no_model",
+      "server": {
+        "dialect": "compatible",
+        "address": "http://localhost:11434/v1",
+        "host": "localhost:11434",
+        "key": "none"
+      }
+    },
+    {
+      "state": "ready",
+      "server": {
+        "dialect": "anthropic",
+        "address": "https://models.example/v1",
+        "host": "models.example",
+        "key": "system"
+      },
+      "model": { "id": "good", "name": "Good" }
+    },
+    {
+      "state": "key_missing",
+      "server": {
+        "dialect": "anthropic",
+        "address": "https://models.example/v1",
+        "host": "models.example",
+        "key": "memory"
+      }
+    }
+  ],
+  "step": { "server": { "state": "none" }, "is_key_left": true },
+  "problems": [
+    { "kind": "server", "detail": { "why": "no_server" } },
+    { "kind": "server", "detail": { "why": "no_model" } },
+    { "kind": "server", "detail": { "why": "key_gone" } },
+    { "kind": "server", "detail": { "why": "key_locked" } },
+    { "kind": "server", "detail": { "why": "stopped" } },
+    { "kind": "server", "detail": { "why": "question_cut" } },
+    { "kind": "server", "detail": { "why": "address" } },
+    { "kind": "server", "detail": { "why": "not_safe" } },
+    { "kind": "server", "detail": { "why": "no_key" } },
+    { "kind": "server", "detail": { "why": "key" } },
+    { "kind": "server", "detail": { "why": "credit" } },
+    { "kind": "server", "detail": { "why": "not_found" } },
+    { "kind": "server", "detail": { "why": "busy" } },
+    { "kind": "server", "detail": { "why": "too_long" } },
+    { "kind": "server", "detail": { "why": "cut" } },
+    { "kind": "server", "detail": { "why": "declined" } },
+    { "kind": "server", "detail": { "why": "too_large" } },
+    { "kind": "server", "detail": { "why": "too_slow" } },
+    { "kind": "server", "detail": { "why": "unreadable" } },
+    { "kind": "server", "detail": { "why": "unreachable" } },
+    { "kind": "server", "detail": { "why": "refused", "status": 418 } }
+  ]
+}

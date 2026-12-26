@@ -9,8 +9,9 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use lg_app::{App, AppError, NotKept, Opener, Settings};
+use lg_app::{App, AppError, NotKept, Opener, Settings, SystemVault};
 use lg_sources::net::Net;
+use lg_sources::net::model::ModelNet;
 use tauri::{AppHandle, Manager};
 
 /// A development build adds this to its identifier, so it never touches the data of the installed app.
@@ -41,7 +42,13 @@ pub fn run() -> tauri::Result<()> {
                 // Everything else works without it, and a link then says that no site answers.
                 Err(error) => eprintln!("No site can be asked: {error}"),
             }
+            match ModelNet::new() {
+                Ok(net) => data = data.asking_models(Arc::new(net)),
+                // Copy and paste works without it.
+                Err(error) => eprintln!("No model can be asked: {error}"),
+            }
             if is_kept {
+                data = data.storing_keys_in(Arc::new(SystemVault::new(&app.config().identifier)));
                 match extension::connector(app.handle(), &folder) {
                     Ok(connector) => {
                         data = data.connecting_with(connector);
@@ -120,6 +127,13 @@ pub fn run() -> tauri::Result<()> {
             commands::use_help,
             commands::affirm_help,
             commands::end_help,
+            commands::server,
+            commands::connect_server,
+            commands::server_models,
+            commands::choose_model,
+            commands::disconnect_server,
+            commands::send_help,
+            commands::stop_help,
             commands::save_letter,
             commands::save_table,
             commands::remove_job,

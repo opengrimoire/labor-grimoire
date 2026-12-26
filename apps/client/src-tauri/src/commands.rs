@@ -4,10 +4,10 @@ use lg_app::{
     AddedJob, App, AppError, Change, CompanyOffer, CvText, CvView, ExtensionView, Failure,
     FileBytes, FileKind, FilesView, FindView, FoundJob, Happened, Help, HelpAsk, HelpMark,
     HelpStep, Id, JobChange, JobFilter, JobView, JobsView, JournalChange, JournalView, Language,
-    LetterChange, LetterView, LibraryChange, LibraryView, LinkedJob, LocalCompanies, Moved,
-    NewAnswer, NewTruth, Preferences, ProfileView, Progress, Proposal, Received, Remind,
-    RemoteSearch, RemoteView, Reply, Rows, SavedCv, SentView, Setting, SheetView, Steps, Target,
-    TodayView,
+    LetterChange, LetterView, LibraryChange, LibraryView, LinkedJob, LocalCompanies, ModelView,
+    Moved, NewAnswer, NewServer, NewTruth, Preferences, ProfileView, Progress, Proposal, Received,
+    Remind, RemoteSearch, RemoteView, Reply, Rows, SavedCv, SentView, ServerStep, ServerView,
+    Setting, SheetView, Steps, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -514,5 +514,55 @@ pub async fn affirm_help(
 #[tauri::command]
 pub async fn end_help(app: State<'_, App>, id: String) -> Result<(), CommandError> {
     app.end_help(&id).await;
+    Ok(())
+}
+
+/// Reads the server of a model that the person chose. Nothing leaves the device.
+#[tauri::command]
+pub async fn server(app: State<'_, App>) -> Result<ServerView, CommandError> {
+    Ok(app.server().await?)
+}
+
+/// Asks a server for its models, and keeps it when it answers.
+#[tauri::command]
+pub async fn connect_server(
+    app: State<'_, App>,
+    server: NewServer,
+) -> Result<ServerStep, CommandError> {
+    Ok(app.connect_server(server).await?)
+}
+
+/// Lists the models of the server.
+#[tauri::command]
+pub async fn server_models(app: State<'_, App>) -> Result<Vec<ModelView>, CommandError> {
+    Ok(app.server_models().await?)
+}
+
+/// Chooses one of the models of the server.
+#[tauri::command]
+pub async fn choose_model(app: State<'_, App>, id: String) -> Result<ServerView, CommandError> {
+    Ok(app.choose_model(&id).await?)
+}
+
+/// Forgets the server and its key.
+#[tauri::command]
+pub async fn disconnect_server(app: State<'_, App>) -> Result<ServerStep, CommandError> {
+    Ok(app.disconnect_server().await?)
+}
+
+/// Sends a request to the server that the person sees, and reads the answer.
+#[tauri::command]
+pub async fn send_help(
+    app: State<'_, App>,
+    id: String,
+    address: String,
+) -> Result<Vec<Proposal>, CommandError> {
+    Ok(app.send_help(&id, &address).await?)
+}
+
+/// Stops the sending of a request. The request stays.
+#[tauri::command]
+pub async fn stop_help(app: State<'_, App>, id: String) -> Result<(), CommandError> {
+    app.stop_help(&id).await;
     Ok(())
 }

@@ -270,7 +270,7 @@ async fn the_models_come_in_the_order_of_the_server() {
     );
     let place = Place::saying(
         "200 OK",
-        r#"[{"id":"x/one"},{"id":""},{"id":5},{"name":"no id"},{"id":"two","name":"Two"},{"id":"a\u0000"}]"#,
+        r#"[{"id":"x/one"},{"id":""},{"id":5},{"name":"no id"},{"id":"two","name":"Two"},{"id":"two","name":"2"},{"id":"a\u0000"}]"#,
     )
     .await;
     assert_eq!(

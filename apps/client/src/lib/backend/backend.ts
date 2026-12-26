@@ -18,6 +18,7 @@ import type { FilesView } from "./files";
 import type { CompanyOffer, FindView, JobFilter, LocalCompanies, RemoteSearch, RemoteView } from "./find";
 import type { LibraryChange, LibraryView, Reply, SheetView, Target, TodayView } from "./forms";
 import type { Help, HelpAsk, HelpMark, HelpStep, NewTruth, HelpProposal } from "./help";
+import type { ModelView, NewServer, ServerStep, ServerView } from "./server";
 import type { JournalChange, JournalView } from "./journal";
 import type { LetterChange, LetterView } from "./letter";
 import type { Change, Language, ProfileView, Received } from "./profile";
@@ -177,6 +178,23 @@ export interface Backend {
   affirmHelp(id: string, index: number, text: string, truth: NewTruth): Promise<HelpStep>;
   /** Forgets a request. */
   endHelp(id: string): Promise<void>;
+  /** Reads the server of a model that the person chose. Nothing leaves the device. */
+  server(): Promise<ServerView>;
+  /** Asks a server for its models, and keeps it when it answers. This does not prove that the key works. */
+  connectServer(server: NewServer): Promise<ServerStep>;
+  /** Lists the models of the server. */
+  serverModels(): Promise<readonly ModelView[]>;
+  chooseModel(id: string): Promise<ServerView>;
+  /** Forgets the server and its key. */
+  disconnectServer(): Promise<ServerStep>;
+  /**
+   * Sends a request to the server, and reads the answer. It can take minutes.
+   *
+   * @param address - The server that the person sees. The core sends nothing to another one.
+   */
+  sendHelp(id: string, address: string): Promise<readonly HelpProposal[]>;
+  /** Stops the sending of a request. The request stays. */
+  stopHelp(id: string): Promise<void>;
   /** Saves a table of all jobs for a spreadsheet, as `saveCv` does. It gives the name of the file. */
   saveTable(language: Language, title: string): Promise<string | null>;
   /** Deletes a job. Undo brings it back until the app closes. */

@@ -502,7 +502,14 @@ fn models(body: &Value) -> Result<Vec<Model>, ModelError> {
         };
         model.is_usable().then_some(model)
     };
-    Ok(list.iter().filter_map(read).take(MOST_MODELS).collect())
+    let mut models: Vec<Model> = Vec::new();
+    for model in list.iter().filter_map(read) {
+        // A name chooses one model, so a second one with the same name could never be chosen.
+        if models.len() < MOST_MODELS && models.iter().all(|other| other.id != model.id) {
+            models.push(model);
+        }
+    }
+    Ok(models)
 }
 
 /// The words of an answer and how many tokens of the question the model read.

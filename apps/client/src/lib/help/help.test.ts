@@ -102,3 +102,24 @@ test("a proposal that the core does not take stays, with the reason", async () =
   expect(offer.trouble).toBe("old");
   expect(store.offers).toEqual([offer]);
 });
+
+test("a sending ends with proposals, with a reason, or with nothing when the person stops it", async () => {
+  const ends: (() => Promise<HelpProposal[]>)[] = [
+    () => Promise.reject(new CoreError({ kind: "server", detail: { why: "stopped" } })),
+    () => Promise.reject(new CoreError({ kind: "server", detail: { why: "key" } })),
+    () => Promise.reject(new CoreError({ kind: "help", detail: "wrong_form" })),
+    () => Promise.reject(new CoreError({ kind: "help", detail: "old" })),
+    () => Promise.resolve([]),
+    () => Promise.resolve([proposal("f1")]),
+  ];
+  const { store } = begin({ sendHelp: () => ends.shift()?.() ?? Promise.resolve([]) });
+  await store.ask(REWORD, "en");
+  const seen: unknown[] = [];
+  for (let count = ends.length; count > 0; count -= 1) {
+    await store.send("https://models.example/v1");
+    const { request } = store;
+    seen.push(request?.refusal ?? request?.trouble);
+  }
+  expect(seen).toEqual([undefined, { why: "key" }, "no_answer", "old", "no_answer", undefined]);
+  expect(store.offers).toHaveLength(1);
+});
