@@ -40,15 +40,19 @@ export function answersIn(view: CvView): ReadonlyMap<string, Answers> {
   );
 }
 
-/** The requirements that a line of the CV answers. */
-export function answeredBy(view: CvView, line: string): ReadonlySet<string> {
-  const reasons = view.lines.find(({ id }) => id === line)?.reasons ?? [];
-  return new Set(reasons.flatMap((reason) => (reason.reason === "answers" ? [reason.requirement] : [])));
-}
-
-/** The lines of the CV that answer a requirement, or can answer it. */
+/** The lines of the CV that answer a requirement. Without a fact, those that can answer it, as its note shows. */
 export function linesFor(view: CvView, answers: Answers | undefined): ReadonlySet<string> {
   const shownNow = onPage(view);
-  const ids = [...(answers?.facts ?? []), ...(answers?.close ?? [])].map(({ id }) => id);
+  const things = answers?.facts.length ? answers.facts : (answers?.close ?? []);
+  const ids = things.map(({ id }) => id);
   return new Set(ids.filter((id) => shownNow.has(id)));
+}
+
+/** The requirements that a line of the CV answers, by the same rule. */
+export function answeredBy(
+  view: CvView,
+  answers: ReadonlyMap<string, Answers>,
+  line: string,
+): ReadonlySet<string> {
+  return new Set([...answers].flatMap(([id, one]) => (linesFor(view, one).has(line) ? [id] : [])));
 }

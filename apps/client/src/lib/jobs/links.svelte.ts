@@ -27,11 +27,12 @@ export class Links {
 
   /** The requirements that are marked now. */
   readonly requirements = $derived.by((): ReadonlySet<string> => {
-    const [picked, view] = [this.picked, this.#view()];
+    const { picked } = this;
     if (!picked) return NONE;
     if (picked.kind === "requirement") return one(picked.id);
     if (picked.kind === "warning") return NONE;
-    return view ? answeredBy(view, picked.id) : NONE;
+    const [view, answers] = [this.#view(), this.#answers];
+    return view && answers ? answeredBy(view, answers, picked.id) : NONE;
   });
 
   /** The lines of the CV that are marked now. */

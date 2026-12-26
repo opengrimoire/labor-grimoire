@@ -57,6 +57,14 @@ describe("Links", () => {
     }
   });
 
+  it("marks what is only close when nothing answers the requirement", () => {
+    const links = new Links(() => VIEW);
+    links.pick("requirement", "q1");
+    expect([...links.lines]).toEqual(["f1"]);
+    links.pick("requirement", "q2");
+    expect([...links.lines]).toEqual(["f1"]);
+  });
+
   it("selects nothing when the selected thing is pressed again", () => {
     const links = new Links(() => VIEW);
     links.toggle("line", "f1");
