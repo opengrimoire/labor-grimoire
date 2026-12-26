@@ -57,6 +57,37 @@ impl Documents {
         }
     }
 
+    /// The folder of the data. There is none when nothing is kept.
+    pub(crate) fn data(&self) -> Option<PathBuf> {
+        match self {
+            Self::Kept(folder) => folder.parent().map(Path::to_owned),
+            Self::Temporary(_) => None,
+        }
+    }
+
+    /// Deletes the files of all jobs. Who calls it has the turn of the folder.
+    pub(crate) async fn clear(&self) -> Result<(), AppError> {
+        let folder = self.folder().to_owned();
+        let is_kept = matches!(self, Self::Kept(_));
+        spawn(move || {
+            // The next file makes the folder again, but not the one that a temporary app got from the system.
+            let done = std::fs::remove_dir_all(&folder).and_then(|()| {
+                if is_kept {
+                    Ok(())
+                } else {
+                    std::fs::create_dir(&folder)
+                }
+            });
+            match done {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                    Err(AppError::Folder(folder, error))
+                }
+                _ => Ok(()),
+            }
+        })
+        .await
+    }
+
     /// The folder of a job. It is there only after the first file.
     pub(crate) fn of(&self, job: &str) -> PathBuf {
         self.folder().join(job)

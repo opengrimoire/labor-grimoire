@@ -7,6 +7,7 @@ mod error;
 mod job;
 mod library;
 mod settings;
+mod whole;
 mod write;
 
 use std::path::Path;
@@ -18,6 +19,7 @@ pub use copy::{CopiedFile, Copy, Sent, SentAnswer};
 pub use error::StoreError;
 pub use job::{Files, LetterFiles, ListedJob, PreparedJob, SavedJob};
 pub use settings::{Setting, Settings, Theme, WindowSize};
+pub use whole::Whole;
 pub use write::Write;
 
 /// Every change of the shape of the database, in order. A published file never changes.
@@ -87,10 +89,12 @@ fn one_connection() -> SqlitePoolOptions {
 }
 
 fn options() -> SqliteConnectOptions {
-    // Text that the person deletes is overwritten in the file, and not only marked as free.
+    // Text that the person deletes is overwritten in the file, and not only marked as free. A backup is a file from
+    // outside, so what its tables say cannot start functions of SQLite.
     SqliteConnectOptions::new()
         .foreign_keys(true)
         .pragma("secure_delete", "ON")
+        .pragma("trusted_schema", "OFF")
 }
 
 #[cfg(test)]

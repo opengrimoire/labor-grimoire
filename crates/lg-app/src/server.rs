@@ -385,17 +385,29 @@ impl App {
     ///
     /// Fails if the database cannot be written.
     pub async fn disconnect_server(&self) -> Result<ServerStep, AppError> {
+        let (is_key_left, ()) = self
+            .leaving_server(async { Ok(self.store.save_server::<Stored>(None).await?) })
+            .await?;
+        Ok(ServerStep {
+            server: ServerView::None,
+            is_key_left,
+        })
+    }
+
+    /// Does a work that also deletes the row of the server, and then forgets the key. Returns whether the key can still
+    /// be there. When the work fails, the key stays.
+    pub(crate) async fn leaving_server<T>(
+        &self,
+        work: impl Future<Output = Result<T, AppError>>,
+    ) -> Result<(bool, T), AppError> {
         let _turn = self.servers.turn.lock().await;
         let before = self.chosen().await?;
-        self.store.save_server::<Stored>(None).await?;
+        let done = work.await?;
         self.servers.changes.fetch_add(1, Ordering::SeqCst);
         self.servers.set_list(None);
         self.session.lock().await.helps.stop_all();
         let place = before.map_or(KeyPlace::None, |before| before.key);
-        Ok(ServerStep {
-            server: ServerView::None,
-            is_key_left: self.servers.keys.delete(place).await.is_err(),
-        })
+        Ok((self.servers.keys.delete(place).await.is_err(), done))
     }
 
     /// Sends the text of a request, exactly as [`App::ask_help`] gave it, and reads the answer. Everything else goes on
@@ -475,4 +487,4 @@ impl App {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -24,6 +24,18 @@ const LONGEST_KNOCK: Duration = Duration::from_secs(5);
 const NEXT_KNOCK: Duration = Duration::from_millis(100);
 /// Bytes in the private file. It has much less.
 const LARGEST_KEY: u64 = 4096;
+/// The private file of the door.
+const KEY: &str = "door.json";
+/// The socket of the door on Unix. The folder is private, so other people cannot reach it. The path of a folder is not
+/// always a text, so the private file has only this name.
+#[cfg(unix)]
+const SOCKET: &str = "labor.sock";
+/// What belongs to the door in the folder of the browser.
+#[cfg(unix)]
+pub(crate) const FILES: &[&str] = &[KEY, SOCKET];
+/// What belongs to the door in the folder of the browser.
+#[cfg(windows)]
+pub(crate) const FILES: &[&str] = &[KEY];
 
 /// What the private file says.
 #[derive(Serialize, Deserialize)]
@@ -39,7 +51,7 @@ struct Key {
 
 impl Key {
     fn file(data: &Path) -> PathBuf {
-        browser_folder(data).join("door.json")
+        browser_folder(data).join(KEY)
     }
 
     fn read(data: &Path) -> io::Result<Self> {
@@ -246,21 +258,19 @@ mod system {
 
     use tokio::net::{UnixListener, UnixStream};
 
+    use super::SOCKET;
+
     pub type Listener = UnixListener;
     pub type Visitor = UnixStream;
 
-    /// The folder is private, so other people cannot reach it. The path of a folder is not always a text, so the
-    /// private file has only this name.
-    const NAME: &str = "labor.sock";
-
     pub fn listen(data: &Path) -> io::Result<(Listener, String)> {
-        let path = data.join(NAME);
+        let path = data.join(SOCKET);
         // An app that crashed leaves its socket behind.
         match std::fs::remove_file(&path) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
             _ => {}
         }
-        Ok((UnixListener::bind(path)?, NAME.to_owned()))
+        Ok((UnixListener::bind(path)?, SOCKET.to_owned()))
     }
 
     pub async fn accept(listener: &mut Listener) -> io::Result<Visitor> {
@@ -269,7 +279,7 @@ mod system {
     }
 
     pub async fn connect(data: &Path, _address: &str) -> io::Result<UnixStream> {
-        UnixStream::connect(data.join(NAME)).await
+        UnixStream::connect(data.join(SOCKET)).await
     }
 }
 

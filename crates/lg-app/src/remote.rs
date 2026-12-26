@@ -87,6 +87,12 @@ impl Answers {
             all.insert(search, part);
         }
     }
+
+    /// Forgets what the person searched.
+    pub(crate) fn clear(&self) {
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        all.clear();
+    }
 }
 
 impl From<ListError> for LinkProblem {

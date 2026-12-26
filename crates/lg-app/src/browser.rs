@@ -356,6 +356,8 @@ impl App {
     /// Saves the jobs that wait since the app was closed. A job that cannot be stored now waits longer, and the file of
     /// one that the app refuses stays in the folder.
     async fn take_waiting(&self, data: &Path, report: &(impl Fn(&dyn Error) + Sync)) {
+        // The person can delete everything meanwhile, and then no job from before may come after it.
+        let _folder = self.folder.lock().await;
         let folder = data.to_path_buf();
         let jobs = match spawn(move || waiting(&folder).map_err(AppError::Save)).await {
             Ok(jobs) => jobs,

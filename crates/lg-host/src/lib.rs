@@ -9,8 +9,8 @@ mod serve;
 mod waiting;
 
 use std::fmt::Write;
-use std::io;
 use std::path::{Path, PathBuf};
+use std::{fs, io};
 
 pub use door::{Door, Visit, VisitError, Visitor, knock, visit};
 pub use extension::{DEVELOPMENT, EXTENSION, Extension, RELEASE};
@@ -22,6 +22,32 @@ pub use waiting::{MOST_WAITING, WaitError, Waiting, leave, waiting};
 #[must_use]
 pub fn browser_folder(data: &Path) -> PathBuf {
     data.join("browser")
+}
+
+/// Removes everything in the folder of the browser, also the jobs that wait, but not the door of an open app. It tries
+/// each part, also when another one fails.
+///
+/// # Errors
+///
+/// Fails if something stays, for example a program that Windows runs.
+pub fn clear_browser_folder(data: &Path) -> io::Result<()> {
+    let entries = match fs::read_dir(browser_folder(data)) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        entries => entries?,
+    };
+    let mut done = Ok(());
+    for entry in entries {
+        let entry = entry?;
+        if door::FILES.iter().any(|file| entry.file_name() == *file) {
+            continue;
+        }
+        done = done.and(if entry.file_type()?.is_dir() {
+            fs::remove_dir_all(entry.path())
+        } else {
+            fs::remove_file(entry.path())
+        });
+    }
+    done
 }
 
 /// A text that nobody can guess.

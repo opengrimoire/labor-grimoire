@@ -85,10 +85,18 @@ impl App {
     ///
     /// Fails if the file cannot be read or the profile cannot be stored. The profile is then as before.
     pub async fn receive(&self, name: &str, bytes: &[u8]) -> Result<Received, AppError> {
+        let era = self.session.lock().await.era;
         // The person can go on writing while the file is read.
         let incoming = self.reader.read(bytes).await?;
         let review = new_id('r')?;
         let mut session = self.session.lock().await;
+        if session.era != era {
+            // The file belongs to a profile that is not there any more.
+            return Ok(Received {
+                view: ProfileView::of(&session),
+                review: None,
+            });
+        }
         let next = session.profile.received(&review, name, &incoming)?;
         let is_new = next.is_some();
         if let Some(next) = next {

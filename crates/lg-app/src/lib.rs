@@ -8,6 +8,7 @@ mod company;
 mod cv;
 mod cv_file;
 mod cv_view;
+mod data;
 
 mod extension;
 mod failure;
@@ -43,6 +44,7 @@ pub use company::{CompanyOffer, LocalCompanies};
 pub use cv::Cv;
 pub use cv_file::{CvFile, CvText, FileKind, SavedCv};
 pub use cv_view::{CvLine, CvView, Other, Thing, ThingKind};
+pub use data::{BackupProblem, BackupView, Left};
 pub use extension::{Browser, BrowserState, BrowserView, Computer, Connector, ExtensionView};
 pub use failure::Failure;
 pub use file::FileBytes;
@@ -86,6 +88,7 @@ use thiserror::Error;
 pub use today::{TodayView, Waiting};
 use tokio::sync::{Mutex, Notify, watch};
 
+use crate::data::{ChosenBackup, forget_chosen};
 use crate::link::Web;
 use crate::prepare::{Documents, Finished};
 use crate::remote::Answers;
@@ -125,6 +128,9 @@ pub enum AppError {
     /// A server of a model does not help.
     #[error(transparent)]
     Server(#[from] ServerProblem),
+    /// A backup cannot be written or used.
+    #[error(transparent)]
+    Backup(#[from] BackupProblem),
     /// A job does not exist, or not any more.
     #[error("there is no job `{0}`")]
     NoJob(Id),
@@ -183,6 +189,7 @@ impl From<&AppError> for NotKept {
             | AppError::Link(_)
             | AppError::Help(_)
             | AppError::Server(_)
+            | AppError::Backup(_)
             | AppError::NoJob(_)
             | AppError::NoCompany(_)
             | AppError::TooManyCompanies
@@ -233,6 +240,8 @@ pub struct App {
     answers: Answers,
     /// Connects the browsers. Only the desktop app and the tests of it have one.
     connector: Option<Arc<Connector>>,
+    /// The backup that waits for a yes of the person.
+    chosen_backup: Arc<Mutex<Option<ChosenBackup>>>,
     /// Something can wait for the work in the background.
     wake: Arc<Notify>,
     /// What changed without the interface, one after another.
@@ -254,6 +263,9 @@ impl App {
             .and_then(|()| lock::lock(folder))
             .map_err(|error| AppError::Folder(folder.to_owned(), error))?
             .ok_or(AppError::AlreadyOpen)?;
+        if let Err(error) = forget_chosen(folder) {
+            eprintln!("An old copy of a backup stays: {error}");
+        }
         let store = Store::open(&folder.join(DATABASE)).await?;
         Self::with(store, Documents::kept(folder), None, Some(lock)).await
     }
@@ -303,6 +315,7 @@ impl App {
             servers: Servers::none(),
             answers: Answers::default(),
             connector: None,
+            chosen_backup: Arc::default(),
             wake: Arc::default(),
             finished: Arc::new(watch::Sender::new(Vec::new())),
             moment: None,

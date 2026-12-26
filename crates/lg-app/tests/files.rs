@@ -164,3 +164,15 @@ async fn a_file_with_endless_depth_does_not_reach_the_app() {
         ));
     }
 }
+
+#[tokio::test]
+async fn a_file_that_is_read_while_everything_is_deleted_does_not_come_back() {
+    let app = app().await;
+    let (received, left) = tokio::join!(
+        app.receive("cv.txt", CV.as_bytes()),
+        app.delete_everything()
+    );
+    assert_eq!(left.expect("the end"), []);
+    received.expect("a file");
+    assert!(app.profile().await.dossier.reviews.is_empty());
+}

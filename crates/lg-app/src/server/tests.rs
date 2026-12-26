@@ -11,14 +11,14 @@ use crate::{Failure, Help, HelpAsk, Language, Setting};
 const PERSON: &str = include_str!("../../../../fixtures/people/mariana-lopez.json");
 const POSTING: &str = "Enfermera general\nEmpresa: Hospital Las Jacarandas\n\nRequisitos:\n- Curación de heridas\n\
     - Trato amable con pacientes y familias\n";
-const ADDRESS: &str = "https://api.example.com/v1";
-const KEY: &str = "invented-key-0123456789";
+pub(crate) const ADDRESS: &str = "https://api.example.com/v1";
+pub(crate) const KEY: &str = "invented-key-0123456789";
 
 /// What a false server got: the address, the key and the text.
 type Got = (String, Option<String>, String);
 
 /// A server that answers when the test lets it.
-struct False {
+pub(crate) struct False {
     list: Result<Vec<Model>, ModelError>,
     say: fn(&str) -> Result<Said, ModelError>,
     got: Now<Vec<Got>>,
@@ -26,7 +26,7 @@ struct False {
 }
 
 impl False {
-    fn new(say: fn(&str) -> Result<Said, ModelError>, turns: usize) -> Arc<Self> {
+    pub(crate) fn new(say: fn(&str) -> Result<Said, ModelError>, turns: usize) -> Arc<Self> {
         let model = |id: &str| Model {
             id: id.to_owned(),
             name: id.to_uppercase(),
@@ -85,17 +85,17 @@ impl Models for False {
 
 /// A storage of the system in the memory, that can also be locked.
 #[derive(Default)]
-struct Drawer {
+pub(crate) struct Drawer {
     secret: Now<Option<String>>,
     is_locked: Now<bool>,
 }
 
 impl Drawer {
-    fn lock(&self, is_locked: bool) {
+    pub(crate) fn lock(&self, is_locked: bool) {
         *self.is_locked.lock().expect("a lock") = is_locked;
     }
 
-    fn secret(&self) -> Option<String> {
+    pub(crate) fn secret(&self) -> Option<String> {
         self.secret.lock().expect("a secret").clone()
     }
 
@@ -142,7 +142,7 @@ fn better(text: &str) -> Result<Said, ModelError> {
     )
 }
 
-fn new(address: &str, key: &str) -> NewServer {
+pub(crate) fn new(address: &str, key: &str) -> NewServer {
     NewServer {
         dialect: Dialect::Compatible,
         address: address.to_owned(),

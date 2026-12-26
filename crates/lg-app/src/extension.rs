@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 use jiff::civil::Date;
-use lg_host::{EXTENSION, browser_folder};
+use lg_host::{EXTENSION, browser_folder, clear_browser_folder};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 use sha2::{Digest, Sha256};
@@ -253,6 +253,12 @@ impl Computer {
         fs::read(self.note(place)).ok()
     }
 
+    /// Makes a browser forget the program.
+    #[cfg(not(windows))]
+    fn forget(&self, place: &Place) -> io::Result<()> {
+        gone(fs::remove_file(self.note(place)))
+    }
+
     #[cfg(windows)]
     fn key(&self, key: &str) -> String {
         format!(
@@ -285,6 +291,21 @@ impl Computer {
             note = Some(fs::read(key.get_string("").ok()?).ok()?);
         }
         note
+    }
+
+    /// Makes a browser forget the program.
+    #[cfg(windows)]
+    fn forget(&self, place: &Place) -> io::Result<()> {
+        for key in place.keys {
+            let key = self.key(key);
+            // Only a key that is there can stay.
+            if windows_registry::CURRENT_USER.open(&key).is_ok() {
+                windows_registry::CURRENT_USER
+                    .remove_tree(&key)
+                    .map_err(io::Error::from)?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -476,6 +497,10 @@ impl Connector {
     /// Notes that the extension of a browser spoke, and says whether that is news.
     fn see(&self, browser: Browser, today: Date) -> io::Result<bool> {
         let _turn = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        if !self.is_installed() {
+            // The person deleted everything, and the browser still runs the extension that it read before.
+            return Ok(false);
+        }
         let mut seen = self.seen();
         if seen.insert(browser, today) == Some(today) {
             return Ok(false);
@@ -483,6 +508,26 @@ impl Connector {
         let bytes = serde_json::to_vec(&seen)?;
         write_changed(&browser_folder(&self.data).join(SEEN), &bytes)?;
         Ok(true)
+    }
+
+    /// Removes the extension, its program, the jobs that wait and what the browsers know about the app. It tries each
+    /// part, also when another one fails. The door stays, because the app is still open.
+    pub(crate) fn remove(&self) -> io::Result<()> {
+        let _turn = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut done = Ok(());
+        for place in PLACES {
+            done = done.and(self.computer.forget(&place));
+        }
+        done.and(gone(fs::remove_dir_all(self.data.join(FOLDER[0]))))
+            .and(clear_browser_folder(&self.data))
+    }
+}
+
+/// Something that was not there is gone too.
+fn gone(done: io::Result<()>) -> io::Result<()> {
+    match done {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        done => done,
     }
 }
 
@@ -682,7 +727,7 @@ pub(crate) mod tests {
             Self { folder, computer }
         }
 
-        fn data(&self) -> PathBuf {
+        pub(crate) fn data(&self) -> PathBuf {
             self.folder.path().join("data")
         }
 

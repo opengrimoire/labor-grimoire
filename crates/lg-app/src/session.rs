@@ -149,6 +149,9 @@ pub(crate) struct Session {
     pub(crate) interval: Interval,
     /// The requests to a model that wait for an answer.
     pub(crate) helps: Helps,
+    /// How many times other data took the place of everything. Who does a slow work without the session compares it, so
+    /// nothing from before arrives later.
+    pub(crate) era: u64,
     before: Vec<Step>,
     after: Vec<Step>,
     /// The field that the last step wrote in, while the person still writes there.
