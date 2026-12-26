@@ -35,7 +35,7 @@ fn letters(text: &str) -> String {
 /// Reads the job of a page. Nothing when the page has no job that the app can read, and the person has to paste its
 /// text.
 pub(crate) fn read(fresh: &Fresh) -> Option<Posting> {
-    let page = html::page(&html::letters(&fresh.bytes, fresh.charset.as_deref())?);
+    let page = html::page(&html::letters(&fresh.bytes, fresh.charset.as_deref())?)?;
     let heading = short(&page.heading);
     let plain = comparable(&heading);
     if page.asks_password || CLOSED.iter().any(|title| plain.starts_with(title)) {

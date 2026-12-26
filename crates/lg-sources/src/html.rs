@@ -1,10 +1,11 @@
 //! The text of HTML that comes from a site. Nothing of it runs, and nothing is drawn.
 //!
 //! It reads the marks one after another and builds no tree, so a page with a million open marks takes no more time than
-//! another page of its size.
+//! another page of its size. A mark with very many attributes does take more, so there is a longest time.
 
 use std::cell::RefCell;
 use std::ops::Range;
+use std::time::{Duration, Instant};
 
 use html5ever::TokenizerResult;
 use html5ever::tendril::StrTendril;
@@ -12,6 +13,12 @@ use html5ever::tokenizer::states::RawKind;
 use html5ever::tokenizer::{
     BufferQueue, Tag, TagKind, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts,
 };
+
+/// The longest time for one text. The largest page that the app takes needs a small part of it.
+const LONGEST: Duration = Duration::from_secs(5);
+
+/// Bytes that are read between two looks at the clock.
+const PIECE: usize = 16 * 1_024;
 
 /// Letters of a part that can be a whole posting. Less is a title or a message of the page.
 pub(crate) const ENOUGH: usize = 300;
@@ -421,19 +428,28 @@ impl TokenSink for Reader {
     }
 }
 
-/// Reads a page.
-pub(crate) fn page(html: &str) -> Page {
-    read(html).page()
+/// Reads a page. Nothing when it takes too long.
+pub(crate) fn page(html: &str) -> Option<Page> {
+    Some(read(html, LONGEST)?.page())
 }
 
-fn read(html: &str) -> State {
+fn read(html: &str, longest: Duration) -> Option<State> {
+    let start = Instant::now();
     let reader = Tokenizer::new(Reader::default(), TokenizerOpts::default());
     let input = BufferQueue::default();
-    input.push_back(StrTendril::from(html));
-    // The reader stops at some marks, such as the end of a script, and wants to be called again.
-    while !matches!(reader.feed(&input), TokenizerResult::Done) {}
+    let mut rest = html;
+    while !rest.is_empty() {
+        if start.elapsed() > longest {
+            return None;
+        }
+        let (piece, after) = rest.split_at(rest.ceil_char_boundary(PIECE));
+        rest = after;
+        input.push_back(StrTendril::from(piece));
+        // The reader stops at some marks, such as the end of a script, and wants to be called again.
+        while !matches!(reader.feed(&input), TokenizerResult::Done) {}
+    }
     reader.end();
-    reader.sink.0.into_inner()
+    Some(reader.sink.0.into_inner())
 }
 
 /// The words of a text in one line.
@@ -458,8 +474,11 @@ pub(crate) fn text(html: &str) -> String {
     if has_marks(&once) { whole(&once) } else { once }
 }
 
+/// All the text. A piece that takes too long gives none, as a piece without words.
 fn whole(html: &str) -> String {
-    let mut state = read(html);
+    let Some(mut state) = read(html, LONGEST) else {
+        return String::new();
+    };
     state.lines.end();
     state.lines.text(0..state.lines.lines.len())
 }
@@ -561,7 +580,7 @@ mod tests {
              <p>Cookies</p><main><p>{long}</p></main><article>{long}{long}</article><p>Other jobs</p>\
              <script type='application/ld+json'>{{\"a\": \"</p>\"}}</script><script>x</script>"
         );
-        let page = page(&html);
+        let page = page(&html).expect("a page");
         assert_eq!(page.language, "es-MX");
         assert_eq!(page.heading, "Baker at night");
         assert_eq!(page.text, format!("{long}{long}").trim());
@@ -570,12 +589,13 @@ mod tests {
         let html = format!(
             "<main>{long}{long}</main><div itemtype='https://schema.org/JobPosting'><div>a</div>{long}"
         );
-        assert_eq!(super::page(&html).text, format!("a\n{long}").trim());
+        let page = super::page(&html).expect("a page");
+        assert_eq!(page.text, format!("a\n{long}").trim());
     }
 
     #[test]
     fn a_page_without_a_part_gives_all_its_text() {
-        let page = page("<main>Short</main><p>Text<input type=password>");
+        let page = page("<main>Short</main><p>Text<input type=password>").expect("a page");
         assert_eq!(page.text, "Short\n\nText");
         assert!(page.asks_password);
     }
@@ -597,6 +617,15 @@ mod tests {
             text(&piece.repeat(400_000 / piece.len()));
         }
         assert!(start.elapsed().as_secs() < 30, "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn a_mark_with_attributes_without_end_is_left() {
+        let attributes: String = (0..400_000).map(|number| format!(" a{number:x}")).collect();
+        let start = Instant::now();
+        let hostile = format!("<p{attributes}>Baker");
+        assert!(read(&hostile, Duration::from_millis(100)).is_none());
+        assert!(start.elapsed() < LONGEST, "{:?}", start.elapsed());
     }
 
     #[test]

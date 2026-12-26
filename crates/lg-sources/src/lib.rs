@@ -114,11 +114,13 @@ async fn read_page(net: &dyn Sites, address: &Address) -> Result<Linked, LinkErr
     if fresh.address.is_first_page() && !address.is_first_page() {
         return Err(LinkError::Closed);
     }
-    let posting = page::read(&fresh).ok_or(LinkError::NoJob)?;
-    Ok(Linked {
-        address: fresh.address,
-        posting,
-    })
+    let address = fresh.address.clone();
+    // A page made to be slow must not stop the rest of the app.
+    let posting = tokio::task::spawn_blocking(move || page::read(&fresh))
+        .await
+        .map_err(|_| LinkError::NoJob)?
+        .ok_or(LinkError::NoJob)?;
+    Ok(Linked { address, posting })
 }
 
 async fn ask(
