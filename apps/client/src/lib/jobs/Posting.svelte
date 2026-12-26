@@ -1,6 +1,9 @@
 <script lang="ts">
   import { tick, type Snippet } from "svelte";
+  import { preferences } from "$lib/app/preferences.svelte";
   import type { CvView, JobChange, JobView, NewAnswer } from "$lib/backend";
+  import { help, type Offer } from "$lib/help/help.svelte";
+  import HelpNote from "$lib/help/HelpNote.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Dot from "$lib/ui/Dot.svelte";
@@ -39,11 +42,28 @@
   const scams = $derived(
     job.warnings.flatMap(({ sign, text: said }) => (isOfScams(sign) ? [{ sign, said }] : [])),
   );
+  const offers = $derived(help.of("requirements", job.id));
+
+  /** The proposals whose words begin in a line. */
+  function offersIn(at: number): readonly Offer[] {
+    const [start, end] = [lines[at]?.start ?? 0, lines[at + 1]?.start ?? Infinity];
+    return offers.filter(
+      ({ spot }) => spot.kind === "requirement" && spot.start >= start && spot.start < end,
+    );
+  }
 
   /** The first words with a mark, by the name of the mark. */
   function wordsOf(name: string): HTMLElement | undefined {
     const all = text?.querySelectorAll<HTMLElement>("[data-words]") ?? [];
     return [...all].find(({ dataset }) => dataset["words"]?.split(" ").includes(name));
+  }
+
+  /** The height where a note begins: the one of its words, or of their line while the words have no mark. */
+  function topOf({ dataset }: HTMLElement): number {
+    const found = wordsOf(dataset["note"] ?? "");
+    return (
+      (found ?? text?.querySelector<HTMLElement>(`[data-start="${dataset["line"] ?? ""}"]`))?.offsetTop ?? 0
+    );
   }
 
   /** Gives the keyboard to the note of a requirement. */
@@ -63,7 +83,7 @@
     const level = notes.findIndex(({ dataset }) => dataset["note"] === chosen);
     const tops = settle(
       notes.map((note) => ({
-        at: wordsOf(note.dataset["note"] ?? "")?.offsetTop ?? 0,
+        at: topOf(note),
         height: note.offsetHeight,
       })),
       GAP,
@@ -190,10 +210,11 @@
   </li>
 {/snippet}
 
-{#snippet beside(mark: Mark, content: Snippet)}
+{#snippet beside(name: string, line: number, content: Snippet)}
   <div
     {@attach measured}
-    data-note={nameOf(mark)}
+    data-note={name}
+    data-line={line}
     lang={words.language}
     class="px-8 py-1 select-none @min-[38rem]:absolute @min-[38rem]:right-0 @min-[38rem]:w-(--margin) @min-[38rem]:px-3 @min-[38rem]:py-0"
   >
@@ -241,6 +262,16 @@
           </ul>
         </section>
       {/if}
+      {#if preferences.help && view}
+        <div class="-ml-3 pt-3">
+          <Button
+            kind="quiet"
+            onclick={() => void help.ask({ task: "requirements", job: job.id }, words.language)}
+          >
+            {words.t.help.ask.requirements}
+          </Button>
+        </div>
+      {/if}
       <hr class="mt-4 border-rule" />
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -253,7 +284,7 @@
       class="relative mt-4"
       {onkeydown}
     >
-      {#each lines as line (line.start)}
+      {#each lines as line, row (line.start)}
         <p
           data-start={line.start}
           class="mr-(--margin) min-h-5 max-w-prose px-8 wrap-anywhere whitespace-pre-wrap"
@@ -280,6 +311,12 @@
               </span>{/if}
           {/each}
         </p>
+        {#each offersIn(row) as offer (offer.place)}
+          {#snippet content()}
+            <HelpNote {offer} lang={job.about.language} />
+          {/snippet}
+          {@render beside(offer.place, line.start, content)}
+        {/each}
         {#each line.begins as mark (nameOf(mark))}
           {const requirement = $derived(mark.kind === "requirement" ? requirements.get(mark.id) : undefined)}
           {const warning = $derived(
@@ -297,7 +334,7 @@
                 <span class="sr-only">{warning.text}</span>
               </Note>
             {/snippet}
-            {@render beside(mark, content)}
+            {@render beside(nameOf(mark), line.start, content)}
           {:else if view && requirement}
             {#snippet content()}
               <RequirementNote
@@ -308,7 +345,7 @@
                 answer={(answer: NewAnswer) => jobs.answer(job.id, answer)}
               />
             {/snippet}
-            {@render beside(mark, content)}
+            {@render beside(nameOf(mark), line.start, content)}
           {/if}
         {/each}
       {/each}

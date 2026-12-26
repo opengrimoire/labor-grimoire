@@ -5,6 +5,7 @@
     type JobChange,
     type JobRequirement,
     type NewAnswer,
+    type NewTruth,
     type Weight,
   } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
@@ -142,10 +143,11 @@
     {#if draft}
       <AnswerField
         {draft}
-        requirement={id}
-        {view}
+        things={[...view.lines, ...view.others]}
+        language={view.language}
         known={facts}
-        onadd={answer}
+        onadd={(truth: NewTruth) =>
+          answer({ ...truth, requirement: id, id: crypto.randomUUID(), language: view.language })}
         onchoose={add}
         onclose={() => {
           draft = undefined;

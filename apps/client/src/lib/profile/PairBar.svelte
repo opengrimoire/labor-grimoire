@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { preferences } from "$lib/app/preferences.svelte";
   import { LANGUAGES, type Language } from "$lib/backend";
+  import { help } from "$lib/help/help.svelte";
   import { words } from "$lib/texts/index.svelte";
+  import Button from "$lib/ui/Button.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Select from "$lib/ui/Select.svelte";
   import type { Sheet } from "./sheet.svelte";
@@ -22,6 +25,19 @@
   ]);
 </script>
 
+{#snippet translate(language: Language)}
+  {const facts = $derived(preferences.help ? pair.lacking(language) : [])}
+  {#if facts.length > 0}
+    <Button
+      kind="quiet"
+      aria-label="{words.t.help.ask.translate}: {t.languages[language]}"
+      onclick={() => void help.ask({ task: "translate", language, facts }, words.language)}
+    >
+      {words.t.help.ask.translate}
+    </Button>
+  {/if}
+{/snippet}
+
 <!-- The names stand above the columns of the lines, so the space at both sides is the same. -->
 {#if first && second}
   <div
@@ -29,6 +45,7 @@
   >
     <div class="flex min-w-0 items-center justify-between gap-2">
       <span class="font-semibold">{t.languages[first]}</span>
+      {@render translate(first)}
       {#if options.length > 1}
         <Select
           label={t.show}
@@ -44,6 +61,7 @@
     </div>
     <div class="flex min-w-0 items-center justify-between gap-2 text-text-2">
       <span class="font-semibold">{t.languages[second]}</span>
+      {@render translate(second)}
       <IconButton
         label={t.close}
         icon="close"

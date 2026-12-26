@@ -1,6 +1,9 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { preferences } from "$lib/app/preferences.svelte";
   import type { LetterChange, LetterFact, LetterPart, LetterView } from "$lib/backend";
+  import { help } from "$lib/help/help.svelte";
+  import HelpNote from "$lib/help/HelpNote.svelte";
   import { profile } from "$lib/profile/store.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -23,6 +26,7 @@
 
   let page = $state<HTMLElement>();
   const name = $derived(profile.view?.dossier.profile.person.name ?? "");
+  const offers = $derived(help.of("letter", job));
 
   /** The facts stand under the line that introduces them. */
   const above = $derived(view.parts.filter(({ place }) => !isBelowFacts(place)));
@@ -60,6 +64,7 @@
   {#each all as part (part.place)}
     {const actions = $derived(actionsOf(part))}
     {const trouble = $derived(troubleOf(part))}
+    {const offer = $derived(offers.find(({ spot }) => spot.kind === "letter" && spot.place === part.place))}
     <div class="flex items-start gap-1 pb-3">
       <div class="min-w-0 flex-1">
         <Ink
@@ -76,6 +81,7 @@
         />
         {#if part.place === "why" && part.text === ""}<Note>{t.onlyYou}</Note>{/if}
         {#if trouble !== ""}<Note>{trouble}</Note>{/if}
+        {#if offer}<HelpNote {offer} lang={view.language} />{/if}
         {#if part.place === "farewell" && signsWithName(view, name)}<p class="wrap-anywhere">{name}</p>{/if}
       </div>
       <!-- The place stays when there is nothing to do, so the text does not move while the person writes. -->
@@ -100,6 +106,11 @@
     class="flex min-h-control flex-wrap items-center gap-x-2 border-b border-rule px-6 py-1 max-[75rem]:pl-8"
   >
     <p class="min-w-0 flex-1">{t.form[view.form]}</p>
+    {#if preferences.help}
+      <Button kind="quiet" onclick={() => void help.ask({ task: "letter", job }, words.language)}>
+        {words.t.help.ask.letter}
+      </Button>
+    {/if}
     {#if view.is_begun}
       <Button kind="quiet" onclick={() => void change({ change: "discard" })}>{t.discard}</Button>
     {/if}

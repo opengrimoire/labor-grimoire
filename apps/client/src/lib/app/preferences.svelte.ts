@@ -16,6 +16,8 @@ class Preferences {
   theme = $state<Theme>("system");
   /** How the documents look. */
   design = $state<Design>("sans");
+  /** The person lets the app offer the help of an AI. */
+  help = $state(false);
   /** Why the profile is not stored. */
   #profileLost = $state<NotKept | null>(null);
   /** Why a choice is not stored. */
@@ -44,6 +46,7 @@ class Preferences {
     this.#sinceStart = stored ? stored.not_kept : "folder";
     this.theme = stored?.theme ?? "system";
     this.design = stored?.design ?? "sans";
+    this.help = stored?.help ?? false;
     words.language = stored?.language ?? systemLanguage();
     this.#show();
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -67,6 +70,12 @@ class Preferences {
   async chooseDesign(design: Design): Promise<void> {
     await this.#save({ name: "design", value: design });
     this.design = design;
+  }
+
+  /** The core refuses a request while the help is off, so the page changes after the core knows it. */
+  async chooseHelp(isOn: boolean): Promise<void> {
+    await this.#save({ name: "help", value: isOn });
+    this.help = isOn;
   }
 
   /** Puts the theme and the language on the page itself, where the styles and screen readers find them. */

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LEVELS, type CvView, type NewAnswer } from "$lib/backend";
+  import { LEVELS, type Language, type NewTruth } from "$lib/backend";
   import { SPOKEN } from "$lib/profile/spoken";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -10,24 +10,24 @@
 
   interface Props {
     draft: AnswerDraft;
-    requirement: string;
-    view: CvView;
-    /** What answers the requirement already. */
-    known: readonly string[];
+    /** What the profile has: the jobs and studies where a fact can go, and the texts that say something already. */
+    things: readonly { readonly id: string; readonly kind: string; readonly text: string }[];
+    language: Language;
+    /** What is used already, so nobody has to choose it. */
+    known?: readonly string[];
     /** Stores a new fact, and gives whether it is stored. */
-    onadd: (answer: NewAnswer) => Promise<boolean>;
-    /** The person chose something that the profile has already. */
-    onchoose: (id: string) => void;
+    onadd: (truth: NewTruth) => Promise<boolean>;
+    /** The person chose something that the profile has already. Without it, nothing is offered. */
+    onchoose?: (id: string) => void;
     onclose: () => void;
   }
 
-  const { draft, requirement, view, known, onadd, onchoose, onclose }: Props = $props();
+  const { draft, things, language, known = [], onadd, onchoose, onclose }: Props = $props();
   const t = $derived(words.t.jobs.answer);
   const MOST_FOUND = 3;
 
   let isPending = $state(false);
 
-  const things = $derived([...view.lines, ...view.others]);
   const places = $derived<readonly { value: Where; label: string }[]>([
     ...(["skill", "certificate", "license", "language"] as const).map((value) => ({
       value,
@@ -50,17 +50,17 @@
     })),
   ]);
 
-  /** The text of the fact. A language has its own name, in the language of the CV. */
+  /** The text of the fact. A language has its own name, in the language of the document. */
   const text = $derived(
     draft.where === "language"
-      ? (SPOKEN.find(({ code }) => code === draft.spoken)?.[view.language] ?? "")
+      ? (SPOKEN.find(({ code }) => code === draft.spoken)?.[language] ?? "")
       : draft.text.trim(),
   );
 
   /** What the profile already says with these words, so that nobody has to write it twice. */
   const found = $derived.by(() => {
     const parts = fold(text).split(/\s+/u).filter(Boolean);
-    if (parts.length === 0) return [];
+    if (parts.length === 0 || !onchoose) return [];
     return things
       .filter(
         ({ id, kind, text: said }) =>
@@ -73,14 +73,7 @@
   async function add(): Promise<void> {
     if (text === "" || isPending) return;
     isPending = true;
-    const isStored = await onadd({
-      requirement,
-      id: crypto.randomUUID(),
-      entry: draft.entry,
-      fact: draft.kind,
-      language: view.language,
-      text,
-    });
+    const isStored = await onadd({ entry: draft.entry, fact: draft.kind, text });
     isPending = false;
     if (isStored) onclose();
   }
@@ -124,7 +117,7 @@
       label={t.text}
       labelHidden
       placeholder={t.text}
-      lang={view.language}
+      lang={language}
       bind:value={draft.text}
       onkeydown={(event) => {
         if (event.key !== "Enter" || event.isComposing) return;
@@ -150,7 +143,7 @@
               type="button"
               class="-mx-1 min-h-6 rounded-control px-1 text-left wrap-anywhere underline decoration-rule-strong underline-offset-2 hover:bg-hover"
               onclick={() => {
-                onchoose(id);
+                onchoose?.(id);
                 onclose();
               }}
             >

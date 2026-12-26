@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { partsOf } from "./parts";
+
   interface Props {
     /** Name of the field for a screen reader. */
     label: string;
@@ -22,6 +24,8 @@
     name?: string;
     /** The words that a note points to. */
     marked?: boolean;
+    /** Parts of the stored text with a line under them, in units of UTF-16. */
+    spots?: readonly { readonly start: number; readonly end: number }[];
     /** The most letters. */
     longest?: number;
     /** The text can have several lines. Enter then begins a line, and `onenter` does not run. */
@@ -46,6 +50,7 @@
     turn = 0,
     name,
     marked = false,
+    spots = [],
     longest = LONGEST,
     multiline = false,
     onenter,
@@ -123,7 +128,13 @@
     class="invisible col-start-1 row-start-1 min-w-0 wrap-anywhere whitespace-pre-wrap"
     aria-hidden="true"
   >
-    {shown === "" ? placeholder : shown}&#8203;
+    {#each shown === text ? partsOf(shown, spots) : [{ text: shown, isMarked: false }] as part, at (at)}<span
+        class={part.isMarked
+          ? "visible text-transparent underline decoration-pencil decoration-2 underline-offset-3"
+          : undefined}
+      >
+        {part.text}
+      </span>{/each}{shown === "" ? placeholder : ""}&#8203;
   </span>
   <textarea
     class={[

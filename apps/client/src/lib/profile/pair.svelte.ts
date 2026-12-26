@@ -64,6 +64,15 @@ export class Pair {
     return profile ? without(language, profile).length : 0;
   }
 
+  /** The confirmed facts and introductions that have no text in a language. */
+  lacking(language: Language): readonly string[] {
+    const profile = this.#store.view?.dossier.profile;
+    if (!profile) return [];
+    return [...profile.introductions, ...profile.entries.flatMap(({ facts }) => facts), ...profile.facts]
+      .filter(({ state, words }) => state === "confirmed" && isWithout(language, words))
+      .map(({ id }) => id);
+  }
+
   /** The language whose missing texts are the only ones on the page. */
   get only(): Language | undefined {
     return this.isOpen ? this.#missing?.language : undefined;

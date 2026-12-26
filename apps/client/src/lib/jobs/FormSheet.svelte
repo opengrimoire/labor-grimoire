@@ -5,6 +5,9 @@
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Select from "$lib/ui/Select.svelte";
+  import { preferences } from "$lib/app/preferences.svelte";
+  import { help } from "$lib/help/help.svelte";
+  import HelpNote from "$lib/help/HelpNote.svelte";
   import AddressLine from "./AddressLine.svelte";
   import FieldRow from "./FieldRow.svelte";
   import { copyOf, groupsOf, needsCountry } from "./form";
@@ -21,6 +24,7 @@
   const t = $derived(words.t.jobs.form);
   const files = $derived(form.files?.files ?? []);
   const hasFiles = $derived(job.state === "preparing" || job.failed !== null || files.length > 0);
+  const offers = $derived(help.of("answer", job.id));
 </script>
 
 <div class="flex h-full min-h-0 flex-col bg-frame">
@@ -73,6 +77,12 @@
             {/if}
             <ul class="grid gap-2">
               {#each group.fields as field (field.key)}
+                {const offer = $derived(
+                  offers.find(({ spot }) => spot.kind === "answer" && spot.key === field.key),
+                )}
+                {#snippet drafted()}
+                  {#if offer}<HelpNote {offer} lang={view.language} />{/if}
+                {/snippet}
                 <li>
                   <FieldRow
                     {field}
@@ -85,6 +95,12 @@
                     onreply={(reply: Reply) => form.reply(job.id, field.key, reply)}
                     oncopy={(text: string) => void form.copy(field.key, text)}
                     {onletter}
+                    {...offer && { drafted }}
+                    {...preferences.help &&
+                      view.for_help.includes(field.key) && {
+                        ondraft: () =>
+                          void help.ask({ task: "answer", job: job.id, key: field.key }, words.language),
+                      }}
                   />
                 </li>
               {/each}

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { preferences } from "$lib/app/preferences.svelte";
   import { ENTRY_KINDS, type FactKind, type Review } from "$lib/backend";
+  import { help } from "$lib/help/help.svelte";
+  import HelpNote from "$lib/help/HelpNote.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Menu, { type MenuItem } from "$lib/ui/Menu.svelte";
@@ -110,10 +113,20 @@
       <h2 class="truncate font-semibold">{nameOf(review)}</h2>
     {/if}
     <div class="flex shrink-0">
+      {#if preferences.help}
+        <Button kind="quiet" onclick={() => void help.ask({ task: "cv", review: review.id }, words.language)}>
+          {words.t.help.ask.cv}
+        </Button>
+      {/if}
       <Button kind="quiet" onclick={onhide}>{t.file.hide}</Button>
       <Button kind="quiet" onclick={() => void end()}>{t.file.end}</Button>
     </div>
   </div>
+  {#each help.of("cv", review.id) as offer (offer.place)}
+    <div class="border-b border-rule px-4 py-2">
+      <HelpNote {offer} lang={review.language} />
+    </div>
+  {/each}
   <div class="flex min-h-0 flex-1 min-[62rem]:flex-col">
     {#if unplaced.length > 0}
       <div

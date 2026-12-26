@@ -87,7 +87,7 @@ They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its ow
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                                                                                                           |
 | `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read.                                                                                     |
-| `Ink`                   | A text of the page that the person writes in place. It stores each letter.                                                                                                                                           |
+| `Ink`                   | A text of the page that the person writes in place. It stores each letter, and can have a line in pencil under some words.                                                                                           |
 | `Select`                | One choice of a list, with typing to find it. An option can have a shorter text for the closed field.                                                                                                                |
 | `Checkbox`, `DayField`  | A choice that is on or off, and a day of a month that the arrows move through                                                                                                                                        |
 | `Menu`                  | Actions of one thing. With an icon it is the small button of a line, with a shape it is a state that can change, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
@@ -284,6 +284,18 @@ A profile has one or two languages. "Languages" in the toolbar adds the second o
 - The page can show only what has no text in a language. A line stays there while the person writes it, and lines cannot move until the page shows everything.
 - When two lines say the same in two languages, the person can make them one: in the empty place of a line, or in the menu of a job. The app never joins them alone.
 - Side by side, an empty text goes away alone. The line goes with its last text.
+
+## Help from an AI
+
+A switch in the settings turns the help on, and it is off at the start. While it is off, no page mentions it, and every page is complete.
+
+- Each place has one quiet button or menu entry for its task: "Reword with an AI" over the CV and in the note of a line, "Draft with an AI" over the letter and in the menu of an open question, "Find requirements with an AI" over the posting, "Translate with an AI" over a language that lacks texts, and "Read it again with an AI" over a file.
+- A window shows the whole text that leaves, with a button that copies it, and a field for the answer. A pasted answer is read at once. When it cannot be read, the field says what to do, and the window stays.
+- Each proposal is a note beside the thing that it changes. It shows the words of now with what goes away crossed out, and the proposed words, which the person can change there.
+- "Use" puts the words on the page. "Leave" forgets the proposal. Nothing else happens by itself, and one undo takes back what was used.
+- Words that no confirmed fact supports have a line in pencil under them, and the note names them. Then "Use" is not there. The person takes the words out, or says "It is true" and adds the fact.
+- The questions that only the person answers never offer help.
+- Proposals live in the open window of the app only. Closing the app forgets them.
 
 ## Behavior
 

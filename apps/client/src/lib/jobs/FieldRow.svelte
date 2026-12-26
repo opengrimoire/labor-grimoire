@@ -25,6 +25,10 @@
     onletter: () => void;
     /** The applications that ask the question. With them the answer is for all, and the page of no job is around it. */
     askers?: Snippet;
+    /** Asks for a draft of the answer. */
+    ondraft?: () => void;
+    /** The draft that waits for the person. */
+    drafted?: Snippet;
   }
 
   const {
@@ -37,6 +41,8 @@
     oncopy,
     onletter,
     askers,
+    ondraft,
+    drafted,
   }: Props = $props();
   const t = $derived(words.t.jobs.form);
   const row = $derived(rowOf(field));
@@ -88,6 +94,11 @@
     // The answer to other words is here only because the person accepted it for this question.
     return from.question === null ? [here] : [here, back];
   });
+
+  const menu = $derived<MenuItem[]>([
+    ...options,
+    ...(ondraft ? [{ label: words.t.help.ask.answer, onselect: ondraft }] : []),
+  ]);
 </script>
 
 {#snippet about()}
@@ -145,12 +156,13 @@
           </Note>
         </div>
       {/if}
+      {#if drafted}<div class="px-2">{@render drafted()}</div>{/if}
       {@render askers?.()}
     {/snippet}
     {#snippet actions()}
       {#if oncopy && text !== undefined}{@render copying(text)}{/if}
-      {#if options.length > 0}
-        <Menu label="{words.t.jobs.options}: {question.label}" icon="more" items={options} />
+      {#if menu.length > 0}
+        <Menu label="{words.t.jobs.options}: {question.label}" icon="more" items={menu} />
       {/if}
     {/snippet}
   </AnswerLine>

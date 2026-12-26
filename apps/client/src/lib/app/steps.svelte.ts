@@ -39,6 +39,8 @@ export class Steps {
   changes = $state(0);
   /** Grows with each undo and redo. A field that is being written shows the text of the core again. */
   turn = $state(0);
+  /** Goes to the place where an undo or a redo changed something. It runs after the ones that follow. */
+  onreturn: (moved: Moved) => void = () => undefined;
   #possible = $state.raw<Possible>({ can_undo: false, can_redo: false });
   #backend: Backend | undefined;
   readonly #waiting: Step[] = [];
@@ -62,7 +64,7 @@ export class Steps {
     this.#possible = possible;
   }
 
-  /** Tells what an undo or a redo changed, before the next step. Gives how to stop. */
+  /** Tells what an undo, a redo or a step of several places changed, before the next step. Gives how to stop. */
   follow(follower: (moved: Moved) => Promise<void> | void): () => void {
     this.#followers = [...this.#followers, follower];
     return () => {
@@ -116,6 +118,7 @@ export class Steps {
     if (!this.#backend) throw new Error("the core is not there yet");
     const moved = await this.#backend[way]();
     await this.tell(moved);
+    this.onreturn(moved);
     this.turn += 1;
     return moved.view;
   }

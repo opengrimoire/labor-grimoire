@@ -4,6 +4,7 @@
   import { words } from "$lib/texts/index.svelte";
   import Select from "$lib/ui/Select.svelte";
   import Extension from "./Extension.svelte";
+  import Help from "./Help.svelte";
 </script>
 
 <div class="p-8">
@@ -23,4 +24,5 @@
     />
   </div>
   <Extension />
+  <Help />
 </div>

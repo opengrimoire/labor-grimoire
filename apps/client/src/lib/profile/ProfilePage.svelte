@@ -320,6 +320,7 @@
           {#each introductions as line (line.id)}
             <Row
               {sheet}
+              ids={[line.id]}
               notes={sheet.notes([line.id])}
               drafts={line.thing?.state === "draft"
                 ? { ids: [line.id], origin: line.thing.origin }

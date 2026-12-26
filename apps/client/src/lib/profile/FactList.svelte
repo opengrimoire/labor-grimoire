@@ -60,6 +60,7 @@
 {#if columns && !sheet.pair.isOpen}
   <Row
     {sheet}
+    ids={lines.map(({ id }) => id)}
     notes={sheet.notes(lines.map(({ id }) => id))}
     questions={sheet.original.differences(lines.map(({ id }) => id))}
     drafts={drafts[0] && { ids: drafts.map(({ id }) => id), origin: drafts[0].origin }}
@@ -83,6 +84,7 @@
       <li data-item={line.id}>
         <Row
           {sheet}
+          ids={[line.id]}
           notes={sheet.notes([line.id])}
           drafts={draftsFrom(line.id)}
           questions={sheet.original.differences([line.id])}

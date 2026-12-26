@@ -5,6 +5,8 @@
   import { steps } from "$lib/app/steps.svelte";
   import FindPage from "$lib/find/FindPage.svelte";
   import { saving } from "$lib/find/saving.svelte";
+  import { help } from "$lib/help/help.svelte";
+  import HelpDialog from "$lib/help/HelpDialog.svelte";
   import JobsPage from "$lib/jobs/JobsPage.svelte";
   import { jobs } from "$lib/jobs/store.svelte";
   import FileDrop from "$lib/profile/FileDrop.svelte";
@@ -29,15 +31,18 @@
   }
 
   // Undo goes to the page where something changed, so the person sees what it did.
-  onMount(() =>
-    steps.follow(({ job, applications, companies }) => {
+  onMount(() => {
+    steps.onreturn = ({ job, applications, companies }) => {
       if (job !== null) {
         if (!isHere(job)) page = "jobs";
       } else if (companies) page = "find";
       // A step of several applications can be of any page that shows them.
       else if (applications.length === 0) page = "profile";
-    }),
-  );
+    };
+    return () => {
+      steps.onreturn = () => undefined;
+    };
+  });
 
   // Each change can be an answer to what waits, or make something wait.
   $effect(() => {
@@ -58,6 +63,14 @@
 />
 
 <ClosingQuestion />
+{#if help.request}
+  {#key help.request.ask}<HelpDialog request={help.request} />{/key}
+{/if}
+{#if preferences.help}
+  <p role="status" class="sr-only">
+    {help.offers.length > 0 ? words.t.help.ready(help.offers.length) : ""}
+  </p>
+{/if}
 <FileDrop ondrop={() => (page = "profile")} />
 
 <Frame

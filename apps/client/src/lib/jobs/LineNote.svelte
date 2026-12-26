@@ -12,9 +12,11 @@
     change: (changes: readonly JobChange[]) => void;
     /** Shows a requirement in the posting. */
     onrequirement: (id: string) => void;
+    /** Asks for other words for lines of the profile. */
+    onreword?: (facts: readonly string[]) => void;
   }
 
-  const { line, view, requirements, change, onrequirement }: Props = $props();
+  const { line, view, requirements, change, onrequirement, onreword }: Props = $props();
   const t = $derived(words.t.jobs.sheet);
   const { id } = $derived(line);
 
@@ -42,6 +44,16 @@
         : { label: t.keep, onselect: decide("keep") },
       ...move(t.up, "up"),
       ...move(t.down, "down"),
+      ...(onreword
+        ? [
+            {
+              label: words.t.help.ask.reword,
+              onselect: () => {
+                onreword([id]);
+              },
+            },
+          ]
+        : []),
     ];
   });
 </script>

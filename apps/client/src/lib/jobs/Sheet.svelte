@@ -12,6 +12,8 @@
     type Length,
     type Side,
   } from "$lib/backend";
+  import { help } from "$lib/help/help.svelte";
+  import HelpNote from "$lib/help/HelpNote.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -62,6 +64,12 @@
     links.picked?.kind === "line" ? view.lines.find(({ id }) => id === links.picked?.id) : undefined,
   );
   const requirements = $derived(job.requirements.filter(({ id }) => links.requirements.has(id)));
+  const offers = $derived(help.of("reword", job.id));
+
+  /** Asks for other words for some lines, or for all of them. */
+  function reword(facts: readonly string[]): void {
+    void help.ask({ task: "reword", job: job.id, facts }, words.language);
+  }
 
   /** Everything that can take a line or its note away. */
   const content = (): unknown => [view, line];
@@ -109,7 +117,17 @@
       value={view.design}
       onselect={(design: Design) => void preferences.chooseDesign(design)}
     />
-    <div class="ml-auto">
+    <div class="ml-auto flex flex-wrap items-baseline">
+      {#if preferences.help}
+        <Button
+          kind="quiet"
+          onclick={() => {
+            reword([]);
+          }}
+        >
+          {words.t.help.ask.reword}
+        </Button>
+      {/if}
       <Button kind="quiet" aria-pressed={isReading} onclick={() => (isReading = !isReading)}>
         <span class={["border-b", isReading ? "border-text text-text" : "border-transparent"]}>
           {words.t.jobs.files.read}
@@ -184,9 +202,49 @@
       <div class="col-start-1 row-start-1 min-h-0 min-w-0"><MachineText job={job.id} {view} /></div>
     {/if}
   </div>
-  {#if line && !isReading}
+  {#if offers.length > 0 && !isReading}
+    <section
+      aria-label={words.t.help.proposals}
+      class="max-h-1/2 shrink-0 overflow-y-auto border-t border-rule bg-surface px-4 py-2"
+    >
+      {#if offers.length > 1}
+        <div class="flex justify-end">
+          <Button
+            kind="quiet"
+            onclick={() => {
+              help.leave(offers);
+            }}
+          >
+            {words.t.help.leaveAll}
+          </Button>
+        </div>
+      {/if}
+      <ul class="grid gap-3">
+        {#each offers as offer (offer.place)}
+          {const id = $derived(offer.spot.kind === "fact" ? offer.spot.id : "")}
+          <li>
+            <HelpNote
+              {offer}
+              lang={offer.spot.kind === "fact" ? offer.spot.language : view.language}
+              selected={links.lines.has(id)}
+              onselect={() => {
+                links.toggle("line", id);
+              }}
+            />
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {:else if line && !isReading}
     <section aria-label={t.why} class="max-h-1/2 overflow-y-auto border-t border-rule bg-surface px-4 py-2">
-      <LineNote {line} {view} {requirements} {change} {onrequirement} />
+      <LineNote
+        {line}
+        {view}
+        {requirements}
+        {change}
+        {onrequirement}
+        {...preferences.help && line.kind !== "entry" && { onreword: reword }}
+      />
     </section>
   {/if}
 </div>
