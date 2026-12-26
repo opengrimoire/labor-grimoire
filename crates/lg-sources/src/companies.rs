@@ -29,6 +29,15 @@ pub struct Found {
     pub board: Board,
 }
 
+impl Company {
+    fn found(self) -> Option<Found> {
+        Some(Found {
+            name: self.name,
+            board: Board::new(self.system, self.place, self.board).ok()?,
+        })
+    }
+}
+
 /// The companies, each one with the letters to compare.
 static COMPANIES: LazyLock<Vec<(String, Company)>> = LazyLock::new(|| {
     let mut part = None;
@@ -52,6 +61,11 @@ static COMPANIES: LazyLock<Vec<(String, Company)>> = LazyLock::new(|| {
     }
     companies
 });
+
+/// All the companies of the list.
+pub fn all() -> impl Iterator<Item = Found> {
+    COMPANIES.iter().filter_map(|(_, company)| company.found())
+}
 
 /// The companies whose name has all the words of a text, the best ones first. A word can be only its start.
 #[must_use]
@@ -83,12 +97,7 @@ pub fn search(text: &str, most: usize) -> Vec<Found> {
     });
     found
         .into_iter()
-        .filter_map(|(_, company)| {
-            Some(Found {
-                name: company.name,
-                board: Board::new(company.system, company.place, company.board).ok()?,
-            })
-        })
+        .filter_map(|(_, company)| company.found())
         .take(most)
         .collect()
 }
