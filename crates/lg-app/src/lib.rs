@@ -17,6 +17,7 @@ mod folder;
 mod help;
 mod job;
 mod journal;
+mod keys;
 mod letter;
 mod link;
 mod lock;
@@ -27,6 +28,7 @@ mod reader;
 mod remote;
 mod same_job;
 mod sent;
+mod server;
 mod session;
 mod table;
 mod today;
@@ -49,6 +51,7 @@ pub use help::{Help, HelpAsk, HelpMark, HelpProblem, HelpStep, NewTruth, Proposa
 use jiff::ZonedDateTime;
 pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, NewAnswer, OtherJobs, Piece};
 pub use journal::JournalView;
+pub use keys::{KeyPlace, NoVault, SystemVault, Vault};
 pub use letter::{
     FormAsks, LetterFact, LetterOffer, LetterView, PartFrom, PartView, ReadyLetter, Trouble,
 };
@@ -76,6 +79,7 @@ pub use reader::{READ_FILE, Reader, ReaderError, read_file};
 pub use remote::{RemoteRow, RemoteSearch, RemoteView};
 pub use sent::SentView;
 use serde::{Deserialize, Serialize};
+pub use server::{ModelView, NewServer, ServerInfo, ServerProblem, ServerStep, ServerView};
 pub use session::{Moved, Steps};
 pub use table::TableFile;
 use thiserror::Error;
@@ -85,6 +89,7 @@ use tokio::sync::{Mutex, Notify, watch};
 use crate::link::Web;
 use crate::prepare::{Documents, Finished};
 use crate::remote::Answers;
+use crate::server::Servers;
 use crate::session::Session;
 
 /// Name of the database in the folder of the app.
@@ -117,6 +122,9 @@ pub enum AppError {
     /// A model cannot help.
     #[error(transparent)]
     Help(#[from] HelpProblem),
+    /// A server of a model does not help.
+    #[error(transparent)]
+    Server(#[from] ServerProblem),
     /// A job does not exist, or not any more.
     #[error("there is no job `{0}`")]
     NoJob(Id),
@@ -174,6 +182,7 @@ impl From<&AppError> for NotKept {
             | AppError::Posting(_)
             | AppError::Link(_)
             | AppError::Help(_)
+            | AppError::Server(_)
             | AppError::NoJob(_)
             | AppError::NoCompany(_)
             | AppError::TooManyCompanies
@@ -218,6 +227,8 @@ pub struct App {
     opener: Arc<Opener>,
     /// The sites of the web. Only the desktop app has the real ones.
     web: Web,
+    /// The server of a model that the person chose. Only the desktop app can ask one.
+    servers: Servers,
     /// What the open board answered in the last hour.
     answers: Answers,
     /// Connects the browsers. Only the desktop app and the tests of it have one.
@@ -289,6 +300,7 @@ impl App {
             folder: Arc::default(),
             opener: Arc::new(Opener::none()),
             web: Web::none(),
+            servers: Servers::none(),
             answers: Answers::default(),
             connector: None,
             wake: Arc::default(),

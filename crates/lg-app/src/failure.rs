@@ -8,7 +8,7 @@ use lg_jobs::job::PostingError;
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::{AppError, HelpProblem, LinkProblem, NotKept, ReaderError};
+use crate::{AppError, HelpProblem, LinkProblem, NotKept, ReaderError, ServerProblem};
 
 /// Why the app did not do what the interface asked. The profile is then as before.
 #[derive(Clone, Debug, PartialEq, Eq, Error, Serialize)]
@@ -41,6 +41,9 @@ pub enum Failure {
     /// A model cannot help.
     #[error("a model cannot help: {0}")]
     Help(HelpProblem),
+    /// A server of a model does not help.
+    #[error("a server cannot help: {0}")]
+    Server(ServerProblem),
     /// A document cannot be made.
     #[error("the document cannot be made")]
     Document,
@@ -88,6 +91,7 @@ impl From<AppError> for Failure {
             AppError::Posting(error) => Self::Posting(error),
             AppError::Link(problem) => Self::Link(problem),
             AppError::Help(problem) => Self::Help(problem),
+            AppError::Server(problem) => Self::Server(problem),
             AppError::NoJob(_) => Self::NoJob,
             AppError::NoCompany(_) => Self::NoCompany,
             AppError::TooManyCompanies => Self::TooManyCompanies,

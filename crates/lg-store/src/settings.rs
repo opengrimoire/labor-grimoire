@@ -3,10 +3,14 @@
 use lg_core::design::Design;
 use lg_core::language::Language;
 use lg_core::reminder::Interval;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::{Store, StoreError};
+
+/// The row with the server of a model. It is no [`Setting`], because the interface never writes it.
+const SERVER: &str = "server";
 
 /// Colors of the interface.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,6 +119,42 @@ impl Store {
             Setting::Interval(interval) => ("interval", json!(interval)),
             Setting::Help(is_on) => ("help", json!(is_on)),
         };
+        self.put(name, &value).await
+    }
+
+    /// Reads the server of a model that the person chose, in the shape that the app gave to it. What this version does
+    /// not understand is no choice.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be read.
+    pub async fn server<T: DeserializeOwned>(&self) -> Result<Option<T>, StoreError> {
+        let row: Option<(String,)> = sqlx::query_as("SELECT value FROM settings WHERE name = ?1")
+            .bind(SERVER)
+            .fetch_optional(&self.reader)
+            .await?;
+        Ok(row.and_then(|(value,)| serde_json::from_str(&value).ok()))
+    }
+
+    /// Stores the server of a model, or forgets it. The key is never a part of it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database cannot be written.
+    pub async fn save_server<T: Serialize>(&self, server: Option<&T>) -> Result<(), StoreError> {
+        match server {
+            Some(server) => self.put(SERVER, &json!(server)).await,
+            None => {
+                sqlx::query("DELETE FROM settings WHERE name = ?1")
+                    .bind(SERVER)
+                    .execute(&self.writer)
+                    .await?;
+                Ok(())
+            }
+        }
+    }
+
+    async fn put(&self, name: &str, value: &Value) -> Result<(), StoreError> {
         sqlx::query(
             "INSERT INTO settings (name, value) VALUES (?1, ?2) \
              ON CONFLICT (name) DO UPDATE SET value = excluded.value",
@@ -187,5 +227,23 @@ mod tests {
         let settings = store.settings().await.expect("settings");
         assert_eq!(settings.theme, Theme::System);
         assert_eq!(settings.language, Some(Language::En));
+    }
+
+    #[tokio::test]
+    async fn a_server_is_apart_from_the_settings() {
+        let store = Store::temporary().await.expect("a store");
+        let read = async |store: &Store| store.server::<Vec<String>>().await.expect("a row");
+        assert_eq!(read(&store).await, None);
+        let server = vec!["https://api.example.com/v1".to_owned()];
+        store.save_server(Some(&server)).await.expect("a server");
+        assert_eq!(read(&store).await, Some(server));
+        assert_eq!(
+            store.settings().await.expect("settings"),
+            Settings::default()
+        );
+        let other = store.server::<u8>().await.expect("a row");
+        assert_eq!(other, None);
+        store.save_server::<u8>(None).await.expect("no server");
+        assert_eq!(read(&store).await, None);
     }
 }

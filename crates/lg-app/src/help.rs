@@ -2,7 +2,7 @@
 //! each line, and a line goes in the profile, a letter or an answer only when the person uses it and a confirmed fact
 //! supports all of it. Requests live only in memory.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::fmt;
 use std::ops::Range;
 
@@ -26,6 +26,7 @@ use lg_jobs::requirement::Weight;
 use lg_store::{SavedJob, Write};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use tokio::sync::oneshot;
 
 use crate::answers::{Application, Reply, Target};
 use crate::cv::spawn;
@@ -232,6 +233,22 @@ pub enum HelpProblem {
     Nothing,
 }
 
+impl HelpProblem {
+    /// The answer is there, but the app cannot read it.
+    pub(crate) fn is_unread(self) -> bool {
+        match self {
+            Self::Empty
+            | Self::TooLong
+            | Self::NoObject
+            | Self::Unfinished
+            | Self::OtherRequest
+            | Self::WrongForm
+            | Self::Nothing => true,
+            Self::Off | Self::Gone | Self::Old | Self::NoFacts | Self::NotForHelp => false,
+        }
+    }
+}
+
 impl From<Unread> for HelpProblem {
     fn from(unread: Unread) -> Self {
         match unread {
@@ -251,6 +268,8 @@ pub(crate) struct Helps {
     /// The person wants help.
     is_on: bool,
     waiting: VecDeque<Held>,
+    /// The requests that a server has now. When its sender is dropped, the sending stops.
+    sending: HashMap<Id, oneshot::Sender<()>>,
 }
 
 /// Only how many there are, because they have the facts of the person.
@@ -266,7 +285,34 @@ impl Helps {
         self.is_on = is_on;
         if !is_on {
             self.waiting.clear();
+            self.stop_all();
         }
+    }
+
+    pub(crate) fn is_on(&self) -> bool {
+        self.is_on
+    }
+
+    /// The text of a request that goes to a server now, and who tells that it must stop. A second sending stops the
+    /// first one.
+    pub(crate) fn send(
+        &mut self,
+        id: &str,
+    ) -> Result<(String, oneshot::Receiver<()>), HelpProblem> {
+        let text = self.get(id)?.request.text().to_owned();
+        let (sender, stopped) = oneshot::channel();
+        self.sending.insert(id.to_owned(), sender);
+        Ok((text, stopped))
+    }
+
+    /// Stops the sending of a request.
+    pub(crate) fn stop(&mut self, id: &str) {
+        self.sending.remove(id);
+    }
+
+    /// Stops each sending.
+    pub(crate) fn stop_all(&mut self) {
+        self.sending.clear();
     }
 
     /// The keys of the questions that a model can help with.
@@ -278,8 +324,10 @@ impl Helps {
     }
 
     fn keep(&mut self, held: Held) {
-        if self.waiting.len() == MOST_REQUESTS {
-            self.waiting.pop_front();
+        if self.waiting.len() == MOST_REQUESTS
+            && let Some(oldest) = self.waiting.pop_front()
+        {
+            self.stop(&oldest.id);
         }
         self.waiting.push_back(held);
     }
@@ -985,6 +1033,7 @@ impl App {
     pub async fn end_help(&self, id: &str) {
         let mut session = self.session.lock().await;
         session.helps.waiting.retain(|held| held.id != id);
+        session.helps.stop(id);
     }
 }
 
