@@ -132,10 +132,19 @@ fn has_same_place(job: &str, page: &str) -> bool {
     }
     let (job, page) = (Parts::new(&job), Parts::new(&page));
     let is_origin = |name: &str| name.starts_with(ORIGIN_START) || ORIGINS.contains(&name);
+    let has_number = |text: &str| text.contains(|sign: char| sign.is_ascii_digit());
+    // When the path of the job has no number, a number with an unknown name can be the one of another job.
+    let is_named = job
+        .place
+        .split_once('/')
+        .is_some_and(|(_, path)| has_number(path));
+    let is_of_another = |name: &str, value: &str| {
+        NAMES.contains(&name) || (!is_named && !is_origin(name) && has_number(value))
+    };
     let mut own = job.values.iter().filter(|(name, _)| !is_origin(name));
     let mut others = page.values.iter();
     own.all(|value| page.values.contains(value))
-        && others.all(|value| job.values.contains(value) || !NAMES.contains(&value.0))
+        && others.all(|value| job.values.contains(value) || !is_of_another(value.0, value.1))
         && page.place.strip_prefix(&job.place).is_some_and(|rest| {
             rest.is_empty()
                 || (rest.starts_with('/')
@@ -207,6 +216,10 @@ mod tests {
             (
                 "https://example.com/careers",
                 "https://example.com/careers?gh_jid=2",
+            ),
+            (
+                "https://example.com/careers",
+                "https://example.com/careers?opening=2",
             ),
             (
                 "https://example.com/careers",
