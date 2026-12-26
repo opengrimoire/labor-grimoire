@@ -80,6 +80,8 @@ pub async fn read_link(net: &dyn Sites, address: &Address) -> Result<Linked, Lin
         let fresh = match ask(net, from, link.board.format(), LARGEST_LIST).await {
             // The system has no page for a job that closed, nor for a company that left.
             Err(LinkError::Site(Refusal::NotFound)) => return Err(LinkError::Closed),
+            // Only the interface for programs wants a key. The page of the job is for everybody.
+            Err(LinkError::Site(Refusal::NeedsKey)) => return read_page(net, address).await,
             other => other?,
         };
         return match link.board.read_job(job, &fresh.bytes) {
@@ -102,7 +104,16 @@ pub async fn read_link(net: &dyn Sites, address: &Address) -> Result<Linked, Lin
             Err(_) => Err(LinkError::NoJob),
         };
     }
+    read_page(net, address).await
+}
+
+/// Reads the job of an ordinary page.
+async fn read_page(net: &dyn Sites, address: &Address) -> Result<Linked, LinkError> {
     let fresh = ask(net, address.clone(), Format::Page, LARGEST_PAGE).await?;
+    // Many sites send the link of a job that closed to their first page.
+    if fresh.address.is_first_page() && !address.is_first_page() {
+        return Err(LinkError::Closed);
+    }
     let posting = page::read(&fresh).ok_or(LinkError::NoJob)?;
     Ok(Linked {
         address: fresh.address,

@@ -123,6 +123,12 @@ impl Address {
         Ok(Self(url))
     }
 
+    /// Whether this is the first page of a site, and not one inside it.
+    #[must_use]
+    pub fn is_first_page(&self) -> bool {
+        self.0.path() == "/" && self.0.query().is_none()
+    }
+
     /// The address as a text.
     #[must_use]
     pub fn as_str(&self) -> &str {

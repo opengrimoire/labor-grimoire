@@ -242,7 +242,7 @@ async fn each_bad_answer_has_its_reason() {
         ("404 Not Found", Refusal::NotFound),
         ("410 Gone", Refusal::NotFound),
         ("403 Forbidden", Refusal::Refused),
-        ("401 Unauthorized", Refusal::Refused),
+        ("401 Unauthorized", Refusal::NeedsKey),
         ("204 No Content", Refusal::Refused),
     ] {
         TARGET.with(|one| one.replace(status));

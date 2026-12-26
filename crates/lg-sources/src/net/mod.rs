@@ -131,6 +131,9 @@ pub enum Refusal {
     /// The site does not want to answer, or wants a person.
     #[error("the site does not answer programs")]
     Refused,
+    /// This address wants a key or an account, which the app never has.
+    #[error("this address wants a key or an account")]
+    NeedsKey,
     /// The site has too much work or a fault. It is left alone for some time.
     #[error("the site cannot answer before {until}")]
     Busy {
@@ -267,6 +270,7 @@ impl Net {
             StatusCode::TOO_MANY_REQUESTS => return Err(Problem::Overload(pause(&response))),
             _ if status.is_server_error() => return Err(Problem::Overload(pause(&response))),
             StatusCode::OK => {}
+            StatusCode::UNAUTHORIZED => return Err(Problem::Known(Refusal::NeedsKey)),
             _ => return Err(Problem::Known(Refusal::Refused)),
         }
         let (kind, charset) = content_type(response.headers());

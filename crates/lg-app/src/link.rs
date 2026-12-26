@@ -83,7 +83,9 @@ impl From<Refusal> for LinkProblem {
             Refusal::BadAddress | Refusal::NotPublic => Self::Address,
             Refusal::Closed { site } => Self::Forbidden { site: site.into() },
             Refusal::NotFound => Self::Gone,
-            Refusal::Refused | Refusal::TooLarge | Refusal::WrongType => Self::Unreadable,
+            Refusal::Refused | Refusal::NeedsKey | Refusal::TooLarge | Refusal::WrongType => {
+                Self::Unreadable
+            }
             Refusal::Busy { .. } => Self::Busy,
             Refusal::TooSlow | Refusal::Unreachable => Self::Unreachable,
         }
@@ -246,6 +248,41 @@ mod tests {
         }
     }
 
+    /// A system whose interface for programs wants a key, with a page of the job for everybody.
+    struct Locked;
+
+    impl Sites for Locked {
+        fn get<'a>(&'a self, ask: &'a Ask) -> Later<'a, Result<Got, Refusal>> {
+            let answer = if ask.address.as_str().contains("/api/") {
+                Err(Refusal::NeedsKey)
+            } else {
+                Ok(Got::Fresh(Fresh {
+                    address: ask.address.clone(),
+                    bytes: PAGE.into(),
+                    charset: None,
+                    mark: None,
+                }))
+            };
+            Box::pin(std::future::ready(answer))
+        }
+    }
+
+    #[tokio::test]
+    async fn a_system_that_wants_a_key_still_has_the_page_of_the_job() {
+        const LINK: &str = "https://casanube.recruitee.com/o/panadera";
+        let app = App::sample(&Dossier::default(), None)
+            .await
+            .expect("an app")
+            .asking(Arc::new(Locked));
+        let LinkedJob::Found { job } = app.read_link(LINK).await.expect("a job") else {
+            panic!("nothing was saved before");
+        };
+        assert_eq!(
+            (job.title.as_str(), job.address.as_str()),
+            ("Panadera", LINK)
+        );
+    }
+
     #[tokio::test]
     async fn a_page_gives_its_job_and_its_last_address() {
         let (app, _) = app(Ok(("https://casanube.example.mx/vacantes/7", PAGE))).await;
@@ -313,6 +350,9 @@ mod tests {
         let (app, _) = self::app(Ok((LEVER, "<h1>Entrar</h1><input type=password>"))).await;
         let page = "https://example.com/vacante";
         assert_eq!(problem(&app, page).await, LinkProblem::Unreadable);
+        // A site that sends the link of a job to its first page has no such job any more.
+        let (app, _) = self::app(Ok(("https://example.com/", PAGE))).await;
+        assert_eq!(problem(&app, page).await, LinkProblem::Gone);
     }
 
     #[tokio::test]
