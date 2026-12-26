@@ -4,7 +4,7 @@ import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { enlargeText, openDrafts, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
 import { askCore, prepareJobs, receiveForm } from "./forms";
-import { addJobs, LONG_JOB, posting, RISKY } from "./postings";
+import { addJobs, LONG_JOB, paste, posting, RISKY } from "./postings";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
 const FOLDER = process.env["LG_SHOTS"] ?? path.join(homedir(), ".cache/labor-grimoire/shots");
@@ -18,6 +18,13 @@ const JOBS = [
   "sofia-ramirez-1",
   "alicia-mendoza-2",
   "mariana-lopez-2",
+];
+/** Links that give no job, each one for its own reason. */
+const LINKS = [
+  "https://www.linkedin.com/jobs/view/1",
+  "https://casanube.example.mx/entrar",
+  "https://silent.example.com/jobs/1",
+  "https://busy.example.com/jobs/1",
 ];
 /** What a person writes down about an application. */
 const NOTES = [
@@ -401,6 +408,16 @@ for (const width of WIDTHS) {
         await openList(page);
         await page.getByRole("grid").getByRole("row").nth(1).getByRole("gridcell").nth(1).click();
         await page.locator("[data-note]").first().waitFor();
+      }));
+
+    test(`links ${look}`, ({ browser }) =>
+      shoot(browser, `links-${look}`, { width, theme, locale: "es-MX" }, async (page) => {
+        const id = randomUUID();
+        await page.goto(`/?page=${id}&person=alicia-mendoza`);
+        await addJobs(page, id, [posting("alicia-mendoza-2")]);
+        await openList(page);
+        await paste(page, LINKS.join("\n"));
+        await page.getByText("busy.example.com/jobs/1").waitFor();
       }));
 
     test(`bring ${look}`, ({ browser }) =>

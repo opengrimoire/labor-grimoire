@@ -135,6 +135,10 @@
             <span class="line-clamp-2 break-words">{row.title}</span>
             <span class="block text-note break-words text-text-2 @md:hidden">{row.company}</span>
             <span class="block text-note break-words text-text-2 @3xl:hidden">{row.place}</span>
+            <span class="flex flex-wrap gap-x-3 text-note text-text-2 @5xl:hidden">
+              <span class="@3xl:hidden">{dayText(row)}</span>
+              <PageLink address={row.address} text={systemOf(row.board)} tabindex={isReachable ? 0 : -1} />
+            </span>
             {#if row.is_new || row.is_remote || row.closes !== null}
               <span class="flex flex-wrap gap-x-3 text-note text-text-2">
                 {#if row.is_new}<span class="font-semibold text-text">{t.isNew}</span>{/if}

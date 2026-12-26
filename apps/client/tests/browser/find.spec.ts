@@ -150,3 +150,12 @@ test("both parts have no problem of access", async ({ page }) => {
   await expect(found(page).first()).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("each job shows one link to its source at any width", async ({ page }) => {
+  await open(page);
+  await follow(page, BOARD);
+  for (const width of [1440, 1024, 640]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(rows(page).first().getByRole("link", { name: "Lever" })).toHaveCount(1);
+  }
+});
