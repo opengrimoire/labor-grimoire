@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import cases from "../../../fixtures/boundary/closed-sites.json" with { type: "json" };
 import { closedSite } from "./closed-sites";
 
 test("the extension knows the sites that forbid programs, in every country", () => {
@@ -26,5 +27,11 @@ test("a site with a similar name or address is open", () => {
     "https://occ.example/com.mx",
   ]) {
     expect(closedSite(new URL(address)), address).toBeUndefined();
+  }
+});
+
+test("the extension closes the same sites as the app", () => {
+  for (const { host, site } of cases) {
+    expect(closedSite(new URL(`https://${host}/`)) ?? null, host).toBe(site);
   }
 });

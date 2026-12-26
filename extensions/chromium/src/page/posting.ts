@@ -102,7 +102,14 @@ function amountOf(value: unknown): number | undefined {
   return typeof amount === "number" && Number.isFinite(amount) && amount > 0 ? amount : undefined;
 }
 
-function salaryOf(value: unknown, language: string, words: Words): string {
+/** An amount as Mexico and English write it, with cents only when it has them. The app writes the same. */
+const written = (amount: number): string =>
+  amount.toLocaleString("en-US", {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+
+function salaryOf(value: unknown, words: Words): string {
   if (!isThing(value)) return typeof value === "string" ? short(value) : "";
   const inner = value["value"];
   const range = isThing(inner) ? inner : value;
@@ -110,7 +117,7 @@ function salaryOf(value: unknown, language: string, words: Words): string {
     names
       .map((name) => amountOf(range[name]))
       .filter((amount) => amount !== undefined)
-      .map((amount) => amount.toLocaleString(language));
+      .map(written);
   const limits = amountsOf(["minValue", "maxValue"]);
   const known = limits.length > 0 ? limits : amountsOf(["value"]);
   if (known.length === 0) return "";
@@ -182,7 +189,7 @@ export function readPosting(scripts: readonly string[], language: string): Posti
     title: short(thing["title"]),
     company: nameOf(listOf(thing["hiringOrganization"])[0]),
     place: placeOf(thing, spoken, words),
-    salary: salaryOf(listOf(thing["baseSalary"])[0], spoken, words),
+    salary: salaryOf(listOf(thing["baseSalary"])[0], words),
     contract: contractOf(thing["employmentType"], words),
     posted: dayOf(thing["datePosted"]),
     description: typeof description === "string" ? description : "",

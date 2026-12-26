@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import cases from "../../../../fixtures/boundary/job-data.json" with { type: "json" };
 import { readPosting } from "./posting";
 import { plainText } from "./text";
 
@@ -94,4 +95,19 @@ test("a description becomes text with its lines, and nothing of it runs", () => 
     "Pays 5 < 6",
   );
   expect(plainText("Bakes bread.<br>Is on time.")).toBe("Bakes bread.\nIs on time.");
+});
+
+test("the extension reads the same as the app", () => {
+  for (const { name, language, scripts, posting } of cases) {
+    const found = readPosting(
+      scripts.map((script) => JSON.stringify(script)),
+      language,
+    );
+    if (found === undefined) {
+      expect(posting, name).toBeNull();
+    } else {
+      const { description, ...fields } = found;
+      expect({ ...fields, text: description }, name).toEqual(posting);
+    }
+  }
 });
