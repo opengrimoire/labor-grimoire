@@ -133,7 +133,10 @@ pub fn create(app: &AppHandle, theme: Theme, last: Option<WindowSize>) -> tauri:
         .find(|window| window.label == MAIN)
         .ok_or(tauri::Error::WindowNotFound)?
         .clone();
-    let mut builder = WebviewWindowBuilder::from_config(app, &config)?.theme(native_theme(theme));
+    let mut builder = WebviewWindowBuilder::from_config(app, &config)?
+        .theme(native_theme(theme))
+        // The web view of Windows keeps typed texts in a place of its own, and "Delete everything" would not reach them.
+        .general_autofill_enabled(false);
     let screen = app
         .primary_monitor()?
         .or(app.available_monitors()?.into_iter().next())

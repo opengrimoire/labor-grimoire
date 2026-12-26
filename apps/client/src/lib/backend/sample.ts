@@ -56,6 +56,7 @@ export function sampleBackend(): Backend {
     saveCv: async (id, kind, title) => endedCv(await core.saveCv(id, kind, title)),
     saveLetter: async (id, kind, title) => endedCv(await core.saveLetter(id, kind, title)),
     saveTable: async (language, title) => ended(await core.saveTable(language, title)),
+    saveBackup: async (title) => ended(await core.saveBackup(title)),
     showWindow: () => Promise.resolve(),
     // A page in a browser closes without asking. A test closes the window with this event, and gets another one.
     closing: () =>

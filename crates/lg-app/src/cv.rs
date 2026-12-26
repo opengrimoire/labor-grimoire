@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use lg_core::date::PartialDate;
-use lg_core::design::Design;
+use lg_core::design::Look;
 use lg_core::dossier::Dossier;
 use lg_core::letter::Letter;
 use lg_core::profile::Confirmed;
@@ -49,7 +49,7 @@ pub(crate) fn cv(
     profile: &Confirmed,
     posting: &str,
     job: &Job,
-    design: Design,
+    look: Look,
     today: PartialDate,
 ) -> Result<Cv, DocumentError> {
     let allowed = job.plan.length.pages();
@@ -63,10 +63,8 @@ pub(crate) fn cv(
         limits,
         today,
     );
-    let document = |selection: &Selection| Document {
-        design,
-        ..compose(profile, &content(selection), language)
-    };
+    let document =
+        |selection: &Selection| compose(profile, &content(selection), language).looking(look);
     let fits = |selection: &Selection| Ok(page::count(&document(selection))? <= allowed);
 
     let space = most(ranking.most(), |count| fits(&ranking.undecided(count)))?;
@@ -131,7 +129,7 @@ fn most(
 pub(crate) struct Maker {
     dossier: Arc<Dossier>,
     pub(crate) saved: SavedJob,
-    design: Design,
+    look: Look,
     today: PartialDate,
     /// The letter, when it is ready. One that the person still writes does not make the documents again.
     pub(crate) letter: Option<Document>,
@@ -147,7 +145,7 @@ impl Maker {
             &self.confirmed(),
             &self.saved.posting,
             &self.saved.job,
-            self.design,
+            self.look,
             self.today,
         )
     }
@@ -176,9 +174,9 @@ impl App {
     /// Needs the session, so nothing changes while it reads.
     pub(crate) async fn maker_now(&self, session: &Session, id: &str) -> Result<Maker, AppError> {
         let saved = self.saved_job(id).await?;
-        let design = self.settings().await?.design;
+        let look = self.settings().await?.look();
         let letter = match self.answering(session).letter(&Application::from(&saved)) {
-            Progress::Ready(letter) => Some(Document { design, ..letter }),
+            Progress::Ready(letter) => Some(letter.looking(look)),
             Progress::Absent | Progress::Unfinished => None,
         };
         Ok(Maker {
@@ -189,7 +187,7 @@ impl App {
                 ..saved
             },
             dossier: session.profile.clone(),
-            design,
+            look,
             today: PartialDate::Day(self.now().date()),
             letter,
         })
@@ -210,6 +208,7 @@ impl App {
 mod tests {
     use std::collections::BTreeSet;
 
+    use lg_core::design::Paper;
     use lg_core::language::{Language, Words};
     use lg_core::profile::{
         End, Entry, EntryKind, Fact, FactKind, Id, Introduction, Origin, Profile, State,
@@ -219,6 +218,8 @@ mod tests {
     use lg_jobs::plan::{Decision, Length};
     use proptest::prelude::*;
     use proptest::sample::{Index, select};
+
+    use crate::Setting;
 
     use super::*;
 
@@ -360,7 +361,7 @@ mod tests {
             &profile.confirmed(),
             POSTING,
             &job(plan),
-            Design::Sans,
+            Look::default(),
             TODAY,
         )
         .expect("a CV")
@@ -511,5 +512,23 @@ mod tests {
         assert_eq!(next.document.language, Language::En);
         app.undo().await.expect("an undo");
         assert_eq!(app.cv(&id).await.expect("a CV"), cv);
+    }
+
+    #[tokio::test]
+    async fn the_chosen_page_goes_before_the_usual_one_of_the_country() {
+        let app = App::sample(&Dossier::default(), None)
+            .await
+            .expect("an app");
+        let id = app.add_job(POSTING).await.expect("a job").view.row.id;
+        for (choice, expected) in [
+            (None, Paper::A4),
+            (Some(Paper::Letter), Paper::Letter),
+            (None, Paper::A4),
+        ] {
+            let setting = Setting::Paper(choice);
+            app.save_setting(setting).await.expect("a stored choice");
+            let maker = app.cv_maker(&id).await.expect("what the CV needs");
+            assert_eq!(maker.cv().expect("a CV").document.paper, expected);
+        }
     }
 }

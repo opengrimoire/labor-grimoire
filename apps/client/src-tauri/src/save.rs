@@ -1,11 +1,11 @@
-//! Saving a file where the person says. The dialog of the system opens from here, so the page never knows a path.
+//! Files where the person says. The dialog of the system opens from here, so the page never knows a path.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use lg_app::{AppError, CvFile, SavedCv, TableFile};
-use tauri::{AppHandle, Manager};
-use tauri_plugin_dialog::DialogExt;
+use lg_app::{App, AppError, BackupView, CvFile, SavedCv, TableFile};
+use tauri::{AppHandle, Manager, Wry};
+use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, FilePath};
 use tokio::sync::oneshot;
 
 use crate::commands::CommandError;
@@ -68,6 +68,47 @@ pub async fn save_table(
     .await
 }
 
+/// Saves everything in one file, and returns its name. The app remembers no folder of a backup, because the documents of
+/// an application go somewhere else.
+///
+/// # Errors
+///
+/// Fails as [`save`], or if the folder is the one of the data.
+pub async fn save_backup(
+    handle: &AppHandle,
+    app: &App,
+    title: &str,
+) -> Result<Option<String>, CommandError> {
+    let name = app.backup_name();
+    let Some(path) = ask(handle, &name, App::BACKUP, title).await? else {
+        return Ok(None);
+    };
+    app.save_backup(&path).await?;
+    Ok(Some(file_name(&path).unwrap_or(name)))
+}
+
+/// Asks for a backup and reads what it has. Returns nothing when the person closes the dialog without one.
+///
+/// # Errors
+///
+/// Fails if the window is gone, or if the file is no backup that this version can read.
+pub async fn choose_backup(
+    handle: &AppHandle,
+    app: &App,
+    title: &str,
+) -> Result<Option<BackupView>, CommandError> {
+    let dialog = dialog(handle, App::BACKUP, title)?;
+    let (answer, chosen) = oneshot::channel();
+    dialog.pick_file(move |path| {
+        // Nobody waits any more only when the app closes.
+        let _ = answer.send(path);
+    });
+    let Some(path) = path_of(chosen).await? else {
+        return Ok(None);
+    };
+    Ok(Some(app.choose_backup(&path).await?))
+}
+
 /// Asks for a place and lets `write` put a file there. Returns the name of the file.
 async fn place(
     app: &AppHandle,
@@ -83,10 +124,12 @@ async fn place(
     if let Some(folder) = saved.parent() {
         app.state::<LastFolder>().set(folder);
     }
-    Ok(Some(saved.file_name().map_or_else(
-        || name.to_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    )))
+    Ok(Some(file_name(&saved).unwrap_or_else(|| name.to_owned())))
+}
+
+fn file_name(path: &Path) -> Option<String> {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
 }
 
 async fn ask(
@@ -95,23 +138,34 @@ async fn ask(
     end: &str,
     title: &str,
 ) -> Result<Option<PathBuf>, CommandError> {
+    let dialog = dialog(app, end, title)?.set_file_name(name);
+    let (answer, chosen) = oneshot::channel();
+    dialog.save_file(move |path| {
+        // Nobody waits any more only when the app closes.
+        let _ = answer.send(path);
+    });
+    path_of(chosen).await
+}
+
+/// A dialog for files with this end, in the folder of the last file.
+fn dialog(app: &AppHandle, end: &str, title: &str) -> Result<FileDialogBuilder<Wry>, CommandError> {
     let mut dialog = app
         .dialog()
         .file()
         .set_parent(&window::main(app)?)
         .set_title(title)
-        .set_file_name(name)
         .add_filter(end.to_uppercase(), &[end]);
     // A system without a folder for documents starts where it wants.
     let folder = app.state::<LastFolder>().get();
     if let Some(folder) = folder.or_else(|| app.path().document_dir().ok()) {
         dialog = dialog.set_directory(folder);
     }
-    let (answer, chosen) = oneshot::channel();
-    dialog.save_file(move |path| {
-        // Nobody waits any more only when the app closes.
-        let _ = answer.send(path);
-    });
+    Ok(dialog)
+}
+
+async fn path_of(
+    chosen: oneshot::Receiver<Option<FilePath>>,
+) -> Result<Option<PathBuf>, CommandError> {
     // Without an answer the dialog never opened, because the window is closing.
     let Some(path) = chosen.await.map_err(|_| tauri::Error::WindowNotFound)? else {
         return Ok(None);

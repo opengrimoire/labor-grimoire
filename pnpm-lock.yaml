@@ -208,6 +208,9 @@ importers:
       '@tauri-apps/api':
         specifier: ~2.13.0
         version: 2.13.0
+      svelte:
+        specifier: ^5.63.0
+        version: 5.63.0(@typescript-eslint/types@8.77.0)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -233,9 +236,6 @@ importers:
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0
-      svelte:
-        specifier: ^5.63.0
-        version: 5.63.0(@typescript-eslint/types@8.77.0)
       svelte-check:
         specifier: ^4.8.1
         version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)

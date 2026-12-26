@@ -17,7 +17,7 @@ use lg_core::country;
 use lg_core::language::Language;
 use lg_core::opening::Opening;
 
-pub use board::{Board, Link, Place, System, link};
+pub use board::{Board, Link, Place, System, hosts, link};
 
 use crate::Posting;
 use crate::net::Address;

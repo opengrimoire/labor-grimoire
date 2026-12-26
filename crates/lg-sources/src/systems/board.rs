@@ -1,5 +1,7 @@
 //! The boards of companies in known form systems, and the addresses where a program can read them.
 
+use std::collections::BTreeSet;
+
 use url::Url;
 
 use crate::net::{Address, Format, Refusal};
@@ -333,6 +335,20 @@ impl Board {
     }
 }
 
+/// The hosts that give the open jobs of companies, in the order of the alphabet. In a system where each company has a
+/// host of its own, `company` stands for its name.
+#[must_use]
+pub fn hosts() -> Vec<String> {
+    let boards = System::all().flat_map(|system| {
+        [Place::Main, Place::Other].map(|place| Board::new(system, place, "company"))
+    });
+    let hosts: BTreeSet<String> = boards
+        .filter_map(|board| board.and_then(|board| board.list(0)).ok())
+        .filter_map(|address| address.url().host_str().map(str::to_owned))
+        .collect();
+    hosts.into_iter().collect()
+}
+
 /// The value of a name after the question mark.
 fn value(url: &Url, name: &str) -> Option<String> {
     url.query_pairs()
@@ -522,6 +538,24 @@ mod tests {
             let expected = (system, place, name.to_owned(), Some(job.to_owned()));
             assert_eq!(read(text), Some(expected), "{text}");
         }
+    }
+
+    #[test]
+    fn every_system_says_which_hosts_the_app_asks() {
+        assert_eq!(
+            hosts(),
+            [
+                "api.ashbyhq.com",
+                "api.eu.lever.co",
+                "api.lever.co",
+                "api.smartrecruiters.com",
+                "apply.workable.com",
+                "boards-api.greenhouse.io",
+                "company.jobs.personio.com",
+                "company.jobs.personio.de",
+                "company.recruitee.com",
+            ]
+        );
     }
 
     #[test]

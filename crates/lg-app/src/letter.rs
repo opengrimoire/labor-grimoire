@@ -442,11 +442,8 @@ impl App {
         } else {
             answering.resolve(&application, &answering.proposal(&application))
         };
-        let design = self.settings().await?.design;
-        let document = Document {
-            design,
-            ..resolved.document(&answering)
-        };
+        let look = self.settings().await?.look();
+        let document = resolved.document(&answering).looking(look);
         let text = document.body_text();
         let (paragraphs, more_facts) = answering.letter_offers(&application, &resolved);
         Ok(LetterView {

@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use lg_core::design::Design;
+use lg_core::design::{Design, Look, Paper};
 use lg_core::language::Language;
 use lg_core::profile::Id;
 use lg_core::text::is_invisible;
@@ -15,28 +15,6 @@ use crate::page::PAGE;
 
 /// Bytes of the hash in the name of a content. Two documents of one person never meet with this many.
 const REVISION_BYTES: usize = 16;
-
-/// Size of the page.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Paper {
-    /// 8.5 by 11 inches.
-    Letter,
-    /// 210 by 297 millimeters.
-    A4,
-}
-
-impl Paper {
-    /// The usual paper of a country, as two letters of ISO 3166.
-    #[must_use]
-    pub fn of(country: &str) -> Self {
-        match country {
-            "US" | "CA" | "MX" | "CO" | "CL" | "VE" | "PH" | "GT" | "CR" | "SV" | "HN" | "NI"
-            | "PA" | "DO" | "PR" => Self::Letter,
-            _ => Self::A4,
-        }
-    }
-}
 
 /// A piece of text, with the fact that it comes from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -157,6 +135,16 @@ pub(crate) const BETWEEN_CONTACTS: &str = " | ";
 const ITEM_SIGN: &str = "- ";
 
 impl Document {
+    /// The same document as the person wants it to look.
+    #[must_use]
+    pub fn looking(self, look: Look) -> Self {
+        Self {
+            design: look.design,
+            paper: look.paper.unwrap_or(self.paper),
+            ..self
+        }
+    }
+
     /// Every paragraph in order, as a person reads it. The files must have exactly these words.
     #[must_use]
     pub fn paragraphs(&self) -> Vec<String> {

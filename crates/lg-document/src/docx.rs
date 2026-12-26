@@ -4,13 +4,13 @@
 use std::fmt::Write as _;
 use std::io::{Cursor, Write as _};
 
-use lg_core::design::Design;
+use lg_core::design::{Design, Paper};
 use quick_xml::escape::escape;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
 use crate::DocumentError;
-use crate::model::{BETWEEN_CONTACTS, Block, Document, EntryBlock, Kind, Line, Paper};
+use crate::model::{BETWEEN_CONTACTS, Block, Document, EntryBlock, Kind, Line};
 use crate::{names, page};
 
 /// Every part of the file begins with this.

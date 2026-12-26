@@ -112,7 +112,11 @@
   }
 
   /** What decides all of them, besides the job. */
-  const looks = $derived({ profile: profile.view, design: preferences.design });
+  const looks = $derived({
+    profile: profile.view,
+    design: preferences.design,
+    paper: preferences.paper,
+  });
 
   // Its CV, its letter and its answers are the ones of that day, and not what the app would make now.
   $effect(() => {

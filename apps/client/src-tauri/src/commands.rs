@@ -1,13 +1,13 @@
 //! Commands that the interface can call. Each one only reads its input and calls a crate.
 
 use lg_app::{
-    AddedJob, App, AppError, Change, CompanyOffer, CvText, CvView, ExtensionView, Failure,
-    FileBytes, FileKind, FilesView, FindView, FoundJob, Happened, Help, HelpAsk, HelpMark,
-    HelpStep, Id, JobChange, JobFilter, JobView, JobsView, JournalChange, JournalView, Language,
-    LetterChange, LetterView, LibraryChange, LibraryView, LinkedJob, LocalCompanies, ModelView,
-    Moved, NewAnswer, NewServer, NewTruth, Preferences, ProfileView, Progress, Proposal, Received,
-    Remind, RemoteSearch, RemoteView, Reply, Rows, SavedCv, SentView, ServerStep, ServerView,
-    Setting, SheetView, Steps, Target, TodayView,
+    About, AddedJob, App, AppError, BackupView, Change, CompanyOffer, CvText, CvView,
+    ExtensionView, Failure, FileBytes, FileKind, FilesView, FindView, FoundJob, Happened, Help,
+    HelpAsk, HelpMark, HelpStep, Id, JobChange, JobFilter, JobView, JobsView, JournalChange,
+    JournalView, Language, Left, LetterChange, LetterView, LibraryChange, LibraryView, LinkedJob,
+    LocalCompanies, ModelView, Moved, NewAnswer, NewServer, NewTruth, Preferences, ProfileView,
+    Progress, Proposal, Received, Remind, RemoteSearch, RemoteView, Reply, Rows, SavedCv, SentView,
+    ServerStep, ServerView, Setting, SheetView, Steps, Target, TodayView,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -412,6 +412,51 @@ pub async fn save_table(
 ) -> Result<Option<String>, CommandError> {
     let file = app.table(language).await?;
     save::save_table(&handle, file, &title).await
+}
+
+/// The version of the app and the hosts that it can ask.
+#[tauri::command]
+pub fn about(app: State<'_, App>) -> About {
+    app.about()
+}
+
+/// Asks where the backup goes and saves it there. Returns the name of the file.
+#[tauri::command]
+pub async fn save_backup(
+    handle: AppHandle,
+    app: State<'_, App>,
+    title: String,
+) -> Result<Option<String>, CommandError> {
+    save::save_backup(&handle, &app, &title).await
+}
+
+/// Asks for a backup and reads what it has. Nothing changes yet.
+#[tauri::command]
+pub async fn choose_backup(
+    handle: AppHandle,
+    app: State<'_, App>,
+    title: String,
+) -> Result<Option<BackupView>, CommandError> {
+    save::choose_backup(&handle, &app, &title).await
+}
+
+/// Forgets the chosen backup.
+#[tauri::command]
+pub async fn leave_backup(app: State<'_, App>) -> Result<(), CommandError> {
+    app.leave_backup().await;
+    Ok(())
+}
+
+/// Puts the chosen backup in the place of everything.
+#[tauri::command]
+pub async fn restore(app: State<'_, App>) -> Result<(), CommandError> {
+    Ok(app.restore().await?)
+}
+
+/// Deletes everything, and returns what is still there.
+#[tauri::command]
+pub async fn delete_everything(app: State<'_, App>) -> Result<Vec<Left>, CommandError> {
+    Ok(app.delete_everything().await?)
 }
 
 /// Deletes a job.

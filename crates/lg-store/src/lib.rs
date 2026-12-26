@@ -64,7 +64,8 @@ impl Store {
     pub async fn temporary() -> Result<Self, StoreError> {
         // Each connection would have its own database, so one does all the work.
         let writer = one_connection()
-            .connect_with(options().in_memory(true))
+            // With the flag of SQLite for this, a backup would also go to the memory, and not to its file.
+            .connect_with(options().filename(":memory:"))
             .await?;
         MIGRATIONS.run(&writer).await?;
         Ok(Self {

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
-import type { Licenses } from "./src/licenses.d.ts";
+import type { Licenses } from "./src/lib/settings/licenses.ts";
 
 /** The interface imports this name. No file has it. */
 const NAME = "virtual:licenses";

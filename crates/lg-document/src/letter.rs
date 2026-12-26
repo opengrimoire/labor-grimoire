@@ -3,13 +3,13 @@
 
 use std::collections::BTreeMap;
 
-use lg_core::design::Design;
+use lg_core::design::{Design, Paper};
 use lg_core::language::Language;
 use lg_core::letter::Place;
 use lg_core::profile::{Confirmed, Fact, Id};
 
 use crate::compose::contacts;
-use crate::model::{Block, Document, Kind, Line, Paper, Section, clean};
+use crate::model::{Block, Document, Kind, Line, Section, clean};
 use crate::page;
 
 /// The usual words of a place, for the job with this title at this company. Nothing means that only the person can write

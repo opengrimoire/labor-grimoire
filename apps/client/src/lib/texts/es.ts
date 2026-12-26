@@ -843,6 +843,86 @@ export const es: Texts = {
     themes: { system: "Sistema", light: "Claro", dark: "Oscuro" },
     language: "Idioma",
     languages: { es: "Español", en: "English" },
+    documents: "Documentos",
+    country: "Tu país",
+    noCountry: "Sin elegir",
+    paper: "Tamaño de página",
+    papers: {
+      usual: "El usual de tu país",
+      letter: "Carta",
+      a4: "A4",
+    },
+    interval: "Recordarme volver a escribir",
+    days: (days) =>
+      days === 1 ? "1 día después de postularme" : `${String(days)} días después de postularme`,
+    hosts: {
+      title: "Con qué se conecta la aplicación",
+      none: "Solo con estas direcciones, y solo para lo que usas.",
+      companies: "Empresas que sigues, donde “company” es el nombre de cada una",
+      search: "La búsqueda de trabajos remotos",
+      link: "Un enlace que pegas",
+      linkHost: "el sitio del enlace",
+      model: "La IA que conectaste",
+    },
+    data: {
+      title: "Tus datos",
+      about:
+        "Están solo en esta computadora. Un respaldo es un archivo con todo, menos la clave de una IA. No está cifrado, así que guárdalo en un lugar seguro.",
+      save: "Guardar un respaldo",
+      restore: "Restaurar un respaldo",
+      delete: "Borrar todo",
+      saved: (name) => `Se guardó como ${name}`,
+      cancel: "Cancelar",
+      question: "¿Reemplazar todo con este respaldo?",
+      found: (name, jobs) => {
+        const count = jobs === 1 ? "1 vacante" : `${String(jobs)} vacantes`;
+        return name === ""
+          ? `Tiene un perfil sin nombre y ${count}.`
+          : `Tiene el perfil de ${name} y ${count}.`;
+      },
+      replaces: "Lo que la aplicación tiene ahora se borra, y no se puede deshacer.",
+      replace: "Reemplazar todo",
+      deleteQuestion: "¿Borrar todo?",
+      deletes:
+        "Se borran tu perfil, vacantes, postulaciones, respuestas, documentos y ajustes, junto con la clave de una IA y la conexión con los navegadores. No se puede deshacer.",
+      stays:
+        "Los archivos que guardaste en otras carpetas se quedan, y también la extensión en el navegador hasta que la quites ahí.",
+      left: "Algunas cosas siguen ahí",
+      parts: {
+        traces:
+          "Partes de textos anteriores pueden seguir en la base de datos hasta que cierres la aplicación.",
+        documents:
+          "La aplicación no pudo borrar todos los documentos. Cierra los programas que los muestran y borra otra vez.",
+        key: "La clave de la IA sigue en el almacén de claves del sistema. Borra “Labor Grimoire” ahí.",
+        extension: "Un navegador todavía usa archivos de la extensión. Ciérralo y borra otra vez.",
+      },
+      goOn: "Continuar",
+      failed: {
+        save: "La aplicación no guardó el respaldo.",
+        restore: "La aplicación no restauró el respaldo, y tus datos están como antes.",
+        delete: "La aplicación no borró nada.",
+      },
+      problems: {
+        damaged: "El archivo no es un respaldo de Labor Grimoire, o le falta una parte.",
+        newer: "Lo guardó una versión más nueva de la aplicación. Actualízala para abrirlo.",
+        too_large: "El archivo es demasiado grande para ser un respaldo.",
+        unreadable: "La aplicación no puede leer el archivo.",
+        inside: "Elige una carpeta que no sea la de la aplicación.",
+        not_chosen: "Elige el archivo otra vez.",
+        unsaved: "Tus últimos cambios todavía no se guardan. Intenta de nuevo en un momento.",
+        unwritten: "Revisa que el disco tenga espacio y que puedas escribir en esa carpeta.",
+        failed: "Intenta de nuevo. Si sigue igual, cierra la aplicación y ábrela.",
+      },
+    },
+    about: {
+      title: "Acerca de",
+      version: (version) => `Labor Grimoire ${version}`,
+      license: "Software libre con la licencia AGPL 3.0",
+      show: "Licencias y créditos",
+      part: "Parte de la aplicación",
+      noText: "Esta parte no tiene un texto de licencia propio.",
+      unread: "La aplicación no pudo abrir las licencias.",
+    },
     extension: {
       title: "Extensión del navegador",
       about: "Guarda la vacante que lees en el navegador y llena su formulario. Siempre la envías tú.",

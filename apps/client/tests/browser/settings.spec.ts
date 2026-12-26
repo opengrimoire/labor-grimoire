@@ -38,12 +38,16 @@ test("a folder that cannot be written does not look like a connected browser", a
     else await route.fallback();
   });
   await add.click();
-  await expect(page.getByRole("status")).toContainText("could not write the extension");
+  await expect(page.getByRole("status").filter({ hasText: "extension" })).toContainText(
+    "could not write the extension",
+  );
   // The person looked at another window, and still has to read it.
   const looked = page.waitForResponse("**/core");
   await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
   await (await looked).finished();
-  await expect(page.getByRole("status")).toContainText("could not write the extension");
+  await expect(page.getByRole("status").filter({ hasText: "extension" })).toContainText(
+    "could not write the extension",
+  );
   await expect(add).toBeEnabled();
 });
 

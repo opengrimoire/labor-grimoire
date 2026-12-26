@@ -2,14 +2,14 @@
 
 use std::collections::BTreeMap;
 
-use lg_core::design::Design;
+use lg_core::design::{Design, Paper};
 use lg_core::language::{Language, Words};
 use lg_core::letter::Place;
 use lg_core::profile::{EntryKind, Link, Profile};
 use lg_document::compose::{Content, compose};
 use lg_document::image::Area;
 use lg_document::letter::{self, usual};
-use lg_document::model::{Block, Document, Paper};
+use lg_document::model::{Block, Document};
 use lg_document::{DocumentError, docx, image, page, pdf, read_back};
 
 /// The largest PDF that the product promises.

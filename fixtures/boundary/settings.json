@@ -1,0 +1,31 @@
+{
+  "choices": [
+    { "name": "theme", "value": "dark" },
+    { "name": "language", "value": "es" },
+    { "name": "design", "value": "serif" },
+    { "name": "paper", "value": "a4" },
+    { "name": "paper", "value": null },
+    { "name": "interval", "value": 10 },
+    { "name": "help", "value": true }
+  ],
+  "preferences": {
+    "theme": "dark",
+    "language": "es",
+    "design": "serif",
+    "paper": null,
+    "interval": 10,
+    "help": true,
+    "not_kept": null
+  },
+  "about": { "version": "0.1.0", "companies": ["api.example", "company.jobs.example"], "search": ["search.example"] },
+  "backup": { "name": "Ana Torres", "jobs": 3 },
+  "left": ["traces", "documents", "key", "extension"],
+  "problems": [
+    { "kind": "backup", "detail": "damaged" },
+    { "kind": "backup", "detail": "newer" },
+    { "kind": "backup", "detail": "too_large" },
+    { "kind": "backup", "detail": "unreadable" },
+    { "kind": "backup", "detail": "inside" },
+    { "kind": "backup", "detail": "not_chosen" }
+  ]
+}

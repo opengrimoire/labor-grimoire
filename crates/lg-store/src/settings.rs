@@ -1,6 +1,6 @@
 //! Choices of the user about the app itself.
 
-use lg_core::design::Design;
+use lg_core::design::{Design, Look, Paper};
 use lg_core::language::Language;
 use lg_core::reminder::Interval;
 use serde::de::DeserializeOwned;
@@ -46,6 +46,8 @@ pub enum Setting {
     Language(Language),
     /// The letters of the documents.
     Design(Design),
+    /// The page of the documents. Without one, it is the usual one of the country of the person.
+    Paper(Option<Paper>),
     /// Size of the main window.
     Window(WindowSize),
     /// How long the app waits after a sending before it reminds.
@@ -63,6 +65,8 @@ pub struct Settings {
     pub language: Option<Language>,
     /// The letters of the documents.
     pub design: Design,
+    /// The page of the documents, when the person chose one.
+    pub paper: Option<Paper>,
     /// Size of the main window.
     pub window: Option<WindowSize>,
     /// How long the app waits after a sending before it reminds.
@@ -72,11 +76,21 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// How the documents look.
+    #[must_use]
+    pub const fn look(&self) -> Look {
+        Look {
+            design: self.design,
+            paper: self.paper,
+        }
+    }
+
     fn apply(&mut self, setting: Setting) {
         match setting {
             Setting::Theme(theme) => self.theme = theme,
             Setting::Language(language) => self.language = Some(language),
             Setting::Design(design) => self.design = design,
+            Setting::Paper(paper) => self.paper = paper,
             Setting::Window(size) => self.window = Some(size),
             Setting::Interval(interval) => self.interval = interval,
             Setting::Help(is_on) => self.help = is_on,
@@ -115,6 +129,7 @@ impl Store {
             Setting::Theme(theme) => ("theme", json!(theme)),
             Setting::Language(language) => ("language", json!(language)),
             Setting::Design(design) => ("design", json!(design)),
+            Setting::Paper(paper) => ("paper", json!(paper)),
             Setting::Window(size) => ("window", json!(size)),
             Setting::Interval(interval) => ("interval", json!(interval)),
             Setting::Help(is_on) => ("help", json!(is_on)),
@@ -202,6 +217,12 @@ mod tests {
             .save_setting(Setting::Help(true))
             .await
             .expect("a stored switch");
+        for paper in [Some(Paper::Letter), None, Some(Paper::A4)] {
+            store
+                .save_setting(Setting::Paper(paper))
+                .await
+                .expect("a stored paper");
+        }
         store.close().await;
 
         let settings = Store::open(&path)
@@ -213,6 +234,7 @@ mod tests {
         assert_eq!(settings.theme, Theme::Dark);
         assert_eq!(settings.language, Some(Language::Es));
         assert_eq!(settings.design, Design::Mixed);
+        assert_eq!(settings.paper, Some(Paper::A4));
         assert_eq!(u8::from(settings.interval), 10);
         assert!(settings.help);
     }

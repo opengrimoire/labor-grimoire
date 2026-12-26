@@ -13,6 +13,7 @@ import { letterView } from "./letter";
 import { profileView, received } from "./profile";
 import { nothing, nullable, string, type Schema } from "./schema";
 import { sentView } from "./sent";
+import { about, backupView, lefts } from "./settings";
 import { preferences } from "./types";
 
 /** The commands that every core has, wherever it runs. Each answer is checked before the interface uses it. */
@@ -93,6 +94,12 @@ export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "
     serverModels: () => ask("server_models", models),
     chooseModel: (id) => ask("choose_model", serverView, { id }),
     disconnectServer: () => ask("disconnect_server", serverStep),
+    about: () => ask("about", about),
+    saveBackup: (title) => ask("save_backup", nullable(string), { title }),
+    chooseBackup: (title) => ask("choose_backup", nullable(backupView), { title }),
+    leaveBackup: () => ask("leave_backup", nothing),
+    restore: () => ask("restore", nothing),
+    deleteEverything: () => ask("delete_everything", lefts),
     sendHelp: (id, address, model) => ask("send_help", proposals, { id, address, model }),
     stopHelp: (id) => ask("stop_help", nothing, { id }),
     saveTable: (language, title) => ask("save_table", nullable(string), { language, title }),

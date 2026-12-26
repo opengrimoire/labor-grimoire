@@ -3,12 +3,13 @@
 
 use lg_ai::{Kind, Task};
 use lg_app::{
-    App, Browser, BrowserState, BrowserView, Change, CompanyOffer, CompanyRow, CvView, Dossier,
-    ExtensionView, Failure, FindView, FormData, FoundJob, Happened, Help, HelpAsk, HelpMark,
-    HelpProblem, HelpStep, Id, JobChange, JobFilter, JobView, JobsView, JournalChange, KeyPlace,
-    Language, LetterChange, LibraryChange, LinkProblem, LinkedJob, LocalCompanies, ModelView,
-    NewAnswer, NewServer, NewTruth, OpeningRow, Proposal, Remind, RemoteRow, RemoteSearch,
-    RemoteView, Reply, ServerInfo, ServerProblem, ServerStep, ServerView, Spot, Target,
+    About, App, BackupProblem, BackupView, Browser, BrowserState, BrowserView, Change,
+    CompanyOffer, CompanyRow, CvView, Dossier, ExtensionView, Failure, FindView, FormData,
+    FoundJob, Happened, Help, HelpAsk, HelpMark, HelpProblem, HelpStep, Id, JobChange, JobFilter,
+    JobView, JobsView, JournalChange, KeyPlace, Language, Left, LetterChange, LibraryChange,
+    LinkProblem, LinkedJob, LocalCompanies, ModelView, NewAnswer, NewServer, NewTruth, OpeningRow,
+    Proposal, Remind, RemoteRow, RemoteSearch, RemoteView, Reply, ServerInfo, ServerProblem,
+    ServerStep, ServerView, Setting, Spot, Target,
 };
 use lg_core::letter::Place;
 use lg_core::life::{Action, Failed, Outcome, Shown};
@@ -45,6 +46,7 @@ const EXTENSION_VIEW: &str = include_str!("../../../fixtures/boundary/extension-
 const EXTENSIONS: &str = include_str!("../../../fixtures/boundary/extensions.json");
 const HELP: &str = include_str!("../../../fixtures/boundary/help.json");
 const SERVER: &str = include_str!("../../../fixtures/boundary/server.json");
+const SETTINGS: &str = include_str!("../../../fixtures/boundary/settings.json");
 const LINKED_JOBS: &str = include_str!("../../../fixtures/boundary/linked-jobs.json");
 const FIND_VIEW: &str = include_str!("../../../fixtures/boundary/find-view.json");
 const REMOTE_VIEW: &str = include_str!("../../../fixtures/boundary/remote-view.json");
@@ -752,4 +754,42 @@ fn the_interface_can_connect_a_server_and_reads_every_state_and_problem() {
         "problems": problems,
     });
     assert_eq!(view, expected, "the view is now {view}");
+}
+
+#[tokio::test]
+async fn the_interface_can_store_every_choice_and_reads_what_happens_with_all_data() {
+    let expected: Value = serde_json::from_str(SETTINGS).expect("a file");
+    let app = App::sample(&Dossier::default(), None)
+        .await
+        .expect("an app");
+    let choices: Vec<Setting> =
+        serde_json::from_value(expected["choices"].clone()).expect("the choices");
+    for choice in choices {
+        app.save_setting(choice).await.expect("a stored choice");
+    }
+    let problems = [
+        BackupProblem::Damaged,
+        BackupProblem::Newer,
+        BackupProblem::TooLarge,
+        BackupProblem::Unreadable,
+        BackupProblem::Inside,
+        BackupProblem::NotChosen,
+    ]
+    .map(Failure::Backup);
+    let seen = json!({
+        "choices": expected["choices"],
+        "preferences": app.preferences().await.expect("the choices"),
+        "about": About {
+            version: "0.1.0".into(),
+            companies: vec!["api.example".into(), "company.jobs.example".into()],
+            search: vec!["search.example".into()],
+        },
+        "backup": BackupView {
+            name: "Ana Torres".into(),
+            jobs: 3,
+        },
+        "left": [Left::Traces, Left::Documents, Left::Key, Left::Extension],
+        "problems": problems,
+    });
+    assert_eq!(seen, expected);
 }

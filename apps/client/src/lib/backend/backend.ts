@@ -23,6 +23,7 @@ import type { JournalChange, JournalView } from "./journal";
 import type { LetterChange, LetterView } from "./letter";
 import type { Change, Language, ProfileView, Received } from "./profile";
 import type { SentView } from "./sent";
+import type { About, BackupView, Left } from "./settings";
 import type { Preferences, Setting } from "./types";
 
 /** What the interface can ask of the core. The desktop app and the page in a browser both offer it. */
@@ -198,6 +199,18 @@ export interface Backend {
   stopHelp(id: string): Promise<void>;
   /** Saves a table of all jobs for a spreadsheet, as `saveCv` does. It gives the name of the file. */
   saveTable(language: Language, title: string): Promise<string | null>;
+  /** The version of the app and the hosts that it can ask. It asks none of them for this. */
+  about(): Promise<About>;
+  /** Saves everything in one file, as `saveTable` does. It gives the name of the file. */
+  saveBackup(title: string): Promise<string | null>;
+  /** Lets the person choose a backup, and reads what it has. Nothing changes yet. Null means that the dialog was closed. */
+  chooseBackup(title: string): Promise<BackupView | null>;
+  /** Forgets the chosen backup. */
+  leaveBackup(): Promise<void>;
+  /** Puts the chosen backup in the place of everything. The page must load again after it. */
+  restore(): Promise<void>;
+  /** Deletes everything, and gives what is still there. The page must load again after it. */
+  deleteEverything(): Promise<readonly Left[]>;
   /** Deletes a job. Undo brings it back until the app closes. */
   removeJob(id: string): Promise<JobsView>;
   /** Shows the window, which starts hidden. */

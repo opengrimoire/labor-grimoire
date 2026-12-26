@@ -4,6 +4,7 @@ import {
   type Design,
   type Language,
   type NotKept,
+  type Paper,
   type Preferences as Stored,
   type Setting,
   type Theme,
@@ -11,11 +12,18 @@ import {
 import { words } from "$lib/texts/index.svelte";
 import { systemLanguage } from "$lib/texts/language";
 
+/** The days before the app reminds, until the core says its own. */
+const USUAL_DAYS = 7;
+
 /** The choices of the user. They have an effect at once, and the core keeps them. */
 class Preferences {
   theme = $state<Theme>("system");
   /** How the documents look. */
   design = $state<Design>("sans");
+  /** The page of the documents. Nothing means the usual one of the country of the person. */
+  paper = $state<Paper | null>(null);
+  /** How many days after a sending the app reminds. */
+  interval = $state(USUAL_DAYS);
   /** The person lets the app offer the help of an AI. */
   help = $state(false);
   /** Why the profile is not stored. */
@@ -46,6 +54,8 @@ class Preferences {
     this.#sinceStart = stored ? stored.not_kept : "folder";
     this.theme = stored?.theme ?? "system";
     this.design = stored?.design ?? "sans";
+    this.paper = stored?.paper ?? null;
+    this.interval = stored?.interval ?? USUAL_DAYS;
     this.help = stored?.help ?? false;
     words.language = stored?.language ?? systemLanguage();
     this.#show();
@@ -70,6 +80,18 @@ class Preferences {
   async chooseDesign(design: Design): Promise<void> {
     await this.#save({ name: "design", value: design });
     this.design = design;
+  }
+
+  /** As with the design, the core draws with it. */
+  async choosePaper(paper: Paper | null): Promise<void> {
+    await this.#save({ name: "paper", value: paper });
+    this.paper = paper;
+  }
+
+  /** The core has the next dates, so the page changes after the core knows it. */
+  async chooseInterval(days: number): Promise<void> {
+    await this.#save({ name: "interval", value: days });
+    this.interval = days;
   }
 
   /** The core refuses a request while the help is off, so the page changes after the core knows it. */

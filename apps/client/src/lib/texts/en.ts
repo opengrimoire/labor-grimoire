@@ -837,6 +837,85 @@ export const en = {
     themes: { system: "System", light: "Light", dark: "Dark" },
     language: "Language",
     languages: { es: "Español", en: "English" },
+    documents: "Documents",
+    country: "Your country",
+    noCountry: "Not chosen",
+    paper: "Page size",
+    papers: {
+      usual: "The usual one of your country",
+      letter: "Letter",
+      a4: "A4",
+    },
+    interval: "Remind me to write again",
+    days: (days: number): string =>
+      days === 1 ? "1 day after I apply" : `${String(days)} days after I apply`,
+    hosts: {
+      title: "What the app contacts",
+      none: "Only these addresses, and only for what you use.",
+      companies: "Companies that you follow, where “company” stands for the name of each one",
+      search: "The search of remote jobs",
+      link: "A link that you paste",
+      linkHost: "the site of the link",
+      model: "The AI that you connected",
+    },
+    data: {
+      title: "Your data",
+      about:
+        "It is only on this computer. A backup is one file with everything but the key of an AI. It is not encrypted, so keep it in a safe place.",
+      save: "Save a backup",
+      restore: "Restore a backup",
+      delete: "Delete everything",
+      saved: (name: string): string => `Saved as ${name}`,
+      cancel: "Cancel",
+      question: "Replace everything with this backup?",
+      found: (name: string, jobs: number): string => {
+        const count = jobs === 1 ? "1 job" : `${String(jobs)} jobs`;
+        return name === ""
+          ? `It has a profile without a name, and ${count}.`
+          : `It has the profile of ${name}, and ${count}.`;
+      },
+      replaces: "What the app has now goes away, and undo does not bring it back.",
+      replace: "Replace everything",
+      deleteQuestion: "Delete everything?",
+      deletes:
+        "Your profile, jobs, applications, answers, documents and settings go away, with the key of an AI and the connection to the browsers. Undo does not bring them back.",
+      stays:
+        "Files that you saved in other folders stay, and so does the extension in the browser until you remove it there.",
+      left: "Some things are still there",
+      parts: {
+        traces: "Parts of old texts can stay in the database until you close the app.",
+        documents:
+          "The app could not delete all documents. Close the programs that show them, and delete again.",
+        key: "The key of the AI is still in the key storage of the system. Delete “Labor Grimoire” there.",
+        extension: "A browser still uses files of the extension. Close it, and delete again.",
+      },
+      goOn: "Continue",
+      failed: {
+        save: "The app did not save the backup.",
+        restore: "The app did not restore the backup, and your data is as before.",
+        delete: "The app deleted nothing.",
+      },
+      problems: {
+        damaged: "The file is not a backup of Labor Grimoire, or a part of it is missing.",
+        newer: "A newer version of the app saved it. Update the app to open it.",
+        too_large: "The file is too large to be a backup.",
+        unreadable: "The app cannot read the file.",
+        inside: "Choose a folder that is not the one of the app.",
+        not_chosen: "Choose the file again.",
+        unsaved: "Your last changes are not stored yet. Try again in a moment.",
+        unwritten: "Check that the disk has space and that you can write in that folder.",
+        failed: "Try again. If it goes on, close the app and open it.",
+      },
+    },
+    about: {
+      title: "About",
+      version: (version: string): string => `Labor Grimoire ${version}`,
+      license: "Free software with the license AGPL 3.0",
+      show: "Licenses and credits",
+      part: "Part of the app",
+      noText: "This part has no license text of its own.",
+      unread: "The app could not open the licenses.",
+    },
     extension: {
       title: "Browser extension",
       about:

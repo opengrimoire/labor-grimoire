@@ -1,5 +1,6 @@
 import { HELP_PROBLEMS } from "./help";
 import { serverProblem } from "./server";
+import { BACKUP_PROBLEMS } from "./settings";
 import { object, oneOf, SchemaError, string, variant, type Infer } from "./schema";
 import { NOT_KEPT } from "./types";
 
@@ -47,6 +48,7 @@ const problem = variant("kind", {
   link: object({ kind: oneOf("link"), detail: linkProblem }),
   help: object({ kind: oneOf("help"), detail: oneOf(...HELP_PROBLEMS) }),
   server: object({ kind: oneOf("server"), detail: serverProblem }),
+  backup: object({ kind: oneOf("backup"), detail: oneOf(...BACKUP_PROBLEMS) }),
   document: object({ kind: oneOf("document") }),
   save: object({ kind: oneOf("save") }),
   no_job: object({ kind: oneOf("no_job") }),

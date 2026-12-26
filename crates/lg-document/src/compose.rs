@@ -2,13 +2,13 @@
 
 use std::collections::HashMap;
 
-use lg_core::design::Design;
+use lg_core::design::{Design, Paper};
 use lg_core::language::{Language, Words};
 use lg_core::profile::{
     Confirmed, Entry, EntryKind, Fact, FactKind, Id, Level, Link, page_address,
 };
 
-use crate::model::{Block, Contact, Document, EntryBlock, Kind, Line, Paper, Section, clean};
+use crate::model::{Block, Contact, Document, EntryBlock, Kind, Line, Section, clean};
 use crate::names::{self, Part};
 
 /// What a document has.

@@ -183,15 +183,20 @@ for (const width of WIDTHS) {
         shoot(browser, `start-${look}-${language}`, { width, theme, locale }, (page) => page.goto("/")));
 
       test(`settings ${look} ${language}`, ({ browser }) =>
-        shoot(browser, `settings-${look}-${language}`, { width, theme, locale }, async (page) => {
-          await page.goto("/");
-          await page.getByRole("navigation").or(page.getByRole("button")).first().waitFor();
-          const menu = page.getByRole("button", { name: /^(Menu|Menú)$/u });
-          if (await menu.isVisible()) await menu.click();
-          await page.getByRole("button", { name: /^(Settings|Ajustes)$/u }).click();
-          await page.getByRole("button", { name: /^(Prepare the|Preparar la) exten/u }).click();
-          await page.getByText("brave://extensions").waitFor();
-        }));
+        shoot(
+          browser,
+          `settings-${look}-${language}`,
+          { width, theme, locale, height: 1900 },
+          async (page) => {
+            await page.goto("/");
+            await page.getByRole("navigation").or(page.getByRole("button")).first().waitFor();
+            const menu = page.getByRole("button", { name: /^(Menu|Menú)$/u });
+            if (await menu.isVisible()) await menu.click();
+            await page.getByRole("button", { name: /^(Settings|Ajustes)$/u }).click();
+            await page.getByRole("button", { name: /^(Prepare the|Preparar la) exten/u }).click();
+            await page.getByText("brave://extensions").waitFor();
+          },
+        ));
 
       test(`find ${look} ${language}`, ({ browser }) =>
         shoot(browser, `find-${look}-${language}`, { width, theme, locale }, async (page) => {

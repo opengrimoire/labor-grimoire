@@ -363,10 +363,15 @@ mod tests {
         all
     }
 
-    /// Whether a file of a folder has a word.
+    /// Whether a file of a folder has a word. Windows lets nobody read the index of an open log, and it has only numbers
+    /// of pages.
     fn has(folder: &Path, word: &str) -> bool {
         fs::read_dir(folder).expect("a folder").any(|entry| {
-            let bytes = fs::read(entry.expect("an entry").path()).expect("a file");
+            let path = entry.expect("an entry").path();
+            if path.to_string_lossy().ends_with("-shm") {
+                return false;
+            }
+            let bytes = fs::read(path).expect("a file");
             bytes
                 .windows(word.len())
                 .any(|part| part == word.as_bytes())
@@ -450,6 +455,22 @@ mod tests {
         new.write(&[Write::NoJob(&"j1".to_owned())])
             .await
             .expect("a removal");
+    }
+
+    #[tokio::test]
+    async fn an_app_without_a_file_can_save_and_restore_too() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let old = full(&folder, "Lucía Ferrer").await;
+        let first = folder.path().join("first.sqlite");
+        old.save_whole(&first).await.expect("a backup");
+        let whole = Whole::read(&first).await.expect("a whole backup");
+
+        let store = Store::temporary().await.expect("a database");
+        store.replace_all(&whole).await.expect("a restored backup");
+        let second = folder.path().join("second.sqlite");
+        store.save_whole(&second).await.expect("a second backup");
+        let again = Whole::read(&second).await.expect("a whole backup");
+        assert_eq!((again.name, again.jobs), (whole.name, whole.jobs));
     }
 
     #[tokio::test]

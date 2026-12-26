@@ -18,6 +18,8 @@ import { reading } from "$lib/jobs/reading.svelte";
 import { jobs } from "$lib/jobs/store.svelte";
 import { profile } from "$lib/profile/store.svelte";
 import { extension } from "$lib/settings/browsers.svelte";
+import { everything } from "$lib/settings/everything.svelte";
+import { shipped } from "$lib/settings/shipped.svelte";
 import { today } from "$lib/today/store.svelte";
 import App from "./App.svelte";
 import "./app.css";
@@ -48,6 +50,10 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   extension.start(backend);
   help.start(backend);
   server.start(backend);
+  void shipped.start(backend);
+  everything.start(backend, [preferences, steps, library], () => {
+    location.reload();
+  });
   // The first page depends on both.
   await Promise.all([profile.load(backend), jobs.load()]);
   void today.load();

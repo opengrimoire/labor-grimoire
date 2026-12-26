@@ -9,4 +9,4 @@ The app ships data and fonts of other people. `pnpm run check:licenses` checks t
 | Source Sans 3, in the documents  | `crates/lg-document/fonts`          | [Adobe](https://github.com/adobe-fonts/source-sans)                                                                            | [SIL OFL 1.1](../crates/lg-document/fonts/SourceSans3-OFL.txt)  |
 | Source Serif 4, in the documents | `crates/lg-document/fonts`          | [Adobe](https://github.com/adobe-fonts/source-serif)                                                                           | [SIL OFL 1.1](../crates/lg-document/fonts/SourceSerif4-OFL.txt) |
 
-A license that asks for its notice must also show in the app.
+All licenses and notices show in the app, in "Licenses and credits" of the settings.

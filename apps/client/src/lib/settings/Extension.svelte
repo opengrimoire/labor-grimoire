@@ -79,9 +79,9 @@
 {/snippet}
 
 {#if extension.view}
-  <section class="max-w-prose" aria-labelledby="extension-title">
-    <h2 id="extension-title" class="text-section font-semibold">{t.title}</h2>
-    <p class="mt-1">{t.about}</p>
+  <section class="mt-10 max-w-prose" aria-labelledby="extension-title">
+    <h2 id="extension-title" class="mb-2 text-section font-semibold">{t.title}</h2>
+    <p class="text-text-2">{t.about}</p>
 
     {#if browsers.length === 0}
       <p class="mt-4">{t.none}</p>

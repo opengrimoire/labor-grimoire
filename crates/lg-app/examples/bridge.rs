@@ -29,6 +29,8 @@ type AnyError = Box<dyn Error + Send + Sync>;
 
 /// The most pages that are open at the same time. The oldest one is forgotten first.
 const MOST_PAGES: usize = 32;
+/// The file of the backup in the folder of a page.
+const BACKUP: &str = "backup.sqlite";
 /// The invented people.
 const PEOPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/people");
 
@@ -247,6 +249,19 @@ enum Command {
         #[serde(rename = "title")]
         _title: String,
     },
+    /// A browser has no dialog, so the backup goes to the folder of the page, and comes back from there.
+    SaveBackup {
+        #[serde(rename = "title")]
+        _title: String,
+    },
+    ChooseBackup {
+        #[serde(rename = "title")]
+        _title: String,
+    },
+    LeaveBackup {},
+    About {},
+    Restore {},
+    DeleteEverything {},
     /// The interface never sends it. A test does, in the place of the extension.
     ReceiveForm {
         id: String,
@@ -298,7 +313,7 @@ fn report(error: &AppError) {
     eprintln!("The documents: {error}");
 }
 
-async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
+async fn run(command: Command, app: &App, folder: &Path) -> Result<Answer, AnyError> {
     match command {
         Command::Preferences {} => Answer::of(app.preferences().await),
         Command::SaveSetting { setting } => Answer::of(app.save_setting(setting).await),
@@ -407,6 +422,18 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
         Command::SaveTable { language, .. } => {
             Answer::of(app.table(language).await.map(|table| table.name))
         }
+        Command::SaveBackup { .. } => {
+            let saved = app.save_backup(&folder.join(BACKUP)).await;
+            Answer::of(saved.map(|()| app.backup_name()))
+        }
+        Command::ChooseBackup { .. } => Answer::of(app.choose_backup(&folder.join(BACKUP)).await),
+        Command::LeaveBackup {} => {
+            app.leave_backup().await;
+            Answer::of(Ok(()))
+        }
+        Command::About {} => Answer::of(Ok(app.about())),
+        Command::Restore {} => Answer::of(app.restore().await),
+        Command::DeleteEverything {} => Answer::of(app.delete_everything().await),
         Command::ReceiveForm { id, data } => Answer::of(app.receive_form(&id, data).await),
         Command::RemoveJob { id } => Answer::of(app.remove_job(&id).await),
         Command::Undo {} => Answer::of(app.undo().await),
@@ -415,8 +442,8 @@ async fn run(command: Command, app: &App) -> Result<Answer, AnyError> {
     }
 }
 
-/// Opens the app of a page, with the folder of its invented browsers.
-async fn open(page: &Page) -> Result<(App, Option<TempDir>), AnyError> {
+/// Opens the app of a page, with a folder of its own.
+async fn open(page: &Page) -> Result<(App, TempDir), AnyError> {
     let mut dossier = Dossier::default();
     if let Some(person) = &page.person {
         if !person
@@ -434,15 +461,15 @@ async fn open(page: &Page) -> Result<(App, Option<TempDir>), AnyError> {
         .opening_with(Opener::with(|_| Ok(None)))
         .asking(Arc::new(Invented::read()?))
         .asking_models(Arc::new(models::Invented));
+    let folder = tempfile::tempdir()?;
     if page.not_kept.is_some() {
-        return Ok((app, None));
+        return Ok((app, folder));
     }
     if let Some(desk) = DESK.get() {
-        return Ok((app.connecting_with(desk.connector()?), None));
+        return Ok((app.connecting_with(desk.connector()?), folder));
     }
-    let folder = tempfile::tempdir()?;
     let app = app.connecting_with(connector(folder.path())?);
-    Ok((app, Some(folder)))
+    Ok((app, folder))
 }
 
 /// Connects invented browsers with an invented program, all of them inside of a folder.
@@ -517,8 +544,8 @@ struct Open {
     id: String,
     app: App,
     work: JoinSet<()>,
-    /// Its invented browsers. The folder goes away with the page.
-    _folder: Option<TempDir>,
+    /// Its invented browsers and its backup. The folder goes away with the page.
+    folder: TempDir,
 }
 
 /// Finds the app of a page, or opens it.
@@ -551,7 +578,7 @@ async fn find<'a>(pages: &'a mut Vec<Open>, page: &Page) -> Result<&'a mut Open,
         pages.push(Open {
             id: page.id.clone(),
             app,
-            _folder: folder,
+            folder,
             work,
         });
         pages.len() - 1
@@ -583,8 +610,10 @@ async fn start(
     };
     while page.work.try_join_next().is_some() {}
     let app = page.app.clone();
-    page.work
-        .spawn(async move { print(&number, run(command, &app).await) });
+    let folder = page.folder.path().to_owned();
+    page.work.spawn(async move {
+        print(&number, run(command, &app, &folder).await);
+    });
     Ok(())
 }
 

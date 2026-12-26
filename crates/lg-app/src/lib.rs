@@ -1,6 +1,7 @@
 //! The only door to the product. The commands of the desktop app, the browser extension and the tests call the
 //! same functions here.
 
+mod about;
 mod answers;
 mod application;
 mod browser;
@@ -38,6 +39,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub use about::About;
 pub use answers::{FormData, LibraryChange, LibraryView, Reply, SheetView, Target};
 pub use application::{Happened, Remind, Rows};
 pub use company::{CompanyOffer, LocalCompanies};
@@ -58,12 +60,13 @@ pub use letter::{
     FormAsks, LetterFact, LetterOffer, LetterView, PartFrom, PartView, ReadyLetter, Trouble,
 };
 pub use lg_core::change::{Change, ChangeError};
-pub use lg_core::design::Design;
+pub use lg_core::design::{Design, Paper};
 pub use lg_core::dossier::Dossier;
 pub use lg_core::journal::JournalChange;
 pub use lg_core::language::Language;
 pub use lg_core::letter::LetterChange;
 pub use lg_core::profile::Id;
+pub use lg_core::reminder::Interval;
 use lg_document::DocumentError;
 use lg_forms::answer::AnswerError;
 use lg_forms::form::FormError;
@@ -215,6 +218,8 @@ pub struct Preferences {
     theme: Theme,
     language: Option<Language>,
     design: Design,
+    paper: Option<Paper>,
+    interval: Interval,
     help: bool,
     not_kept: Option<NotKept>,
 }
@@ -380,6 +385,8 @@ impl App {
             theme: settings.theme,
             language: settings.language,
             design: settings.design,
+            paper: settings.paper,
+            interval: settings.interval,
             help: settings.help,
             not_kept: self.not_kept,
         })

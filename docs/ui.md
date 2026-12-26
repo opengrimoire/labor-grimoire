@@ -256,6 +256,18 @@ After a file comes in, its text stands beside the profile. From a window of 992 
 
 The profile has the openings and closings that the person keeps, after the answers for forms. Each one can have a text in both languages. A correction reaches every letter that uses it and was not sent. A new text waits when the person looks at another page, and the window asks before it closes without it.
 
+## Settings
+
+The page has its parts in this order: the theme, the language and the days until a reminder, the documents, the browser extension, the help from an AI, what the app contacts, the data of the person, and the version with the licenses. A choice is stored at once.
+
+- The page size follows the country of the person until they choose one. It counts for each new file, and a file that was sent stays as it is.
+- "What the app contacts" lists every address, and what each one is for. The server of an AI is there only while one is connected.
+- "Restore a backup" reads the whole file first. Then a question names the person and counts the jobs in it, and says that what the app has now goes away.
+- "Delete everything" says what goes away and what stays in other places. When something could not be deleted, the next window says what it is and what to do.
+- A backup is not encrypted, and the page says so. The key of an AI is never in it.
+- "Licenses and credits" shows one part of the app at a time, with its whole license.
+- While the app keeps nothing, the page offers no backup.
+
 ## Browser extension
 
 - It is a part of the settings. One line for each browser that the person used says what is left to do there. A browser is connected only after its extension spoke with the app, with the last day, because the app cannot see more.
@@ -311,7 +323,7 @@ A switch in the settings turns the help on, and it is off at the start. While it
 - An error has a quiet icon, one plain sentence and an action. It says what happened and what still works. It has no red box, no code on the first level and no blame.
 - A failure never looks like an empty list, and never like loading.
 - A draft has a line in `pencil` at its left until the person confirms it.
-- Something that was deleted can come back with undo. Only "Delete everything" asks first, and closing the window with something that is not saved.
+- Something that was deleted can come back with undo. The app asks first only when undo cannot help: "Delete everything", a restore, and closing the window with something that is not saved.
 - Selects, tooltips and confirmations are our own, never the native ones.
 - A proposal of an AI is a note in the margin like any other.
 
