@@ -53,44 +53,55 @@ wanted = [
   "(interested|considered|join|joining|writing) ~ (as|a|an|for|in|the)",
 ]
 
+# Programs whose names are also common words. They count only as what a level is about.
+rated = ["word", "access", "teams", "office", "windows"]
+
 [[group]]
 kind = "level"
 name = "basic"
+is_of_subject = true
 any = ["(basic|basics|beginner*|elementary|basico*|basica*|elemental*|principiante*|a1|a2)", "(nociones|rudimentary|some knowledge|conocimientos generales|getting by)"]
 
 [[group]]
 kind = "level"
 name = "conversational"
+is_of_subject = true
 any = ["(conversational|conversacional)"]
 
 [[group]]
 kind = "level"
 name = "intermediate"
+is_of_subject = true
 any = ["(intermediate|intermedio*|intermedia*|b1|b2)", "(nivel medio|mid level)"]
 
 [[group]]
 kind = "level"
 name = "advanced"
+is_of_subject = true
 any = ["(advanced|avanzado*|avanzada*|c1)"]
 
 [[group]]
 kind = "level"
 name = "fluent"
+is_of_subject = true
 any = ["(fluent|fluently|fluency|fluido|fluida|fluidez|proficient|proficiency|c2)", "(domino|dominio total|full command|dominio completo)"]
 
 [[group]]
 kind = "level"
 name = "native"
+is_of_subject = true
 any = ["(native|nativo|nativa|nativos)", "(lengua|idioma|mother|first) (materna|materno|tongue|language)"]
 
 [[group]]
 kind = "level"
 name = "bilingual"
+is_of_subject = true
 any = ["(bilingual|bilingue|bilingues|trilingual|trilingue)"]
 
 [[group]]
 kind = "level"
 name = "expert"
+is_of_subject = true
 any = ["(expert|experts|expertly|expertise|experto|experta|expertos|specialist|specialized|specialised|especialista|especialistas|especializado|especializada|mastery|mastered|virtuoso|guru)", "(in depth|a fondo|deep knowledge|extensive|extensively|amplio conocimiento|amplia experiencia|highly skilled|highly experienced|altamente)"]
 
 [[group]]

@@ -41,6 +41,8 @@ struct GroupFile {
     is_common: bool,
     #[serde(default)]
     only_supports: bool,
+    #[serde(default)]
+    is_of_subject: bool,
 }
 
 #[derive(Deserialize)]
@@ -54,6 +56,7 @@ struct File {
     usual: Vec<String>,
     turns: Vec<String>,
     wanted: Vec<String>,
+    rated: Vec<String>,
     group: Vec<GroupFile>,
 }
 
@@ -69,6 +72,8 @@ pub(crate) struct Group {
     pub is_common: bool,
     /// Whether it is only there to support other groups.
     pub only_supports: bool,
+    /// Whether it says how well the person knows a language or a tool.
+    pub is_of_subject: bool,
 }
 
 impl Group {
@@ -95,6 +100,7 @@ pub(crate) struct Lexicon {
     pub usual: Vec<Phrase>,
     pub turns: Vec<Phrase>,
     pub wanted: Vec<Phrase>,
+    pub rated: Vec<String>,
     pub groups: Vec<Group>,
 }
 
@@ -126,6 +132,7 @@ fn read() -> Result<Lexicon, Box<dyn std::error::Error>> {
             is_open: group.is_open,
             is_common: group.is_common,
             only_supports: group.only_supports,
+            is_of_subject: group.is_of_subject,
         });
     }
     Ok(Lexicon {
@@ -138,6 +145,7 @@ fn read() -> Result<Lexicon, Box<dyn std::error::Error>> {
         usual: phrases(&file.usual)?,
         turns: phrases(&file.turns)?,
         wanted: phrases(&file.wanted)?,
+        rated: file.rated,
         groups,
     })
 }

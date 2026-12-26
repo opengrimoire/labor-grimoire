@@ -11,6 +11,7 @@ mod hidden;
 mod known;
 mod lexicon;
 mod number;
+mod rated;
 mod request;
 
 pub use answer::{Draft, Drafts, LONGEST_ANSWER, Quote, Unread};

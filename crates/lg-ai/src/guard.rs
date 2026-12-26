@@ -14,6 +14,7 @@ use lg_core::text::{Phrase, Word, words};
 pub use crate::lexicon::Kind;
 use crate::lexicon::{Group, LEXICON};
 use crate::number::{Number, numbers};
+use crate::rated::Rated;
 
 /// A month of a year, as the profile keeps it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -83,6 +84,8 @@ pub struct Mark {
 struct Known {
     /// The words of the facts and of their entries.
     all: Vec<Vec<Word>>,
+    /// The levels of each text, and what they are about.
+    rated: Vec<Rated>,
     /// The words of the names of the entries.
     entries: Vec<Vec<Word>>,
     /// Each word, pairs written as one, and the initials of names.
@@ -209,6 +212,7 @@ impl Known {
     fn of(evidence: &Evidence<'_>) -> Self {
         let mut known = Self {
             all: Vec::new(),
+            rated: Vec::new(),
             entries: Vec::new(),
             names: BTreeSet::new(),
             names_written: BTreeSet::new(),
@@ -293,6 +297,7 @@ impl Known {
         self.names_written
             .extend(list.iter().map(|word| word.plain.clone()));
         self.countries.extend(country::named_in(text));
+        self.rated.push(Rated::of(text, &list));
         self.all.push(list);
     }
 
@@ -595,6 +600,7 @@ impl Reader<'_> {
     }
 
     fn groups(&mut self) {
+        let rated = Rated::of(self.line, self.list);
         let held: Vec<usize> = LEXICON
             .held
             .iter()
@@ -619,7 +625,8 @@ impl Reader<'_> {
                 let is_other = place
                     .clone()
                     .all(|word| self.posting[word] || self.absent[word]);
-                let is_known = self.known.says(group);
+                let is_known = self.known.says(group)
+                    && !rated.is_moved(group, place.start, &self.known.rated);
                 // "As a shift supervisor" says that the person was one, so a fact about a supervisor is not enough.
                 let is_claimed = group.kind == Kind::Title
                     && held
@@ -917,6 +924,34 @@ mod tests {
         assert_eq!(
             marked("Fluent English", Language::En, &sources),
             one("Fluent", Kind::Level)
+        );
+    }
+
+    #[test]
+    fn a_level_belongs_to_its_own_language_or_tool() {
+        let sources = [
+            fact("Inglés avanzado, francés básico"),
+            fact("Excel avanzado y Word básico"),
+        ];
+        for line in [
+            "Advanced English and basic French",
+            "Basic knowledge of Word, advanced Excel",
+            "French (basic), English (advanced)",
+        ] {
+            assert_eq!(marked(line, Language::En, &sources), [], "{line}");
+        }
+        assert_eq!(
+            marked("Advanced French", Language::En, &sources),
+            one("Advanced", Kind::Level)
+        );
+        assert_eq!(
+            marked("Word avanzado", Language::Es, &sources),
+            one("avanzado", Kind::Level)
+        );
+        let both = [fact("Fluent in English and French")];
+        assert_eq!(
+            marked("Francés fluido e inglés fluido", Language::Es, &both),
+            []
         );
     }
 
