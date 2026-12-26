@@ -16,6 +16,7 @@ use lg_forms::form::{Answers, Form};
 use lg_store::{SavedJob, Write};
 use serde::Serialize;
 
+use crate::help::Helps;
 use crate::{App, AppError, ProfileView};
 
 /// The most steps that can be undone.
@@ -146,6 +147,8 @@ pub(crate) struct Session {
     pub(crate) library: Arc<Library>,
     /// How long the app waits after a sending before it reminds.
     pub(crate) interval: Interval,
+    /// The requests to a model that wait for an answer.
+    pub(crate) helps: Helps,
     before: Vec<Step>,
     after: Vec<Step>,
     /// The field that the last step wrote in, while the person still writes there.

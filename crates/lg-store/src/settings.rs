@@ -46,6 +46,8 @@ pub enum Setting {
     Window(WindowSize),
     /// How long the app waits after a sending before it reminds.
     Interval(Interval),
+    /// The app offers help from a model.
+    Help(bool),
 }
 
 /// All choices. A choice that was never made has no value, or its default.
@@ -61,6 +63,8 @@ pub struct Settings {
     pub window: Option<WindowSize>,
     /// How long the app waits after a sending before it reminds.
     pub interval: Interval,
+    /// The app offers help from a model. It does not until the person wants it.
+    pub help: bool,
 }
 
 impl Settings {
@@ -71,6 +75,7 @@ impl Settings {
             Setting::Design(design) => self.design = design,
             Setting::Window(size) => self.window = Some(size),
             Setting::Interval(interval) => self.interval = interval,
+            Setting::Help(is_on) => self.help = is_on,
         }
     }
 }
@@ -108,6 +113,7 @@ impl Store {
             Setting::Design(design) => ("design", json!(design)),
             Setting::Window(size) => ("window", json!(size)),
             Setting::Interval(interval) => ("interval", json!(interval)),
+            Setting::Help(is_on) => ("help", json!(is_on)),
         };
         sqlx::query(
             "INSERT INTO settings (name, value) VALUES (?1, ?2) \
@@ -152,6 +158,10 @@ mod tests {
             .save_setting(Setting::Interval(Interval::try_from(10).expect("days")))
             .await
             .expect("a stored interval");
+        store
+            .save_setting(Setting::Help(true))
+            .await
+            .expect("a stored switch");
         store.close().await;
 
         let settings = Store::open(&path)
@@ -164,6 +174,7 @@ mod tests {
         assert_eq!(settings.language, Some(Language::Es));
         assert_eq!(settings.design, Design::Mixed);
         assert_eq!(u8::from(settings.interval), 10);
+        assert!(settings.help);
     }
 
     #[tokio::test]

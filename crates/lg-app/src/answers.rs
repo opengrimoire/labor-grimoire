@@ -41,6 +41,8 @@ pub struct SheetView {
     pub is_country_chosen: bool,
     /// The questions with their answers.
     pub fields: Vec<Field>,
+    /// The keys of the questions that a model can help with. Without help, there is none.
+    pub for_help: Vec<String>,
     /// The steps that are possible.
     #[serde(flatten)]
     pub steps: Steps,
@@ -303,7 +305,7 @@ impl Answering {
         }
     }
 
-    fn field(&self, saved: &SavedJob, key: &str) -> Result<Field, AppError> {
+    pub(crate) fn field(&self, saved: &SavedJob, key: &str) -> Result<Field, AppError> {
         self.fields(&Application::from(saved))
             .into_iter()
             .find(|field| field.asked.key == key)
@@ -510,11 +512,13 @@ impl App {
         let answering = self.answering(session);
 
         let application = Application::from(saved);
+        let fields = answering.fields(&application);
         SheetView {
             row: self.row_of(&answering, saved),
             source: saved.form.source,
             language: saved.job.about.language,
-            fields: answering.fields(&application),
+            for_help: session.helps.questions(&fields),
+            fields,
             country: application.country().map(str::to_owned),
             is_country_chosen: saved.form.answers.country.is_some(),
             steps: session.steps(),
@@ -546,7 +550,18 @@ impl App {
         writing: Option<&str>,
     ) -> Result<Rows, AppError> {
         let mut session = self.session.lock().await;
-        let mut answering = self.answering(&session);
+        self.reply_now(&mut session, targets, reply, writing).await
+    }
+
+    /// Answers questions with a session that is open.
+    pub(crate) async fn reply_now(
+        &self,
+        session: &mut Session,
+        targets: &[Target],
+        reply: &Reply,
+        writing: Option<&str>,
+    ) -> Result<Rows, AppError> {
+        let mut answering = self.answering(session);
         let mut keys: BTreeMap<&Id, Vec<&str>> = BTreeMap::new();
         for target in targets {
             keys.entry(&target.job).or_default().push(&target.key);
@@ -560,7 +575,7 @@ impl App {
             }
             jobs.push((saved, last));
         }
-        self.keep_answers(&mut session, &answering, &jobs, writing)
+        self.keep_answers(session, &answering, &jobs, writing)
             .await?;
         Ok(Rows {
             jobs: jobs

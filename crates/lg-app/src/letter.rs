@@ -429,7 +429,7 @@ impl Answering {
 }
 
 impl App {
-    async fn letter_view(
+    pub(crate) async fn letter_view(
         &self,
         session: &Session,
         saved: &SavedJob,
@@ -496,18 +496,30 @@ impl App {
         writing: Option<&str>,
     ) -> Result<LetterView, AppError> {
         let mut session = self.session.lock().await;
-        let mut answering = self.answering(&session);
         let mut saved = self.saved_job(id).await?;
+        self.change_letter_now(&mut session, &mut saved, change, writing)
+            .await?;
+        self.letter_view(&session, &saved).await
+    }
+
+    /// Changes the letter of a job that was read with this session.
+    pub(crate) async fn change_letter_now(
+        &self,
+        session: &mut Session,
+        saved: &mut SavedJob,
+        change: LetterChange,
+        writing: Option<&str>,
+    ) -> Result<(), AppError> {
+        let mut answering = self.answering(session);
         let last = saved.letter.clone();
-        answering.write_letter(&mut saved, change, new_id('p')?)?;
+        answering.write_letter(saved, change, new_id('p')?)?;
         let (mut writes, mut steps) = (Vec::new(), Vec::new());
         if saved.letter != last {
             writes.push(Write::Letter(&saved.id, &saved.letter));
             steps.push(JobStep::Letter(saved.id.clone(), last));
         }
-        self.keep_step(&mut session, &answering, writes, steps, writing)
-            .await?;
-        self.letter_view(&session, &saved).await
+        self.keep_step(session, &answering, writes, steps, writing)
+            .await
     }
 
     /// Makes a file of the letter for a job, and reads it back.

@@ -2816,6 +2816,7 @@ dependencies = [
  "csv",
  "getrandom 0.4.4",
  "jiff",
+ "lg-ai",
  "lg-core",
  "lg-document",
  "lg-forms",

@@ -481,3 +481,79 @@ fn a_file_with_too_much_or_with_lines_that_do_not_exist_is_refused() {
     cv.facts = vec![fact("Dato", 1)];
     assert_eq!(empty.received("r1", "", &cv), Err(ChangeError::Unfit));
 }
+
+/// The same lines, where the shop is the second fact of the hotel and nothing is left without a place.
+fn read_again() -> Incoming {
+    let mut cv = spanish();
+    cv.details = Vec::new();
+    cv.entries.pop();
+    cv.entries[0]
+        .facts
+        .push(fact("Cajera, Tienda Roble, 2018-01 a 2021-02", 4));
+    cv.unplaced = Vec::new();
+    cv
+}
+
+#[test]
+fn another_reading_takes_the_place_of_the_drafts_and_leaves_what_the_person_confirmed() {
+    let first = receive(&Dossier::default(), "r1", &spanish());
+    let fact = first.profile.entries[0].facts[0].id.clone();
+    let confirmed = first
+        .changed(&[Change::Confirm {
+            ids: vec![fact.clone()],
+        }])
+        .expect("a fact");
+    let next = confirmed
+        .rearranged("r1", "r2", &read_again())
+        .expect("the same lines");
+    assert_eq!(next.profile.entries.len(), 1);
+    let hotel = &next.profile.entries[0];
+    assert_eq!(hotel.facts[0].id, fact);
+    assert_eq!(hotel.facts[0].state, State::Confirmed);
+    assert_eq!(hotel.facts.len(), 2);
+    assert_eq!(hotel.facts[1].state, State::Draft);
+    let [review] = next.reviews.as_slice() else {
+        panic!("one review");
+    };
+    assert_eq!(review.id, "r2");
+    assert_eq!(review.name, "cv.pdf");
+    // Only the email still waits.
+    let [open] = review.open.as_slice() else {
+        panic!("one question");
+    };
+    assert!(matches!(open.matter, Matter::Detail { .. }));
+}
+
+#[test]
+fn another_reading_does_not_take_what_another_file_also_says() {
+    let first = receive(&Dossier::default(), "r1", &spanish());
+    let mut both = spanish();
+    both.lines.push("Manejo de reservas".to_owned());
+    both.facts.push(fact("Manejo de reservas", 7));
+    let both = receive(&first, "r2", &both);
+    let empty = file(
+        Language::Es,
+        &spanish()
+            .lines
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+    );
+    let next = both.rearranged("r1", "r3", &empty).expect("the same lines");
+    assert_eq!(next.profile.entries, both.profile.entries);
+}
+
+#[test]
+fn another_reading_has_to_be_of_the_same_lines() {
+    let first = receive(&Dossier::default(), "r1", &spanish());
+    let mut other = spanish();
+    other.lines[6] = "Otra línea".to_owned();
+    assert_eq!(
+        first.rearranged("r1", "r2", &other),
+        Err(ChangeError::Unfit)
+    );
+    assert_eq!(
+        first.rearranged("r9", "r2", &spanish()),
+        Err(ChangeError::Unknown("r9".to_owned()))
+    );
+}

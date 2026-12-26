@@ -478,6 +478,19 @@ impl App {
         let mut session = self.session.lock().await;
         let mut saved = self.saved_job(id).await?;
         let listed = self.store.jobs().await?;
+        self.change_job_now(&mut session, &mut saved, changes, writing)
+            .await?;
+        Ok(self.job_view(&session, &saved, &listed))
+    }
+
+    /// Changes a job that was read with this session.
+    pub(crate) async fn change_job_now(
+        &self,
+        session: &mut Session,
+        saved: &mut SavedJob,
+        changes: &[JobChange],
+        writing: Option<&str>,
+    ) -> Result<(), AppError> {
         let next = saved.job.changed(
             &saved.posting,
             changes,
@@ -486,10 +499,11 @@ impl App {
         if next != saved.job {
             let last = saved.clone();
             saved.job = next;
-            self.store.write(&[Write::Job(&saved)]).await?;
-            session.remember(Step::job(id, Some(last)), writing);
+            self.store.write(&[Write::Job(saved)]).await?;
+            let id = saved.id.clone();
+            session.remember(Step::job(&id, Some(last)), writing);
         }
-        Ok(self.job_view(&session, &saved, &listed))
+        Ok(())
     }
 
     /// Writes a new fact as the answer to a requirement: it goes in the profile, answers the requirement and stays in the

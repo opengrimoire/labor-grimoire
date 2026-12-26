@@ -14,6 +14,7 @@ mod failure;
 mod file;
 mod find;
 mod folder;
+mod help;
 mod job;
 mod journal;
 mod letter;
@@ -44,6 +45,7 @@ pub use extension::{Browser, BrowserState, BrowserView, Computer, Connector, Ext
 pub use failure::Failure;
 pub use file::FileBytes;
 pub use find::{CompanyRow, FindView, JobFilter, OpeningRow};
+pub use help::{Help, HelpAsk, HelpMark, HelpProblem, HelpStep, NewTruth, Proposal, Spot};
 use jiff::ZonedDateTime;
 pub use job::{AddedJob, AskedView, JobRow, JobView, JobsView, NewAnswer, OtherJobs, Piece};
 pub use journal::JournalView;
@@ -112,6 +114,9 @@ pub enum AppError {
     /// A link gives no job.
     #[error(transparent)]
     Link(#[from] LinkProblem),
+    /// A model cannot help.
+    #[error(transparent)]
+    Help(#[from] HelpProblem),
     /// A job does not exist, or not any more.
     #[error("there is no job `{0}`")]
     NoJob(Id),
@@ -168,6 +173,7 @@ impl From<&AppError> for NotKept {
             | AppError::Reader(_)
             | AppError::Posting(_)
             | AppError::Link(_)
+            | AppError::Help(_)
             | AppError::NoJob(_)
             | AppError::NoCompany(_)
             | AppError::TooManyCompanies
@@ -193,6 +199,7 @@ pub struct Preferences {
     theme: Theme,
     language: Option<Language>,
     design: Design,
+    help: bool,
     not_kept: Option<NotKept>,
 }
 
@@ -268,8 +275,11 @@ impl App {
         not_kept: Option<NotKept>,
         lock: Option<Lock>,
     ) -> Result<Self, AppError> {
-        let interval = store.settings().await?.interval;
-        let session = Session::new(store.dossier().await?, store.library().await?, interval);
+        let settings = store.settings().await?;
+        let dossier = store.dossier().await?;
+        let library = store.library().await?;
+        let mut session = Session::new(dossier, library, settings.interval);
+        session.helps.turn(settings.help);
         Ok(Self {
             store,
             session: Arc::new(Mutex::new(session)),
@@ -345,6 +355,7 @@ impl App {
             theme: settings.theme,
             language: settings.language,
             design: settings.design,
+            help: settings.help,
             not_kept: self.not_kept,
         })
     }
@@ -355,12 +366,19 @@ impl App {
     ///
     /// Fails if the database cannot be written.
     pub async fn save_setting(&self, setting: Setting) -> Result<(), AppError> {
-        let Setting::Interval(interval) = setting else {
-            return Ok(self.store.save_setting(setting).await?);
-        };
-        let mut session = self.session.lock().await;
-        self.store.save_setting(setting).await?;
-        session.interval = interval;
+        match setting {
+            Setting::Interval(interval) => {
+                let mut session = self.session.lock().await;
+                self.store.save_setting(setting).await?;
+                session.interval = interval;
+            }
+            Setting::Help(is_on) => {
+                // Without a place on the disk, the choice is good until the app closes.
+                self.session.lock().await.helps.turn(is_on);
+                self.store.save_setting(setting).await?;
+            }
+            _ => self.store.save_setting(setting).await?,
+        }
         Ok(())
     }
 }

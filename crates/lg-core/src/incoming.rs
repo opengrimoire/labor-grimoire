@@ -208,6 +208,72 @@ impl Dossier {
         next.check_names()?;
         Ok(Some(next))
     }
+
+    /// The dossier after somebody read the lines of a review in a better way. What the person already confirmed stays.
+    /// The other drafts of the review go away, and the ones of the new reading take their place under a review with a new
+    /// name. The questions about contact details stay as they are, because `incoming` says nothing about them here.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the review does not exist, if `incoming` is not about its lines, or as [`received`](Self::received).
+    pub fn rearranged(
+        &self,
+        review: &str,
+        new: &str,
+        incoming: &Incoming,
+    ) -> Result<Self, ChangeError> {
+        let mut before = self.clone();
+        let at = before.reviews.iter().position(|one| one.id == review);
+        let at = at.ok_or_else(|| ChangeError::Unknown(review.to_owned()))?;
+        let old = before.reviews.remove(at);
+        if old.lines != incoming.lines {
+            return Err(ChangeError::Unfit);
+        }
+        // A draft that another file also says is not only of this one.
+        let others = &before.reviews;
+        let goes = |id: &Id, state: State| {
+            state == State::Draft
+                && old.sources.contains_key(id)
+                && !others.iter().any(|other| other.sources.contains_key(id))
+        };
+        let profile = &mut before.profile;
+        profile
+            .introductions
+            .retain(|one| !goes(&one.id, one.state));
+        profile.facts.retain(|fact| !goes(&fact.id, fact.state));
+        for entry in &mut profile.entries {
+            entry.facts.retain(|fact| !goes(&fact.id, fact.state));
+        }
+        profile
+            .entries
+            .retain(|entry| !entry.facts.is_empty() || !goes(&entry.id, entry.state));
+
+        let details: Vec<OpenMatter> = old
+            .open
+            .into_iter()
+            .filter(|open| matches!(open.matter, Matter::Detail { .. }))
+            .collect();
+        let incoming = Incoming {
+            details: Vec::new(),
+            ..incoming.clone()
+        };
+        let next = before.received(new, &old.name, &incoming)?;
+        let mut next = next.unwrap_or(before);
+        if !details.is_empty() {
+            if next.reviews.iter().all(|one| one.id != new) {
+                next.reviews.push(Review {
+                    id: new.to_owned(),
+                    open: Vec::new(),
+                    ..old
+                });
+            }
+            for one in next.reviews.iter_mut().filter(|one| one.id == new) {
+                one.open.splice(0..0, details.iter().cloned());
+            }
+        }
+        next.check_names()?;
+        Ok(next)
+    }
 }
 
 /// One file on its way into a profile.
