@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Language, NewTruth } from "$lib/backend";
+  import type { HelpMark, Language, NewTruth } from "$lib/backend";
   import AnswerField from "$lib/jobs/AnswerField.svelte";
   import { AnswerDraft } from "$lib/jobs/drafts.svelte";
   import { profile } from "$lib/profile/store.svelte";
@@ -24,10 +24,15 @@
   const { spot } = $derived(offer);
   /** The person can change a text that the app will write. The words of a posting stay as they are. */
   const isWritten = $derived(spot.kind === "fact" || spot.kind === "letter" || spot.kind === "answer");
-  const said = $derived([
-    ...new Set(offer.marks.map(({ start, end }) => offer.text.slice(start, end).trim())),
-  ]);
+  /** A consent or the private life of a person does not become a fact, so the person can only remove it. */
+  const personal = $derived(offer.marks.filter(({ kind }) => kind === "personal"));
+  const others = $derived(offer.marks.filter(({ kind }) => kind !== "personal"));
   const known = $derived(profile.view?.dossier.profile);
+
+  /** The marked words, each one once. */
+  function wordsAt(marks: readonly HelpMark[]): string[] {
+    return [...new Set(marks.map(({ start, end }) => offer.text.slice(start, end).trim()))];
+  }
   /** A line of the profile shows its own words already. */
   const cited = $derived(
     known && spot.kind !== "fact" ? offer.facts.map((id) => wordsOf(known, id, lang)).filter(Boolean) : [],
@@ -52,6 +57,7 @@
         help.leave([offer]);
       },
     };
+    if (personal.length > 0) return [leave];
     return offer.marks.length > 0
       ? [{ label: t.isTrue, onselect: affirm }, leave]
       : [{ label: t.use, onselect: () => void help.use(offer) }, leave];
@@ -92,12 +98,14 @@
         {/each}
       </dl>
     {/if}
-    {#if said.length > 0}
-      <p class="wrap-anywhere text-pencil">
-        {t.unknown}
-        {#each said as one, at (one)}{at > 0 ? ", " : ""}<q>{one}</q>{/each}
-      </p>
-    {/if}
+    {#each [{ label: t.unknown, marks: others }, { label: t.onlyYou, marks: personal }] as group (group.label)}
+      {#if group.marks.length > 0}
+        <p class="wrap-anywhere text-pencil">
+          {group.label}
+          {#each wordsAt(group.marks) as one, at (one)}{at > 0 ? ", " : ""}<q>{one}</q>{/each}
+        </p>
+      {/if}
+    {/each}
     {#if cited.length > 0}
       <div class="text-text-2">
         <p>{t.from}</p>

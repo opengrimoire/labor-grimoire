@@ -2,7 +2,7 @@
 
 use lg_core::date::PartialDate;
 use lg_core::language::Language;
-use lg_core::profile::{self, Confirmed, End, FactKind, Id};
+use lg_core::profile::{self, Confirmed, End, EntryKind, FactKind, Id};
 
 use crate::guard::{Entry, Moment, Source};
 
@@ -142,6 +142,7 @@ fn support(entry: &profile::Entry) -> Entry {
             End::Unknown | End::Current => None,
         },
         is_open: entry.end == End::Current,
+        is_job: entry.kind == EntryKind::Job,
     }
 }
 

@@ -814,6 +814,7 @@ export const en = {
     before: "Now",
     proposed: "Proposed text",
     unknown: "Not in your profile:",
+    onlyYou: "Only you can say this:",
     from: "From these facts:",
     use: "Use",
     leave: "Leave",

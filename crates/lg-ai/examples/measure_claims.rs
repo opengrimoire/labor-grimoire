@@ -107,6 +107,7 @@ fn main() {
                     start: moment(&entry.start),
                     end: moment(&entry.end),
                     is_open: !entry.start.is_empty() && entry.end.is_empty(),
+                    is_job: true,
                 });
                 (
                     fact.number,

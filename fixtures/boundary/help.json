@@ -36,7 +36,8 @@
         { "start": 0, "end": 4, "kind": "name" },
         { "start": 0, "end": 4, "kind": "title" },
         { "start": 0, "end": 4, "kind": "level" },
-        { "start": 0, "end": 4, "kind": "stronger" }
+        { "start": 0, "end": 4, "kind": "stronger" },
+        { "start": 0, "end": 4, "kind": "personal" }
       ],
       "facts": []
     },

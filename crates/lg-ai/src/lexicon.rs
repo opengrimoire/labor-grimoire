@@ -22,6 +22,8 @@ pub enum Kind {
     Level,
     /// The person says that they did more than the fact says.
     Stronger,
+    /// Something that only the person says: a consent, a declaration, or their private life.
+    Personal,
 }
 
 #[derive(Deserialize)]
@@ -59,6 +61,10 @@ struct File {
     usual: Vec<String>,
     turns: Vec<String>,
     wanted: Vec<String>,
+    worked: Vec<String>,
+    own: Vec<String>,
+    pointed: Vec<String>,
+    experience: Vec<String>,
     rated: Vec<String>,
     group: Vec<GroupFile>,
 }
@@ -105,6 +111,10 @@ pub(crate) struct Lexicon {
     pub usual: Vec<Phrase>,
     pub turns: Vec<Phrase>,
     pub wanted: Vec<Phrase>,
+    pub worked: Vec<Phrase>,
+    pub own: Vec<Phrase>,
+    pub pointed: Vec<Phrase>,
+    pub experience: Vec<Phrase>,
     pub rated: Vec<String>,
     pub groups: Vec<Group>,
 }
@@ -176,6 +186,10 @@ fn read() -> Result<Lexicon, Box<dyn std::error::Error>> {
         usual: phrases(&file.usual)?,
         turns: phrases(&file.turns)?,
         wanted: phrases(&file.wanted)?,
+        worked: phrases(&file.worked)?,
+        own: phrases(&file.own)?,
+        pointed: phrases(&file.pointed)?,
+        experience: phrases(&file.experience)?,
         rated: file.rated,
         groups,
     })

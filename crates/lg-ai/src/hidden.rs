@@ -173,7 +173,7 @@ impl Hidden {
         if is_file {
             private(text, &mut found);
         }
-        addresses(text, &mut found);
+        addresses(text, &mut found, is_page);
         numbers(text, &mut found);
         self.name(text, &mut found);
         // The first of two pieces that share letters wins, and the longer one when both start together.
@@ -243,8 +243,28 @@ impl Hidden {
     }
 }
 
+/// The email addresses, the pages and the names of sites of a text. An answer can only repeat those of its sources.
+pub(crate) fn contacts(text: &str) -> Vec<Range<usize>> {
+    let mut found = Vec::new();
+    addresses(text, &mut found, |token| is_page(token) || is_site(token));
+    found.into_iter().map(|(place, _)| place).collect()
+}
+
+/// The name of a site alone, such as "example.com", or any page without `https`.
+fn is_site(token: &str) -> bool {
+    let lower = token.to_ascii_lowercase();
+    let (host, has_page) = lower
+        .split_once('/')
+        .map_or((lower.as_str(), false), |(host, _)| (host, true));
+    host.rsplit_once('.').is_some_and(|(name, end)| {
+        let is_word = end.len() > 1 && end.chars().all(|sign| sign.is_ascii_alphabetic());
+        let is_end = ENDS.contains(&end) || (has_page && is_word && end != "js");
+        !name.is_empty() && name != "asp" && is_end
+    })
+}
+
 /// The email addresses and the pages.
-fn addresses(text: &str, found: &mut Vec<(Range<usize>, Piece)>) {
+fn addresses(text: &str, found: &mut Vec<(Range<usize>, Piece)>, is_link: fn(&str) -> bool) {
     let is_edge = |sign: char| sign.is_whitespace() || "<>()[]{}|,;\"'".contains(sign);
     let mut start = 0;
     for part in text.split_inclusive(is_edge) {
@@ -255,7 +275,7 @@ fn addresses(text: &str, found: &mut Vec<(Range<usize>, Piece)>) {
         start += part.len();
         if is_email(token) {
             found.push((place, Piece::Email));
-        } else if is_page(token) {
+        } else if is_link(token) {
             found.push((place, Piece::Link));
         }
     }

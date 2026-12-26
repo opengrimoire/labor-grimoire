@@ -297,6 +297,7 @@ A switch in the settings turns the help on, and it is off at the start. While it
 - Each proposal is a note beside the thing that it changes. It shows the words of now with what goes away crossed out, and the proposed words, which the person can change there.
 - "Use" puts the words on the page. "Leave" forgets the proposal. Nothing else happens by itself, and one undo takes back what was used.
 - Words that no confirmed fact supports have a line in pencil under them, and the note names them. Then "Use" is not there. The person takes the words out, or says "It is true" and adds the fact.
+- Words of a consent, or about the private life of the person, never become a fact from here. The note says that only the person can say them, and it has no "It is true".
 - The questions that only the person answers never offer help.
 - Proposals live in the open window of the app only. Closing the app forgets them.
 

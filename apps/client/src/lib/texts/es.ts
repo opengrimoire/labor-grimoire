@@ -821,6 +821,7 @@ export const es: Texts = {
     before: "Ahora",
     proposed: "Texto propuesto",
     unknown: "No está en tu perfil:",
+    onlyYou: "Esto solo lo puedes decir tú:",
     from: "Sale de estos datos:",
     use: "Usar",
     leave: "Descartar",

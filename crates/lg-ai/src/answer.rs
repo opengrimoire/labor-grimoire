@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use lg_core::incoming::Arrangement;
 use lg_core::letter::Place;
-use lg_core::text::words;
+use lg_core::text::{is_invisible, words};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Deserializer, Value};
@@ -212,7 +212,8 @@ pub(crate) fn text(text: &str, request: &Request) -> Option<String> {
 /// Signs that change how a text looks and that nobody sees.
 fn is_unseen(sign: char) -> bool {
     (sign.is_control() && sign != '\n')
-        || matches!(sign, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}' | '\u{e0000}'..='\u{e007f}')
+        || is_invisible(sign)
+        || matches!(sign, '\u{fe00}'..='\u{fe0f}' | '\u{e0100}'..='\u{e01ef}')
 }
 
 /// The facts that a text names, from zero. A number that the request did not have means that the model made it up.

@@ -645,6 +645,7 @@ fn the_interface_can_ask_for_help_and_reads_every_proposal_and_problem() {
                 Kind::Title,
                 Kind::Level,
                 Kind::Stronger,
+                Kind::Personal,
             ]
             .map(|kind| mark(0, 4, kind))
             .into(),

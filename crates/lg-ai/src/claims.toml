@@ -36,6 +36,18 @@ about_posting = [
   "(attracts|attracted|appeals|drew|atrae|atrajo|llama la atencion|llamo la atencion)",
 ]
 
+# A line with one of these speaks of time at work, so the years of a degree do not count.
+experience = ["(experien*|trabaj*|work|worked|working|labore|laboral|laborando|trayectoria|career)"]
+
+# After what a posting says, these begin what the person says.
+own = ["(i|ive|im|my|tengo|domino|manejo|cuento|soy|fui|he|dirigi|lidere|trabaje|conozco|hablo|mi|mis)"]
+
+# These claim what the posting says, as in "you ask for Kafka, and I use it".
+pointed = [
+  "(lo|la|los|las) (domino|manejo|conozco|uso|se|tengo|cumplo|he usado|he manejado|dirigi|hago)",
+  "(i|ive) (have|already)? (know|use|used|master|mastered|have|had|done|do|led|meet) (it|them|both|that|those|all)",
+]
+
 # Before the name of a job, these say that the person had it.
 held = ["(as|como|am|was|soy|fui|era|became|fungi|desempene) (a|an|the|un|una|el|la|principal)?"]
 
@@ -57,6 +69,14 @@ wanted = [
 
 # Programs whose names are also common words. They count only as what a level is about.
 rated = ["word", "access", "teams", "office", "windows"]
+
+# Before the name of a company, these say that the person worked there.
+worked = [
+  "(trabaje|trabajaba|trabajando|labore|laboraba|trabajado|laborado|colabore|colaboraba|emplead*|contratad*) (en|para|con|de|por)",
+  "(worked|employed|interned|hired) (at|for|by|with|in)",
+  "(i|have been|ive been|am|was) (working|work) (at|for|with)",
+  "(my|mi) (time|years|tiempo|anos|paso) (at|with|en|por)",
+]
 
 [[group]]
 kind = "level"
@@ -720,3 +740,53 @@ kind = "name"
 name = "point of sale"
 any = ["(pos|point of sale|punto de venta|tpv)"]
 is_common = true
+
+# What only the person says about themselves. A model never writes it for them, not even that they do not have it.
+[[group]]
+kind = "personal"
+name = "consent"
+any = [
+  "(acepto|autorizo|consiento) ~ (aviso|privacidad|terminos|condiciones|tratamiento|consulta|verificacion|datos personales)",
+  "(declaro|certifico) (que|no|bajo|ser|tener|haber|contar)",
+  "(bajo protesta de decir verdad|under penalty|to the best of my knowledge)",
+  "(i|and|hereby) (hereby)? (agree to|consent to|certify that|declare that|attest that)",
+  "(accept|authorize|authorise) ~ (terms|privacy|policy|conditions|background check|processing|personal data)",
+]
+
+[[group]]
+kind = "personal"
+name = "record"
+any = ["(antecedentes penales|antecedentes no penales)", "criminal (record|history|background|conviction*)", "(felony|felonies|misdemeanor*)", "(been|never) (convicted|arrested)"]
+
+[[group]]
+kind = "personal"
+name = "family"
+any = [
+  "(soltero|soltera|casado|casada|divorciado|divorciada|viudo|viuda|married|divorced|widowed)",
+  "(mi|mis|my) (hijo|hija|hijos|hijas|esposo|esposa|marido|kids|children|son|daughter|wife|husband|spouse)",
+  "(tengo|have) # (hijo|hija|hijos|hijas|kids|children)",
+  "(single|madre|padre) (mother|father|parent|soltera|soltero)",
+  "(estoy|am) (embarazada|pregnant)",
+]
+
+[[group]]
+kind = "personal"
+name = "health"
+any = [
+  "(mi|tengo|sin|ninguna|vivo con|padezco) (una|ninguna|alguna)? (discapacidad|enfermedad)",
+  "(my|have a|have no|no|without a|without any) (disability|disabilities|illness)",
+  "(mi|my) (estado de)? (salud|health)",
+  "(gozo de|tengo|enjoy|have|am in) (muy)? (buena|good|excellent|excelente|perfect) (salud|health)",
+  "(am|as) (a)? (disabled|protected) (person|veteran|candidate)",
+]
+
+[[group]]
+kind = "personal"
+name = "identity"
+any = [
+  "(soy|am) (a|an|un|una)? (mujer|hombre|woman|man|gay|lesbiana|lesbian|bisexual|transgenero|transgender|heterosexual)",
+  "(soy|am) (a|an|un|una)? (catolico|catolica|cristiano|cristiana|judio|judia|musulman|musulmana|ateo|atea|catholic|christian|jewish|muslim|atheist|hindu|buddhist)",
+  "(soy|am) (a|an|un|una)? (indigena|mestizo|mestiza|hispanic|latino|latina)",
+  "(am|as) (a|an)? (white|black|asian) (american|person|man|woman|candidate)",
+  "(i am|im|tengo) # (years old|years of age|anos de edad)",
+]

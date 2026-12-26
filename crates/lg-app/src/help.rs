@@ -991,6 +991,11 @@ impl App {
         let mut session = self.session.lock().await;
         let mut held = session.helps.get(id)?.clone();
         let saved = self.job_of(&held).await?;
+        let marks = held.marks(index, text, &self.compared(&session, saved.as_ref()))?;
+        // A consent or the private life of a person is no fact for a CV.
+        if marks.iter().any(|mark| mark.kind == MarkKind::Personal) {
+            return Err(ChangeError::Unfit.into());
+        }
         let new = new_id('f')?;
         let add = Change::AddFact {
             id: new.clone(),

@@ -8,7 +8,7 @@ export const HELP_TASKS = ["cv", "requirements", "reword", "translate", "letter"
 export type HelpTask = (typeof HELP_TASKS)[number];
 
 /** What a mark is about. They match `Kind` in `crates/lg-ai/src/lexicon.rs`. */
-export const MARK_KINDS = ["number", "date", "name", "title", "level", "stronger"] as const;
+export const MARK_KINDS = ["number", "date", "name", "title", "level", "stronger", "personal"] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
 /** Why help is not possible. They match `HelpProblem` in `crates/lg-app/src/help.rs`. */

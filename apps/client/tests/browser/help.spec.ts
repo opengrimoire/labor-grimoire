@@ -177,6 +177,19 @@ test("what is true becomes a fact, and then the proposal can be used", async ({ 
   await expect(offers(page, "fact")).toHaveCount(0);
 });
 
+test("a consent has no way to become a fact", async ({ page }) => {
+  await openJob(page);
+  await button(page, "Reword with an AI").click();
+  const { code } = await asked(page);
+  await answer(page, code, { lines: [{ fact: 1, text: "I agree to the privacy policy" }] });
+  const offer = offers(page, "fact").first();
+  await expect(offer.getByText("Only you can say this:")).toBeVisible();
+  await expect(button(offer, "It is true")).toHaveCount(0);
+  await expect(button(offer, "Use")).toHaveCount(0);
+  await button(offer, "Leave").click();
+  await expect(offers(page, "fact")).toHaveCount(0);
+});
+
 test("a drafted opening of the letter stands under its part until the person uses it", async ({ page }) => {
   await openJob(page);
   await button(page, "Cover letter").click();
