@@ -40,6 +40,10 @@ const NATIVE_DIALOG =
 const ACTS = "extensions/chromium/src/page/form/act.ts";
 const PRESS = /\.click\(|\bdispatchEvent\b/gu;
 const SUBMIT = /\b(?:requestSubmit|submit)\s*\(|["'`]Enter["'`]/gu;
+/** The only places that can ask the internet, so each request keeps the limits and the rules for the sites. */
+const NET = ["crates/lg-sources/src/net/", "crates/lg-sources/Cargo.toml"];
+const NETWORK =
+  /\breqwest\b|\bTcp(?:Stream|Listener|Socket)\b|\bUdpSocket\b|\blookup_host\b|\bToSocketAddrs\b/gu;
 const LETTER = /\p{L}/u;
 
 /** Returns the 1-based line of a character position. */
@@ -146,6 +150,9 @@ export function checkFile(file: string, source: string): Problem[] {
     }
   }
   if (/\.(?:svelte|ts)$/u.test(file)) problems.push(...matches(file, source, NATIVE_DIALOG, "native dialog"));
+  if (/(?:\.rs|\/Cargo\.toml)$/u.test(file) && !NET.some((place) => file.startsWith(place))) {
+    problems.push(...matches(file, source, NETWORK, `network outside ${NET[0] ?? ""}`));
+  }
   if (file.startsWith("extensions/chromium/src/")) {
     problems.push(...matches(file, source, SUBMIT, "a way to send a form"));
     if (file !== ACTS) problems.push(...matches(file, source, PRESS, `press outside ${ACTS}`));
@@ -179,12 +186,25 @@ export function checkNames(files: readonly string[]): Problem[] {
 function trackedFiles(): string[] {
   const output = execFileSync(
     "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "apps/client/src", "crates", "extensions"],
+    [
+      "ls-files",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "apps/client/src",
+      "apps/client/src-tauri",
+      "crates",
+      "extensions",
+    ],
     { encoding: "utf8" },
   );
   return output
     .split("\n")
-    .filter((file) => /\.(?:svelte|ts|css|rs)$/u.test(file) && !/(?:^|\/)(?:fixtures|tests?)\//u.test(file));
+    .filter(
+      (file) =>
+        /(?:\.(?:svelte|ts|css|rs)|\/Cargo\.toml)$/u.test(file) &&
+        !/(?:^|\/)(?:fixtures|tests?)\//u.test(file),
+    );
 }
 
 if (import.meta.main) {

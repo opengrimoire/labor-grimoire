@@ -90,3 +90,19 @@ describe("licenses", () => {
     expect(isAllowed("")).toBe(false);
   });
 });
+
+describe("the network rule", () => {
+  it("keeps every request inside the polite client", () => {
+    const net = "network outside crates/lg-sources/src/net/";
+    expect(messages("crates/lg-app/src/find.rs", "let got = reqwest::get(address);")).toEqual([
+      `${net}: reqwest`,
+    ]);
+    expect(messages("crates/lg-app/Cargo.toml", "reqwest.workspace = true")).toEqual([`${net}: reqwest`]);
+    expect(messages("apps/client/src-tauri/src/lib.rs", "TcpStream::connect(place)")).toEqual([
+      `${net}: TcpStream`,
+    ]);
+    expect(messages("crates/lg-sources/src/net/mod.rs", "use reqwest::Client;")).toEqual([]);
+    expect(messages("crates/lg-sources/Cargo.toml", "reqwest.workspace = true")).toEqual([]);
+    expect(messages("crates/lg-host/src/door.rs", "UnixStream::connect(place)")).toEqual([]);
+  });
+});
