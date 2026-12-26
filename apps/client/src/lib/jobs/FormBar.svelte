@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import type { JobView, SheetView } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -20,6 +21,7 @@
   const t = $derived(words.t.jobs.form);
   const address = $derived(job.about.address);
   const waiting = $derived(waitingIn(view));
+  let bar = $state<HTMLElement>();
 
   const canSend = $derived(job.state !== "saved" && job.can.includes("send"));
   const hasNext = $derived(jobs.neighbor(1) !== undefined);
@@ -44,9 +46,23 @@
     await jobs.happen([job.id], { event: "send", on: null });
     onsent();
   }
+
+  /** The button goes away, so the keyboard goes on from the bar, which has what comes next. */
+  async function prepare(): Promise<void> {
+    await jobs.happen([job.id], { event: "prepare" });
+    await tick();
+    if (document.activeElement === document.body) bar?.focus({ preventScroll: true });
+  }
 </script>
 
-<div class="flex flex-wrap items-end gap-2 border-t border-rule bg-frame py-2 pr-6 pl-8">
+<!-- It takes the focus when the button that had it is gone. -->
+<div
+  bind:this={bar}
+  role="group"
+  aria-label={words.t.jobs.life.states[job.state]}
+  tabindex="-1"
+  class="flex flex-wrap items-end gap-2 border-t border-rule bg-frame py-2 pr-6 pl-8 outline-none"
+>
   <div class="min-w-0 flex-1 self-center pr-2">
     <p role="status" class="max-w-prose text-text-2">{about}</p>
     <div role="alert">
@@ -69,7 +85,7 @@
     </Button>
   {/if}
   {#if main === "prepare"}
-    <Button kind="main" onclick={() => void jobs.happen([job.id], { event: "prepare" })}>{t.prepare}</Button>
+    <Button kind="main" onclick={() => void prepare()}>{t.prepare}</Button>
   {:else if main === "next"}
     <Button kind="main" onclick={onnext}>{words.t.jobs.review.next}</Button>
   {/if}

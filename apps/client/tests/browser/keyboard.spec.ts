@@ -86,6 +86,8 @@ test("a person without a pointer goes from an empty app to a sent application", 
 
   await press(page, button(page, "Answers"));
   await press(page, button(page, "Prepare"));
+  await expect(button(page, "Prepare")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: /^(Preparing|Needs you)$/u })).toBeFocused();
   await press(page, button(page, "I sent it"));
   await expect(page.getByRole("group", { name: "Sent", exact: true })).toBeFocused();
 
