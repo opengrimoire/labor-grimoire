@@ -40,10 +40,10 @@ const DRAWN = `
   const image = document.querySelector("[data-page] img");
   return image && image.complete ? String(image.naturalWidth > 0 && image.clientWidth > 0) : "no image";`;
 
-/** Opens the answers of the job, which are the last choice of the switch that the window shows. */
+/** Opens the answers of the job, with the choice of that name in the switch that the window shows. */
 const ANSWERS = `
   const choices = [...document.querySelectorAll("[role=group] > button[aria-pressed]")];
-  choices.filter((one) => one.checkVisibility({ visibilityProperty: true })).at(-1).click();`;
+  choices.find((one) => one.checkVisibility({ visibilityProperty: true }) && one.textContent.trim() === "Answers").click();`;
 /** The line with the address of the form, which is the first one, and its field. */
 const APPLY = "[data-question]";
 /** An answer that is ready, which is one with a button to copy it. */

@@ -276,7 +276,6 @@ for (const width of WIDTHS) {
           await askCore(page, id, "change_journal", { id: job.id, change, writing: null });
         await openList(page);
         await page.getByRole("grid").getByRole("row").nth(1).click();
-        await page.locator("[data-page] img").first().waitFor({ state: "attached" });
         await page.getByRole("button", { name: "Notas", exact: true }).click();
         await page.getByRole("textbox", { name: "Notas", exact: true }).waitFor();
       }));
@@ -350,7 +349,7 @@ for (const width of WIDTHS) {
         await page.goto(`/?page=${id}&person=ben-carter`);
         await addJobs(page, id, [LONG_JOB]);
         await openList(page);
-        await page.getByRole("grid").getByRole("row").nth(1).click();
+        await page.getByRole("grid").getByRole("row").nth(1).getByRole("gridcell").nth(1).click();
         await page.locator("[data-note]").first().waitFor();
       }));
 
