@@ -28,6 +28,7 @@
   <h2 id="about-title" class="mb-2 text-section font-semibold">{t.title}</h2>
   {#if shipped.about}<p>{t.version(shipped.about.version)}</p>{/if}
   <p class="text-text-2">{t.license}</p>
+  {#if shipped.about}<p class="mt-1"><PageLink address={shipped.about.code} text={t.code} /></p>{/if}
   <div class="mt-2 -ml-3">
     <Button kind="quiet" aria-expanded={isOpen} onclick={toggle}>
       <Icon name={isOpen ? "down" : "right"} />{t.show}

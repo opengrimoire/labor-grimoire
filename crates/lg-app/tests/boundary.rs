@@ -781,6 +781,7 @@ async fn the_interface_can_store_every_choice_and_reads_what_happens_with_all_da
         "preferences": app.preferences().await.expect("the choices"),
         "about": About {
             version: "0.1.0".into(),
+            code: "https://code.example/app".into(),
             companies: vec!["api.example".into(), "company.jobs.example".into()],
             search: vec!["search.example".into()],
         },

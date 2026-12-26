@@ -137,6 +137,7 @@ test("the settings say what the app contacts, and show the licenses of its parts
   await expect(hosts).toContainText("himalayas.app");
 
   const about = page.getByRole("region", { name: "About" });
+  await expect(about.getByRole("link", { name: "Source code" })).toBeVisible();
   await button(about, "Licenses and credits").click();
   await expect(about).toContainText("GNU AFFERO GENERAL PUBLIC LICENSE", { timeout: 30_000 });
   await pick(page, "Part of the app", "Source Sans 3");

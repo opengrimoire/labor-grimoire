@@ -920,6 +920,7 @@ export const es: Texts = {
       title: "Acerca de",
       version: (version) => `Labor Grimoire ${version}`,
       license: "Software libre con la licencia AGPL 3.0",
+      code: "Código fuente",
       show: "Licencias y créditos",
       part: "Parte de la app",
       noText: "Esta parte no tiene un texto de licencia propio.",
@@ -954,7 +955,7 @@ export const es: Texts = {
       problems: {
         unread: "La app no pudo buscar los navegadores.",
         unwritten:
-          "La app no pudo escribir la extensión. Revisa que el disco tenga espacio e inténtalo de nuevo.",
+          "La app no pudo escribir la extensión. Revisa que el disco tenga espacio e inténtalo de nuevo. Si vuelve a fallar, reinstala la app.",
         unshown: "La app no pudo mostrar la carpeta. Copia su ubicación.",
       },
     },

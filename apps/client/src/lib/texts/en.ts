@@ -915,6 +915,7 @@ export const en = {
       title: "About",
       version: (version: string): string => `Labor Grimoire ${version}`,
       license: "Free software under the AGPL 3.0 license",
+      code: "Source code",
       show: "Licenses and credits",
       part: "Part of the app",
       noText: "This part has no license text of its own.",
@@ -948,7 +949,8 @@ export const en = {
       uncopied: "The app could not copy it. Select the text and copy it.",
       problems: {
         unread: "The app could not look for the browsers.",
-        unwritten: "The app could not write the extension. Check that the disk has space, and try again.",
+        unwritten:
+          "The app could not write the extension. Check that the disk has space, and try again. If it still fails, install the app again.",
         unshown: "The app could not show the folder. Copy its path instead.",
       },
     },

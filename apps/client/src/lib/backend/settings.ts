@@ -1,7 +1,12 @@
 import { array, integer, object, oneOf, string, type Infer } from "./schema";
 
-/** The version of the app and the hosts that it can ask. It reads `About` in `crates/lg-app/src/about.rs`. */
-export const about = object({ version: string, companies: array(string), search: array(string) });
+/** The version of the app, the address of its code and the hosts that it can ask. It reads `About` in `crates/lg-app/src/about.rs`. */
+export const about = object({
+  version: string,
+  code: string,
+  companies: array(string),
+  search: array(string),
+});
 export type About = Infer<typeof about>;
 
 /** Why nothing happens with a backup. They match `BackupProblem` in `crates/lg-app/src/data.rs`. */

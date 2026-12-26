@@ -17,7 +17,7 @@
     "help": true,
     "not_kept": null
   },
-  "about": { "version": "0.1.0", "companies": ["api.example", "company.jobs.example"], "search": ["search.example"] },
+  "about": { "version": "0.1.0", "code": "https://code.example/app", "companies": ["api.example", "company.jobs.example"], "search": ["search.example"] },
   "backup": { "name": "Ana Torres", "jobs": 3 },
   "left": ["traces", "documents", "key", "extension"],
   "problems": [
