@@ -101,7 +101,7 @@
   {/each}
 {/snippet}
 
-<div class="flex h-full min-h-0 flex-col bg-frame">
+<div class="flex h-full min-h-0 flex-col">
   <div
     class="flex min-h-control flex-wrap items-center gap-x-2 border-b border-rule px-6 py-1 max-[75rem]:pl-8"
   >

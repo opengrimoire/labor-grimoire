@@ -4,7 +4,7 @@
   import Button from "$lib/ui/Button.svelte";
   import { today } from "$lib/ui/calendar";
   import DayField from "$lib/ui/DayField.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import { showDay } from "./days";
   import { shownAddress } from "./form";
   import { sent } from "./sent.svelte";
@@ -36,7 +36,7 @@
   role="group"
   aria-label={t.life.states.sent}
   tabindex="-1"
-  class="flex flex-wrap items-end gap-2 border-t border-rule bg-frame py-2 pr-6 pl-8 outline-none"
+  class="flex flex-wrap min-h-tools shrink-0 items-end gap-2 border-t border-rule px-5 py-2 outline-none"
 >
   <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 self-center pr-2">
     {#if job.closed === null}
@@ -55,12 +55,9 @@
     {/if}
     <div role="alert">
       {#if sent.unopened}
-        <div class="flex items-start gap-2">
-          <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
-          <p class="max-w-prose">
-            {sent.unopened === "folder" ? t.sent.unopened : t.form.unopened.address}
-          </p>
-        </div>
+        <Notice>
+          {sent.unopened === "folder" ? t.sent.unopened : t.form.unopened.address}
+        </Notice>
       {/if}
     </div>
   </div>

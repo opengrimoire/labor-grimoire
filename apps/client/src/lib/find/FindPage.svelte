@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { untrack } from "svelte";
-  import StepButtons from "$lib/app/StepButtons.svelte";
+  import { tick, untrack } from "svelte";
   import { steps } from "$lib/app/steps.svelte";
   import OpenedJob from "$lib/jobs/OpenedJob.svelte";
   import { jobs } from "$lib/jobs/store.svelte";
+  import Page from "$lib/shell/Page.svelte";
+  import { shell } from "$lib/shell/shell.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
+  import Parts from "$lib/ui/Parts.svelte";
   import CompanyList from "./CompanyList.svelte";
   import Openings from "./Openings.svelte";
   import PageLink from "./PageLink.svelte";
@@ -19,7 +21,6 @@
   const { onpaste }: { onpaste: () => void } = $props();
   const PARTS = ["companies", "remote"] as const;
   const t = $derived(words.t.find);
-  let page = $state<HTMLElement>();
 
   /** A step, and each list that the app reads in the background, can change what is here. */
   const changes = $derived(steps.changes + jobs.companies);
@@ -36,9 +37,12 @@
 
   $effect(() => {
     if (jobs.opened !== undefined) last = jobs.opened;
-    if (jobs.opened !== undefined || last === undefined || !page) return;
+    if (jobs.opened !== undefined || last === undefined) return;
     last = undefined;
-    if (document.activeElement === document.body) page.querySelector("h1")?.focus();
+    if (document.activeElement === document.body)
+      void tick().then(() => {
+        shell.focusTitle();
+      });
   });
 
   $effect(() => () => {
@@ -46,63 +50,58 @@
   });
 </script>
 
+{#snippet start()}
+  <Parts
+    label={words.t.navigation.find}
+    parts={PARTS.map((value) => ({ value, label: t.parts[value] }))}
+    value={part.shown}
+    onselect={(one: (typeof PARTS)[number]) => (part.shown = one)}
+  />
+{/snippet}
+
 {#if jobs.isUnread || jobs.opened !== undefined}
   <OpenedJob back={words.t.navigation.find} />
 {:else}
-  <div bind:this={page} class="grid flex-1 grid-cols-1 content-start gap-6 p-8">
-    <div class="grid gap-2">
-      <div class="flex items-center gap-1">
-        <h1 tabindex="-1" class="mr-3 text-title font-semibold">{words.t.navigation.find}</h1>
-        <StepButtons />
+  <Page title={words.t.navigation.find} {start} wide>
+    <div class="grid grid-cols-1 content-start gap-5 pt-1 pb-10">
+      <div role="alert" class="px-5 empty:hidden">
+        {#if opener.hasFailed}<Notice>{t.unopened}</Notice>{/if}
       </div>
-      <p class="max-w-prose text-text-2">
-        {t.local}
-        <button
-          type="button"
-          class="-mx-1 rounded-control px-1 underline decoration-rule-strong underline-offset-2 hover:bg-hover"
-          onclick={onpaste}
-        >
-          {words.t.navigation.jobs}
-        </button>
-      </p>
-    </div>
-    <div class="flex gap-4 border-b border-rule">
-      {#each PARTS as one (one)}
-        <button
-          type="button"
-          aria-pressed={part.shown === one}
-          class={[
-            "-mb-px min-h-control border-b-2 px-2 hover:bg-hover",
-            part.shown === one ? "border-text font-semibold" : "border-transparent text-text-2",
-          ]}
-          onclick={() => (part.shown = one)}
-        >
-          {t.parts[one]}
-        </button>
-      {/each}
-    </div>
-    <div role="alert" class="empty:hidden">
-      {#if opener.hasFailed}
-        <p class="flex gap-2"><span class="text-caution"><Icon name="caution" /></span>{t.unopened}</p>
+      {#if part.shown === "remote"}
+        <RemoteJobs />
+      {:else if companies.isUnread}
+        <div role="alert" class="px-5">
+          <Notice>
+            {t.notRead}
+            {#snippet actions()}
+              <Button onclick={() => void companies.load()}>{t.search.again}</Button>
+            {/snippet}
+          </Notice>
+        </div>
+      {:else}
+        <CompanyList />
+        <Openings />
       {/if}
-    </div>
-    {#if part.shown === "remote"}
-      <RemoteJobs />
-    {:else if companies.isUnread}
-      <div role="alert" class="flex flex-wrap items-center gap-2">
-        <span class="text-caution"><Icon name="caution" /></span>
-        <p>{t.notRead}</p>
-        <Button onclick={() => void companies.load()}>{t.search.again}</Button>
+      <div class="grid gap-1 px-5 text-note text-text-2">
+        <p>
+          {t.local}
+          <button
+            type="button"
+            class="-mx-1 rounded-control px-1 underline decoration-rule-strong underline-offset-2 hover:bg-hover hover:text-text"
+            onclick={onpaste}
+          >
+            {words.t.navigation.jobs}
+          </button>
+        </p>
+        {#if part.shown === "companies" && !companies.isUnread}
+          <p>
+            {t.credit.names}
+            <PageLink address={COMPANY_SOURCE.address} text={COMPANY_SOURCE.name} />
+            {t.credit.by}
+            <PageLink address={COMPANY_SOURCE.licenseAddress} text={COMPANY_SOURCE.license} />
+          </p>
+        {/if}
       </div>
-    {:else}
-      <CompanyList />
-      <Openings />
-      <p class="text-note text-text-3">
-        {t.credit.names}
-        <PageLink address={COMPANY_SOURCE.address} text={COMPANY_SOURCE.name} />
-        {t.credit.by}
-        <PageLink address={COMPANY_SOURCE.licenseAddress} text={COMPANY_SOURCE.license} />
-      </p>
-    {/if}
-  </div>
+    </div>
+  </Page>
 {/if}

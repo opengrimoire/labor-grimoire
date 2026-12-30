@@ -16,13 +16,13 @@
 </script>
 
 <div class="grid content-start gap-1">
-  <label for={id} class={labelHidden ? "sr-only" : "text-text-2"}>{label}</label>
+  <label for={id} class={labelHidden ? "sr-only" : "text-control text-text-2"}>{label}</label>
   {@render children()}
   {#if error !== undefined}
     <p id="{id}-help" class="flex gap-1 text-note">
-      <span class="text-caution"><Icon name="caution" /></span>{error}
+      <span class="mt-px text-text-2"><Icon name="caution" /></span>{error}
     </p>
   {:else if note !== undefined}
-    <p id="{id}-help" class="text-note text-text-3">{note}</p>
+    <p id="{id}-help" class="text-note text-text-2">{note}</p>
   {/if}
 </div>

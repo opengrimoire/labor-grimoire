@@ -6,6 +6,7 @@
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import Menu from "$lib/ui/Menu.svelte";
   import TextField from "$lib/ui/TextField.svelte";
   import { opener } from "./saving.svelte";
@@ -72,9 +73,9 @@
   note: string,
   onfollow: (board: string, row: HTMLElement | null) => Promise<void>,
 )}
-  <li tabindex="-1" class="flex min-h-row items-center gap-3 px-2 py-1">
+  <li tabindex="-1" class="flex min-h-row items-center gap-3 rounded-control px-2.5 py-1 hover:bg-hover">
     <span class="min-w-0 flex-1 wrap-anywhere">
-      {name} <span class="ml-1 text-note text-text-3">{system}{note}</span>
+      {name} <span class="ml-1 text-note text-text-2">{system}{note}</span>
     </span>
     {#if companies.isFollowed(board)}
       <span class="flex min-h-control items-center text-note text-text-2">{t.following}</span>
@@ -90,7 +91,7 @@
   </li>
 {/snippet}
 
-<div bind:this={place} class="grid max-w-prose gap-4">
+<div bind:this={place} class="grid max-w-3xl gap-4 px-5">
   <div class="grid gap-2">
     <TextField
       label={t.company}
@@ -105,7 +106,7 @@
       }
     />
     {#if companies.offers.length > 0}
-      <ul aria-label={t.offers} class="divide-y divide-rule border-y border-rule">
+      <ul aria-label={t.offers} class="-mx-2.5 grid gap-px">
         {#each companies.offers as company (company.board)}
           {@render offer(company, company.is_local ? `, ${t.hadJobs(home)}` : "", follow)}
         {/each}
@@ -125,7 +126,7 @@
         {#if count === 0}
           <p class="text-text-2">{t.noLocal}</p>
         {:else}
-          <ul aria-label={t.localCompanies(home)} class="divide-y divide-rule border-y border-rule">
+          <ul aria-label={t.localCompanies(home)} class="-mx-2.5 grid gap-px">
             {#each here as company (company.board)}
               {@render offer(company, "", followLocal)}
             {/each}
@@ -145,20 +146,20 @@
     {/if}
     <div role="alert">
       {#if companies.isFull}
-        <p class="flex gap-2"><span class="text-caution"><Icon name="caution" /></span>{t.tooMany}</p>
+        <Notice>{t.tooMany}</Notice>
       {/if}
     </div>
   </div>
   {#if rows.length > 0}
-    <ul aria-label={t.companies} class="divide-y divide-rule border-y border-rule">
+    <ul aria-label={t.companies} class="-mx-2.5 grid gap-px">
       {#each rows as row (row.board)}
         {const isChosen = $derived(companies.chosen.board === row.board)}
         {const isReading = $derived(companies.reading.includes(row.board))}
-        <li class="flex items-center gap-1">
+        <li class="flex items-center gap-1 rounded-control pr-1 hover:bg-hover">
           <button
             type="button"
             aria-pressed={isChosen}
-            class="flex min-h-row min-w-0 flex-1 flex-wrap items-baseline gap-x-3 px-2 py-1.5 text-left -outline-offset-2 hover:bg-hover"
+            class="flex min-h-row min-w-0 flex-1 flex-wrap items-baseline gap-x-3 rounded-control px-2.5 py-1.5 text-left -outline-offset-2"
             onclick={() => void companies.choose({ board: isChosen ? null : row.board })}
           >
             <span class={["wrap-anywhere", isChosen && "font-semibold"]}>
@@ -169,7 +170,7 @@
             <span class="text-note text-text-2">{stateText(row)}</span>
             {#if row.trouble !== null && !isReading}
               <span class="flex w-full gap-1.5 text-note text-text-2">
-                <span class="text-caution"><Icon name="caution" /></span>{troubleText(row)}
+                <span class="shrink-0 text-text-2"><Icon name="caution" /></span>{troubleText(row)}
               </span>
             {/if}
           </button>

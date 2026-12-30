@@ -4,12 +4,54 @@ import type { Texts } from "./en";
 export const es: Texts = {
   navigation: {
     label: "Secciones",
-    menu: "Menú",
     today: "Hoy",
     jobs: "Vacantes",
     find: "Buscar",
     profile: "Perfil",
     settings: "Ajustes",
+  },
+  shell: {
+    tabs: "Pestañas",
+    tabMenu: "Acciones de la pestaña",
+    newTab: "Pestaña nueva",
+    duplicate: "Duplicar",
+    closeTab: "Cerrar pestaña",
+    closeOthers: "Cerrar las demás pestañas",
+    closeRight: "Cerrar las pestañas a la derecha",
+    reopen: "Reabrir la pestaña cerrada",
+    goTo: "Buscar páginas y vacantes",
+    nothing: "Nada tiene estas palabras",
+    light: "Tema claro",
+    dark: "Tema oscuro",
+    minimize: "Minimizar",
+    maximize: "Maximizar",
+    restore: "Restaurar",
+    close: "Cerrar",
+    keyNames: { Shift: "Mayús", PageDown: "Av Pág", PageUp: "Re Pág" },
+    shortcuts: {
+      search: "Buscar atajos",
+      clear: "Vaciar la búsqueda",
+      nothing: "Ningún atajo tiene estas palabras",
+      groups: { app: "Aplicación", tabs: "Pestañas", jobs: "Vacantes" },
+      names: {
+        settings: "Abrir o cerrar los ajustes",
+        shortcuts: "Mostrar los atajos",
+        theme: "Cambiar entre claro y oscuro",
+        undo: "Deshacer",
+        redo: "Rehacer",
+        newTab: "Pestaña nueva",
+        goTo: "Ir a una página o vacante en esta pestaña",
+        closeTab: "Cerrar la pestaña",
+        reopenTab: "Reabrir la última pestaña cerrada",
+        nextTab: "Pestaña siguiente",
+        previousTab: "Pestaña anterior",
+        tabAt: "Pestaña 1 a 8",
+        lastTab: "Última pestaña",
+        newJob: "Agregar una vacante",
+        search: "Buscar en la página",
+        closeWindow: "Cerrar la aplicación",
+      },
+    },
   },
   steps: {
     undo: "Deshacer",
@@ -712,7 +754,6 @@ export const es: Texts = {
   help: {
     switch: "Ofrecer la ayuda de una IA",
     about: "Copias un texto al chat que usas y pegas aquí su respuesta. Siempre ves antes el texto.",
-    title: "Ayuda de una IA",
     ask: {
       cv: "Leerlo otra vez con una IA",
       requirements: "Buscar requisitos con una IA",
@@ -843,11 +884,21 @@ export const es: Texts = {
     },
   },
   settings: {
+    close: "Cerrar",
+    sections: {
+      general: "General",
+      documents: "Documentos",
+      extension: "Extensión del navegador",
+      help: "Ayuda de IA",
+      connections: "Conexiones",
+      data: "Tus datos",
+      shortcuts: "Atajos",
+      about: "Acerca de",
+    },
     theme: "Tema",
     themes: { system: "Sistema", light: "Claro", dark: "Oscuro" },
     language: "Idioma",
     languages: { es: "Español", en: "English" },
-    documents: "Documentos",
     country: "Tu país",
     noCountry: "Sin elegir",
     paper: "Tamaño de página",
@@ -860,8 +911,7 @@ export const es: Texts = {
     days: (days) =>
       days === 1 ? "1 día después de postularme" : `${String(days)} días después de postularme`,
     hosts: {
-      title: "Con qué se conecta la app",
-      none: "Solo con estas direcciones, y solo para lo que usas.",
+      none: "La app se conecta solo a estas direcciones, y solo para lo que usas.",
       companies: "Empresas que sigues, donde “company” es el nombre de cada una",
       search: "La búsqueda de vacantes remotas",
       link: "Un enlace que pegas",
@@ -869,7 +919,6 @@ export const es: Texts = {
       model: "La IA que conectaste",
     },
     data: {
-      title: "Tus datos",
       about:
         "Están solo en esta computadora. Un respaldo es un archivo con todo, menos la clave de tu IA. No está cifrado, así que guárdalo en un lugar seguro.",
       save: "Guardar un respaldo",
@@ -918,7 +967,6 @@ export const es: Texts = {
       },
     },
     about: {
-      title: "Acerca de",
       version: (version) => `Labor Grimoire ${version}`,
       license: "Software libre con la licencia AGPL 3.0",
       code: "Código fuente",
@@ -928,7 +976,6 @@ export const es: Texts = {
       unread: "La app no pudo abrir las licencias.",
     },
     extension: {
-      title: "Extensión del navegador",
       about:
         "Guarda la vacante que lees en el navegador y llena su formulario. Tú siempre envías la postulación.",
       add: "Preparar la extensión",

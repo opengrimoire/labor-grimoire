@@ -37,12 +37,12 @@
           {#if end && !isReading}
             <span class="flex gap-1.5 text-note text-text-2">
               {#if end.why !== "known"}
-                <span class="text-caution"><Icon name="caution" /></span>
+                <span class="shrink-0 text-text-2"><Icon name="caution" /></span>
               {/if}
               {endText(t, end)}
             </span>
           {:else}
-            <span class="text-note text-text-3">{t.reading}</span>
+            <span class="text-note text-text-2">{t.reading}</span>
           {/if}
         </div>
         {#if end?.why === "known"}

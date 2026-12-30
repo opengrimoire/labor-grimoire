@@ -36,7 +36,7 @@
 
 <div
   {@attach show}
-  class="floating overflow-auto p-1 outline-none"
+  class="floating max-w-[min(28rem,calc(100vw-1rem))] overflow-auto p-1.5 text-control outline-none"
   role={takesFocus ? "dialog" : undefined}
   aria-label={takesFocus ? label : undefined}
   tabindex="-1"

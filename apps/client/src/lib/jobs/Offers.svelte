@@ -43,12 +43,12 @@
           <li class="flex items-start gap-3 border-b border-rule py-1.5">
             <div class="min-w-0 flex-1">
               <p id="{id}-{offer.id}" lang={offer.lang} class="wrap-anywhere">{offer.text}</p>
-              <p class="text-note text-text-3 empty:hidden">{offer.about}</p>
+              <p class="text-note text-text-2 empty:hidden">{offer.about}</p>
             </div>
             <button
               type="button"
               aria-describedby="{id}-{offer.id}"
-              class="min-h-6 shrink-0 rounded-control px-1 underline decoration-rule-strong underline-offset-2 hover:bg-hover"
+              class="min-h-6 shrink-0 rounded-control px-1.5 font-medium text-text-2 transition-colors hover:bg-hover hover:text-text"
               onclick={() => {
                 ontake(offer.id);
               }}

@@ -38,7 +38,7 @@
     {rows}
     bind:value
     class={[
-      "block w-full resize-none rounded-control border border-rule-strong bg-raised px-2 py-1 placeholder:text-text-3 disabled:border-rule disabled:text-text-3",
+      "block w-full resize-none rounded-control border border-rule bg-transparent px-2.5 py-1 placeholder:text-text-2 disabled:opacity-60",
       scrolls ? "overflow-auto" : "overflow-hidden",
     ]}
     aria-invalid={error === undefined ? undefined : true}

@@ -126,7 +126,7 @@
           <span {lang} class="wrap-anywhere">{question.label}</span>{@render about?.()}
         </span>
         {#if text === ""}
-          <span class="text-text-3">{empty ?? t.write}</span>
+          <span class="text-text-2">{empty ?? t.write}</span>
         {:else}
           <span class={["wrap-anywhere whitespace-pre-line", !isSure && "text-pencil"]}>{text}</span>
         {/if}

@@ -9,6 +9,12 @@ const ADDRESS = "/core";
 const FAILED = 422;
 /** Letters of a request that can end after its page. Browsers allow 64 KiB for all of them together. */
 const LONGEST_LAST_TEXT = 16_384;
+/** Tells a test what the interface asked of the window. */
+function told(name: string): Promise<void> {
+  dispatchEvent(new Event(`sample:${name}`));
+  return Promise.resolve();
+}
+
 /** An invented mistake in a file. */
 const DIFFERENCE = { at: 3, expected: "Python and Terraform", found: "Pyth on and Terraform" };
 
@@ -21,6 +27,7 @@ const DIFFERENCE = { at: 3, expected: "Python and Terraform", found: "Pyth on an
  * not say what the CV says. Without it the file is saved.
  */
 export function sampleBackend(): Backend {
+  let isMaximized = false;
   const asked = new URLSearchParams(location.search);
   const page = {
     id: asked.get("page") ?? crypto.randomUUID(),
@@ -57,6 +64,19 @@ export function sampleBackend(): Backend {
     saveLetter: async (id, kind, title) => endedCv(await core.saveLetter(id, kind, title)),
     saveTable: async (language, title) => ended(await core.saveTable(language, title)),
     saveBackup: async (title) => ended(await core.saveBackup(title)),
+    // A test can read what the bar asks of the window from the events.
+    window: {
+      minimize: () => told("minimize"),
+      toggleMaximized: () => {
+        isMaximized = !isMaximized;
+        dispatchEvent(new Event("resize"));
+        return Promise.resolve();
+      },
+      isMaximized: () => Promise.resolve(isMaximized),
+      move: () => told("move"),
+      resize: (edge) => told(edge),
+      close: () => told("close"),
+    },
     showWindow: () => Promise.resolve(),
     // A page in a browser closes without asking. A test closes the window with this event, and gets another one.
     closing: () =>

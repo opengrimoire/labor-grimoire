@@ -6,7 +6,7 @@
   import { profile } from "$lib/profile/store.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import Menu from "$lib/ui/Menu.svelte";
   import AnswerLine from "./AnswerLine.svelte";
   import { library } from "./library.svelte";
@@ -28,14 +28,15 @@
 </script>
 
 {#snippet place(code: string | null)}
-  {#if code !== null}<span class="text-text-3">{countryName(code, words.locale)}</span>{/if}
+  {#if code !== null}<span class="text-text-2">{countryName(code, words.locale)}</span>{/if}
 {/snippet}
 
 {#if library.isUnread}
-  <div class="flex flex-wrap items-center gap-2 pl-2.5" role="alert">
-    <span class="text-caution"><Icon name="caution" /></span>
-    <p>{t.unread}</p>
-    <Button onclick={() => void library.load()}>{words.t.steps.again}</Button>
+  <div class="pl-2.5" role="alert">
+    <Notice>
+      {t.unread}
+      {#snippet actions()}<Button onclick={() => void library.load()}>{words.t.steps.again}</Button>{/snippet}
+    </Notice>
   </div>
 {:else if library.view}
   <ul aria-label={t.saved}>

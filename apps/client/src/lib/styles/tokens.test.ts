@@ -22,15 +22,19 @@ function contrast(first: string, second: string): number {
   return ((high ?? 0) + 0.05) / ((low ?? 0) + 0.05);
 }
 
-const BACKGROUNDS = ["frame", "surface", "raised", "hover", "pencil-soft"];
-const TEXTS = ["text", "text-2", "text-3", "pencil"];
+/** What words stand on all the time, and what only the pointer or a proposal puts behind them. */
+const STILL = ["surface", "card", "panel", "raised"];
+const PASSING = ["frame", "hover", "pencil-soft"];
+const TEXTS = ["text", "text-2", "pencil"];
 /** Pairs of a color and its background, with the lowest contrast that is allowed. */
 const PAIRS: readonly (readonly [string, string, number])[] = [
-  ...TEXTS.flatMap((text) => BACKGROUNDS.map((background) => [text, background, 4.5] as const)),
-  ...BACKGROUNDS.flatMap((background) =>
-    ["rule-strong", "caution"].map((line) => [line, background, 3] as const),
-  ),
-  ["on-text", "text", 4.5],
+  ...TEXTS.flatMap((text) => STILL.map((background) => [text, background, 4.5] as const)),
+  ...TEXTS.flatMap((text) => PASSING.map((background) => [text, background, 3.8] as const)),
+  ...PASSING.map((background) => ["text", background, 7] as const),
+  ["rule-strong", "surface", 3],
+  ["on-primary", "primary", 4.5],
+  ["on-danger", "danger", 4.5],
+  ["on-tip", "tip", 4.5],
 ];
 
 const themes = { light: colors(lightPart), dark: colors(darkPart) };

@@ -22,7 +22,7 @@
 
 <section
   aria-label={t.label}
-  class="sticky bottom-0 mt-auto flex flex-wrap items-center gap-2 border-t border-rule bg-frame px-8 py-2"
+  class="flex shrink-0 flex-wrap items-center gap-2 border-t border-rule px-5 py-2"
 >
   <p role="status" class="mr-auto text-text-2">{t.selected}: {rows.length}</p>
   <Button kind="quiet" onclick={onend}>{t.none}</Button>

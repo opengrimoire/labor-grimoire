@@ -84,23 +84,26 @@
 
 <svelte:window onpaste={onpasteOutside} />
 
-<div class="grid justify-items-start gap-2">
-  <div bind:this={field} class="w-full max-w-prose">
-    <TextArea
-      label={t.paste}
-      labelHidden
-      placeholder={t.paste}
-      rows={3}
-      scrolls
-      bind:value={text}
-      oninput={() => {
-        problem = undefined;
-      }}
-      {onpaste}
-      error={problem === "too_many" ? t.links.tooMany(MOST_LINKS) : problem && t.problems[problem]}
-    />
+<div class="grid gap-3">
+  <div class="flex max-w-3xl items-end gap-2">
+    <div bind:this={field} class="min-w-0 flex-1">
+      <TextArea
+        label={t.paste}
+        labelHidden
+        placeholder={t.paste}
+        rows={2}
+        scrolls
+        data-new-job
+        bind:value={text}
+        oninput={() => {
+          problem = undefined;
+        }}
+        {onpaste}
+        error={problem === "too_many" ? t.links.tooMany(MOST_LINKS) : problem && t.problems[problem]}
+      />
+    </div>
+    <Button disabled={text.trim() === ""} onclick={() => void add(text)}>{t.add}</Button>
   </div>
-  <Button disabled={text.trim() === ""} onclick={() => void add(text)}>{t.add}</Button>
   <LinkList onleave={() => field?.querySelector("textarea")?.focus()} />
   <p class="sr-only" role="status">{heard}</p>
 </div>

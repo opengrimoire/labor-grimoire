@@ -31,14 +31,14 @@
       <button
         type="button"
         lang={row.about.language}
-        class="-mx-1 rounded-control px-1 text-left wrap-anywhere underline decoration-rule-strong underline-offset-2 hover:bg-hover"
+        class="-ml-1.5 min-h-6 rounded-control px-1.5 text-left font-medium wrap-anywhere transition-colors hover:bg-hover"
         onclick={() => {
           onopen(row.id);
         }}
       >
         {nameOf(row)}
       </button>
-      {#if noteOf}<span class="ml-1.5 text-text-3">{noteOf(row)}</span>{/if}
+      {#if noteOf}<span class="ml-1.5 text-text-2">{noteOf(row)}</span>{/if}
     </span>
   {/each}
   {#if others.length > 0}

@@ -1,9 +1,5 @@
 <script module lang="ts">
-  /** One action of a menu. */
-  export interface MenuItem {
-    readonly label: string;
-    readonly onselect: () => void;
-  }
+  export type { MenuItem } from "./MenuList.svelte";
 </script>
 
 <script lang="ts">
@@ -11,7 +7,7 @@
   import Dot from "./Dot.svelte";
   import Icon, { type IconName } from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
-  import { FirstLetters, move } from "./options";
+  import MenuList, { type MenuItem } from "./MenuList.svelte";
   import Popover from "./Popover.svelte";
   import type { DotShape } from "./shapes";
 
@@ -44,26 +40,11 @@
     tabindex = 0,
   }: Props = $props();
 
-  const letters = new FirstLetters();
   let button = $state<HTMLButtonElement>();
-  let list = $state<HTMLElement>();
   let open = $state(false);
 
-  const entries = (): HTMLElement[] => [...(list?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
-
-  function onkeydown(event: KeyboardEvent): void {
-    const from = entries().findIndex((entry) => entry === document.activeElement);
-    if (event.key === "Tab") {
-      open = false;
-      return;
-    }
-    const labels = items.map((item) => item.label);
-    const next = letters.accepts(event)
-      ? letters.find(event, labels, from)
-      : move(event.key, from, items.length);
-    if (next === undefined) return;
-    event.preventDefault();
-    entries()[next]?.focus();
+  function close(): void {
+    open = false;
   }
 
   function keep(element: HTMLButtonElement): void {
@@ -82,11 +63,6 @@
       open = true;
     },
   } as const);
-
-  function focusFirst(element: HTMLElement): void {
-    list = element;
-    entries()[0]?.focus({ preventScroll: true });
-  }
 </script>
 
 {#if icon}
@@ -100,22 +76,7 @@
 {/if}
 
 {#if open && button}
-  <Popover anchor={button} {label} takesFocus={false} onclose={() => (open = false)}>
-    <div {@attach focusFirst} role="menu" aria-label={label} tabindex="-1" {onkeydown}>
-      {#each items as item, at (at)}
-        <button
-          type="button"
-          role="menuitem"
-          tabindex="-1"
-          class="block min-h-row w-full rounded-control px-3 py-1 text-left -outline-offset-2 hover:bg-hover focus:bg-hover"
-          onclick={() => {
-            open = false;
-            item.onselect();
-          }}
-        >
-          {item.label}
-        </button>
-      {/each}
-    </div>
+  <Popover anchor={button} {label} takesFocus={false} onclose={close}>
+    <MenuList {label} {items} onclose={close} />
   </Popover>
 {/if}

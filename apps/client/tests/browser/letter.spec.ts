@@ -24,7 +24,7 @@ async function open(page: Page, others: readonly string[] = []): Promise<void> {
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, [JOB, ...others]);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Marrow Pay" }).click();
   await expect(page.locator("[data-page] img")).toHaveCount(1);
   await page.getByRole("button", { name: "Cover letter", exact: true }).click();
@@ -106,15 +106,15 @@ test("a saved paragraph serves the next letter, and the profile shows it", async
   await expect(page.getByRole("menuitem", { name: "Save for other letters" })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Tidewater Labs" }).click();
   await page.getByRole("button", { name: "Cover letter", exact: true }).click();
   await expect(part(page, "Who you are")).toHaveValue(text);
 
-  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
   const saved = page.getByRole("list", { name: "Paragraphs for letters" });
   await saved.getByRole("textbox", { name: "Who you are, English" }).fill("I build payment systems.");
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Tidewater Labs" }).click();
   await page.getByRole("button", { name: "Cover letter", exact: true }).click();
   await expect(part(page, "Who you are")).toHaveValue("I build payment systems.");

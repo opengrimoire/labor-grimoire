@@ -110,8 +110,8 @@ test("a new paragraph waits for the person while they look at another page", asy
   await page.getByRole("button", { name: "Write who you are" }).click();
   const text = page.getByRole("textbox", { name: "Who you are", exact: true });
   await text.fill("I build tools for people who grow food.");
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await expect(text).toHaveCount(0);
-  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
   await expect(text).toHaveValue("I build tools for people who grow food.");
 });

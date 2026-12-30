@@ -102,9 +102,9 @@
 </script>
 
 {#snippet about()}
-  {#if hasOptional && !question.is_required}<span class="text-text-3">{t.optional}</span>{/if}
+  {#if hasOptional && !question.is_required}<span class="text-text-2">{t.optional}</span>{/if}
   {#if askers && country !== null}
-    <span class="text-text-3">{countryName(country, words.locale)}</span>
+    <span class="text-text-2">{countryName(country, words.locale)}</span>
   {/if}
 {/snippet}
 
@@ -182,7 +182,7 @@
             {t.noLetter}
             <button
               type="button"
-              class="rounded-control px-1 underline decoration-rule-strong underline-offset-2 hover:bg-hover"
+              class="rounded-control px-1.5 font-medium text-text-2 transition-colors hover:bg-hover hover:text-text"
               onclick={onletter}
             >
               {t.openLetter}

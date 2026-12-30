@@ -68,20 +68,20 @@
 </script>
 
 <div class="grid content-start gap-1">
-  <span id="{id}-label" class={labelHidden ? "sr-only" : "text-text-2"}>{label}</span>
+  <span id="{id}-label" class={labelHidden ? "sr-only" : "text-control text-text-2"}>{label}</span>
   <button
     bind:this={field}
     type="button"
     aria-haspopup="dialog"
     aria-expanded={open}
     aria-labelledby="{id}-label {id}-value"
-    class="flex min-h-control items-center justify-between gap-2 rounded-control border border-rule-strong px-2 text-left hover:bg-hover"
+    class="flex min-h-control items-center justify-between gap-2 rounded-control border border-rule px-2.5 text-left text-control font-medium transition-colors hover:bg-hover"
     onclick={() => {
       if (open) open = false;
       else void show();
     }}
   >
-    <span id="{id}-value" class={["truncate", value === null && "text-text-3"]}>
+    <span id="{id}-value" class={["truncate", value === null && "text-text-2"]}>
       {value === null ? t.choose : shown}
     </span>
     <span class="text-text-2"><Icon name="down" /></span>
@@ -103,7 +103,7 @@
         <thead>
           <tr>
             {#each weeks[0] ?? [] as day (day)}
-              <th class="text-note font-normal text-text-3">
+              <th class="text-note font-normal text-text-2">
                 <span class="sr-only">{dayText(day, words.locale, { weekday: "long" })}</span>
                 <span aria-hidden="true">{dayText(day, words.locale, { weekday: "narrow" })}</span>
               </th>
@@ -123,8 +123,8 @@
                     aria-label={dayText(day, words.locale, { dateStyle: "full" })}
                     class={[
                       "size-control rounded-control",
-                      day === value ? "bg-text font-semibold text-on-text" : "hover:bg-hover",
-                      day !== value && (!isPossible(day) || !isSameMonth(day, active)) && "text-text-3",
+                      day === value ? "bg-primary font-semibold text-on-primary" : "hover:bg-hover",
+                      day !== value && (!isPossible(day) || !isSameMonth(day, active)) && "text-text-2",
                       day === today() && "underline underline-offset-4",
                       !isPossible(day) && "cursor-default line-through",
                     ]}

@@ -2,7 +2,7 @@
   import { CoreError } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import { jobs } from "./store.svelte";
 
   const t = $derived(words.t.jobs);
@@ -29,17 +29,12 @@
 </script>
 
 <!-- A button that saves the list of jobs for a spreadsheet, with what happened beside it. -->
-<div class="flex min-w-0 flex-1 items-center justify-end gap-2">
-  <p role="status" class="wrap-anywhere text-text-2">
+<div class="flex min-w-0 items-center gap-2">
+  <p role="status" class="text-note wrap-anywhere text-text-2">
     {#if saved}{t.files.saved} {saved}{/if}
   </p>
   <div role="alert">
-    {#if trouble}
-      <div class="flex items-start gap-2">
-        <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
-        <p class="max-w-prose">{trouble}</p>
-      </div>
-    {/if}
+    {#if trouble}<Notice small>{trouble}</Notice>{/if}
   </div>
   <Button kind="quiet" pending={isSaving} onclick={() => void save()}>{t.saveTable}</Button>
 </div>

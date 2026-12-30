@@ -87,7 +87,7 @@
   });
 </script>
 
-<div bind:this={root} class="flex h-full min-h-0 flex-col bg-frame" data-sheet>
+<div bind:this={root} class="flex h-full min-h-0 flex-col bg-panel" data-sheet>
   <div class="flex flex-wrap items-center gap-x-2 border-b border-rule px-5 py-1">
     <Select
       label={t.language}
@@ -138,13 +138,13 @@
   <div role="status">
     {#if view.is_longer}
       <div class="flex items-start gap-2 border-b border-rule px-6 py-2">
-        <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
+        <span class="pt-0.5 shrink-0 text-text-2"><Icon name="caution" /></span>
         <p class="max-w-prose">{t.longer}</p>
       </div>
     {/if}
     {#if view.missing_signs.length > 0}
       <div class="flex items-start gap-2 border-b border-rule px-6 py-2">
-        <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
+        <span class="pt-0.5 shrink-0 text-text-2"><Icon name="caution" /></span>
         <div class="max-w-prose min-w-0">
           <p>{words.t.jobs.files.signs}</p>
           <ul class="max-h-24 overflow-y-auto">

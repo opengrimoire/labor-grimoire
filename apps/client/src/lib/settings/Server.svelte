@@ -33,10 +33,10 @@
   });
 </script>
 
-<section class="mt-8" aria-labelledby="server-title">
-  <h3 id="server-title" class="mb-1 font-semibold">{t.title}</h3>
+<section class="px-1" aria-labelledby="server-title">
+  <h4 id="server-title" class="mb-1 text-control font-medium">{t.title}</h4>
   {#if view.state === "none"}
-    <p class="text-text-2">{t.about}</p>
+    <p class="max-w-prose text-note text-text-2">{t.about}</p>
   {:else if view.state === "key_missing"}
     <p>{t.missing(view.server.host)}</p>
   {:else}

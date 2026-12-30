@@ -3,7 +3,7 @@
   import type { JobView, SheetView } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import { copyOf, shownAddress, waitingIn } from "./form";
   import { form } from "./form.svelte";
   import { jobs } from "./store.svelte";
@@ -61,16 +61,13 @@
   role="group"
   aria-label={words.t.jobs.life.states[job.state]}
   tabindex="-1"
-  class="flex flex-wrap items-end gap-2 border-t border-rule bg-frame py-2 pr-6 pl-8 outline-none"
+  class="flex flex-wrap min-h-tools shrink-0 items-end gap-2 border-t border-rule px-5 py-2 outline-none"
 >
   <div class="min-w-0 flex-1 self-center pr-2">
     <p role="status" class="max-w-prose text-text-2">{about}</p>
     <div role="alert">
       {#if form.unopened}
-        <div class="flex items-start gap-2">
-          <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
-          <p class="max-w-prose">{t.unopened[form.unopened]}</p>
-        </div>
+        <Notice>{t.unopened[form.unopened]}</Notice>
       {/if}
     </div>
   </div>

@@ -58,7 +58,7 @@ if (import.meta.env.MODE === "sample" && location.hash === "#pieces") {
   await Promise.all([profile.load(backend), jobs.load()]);
   void today.load();
   void jobs.watch();
-  mount(App, { target });
+  mount(App, { target, props: { frame: backend.window } });
 }
 flushSync();
 await Promise.all([closing.watch(backend, [preferences, steps, library]), backend.showWindow()]);

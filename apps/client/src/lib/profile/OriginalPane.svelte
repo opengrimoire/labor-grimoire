@@ -93,9 +93,9 @@
   data-original
   aria-label={t.file.label}
   tabindex="-1"
-  class="sticky bottom-0 z-10 flex h-[45dvh] shrink-0 flex-col border-t border-rule bg-surface outline-none min-[62rem]:top-0 min-[62rem]:h-dvh min-[62rem]:w-[clamp(22rem,36%,32rem)] min-[62rem]:self-start min-[62rem]:border-t-0 min-[62rem]:border-l"
+  class="flex h-[45%] shrink-0 flex-col border-t border-rule outline-none min-[62rem]:h-auto min-[62rem]:w-[clamp(22rem,36%,32rem)] min-[62rem]:border-t-0 min-[62rem]:border-l"
 >
-  <div class="flex items-center justify-between gap-2 border-b border-rule py-2 pr-2 pl-4">
+  <div class="flex items-center justify-between gap-2 border-b border-rule min-h-tools py-1 pr-2 pl-4">
     {#if original.reviews.length > 1}
       <div class="-ml-1 min-w-0">
         <Select
@@ -110,7 +110,7 @@
         />
       </div>
     {:else}
-      <h2 class="truncate font-semibold">{nameOf(review)}</h2>
+      <h2 class="truncate text-control font-medium">{nameOf(review)}</h2>
     {/if}
     <div class="flex shrink-0">
       {#if preferences.help}
@@ -133,7 +133,7 @@
         class="w-2/5 shrink-0 overflow-auto border-r border-rule px-4 py-3 min-[62rem]:max-h-2/5 min-[62rem]:w-auto min-[62rem]:border-r-0 min-[62rem]:border-b"
       >
         <div class="flex flex-wrap items-center justify-between gap-x-2">
-          <h3 class="font-semibold">{t.file.unplaced}</h3>
+          <h3 class="text-control font-medium text-text-2">{t.file.unplaced}</h3>
           {#if unplaced.length > 1}
             <button
               type="button"
@@ -174,6 +174,7 @@
     <div
       bind:this={text}
       role="region"
+      data-text
       aria-label={t.file.text}
       tabindex="0"
       class="relative min-w-0 flex-1 overflow-auto px-4 py-3 -outline-offset-2"

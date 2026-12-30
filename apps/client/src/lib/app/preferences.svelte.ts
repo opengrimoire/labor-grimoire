@@ -18,6 +18,8 @@ const USUAL_DAYS = 7;
 /** The choices of the user. They have an effect at once, and the core keeps them. */
 class Preferences {
   theme = $state<Theme>("system");
+  /** The dark colors show now, by choice or because the system has them. */
+  isDark = $state(false);
   /** How the documents look. */
   design = $state<Design>("sans");
   /** The page of the documents. Nothing means the usual one of the country of the person. */
@@ -70,6 +72,11 @@ class Preferences {
     await this.#save({ name: "theme", value: theme });
   }
 
+  /** Changes between light and dark, from what shows now. */
+  toggleTheme(): Promise<void> {
+    return this.chooseTheme(this.isDark ? "light" : "dark");
+  }
+
   async chooseLanguage(language: Language): Promise<void> {
     words.language = language;
     this.#show();
@@ -102,10 +109,21 @@ class Preferences {
 
   /** Puts the theme and the language on the page itself, where the styles and screen readers find them. */
   #show(): void {
-    const isDark =
+    const root = document.documentElement;
+    this.isDark =
       this.theme === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : this.theme === "dark";
-    document.documentElement.dataset["theme"] = isDark ? "dark" : "light";
-    document.documentElement.lang = words.language;
+    const theme = this.isDark ? "dark" : "light";
+    if (root.dataset["theme"] !== theme) {
+      // Everything changes at once. Without this, each part fades at its own speed.
+      root.dataset["changesTheme"] = "";
+      root.dataset["theme"] = theme;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          delete root.dataset["changesTheme"];
+        });
+      });
+    }
+    root.lang = words.language;
   }
 
   /** Saves one choice after another, so an older one never replaces a newer one. */

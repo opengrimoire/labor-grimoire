@@ -118,7 +118,7 @@
       <button
         type="button"
         class={[
-          "min-h-6 rounded-control px-1 ml-1.5 text-note text-text-3 hover:bg-hover",
+          "min-h-6 rounded-control px-1 ml-1.5 text-note text-text-2 hover:bg-hover",
           !isEmpty &&
             "opacity-0 group-focus-within/entry:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100",
         ]}

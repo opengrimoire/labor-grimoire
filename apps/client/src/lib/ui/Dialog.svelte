@@ -34,13 +34,13 @@
 <dialog
   {@attach show}
   aria-labelledby="{id}-title"
-  class="m-auto max-h-[calc(100dvh-4rem)] w-[min(32rem,calc(100vw-2rem))] flex-col rounded-float border border-rule bg-raised p-6 text-text shadow-[0_0_0_200vmax_var(--color-scrim)] open:flex"
+  class="m-auto max-h-[calc(100dvh-4rem)] w-[min(32rem,calc(100vw-2rem))] flex-col rounded-float border border-rule bg-card p-6 text-text shadow-[0_0_0_200vmax_var(--color-scrim)] open:flex"
   oncancel={(event) => {
     event.preventDefault();
     onclose();
   }}
 >
-  <h2 id="{id}-title" class="text-section font-semibold">{title}</h2>
+  <h2 id="{id}-title" class="text-title font-semibold">{title}</h2>
   <div class="mt-3 min-h-0 overflow-auto">{@render children()}</div>
   <div class="mt-6 flex flex-wrap justify-end gap-2">{@render actions()}</div>
 </dialog>

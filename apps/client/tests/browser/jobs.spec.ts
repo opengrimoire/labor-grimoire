@@ -16,7 +16,7 @@ const BAKER = "Baker\nPan Nube\nToluca\n\nRequirements\n- Can start at 5 in the 
 
 async function open(page: Page): Promise<void> {
   await page.goto(`/?page=${randomUUID()}&person=ben-carter`);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await expect(field(page)).toBeVisible();
 }
 
@@ -30,7 +30,7 @@ test("a pasted job is in the list at once, also when the focus is not in the fie
   await expect(rows(page).first()).toContainText("Baker");
   await expect(field(page)).toHaveValue("");
   await openAgain(page);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await expect(rows(page)).toHaveCount(2);
 });
 
@@ -61,8 +61,8 @@ test("a pasted link brings its job, and the field is free while the site answers
   await expect(rows(page).filter({ hasText: "Auxiliar de almacén" })).toHaveCount(1);
   await expect(links(page).getByRole("listitem")).toHaveCount(1);
   // The link stays while the person looks at another page.
-  await page.getByRole("button", { name: "Profile", exact: true }).click();
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await links(page).getByRole("button", { name: "Remove this link" }).click();
   await expect(links(page)).toHaveCount(0);
   await expect(field(page)).toBeFocused();
@@ -135,7 +135,7 @@ test("a job is opened and removed with the keyboard, and undo brings it back", a
   await page.keyboard.press("Enter");
   await expect(heading(page, "Cashier")).toBeVisible();
   await expect(heading(page, "Cashier")).toBeFocused();
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await rows(page).first().focus();
   // The checkbox, the state and the menu of the row.
   for (let stop = 0; stop < 3; stop += 1) await page.keyboard.press("Tab");
@@ -174,10 +174,10 @@ test("a text that is added twice at once is one job, and the list stays", async 
 
 test("undo on the page of the jobs goes to the profile when the last step was there", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
   const name = page.getByRole("textbox", { name: "Your name", exact: true });
   await name.fill("Ben Carter Jr.");
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await page.keyboard.press("ControlOrMeta+Z");
   await expect(name).toHaveValue("Ben Carter");
 });
@@ -200,7 +200,7 @@ async function openPrepared(page: Page, texts: readonly string[]): Promise<void>
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, texts);
   await askTravel(page, id);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await expect(rows(page)).toHaveCount(texts.length);
 }
 
@@ -304,7 +304,7 @@ test("a long list draws its rows when they come near, and the keyboard reaches t
   await page.goto(`/?page=${id}&person=ben-carter`);
   const texts = Array.from({ length: 450 }, (_, at) => `Cook ${String(at)}\n\nRequirements\n- Likes soup\n`);
   await addJobs(page, id, texts);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await expect(rows(page)).toHaveCount(60);
   await expect(page.getByRole("grid", { name: "Jobs" })).toHaveAttribute("aria-rowcount", "451");
   await rows(page).nth(59).scrollIntoViewIfNeeded();
@@ -327,7 +327,7 @@ test("the page of a job says what the person did at the company before", async (
   await addJobs(page, id, [AGAIN.replace("Night cook", "Waiter"), `${AGAIN}- Works on Sundays\n`, AGAIN]);
   const { jobs } = (await askCore(page, id, "jobs", {})) as { jobs: { id: string }[] };
   await askCore(page, id, "happen", { ids: [jobs[2]?.id], happened: { event: "send", on: null } });
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await expect(rows(page)).toHaveCount(3);
   await rows(page).first().click();
   const company = page.getByRole("region", { name: "This company" });
@@ -347,7 +347,7 @@ test("the list is saved as a table, and a place that refuses it says what to do"
   await save.click();
   await expect(page.getByText(/^Saved as Jobs \d{4}-\d\d-\d\d\.csv$/)).toBeVisible();
   await page.goto(`/?page=${randomUUID()}&person=ben-carter&save=refused`);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await paste(page, CASHIER);
   await save.click();
   await expect(page.getByRole("alert").filter({ hasText: "choose another folder" })).toBeVisible();

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { preferences } from "$lib/app/preferences.svelte";
-  import StepButtons from "$lib/app/StepButtons.svelte";
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import type { JobView } from "$lib/backend";
   import { profile } from "$lib/profile/store.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
+  import Parts from "$lib/ui/Parts.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import { cv } from "./cv.svelte";
   import { Links } from "./links.svelte";
@@ -41,7 +41,15 @@
   const shown = $derived(isSent ? undefined : cv.view);
   const links = new Links(() => shown);
 
-  const PAPERS: readonly PaperName[] = ["cv", "letter", "form", "notes"];
+  const PAPER_ICONS = { cv: "document", letter: "letter", form: "form", notes: "notes" } as const;
+  const JOB = $derived({ value: "job", label: t.sides.job, icon: "jobs" } as const);
+  const papers = $derived(
+    (["cv", "letter", "form", "notes"] as const).map((value) => ({
+      value,
+      label: t.sides[value],
+      icon: PAPER_ICONS[value],
+    })),
+  );
   const SENT_PAPERS = ["cv", "letter", "form"] as const;
   /** What the person came for. */
   const first = untrack(() => jobs.paper);
@@ -176,51 +184,29 @@
 {#snippet trouble(isThere: boolean, text: string, again: () => void)}
   <div role="alert">
     {#if isThere}
-      <div class="flex flex-wrap items-center gap-2 border-t border-rule px-8 py-2">
-        <span class="text-caution"><Icon name="caution" /></span>
-        <p class="max-w-prose">{text}</p>
-        <Button onclick={again}>{words.t.steps.again}</Button>
+      <div class="border-b border-rule px-5 py-2">
+        <Notice>
+          {text}
+          {#snippet actions()}<Button onclick={again}>{words.t.steps.again}</Button>{/snippet}
+        </Notice>
       </div>
     {/if}
   </div>
 {/snippet}
 
-{#snippet choice(label: string, isShown: boolean, onselect: () => void)}
-  <button
-    type="button"
-    aria-pressed={isShown}
-    class={[
-      "min-h-control border-b-2 px-2 hover:bg-hover",
-      isShown ? "border-text font-semibold" : "border-transparent text-text-2",
-    ]}
-    onclick={onselect}
-  >
-    {label}
-  </button>
-{/snippet}
-
-{#snippet papers(isSeen: boolean)}
-  {#each PAPERS as one (one)}
-    {@render choice(t.sides[one], isSeen && paper === one, () => {
-      show(one);
-    })}
-  {/each}
-{/snippet}
-
-<div bind:this={root} data-fills class="flex min-h-0 flex-1 flex-col">
+<div bind:this={root} class="flex h-full min-h-0 flex-col">
   {#if side === "paper"}
     <!-- The heading of the job is behind the document in a narrow window. -->
     <h1 tabindex="-1" class="sr-only min-[75rem]:hidden">{job.about.title || job.opening}</h1>
   {/if}
-  <div class="flex flex-wrap items-center gap-1 px-5 py-2">
-    <Button
-      kind="quiet"
+  <div class="flex min-h-tools shrink-0 flex-wrap items-center gap-1 px-3 py-1">
+    <IconButton
+      label={back}
+      icon="back"
       onclick={() => {
         jobs.close();
       }}
-    >
-      {back}
-    </Button>
+    />
     {#if jobs.among.length > 0}
       <div role="group" aria-label={t.review.label} class="flex items-center gap-1">
         <IconButton
@@ -246,11 +232,20 @@
         />
       </div>
     {/if}
-    <StepButtons />
     <LifeMenu row={job} />
-    <div role="group" aria-label={t.sides.label} class="ml-auto flex flex-wrap gap-2 min-[75rem]:hidden">
-      {@render choice(t.sides.job, side === "job", () => (side = "job"))}
-      {@render papers(side === "paper")}
+    <div class="ml-auto min-[75rem]:hidden">
+      <Parts
+        label={t.sides.label}
+        parts={[JOB, ...papers]}
+        value={side === "job" ? "job" : paper}
+        onselect={(one: PaperName | "job") => {
+          if (one === "job") side = "job";
+          else show(one);
+        }}
+      />
+    </div>
+    <div class="ml-auto max-[75rem]:hidden">
+      <Parts label={t.sides.paper} parts={papers} value={paper} onselect={show} />
     </div>
   </div>
   {@render trouble(cv.hasFailed && !isSent, cv.view ? t.old : t.undrawn, () => void cv.again())}
@@ -260,7 +255,7 @@
   {@render trouble(sent.isUnread, t.sent.unread, () => void sent.show(job.id))}
   <!-- In a narrow window both sides are in the same place, so each one keeps where it was. -->
   <div
-    class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 min-[75rem]:grid-cols-[minmax(0,1fr)_clamp(26rem,40%,42rem)]"
+    class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 min-[75rem]:grid-cols-[minmax(0,1fr)_clamp(26rem,44%,46rem)] min-[75rem]:border-t min-[75rem]:border-rule"
   >
     <div class={["col-start-1 row-start-1 min-h-0 min-w-0", side === "paper" && "max-[75rem]:invisible"]}>
       <Posting bind:this={posting} {job} {links} view={shown} />
@@ -271,13 +266,6 @@
         side === "job" && "max-[75rem]:invisible",
       ]}
     >
-      <div
-        role="group"
-        aria-label={t.sides.paper}
-        class="flex gap-2 border-b border-rule bg-frame px-5 max-[75rem]:hidden"
-      >
-        {@render papers(true)}
-      </div>
       <!-- These are in the same place too. -->
       <div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-1">
         {#if hasNotes}

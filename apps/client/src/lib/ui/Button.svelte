@@ -5,8 +5,8 @@
 
   interface Props extends Omit<HTMLButtonAttributes, "type" | "class"> {
     children: Snippet;
-    /** `main` is the one action of a page. `quiet` has no border. */
-    kind?: "main" | "plain" | "quiet";
+    /** `main` is the one action of a page. `quiet` has no border. `danger` takes something away for good. */
+    kind?: "main" | "plain" | "quiet" | "danger";
     /** The action runs. The button keeps its label, its width and the focus. */
     pending?: boolean;
     /** `submit` sends the form around the button. */
@@ -26,9 +26,11 @@
   }: Props = $props();
 
   const KINDS = {
-    main: "bg-text font-semibold text-on-text",
-    plain: "border border-rule-strong enabled:hover:bg-hover",
-    quiet: "text-text-2 enabled:hover:bg-hover",
+    main: "border-primary bg-primary text-on-primary enabled:hover:opacity-90",
+    plain: "border-rule enabled:hover:bg-hover aria-expanded:bg-hover",
+    quiet:
+      "border-transparent text-text-2 enabled:hover:bg-hover enabled:hover:text-text aria-expanded:text-text",
+    danger: "border-danger bg-danger text-on-danger enabled:hover:opacity-90",
   };
 </script>
 
@@ -39,8 +41,8 @@
   aria-disabled={pending || undefined}
   aria-busy={pending || undefined}
   class={[
-    "inline-flex min-h-control items-center justify-center gap-2 rounded-control px-3 py-1 text-center",
-    "disabled:border-rule disabled:bg-transparent disabled:font-normal disabled:text-text-3",
+    "inline-flex min-h-control items-center justify-center gap-1.5 rounded-control border px-2.5 py-0.5 text-center text-control font-medium transition-colors",
+    "disabled:border-rule disabled:bg-transparent disabled:text-text-2 disabled:opacity-60",
     "aria-busy:cursor-progress aria-busy:opacity-60",
     KINDS[kind],
   ]}

@@ -17,7 +17,9 @@ import { about, backupView, lefts } from "./settings";
 import { preferences } from "./types";
 
 /** The commands that every core has, wherever it runs. Each answer is checked before the interface uses it. */
-export function commands(send: Send): Omit<Backend, "showWindow" | "closing" | "stayOpen" | "closeWindow"> {
+export function commands(
+  send: Send,
+): Omit<Backend, "window" | "showWindow" | "closing" | "stayOpen" | "closeWindow"> {
   async function ask<T>(
     command: string,
     schema: Schema<T>,

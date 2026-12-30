@@ -44,7 +44,7 @@
   onanswer={(answer: Answer | null) => write(answer?.is === "text" ? answer.text : "")}
 >
   {#snippet details()}
-    {#if refused !== undefined}<p class="px-2.5 text-caution" role="alert">{t.badAddress}</p>{/if}
+    {#if refused !== undefined}<p class="px-2.5 text-note text-text-2" role="alert">{t.badAddress}</p>{/if}
   {/snippet}
   {#snippet actions()}
     {#if text === "" && job.addresses.length > 0}

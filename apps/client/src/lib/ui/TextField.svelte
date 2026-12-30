@@ -36,7 +36,7 @@
     {id}
     {type}
     bind:value
-    class="h-control w-full rounded-control border border-rule-strong bg-raised px-2 placeholder:text-text-3 disabled:border-rule disabled:text-text-3"
+    class="h-control w-full rounded-control border border-rule bg-transparent px-2.5 placeholder:text-text-2 disabled:opacity-60"
     autocomplete="off"
     aria-invalid={error === undefined ? undefined : true}
     aria-describedby={(error ?? note) === undefined ? undefined : `${id}-help`}

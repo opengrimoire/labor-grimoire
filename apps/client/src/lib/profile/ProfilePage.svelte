@@ -3,14 +3,16 @@
   import { ENTRY_KINDS, LEVELS, type EntryKind, type Fact, type Language, type Level } from "$lib/backend";
   import SavedAnswers from "$lib/answers/SavedAnswers.svelte";
   import SavedParagraphs from "$lib/answers/SavedParagraphs.svelte";
-  import StepButtons from "$lib/app/StepButtons.svelte";
+  import Page from "$lib/shell/Page.svelte";
+  import { shell } from "$lib/shell/shell.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Dialog from "$lib/ui/Dialog.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+
   import IconButton from "$lib/ui/IconButton.svelte";
   import Ink from "$lib/ui/Ink.svelte";
   import Menu, { type MenuItem } from "$lib/ui/Menu.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import Select from "$lib/ui/Select.svelte";
   import Contact from "./Contact.svelte";
   import DateButton from "./DateButton.svelte";
@@ -160,7 +162,7 @@
 
 {#snippet section(title: string, children: Snippet, action?: Snippet)}
   <section aria-label={title} class="pt-8">
-    <Row {sheet}><h2 class="pb-1 pl-2.5 text-section font-semibold">{title}</h2></Row>
+    <Row {sheet}><h2 class="pb-1 pl-2.5 text-control font-medium text-text-2">{title}</h2></Row>
     {@render children()}
     {#if action && isWhole}
       <Row {sheet}>
@@ -231,240 +233,238 @@
 {/snippet}
 
 {#if person}
-  <div class="flex flex-1 flex-col min-[62rem]:flex-row">
-    <div
-      bind:this={sheet.root}
-      {@attach drag(drop)}
-      {onfocusin}
-      tabindex="-1"
-      class={[
-        "@container relative min-w-0 flex-1 pb-12 outline-none",
-        pair.isOpen ? "[--paper:60rem]" : "[--paper:46rem]",
-      ]}
+  {#snippet tools()}
+    <Button
+      kind="quiet"
+      onclick={() => {
+        intake.open();
+      }}
     >
-      <!-- The margin has the color of the frame along the whole page. -->
+      {words.t.start.bring}
+    </Button>
+    {#if languageItems.length > 0}
+      <Menu kind="quiet" label={t.pair.label} items={languageItems} />
+    {/if}
+    {#if sheet.original.shown && !sheet.original.isOpen}
+      <Button kind="quiet" attach={keepShowButton} onclick={() => void showOriginal()}>
+        {t.file.show}
+      </Button>
+    {/if}
+    {#if drafts.length > 0 && isWhole}
+      <Button kind="main" onclick={() => void sheet.confirmDrafts(drafts)}>{t.confirmAll}</Button>
+    {/if}
+  {/snippet}
+  <Page title={words.t.navigation.profile} {tools} wide fills>
+    <div class="flex min-h-0 flex-1 flex-col min-[62rem]:flex-row">
       <div
-        class="absolute inset-y-0 right-0 left-[min(var(--paper),100%-16rem)] hidden border-l border-rule bg-frame @min-[44rem]:block"
-      ></div>
-      <div class="relative">
-        <h1 class="sr-only">{words.t.navigation.profile}</h1>
-        <div class="pointer-events-none sticky top-0 z-10">
-          <Row {sheet}>
-            <div
-              class="pointer-events-auto -ml-2 flex flex-wrap items-center justify-end gap-1 bg-surface py-2"
-            >
-              <StepButtons />
-              <Button
-                kind="quiet"
-                onclick={() => {
-                  intake.open();
-                }}
-              >
-                {words.t.start.bring}
-              </Button>
-              {#if languageItems.length > 0}
-                <Menu kind="quiet" label={t.pair.label} items={languageItems} />
-              {/if}
-              {#if sheet.original.shown && !sheet.original.isOpen}
-                <Button kind="quiet" attach={keepShowButton} onclick={() => void showOriginal()}>
-                  {t.file.show}
-                </Button>
-              {/if}
-              {#if drafts.length > 0 && isWhole}
-                <Button kind="main" onclick={() => void sheet.confirmDrafts(drafts)}>{t.confirmAll}</Button>
-              {/if}
-            </div>
-            {#if pair.isOpen}<PairBar {sheet} />{/if}
-            {#if !intake.isOpen && intake.phase.is !== "waiting"}
-              <div class="pointer-events-auto flex gap-2 border-b border-rule bg-surface pb-2">
-                <div class="flex-1"><IntakeResults /></div>
-                {#if intake.phase.is === "ended"}
-                  <IconButton
-                    label={words.t.start.close}
-                    icon="close"
-                    onclick={() => {
-                      intake.forget();
-                    }}
-                  />
-                {/if}
-              </div>
-            {/if}
-          </Row>
-        </div>
-
-        {#if intake.isOpen}
-          <Dialog
-            title={words.t.start.bring}
-            onclose={() => {
-              intake.close();
-            }}
-          >
-            <PasteField rows={10} />
-            {#snippet actions()}
-              <Button
-                kind="quiet"
-                onclick={() => {
-                  intake.close();
-                }}
-              >
-                {words.t.start.close}
-              </Button>
-              <IntakeActions />
-            {/snippet}
-          </Dialog>
-        {/if}
-
-        {#if isWhole}<Contact {sheet} {person} />{/if}
-
-        {#snippet introductionLines()}
-          {#each introductions as line (line.id)}
-            <Row
-              {sheet}
-              ids={[line.id]}
-              notes={sheet.notes([line.id])}
-              drafts={line.thing?.state === "draft"
-                ? { ids: [line.id], origin: line.thing.origin }
-                : undefined}
-              questions={sheet.original.differences([line.id])}
-            >
-              {#if line.thing && (introductions.length > 1 || line.thing.direction !== "")}
-                {const { id, direction } = $derived(line.thing)}
-                <div class="pt-2 pl-2.5 text-note text-text-3">
-                  <Ink
-                    name="{id}-direction"
-                    label={t.line.direction}
-                    placeholder={t.line.direction}
-                    text={direction}
-                    turn={sheet.turn}
-                    write={(text: string, step: string) =>
-                      sheet.ask(() => [{ change: "write_direction", id, direction: text }], step)}
-                    onenter={() => sheet.go(1)}
-                  />
+        bind:this={sheet.root}
+        {@attach shell.scrolls}
+        {@attach drag(drop)}
+        {onfocusin}
+        tabindex="-1"
+        class={[
+          "@container relative min-h-0 min-w-0 flex-1 overflow-auto pb-12 outline-none",
+          pair.isOpen ? "[--paper:60rem]" : "[--paper:46rem]",
+        ]}
+      >
+        <div class="relative">
+          <div class="pointer-events-none sticky top-0 z-10">
+            <Row {sheet}>
+              {#if pair.isOpen}<PairBar {sheet} />{/if}
+              {#if !intake.isOpen && intake.phase.is !== "waiting"}
+                <div class="pointer-events-auto flex gap-2 border-b border-rule bg-surface pb-2">
+                  <div class="flex-1"><IntakeResults /></div>
+                  {#if intake.phase.is === "ended"}
+                    <IconButton
+                      label={words.t.start.close}
+                      icon="close"
+                      onclick={() => {
+                        intake.forget();
+                      }}
+                    />
+                  {/if}
                 </div>
               {/if}
-              <LineOf
-                {sheet}
-                {line}
-                place={INTRODUCTIONS}
-                writes={INTRODUCTIONS}
-                placeholder={t.line.introduction}
-              />
-            </Row>
-          {/each}
-        {/snippet}
-        {#snippet addIntroduction()}
-          {@render add(t.add.introduction, () => void sheet.add(INTRODUCTIONS))}
-        {/snippet}
-        {#if isWhole || introductions.length > 0}
-          {@render section(t.sections.introduction, introductionLines, addIntroduction)}
-        {/if}
-
-        {#each ENTRY_KINDS as kind (kind)}
-          {const entries = $derived(sheet.shownEntries(kind))}
-          {#if entries.length > 0 || (isWhole && USUAL.includes(kind))}
-            {#snippet blocks()}
-              {#each entries as entry (entry.id)}<EntryBlock {sheet} {entry} />{/each}
-            {/snippet}
-            {#snippet addEntry()}
-              {@render add(t.add[kind], () => void sheet.addEntry(kind))}
-            {/snippet}
-            {@render section(t.sections[kind], blocks, addEntry)}
-          {/if}
-        {/each}
-
-        {#snippet skills()}
-          <FactList {sheet} place={SKILLS} writes={SKILLS} placeholder={t.line.skill} columns />
-        {/snippet}
-        {#snippet addSkill()}
-          {@render add(t.add.skill, () => void sheet.add(SKILLS))}
-        {/snippet}
-        {#if isWhole || has(SKILLS)}
-          {@render section(t.sections.skill, skills, addSkill)}
-        {/if}
-
-        {#snippet speaks()}
-          <FactList {sheet} place={SPEAKS} placeholder={t.line.language} more={level} />
-        {/snippet}
-        {#snippet addLanguage()}
-          <Menu
-            kind="quiet"
-            label={t.add.language}
-            items={SPOKEN.filter(({ code }) => !spoken.includes(code))
-              .map((one) => ({ label: one[words.language], onselect: () => void sheet.addSpoken(one) }))
-              .sort((one, other) => one.label.localeCompare(other.label, words.locale))}
-          />
-        {/snippet}
-        {#if isWhole || has(SPEAKS)}
-          {@render section(t.sections.language, speaks, addLanguage)}
-        {/if}
-
-        {#if has(CERTIFICATES) || has(LICENSES)}
-          {#snippet papers()}
-            <FactList
-              {sheet}
-              place={CERTIFICATES}
-              writes={CERTIFICATES}
-              placeholder={t.line.certificate}
-              more={given}
-            />
-            <FactList {sheet} place={LICENSES} writes={LICENSES} placeholder={t.line.license} />
-          {/snippet}
-          {#snippet addPaper()}
-            {@render add(t.add.certificate, () => void sheet.add(CERTIFICATES))}
-            {@render add(t.add.license, () => void sheet.add(LICENSES))}
-          {/snippet}
-          {@render section(t.sections.certificate, papers, addPaper)}
-        {/if}
-
-        {#if has(STATEMENTS)}
-          {#snippet statements()}
-            <FactList {sheet} place={STATEMENTS} writes={STATEMENTS} placeholder={t.line.statement} />
-          {/snippet}
-          {#snippet addStatement()}
-            {@render add(t.add.statement, () => void sheet.add(STATEMENTS))}
-          {/snippet}
-          {@render section(t.sections.statement, statements, addStatement)}
-        {/if}
-
-        {#if isWhole}
-          <div class="pt-8">
-            <Row {sheet}>
-              <Menu
-                label={t.add.label}
-                items={[
-                  { label: t.add.project, onselect: () => void sheet.addEntry("project") },
-                  { label: t.add.course, onselect: () => void sheet.addEntry("course") },
-                  { label: t.add.volunteer, onselect: () => void sheet.addEntry("volunteer") },
-                  { label: t.add.certificate, onselect: () => void sheet.add(CERTIFICATES) },
-                  { label: t.add.license, onselect: () => void sheet.add(LICENSES) },
-                  { label: t.add.statement, onselect: () => void sheet.add(STATEMENTS) },
-                ]}
-              />
             </Row>
           </div>
 
-          {#snippet answers()}
-            <Row {sheet}><SavedAnswers /></Row>
-          {/snippet}
-          {@render section(words.t.answers.saved, answers)}
+          {#if intake.isOpen}
+            <Dialog
+              title={words.t.start.bring}
+              onclose={() => {
+                intake.close();
+              }}
+            >
+              <PasteField rows={10} />
+              {#snippet actions()}
+                <Button
+                  kind="quiet"
+                  onclick={() => {
+                    intake.close();
+                  }}
+                >
+                  {words.t.start.close}
+                </Button>
+                <IntakeActions />
+              {/snippet}
+            </Dialog>
+          {/if}
 
-          {#snippet paragraphs()}
-            <Row {sheet}><SavedParagraphs /></Row>
+          {#if isWhole}<Contact {sheet} {person} />{/if}
+
+          {#snippet introductionLines()}
+            {#each introductions as line (line.id)}
+              <Row
+                {sheet}
+                ids={[line.id]}
+                notes={sheet.notes([line.id])}
+                drafts={line.thing?.state === "draft"
+                  ? { ids: [line.id], origin: line.thing.origin }
+                  : undefined}
+                questions={sheet.original.differences([line.id])}
+              >
+                {#if line.thing && (introductions.length > 1 || line.thing.direction !== "")}
+                  {const { id, direction } = $derived(line.thing)}
+                  <div class="pt-2 pl-2.5 text-note text-text-2">
+                    <Ink
+                      name="{id}-direction"
+                      label={t.line.direction}
+                      placeholder={t.line.direction}
+                      text={direction}
+                      turn={sheet.turn}
+                      write={(text: string, step: string) =>
+                        sheet.ask(() => [{ change: "write_direction", id, direction: text }], step)}
+                      onenter={() => sheet.go(1)}
+                    />
+                  </div>
+                {/if}
+                <LineOf
+                  {sheet}
+                  {line}
+                  place={INTRODUCTIONS}
+                  writes={INTRODUCTIONS}
+                  placeholder={t.line.introduction}
+                />
+              </Row>
+            {/each}
           {/snippet}
-          {@render section(words.t.jobs.letter.saved.title, paragraphs)}
-        {/if}
+          {#snippet addIntroduction()}
+            {@render add(t.add.introduction, () => void sheet.add(INTRODUCTIONS))}
+          {/snippet}
+          {#if isWhole || introductions.length > 0}
+            {@render section(t.sections.introduction, introductionLines, addIntroduction)}
+          {/if}
+
+          {#each ENTRY_KINDS as kind (kind)}
+            {const entries = $derived(sheet.shownEntries(kind))}
+            {#if entries.length > 0 || (isWhole && USUAL.includes(kind))}
+              {#snippet blocks()}
+                {#each entries as entry (entry.id)}<EntryBlock {sheet} {entry} />{/each}
+              {/snippet}
+              {#snippet addEntry()}
+                {@render add(t.add[kind], () => void sheet.addEntry(kind))}
+              {/snippet}
+              {@render section(t.sections[kind], blocks, addEntry)}
+            {/if}
+          {/each}
+
+          {#snippet skills()}
+            <FactList {sheet} place={SKILLS} writes={SKILLS} placeholder={t.line.skill} columns />
+          {/snippet}
+          {#snippet addSkill()}
+            {@render add(t.add.skill, () => void sheet.add(SKILLS))}
+          {/snippet}
+          {#if isWhole || has(SKILLS)}
+            {@render section(t.sections.skill, skills, addSkill)}
+          {/if}
+
+          {#snippet speaks()}
+            <FactList {sheet} place={SPEAKS} placeholder={t.line.language} more={level} />
+          {/snippet}
+          {#snippet addLanguage()}
+            <Menu
+              kind="quiet"
+              label={t.add.language}
+              items={SPOKEN.filter(({ code }) => !spoken.includes(code))
+                .map((one) => ({ label: one[words.language], onselect: () => void sheet.addSpoken(one) }))
+                .sort((one, other) => one.label.localeCompare(other.label, words.locale))}
+            />
+          {/snippet}
+          {#if isWhole || has(SPEAKS)}
+            {@render section(t.sections.language, speaks, addLanguage)}
+          {/if}
+
+          {#if has(CERTIFICATES) || has(LICENSES)}
+            {#snippet papers()}
+              <FactList
+                {sheet}
+                place={CERTIFICATES}
+                writes={CERTIFICATES}
+                placeholder={t.line.certificate}
+                more={given}
+              />
+              <FactList {sheet} place={LICENSES} writes={LICENSES} placeholder={t.line.license} />
+            {/snippet}
+            {#snippet addPaper()}
+              {@render add(t.add.certificate, () => void sheet.add(CERTIFICATES))}
+              {@render add(t.add.license, () => void sheet.add(LICENSES))}
+            {/snippet}
+            {@render section(t.sections.certificate, papers, addPaper)}
+          {/if}
+
+          {#if has(STATEMENTS)}
+            {#snippet statements()}
+              <FactList {sheet} place={STATEMENTS} writes={STATEMENTS} placeholder={t.line.statement} />
+            {/snippet}
+            {#snippet addStatement()}
+              {@render add(t.add.statement, () => void sheet.add(STATEMENTS))}
+            {/snippet}
+            {@render section(t.sections.statement, statements, addStatement)}
+          {/if}
+
+          {#if isWhole}
+            <div class="pt-8">
+              <Row {sheet}>
+                <Menu
+                  label={t.add.label}
+                  items={[
+                    { label: t.add.project, onselect: () => void sheet.addEntry("project") },
+                    { label: t.add.course, onselect: () => void sheet.addEntry("course") },
+                    { label: t.add.volunteer, onselect: () => void sheet.addEntry("volunteer") },
+                    { label: t.add.certificate, onselect: () => void sheet.add(CERTIFICATES) },
+                    { label: t.add.license, onselect: () => void sheet.add(LICENSES) },
+                    { label: t.add.statement, onselect: () => void sheet.add(STATEMENTS) },
+                  ]}
+                />
+              </Row>
+            </div>
+
+            {#snippet answers()}
+              <Row {sheet}><SavedAnswers /></Row>
+            {/snippet}
+            {@render section(words.t.answers.saved, answers)}
+
+            {#snippet paragraphs()}
+              <Row {sheet}><SavedParagraphs /></Row>
+            {/snippet}
+            {@render section(words.t.jobs.letter.saved.title, paragraphs)}
+          {/if}
+        </div>
       </div>
+      {#if sheet.original.isOpen && sheet.original.shown}
+        <OriginalPane {sheet} review={sheet.original.shown} onhide={() => void hideOriginal()} />
+      {/if}
     </div>
-    {#if sheet.original.isOpen && sheet.original.shown}
-      <OriginalPane {sheet} review={sheet.original.shown} onhide={() => void hideOriginal()} />
-    {/if}
-  </div>
+  </Page>
 {:else}
-  <div class="grid justify-items-start gap-3 p-8">
-    <h1 class="sr-only">{words.t.navigation.profile}</h1>
-    <p class="flex gap-2" role="alert">
-      <span class="mt-0.5 text-caution"><Icon name="caution" /></span>{t.unread}
-    </p>
-    <Button onclick={() => void profile.load()}>{words.t.steps.again}</Button>
-  </div>
+  <Page title={words.t.navigation.profile}>
+    <div role="alert">
+      <Notice>
+        {t.unread}
+        {#snippet actions()}
+          <Button onclick={() => void profile.load()}>{words.t.steps.again}</Button>
+        {/snippet}
+      </Notice>
+    </div>
+  </Page>
 {/if}

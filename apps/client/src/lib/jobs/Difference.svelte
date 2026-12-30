@@ -15,7 +15,7 @@
 
 <!-- The first place where a file does not say what its document says. The person decides if it matters. -->
 <div class="flex items-start gap-2">
-  <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
+  <span class="pt-0.5 shrink-0 text-text-2"><Icon name="caution" /></span>
   <div class="max-w-prose min-w-0">
     <p>{t.different[of]}</p>
     <dl class="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 wrap-anywhere">

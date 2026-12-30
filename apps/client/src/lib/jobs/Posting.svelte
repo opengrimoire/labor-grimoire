@@ -4,6 +4,7 @@
   import type { CvView, JobChange, JobView, NewAnswer } from "$lib/backend";
   import { help, type Offer } from "$lib/help/help.svelte";
   import HelpNote from "$lib/help/HelpNote.svelte";
+  import { shell } from "$lib/shell/shell.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Dot from "$lib/ui/Dot.svelte";
@@ -216,28 +217,28 @@
     data-note={name}
     data-line={line}
     lang={words.language}
-    class="px-8 py-1 select-none @min-[38rem]:absolute @min-[38rem]:right-0 @min-[38rem]:w-(--margin) @min-[38rem]:px-3 @min-[38rem]:py-0"
+    class="px-5 py-1 select-none @min-[38rem]:absolute @min-[38rem]:right-0 @min-[38rem]:w-(--margin) @min-[38rem]:px-3 @min-[38rem]:py-0"
   >
     {@render content()}
   </div>
 {/snippet}
 
-<div bind:this={area} class="@container h-full overflow-auto" data-posting>
+<div bind:this={area} {@attach shell.scrolls} class="@container h-full overflow-auto" data-posting>
   <div class="relative min-h-full pb-12 [--margin:0rem] @min-[38rem]:[--margin:14rem]">
-    <!-- The margin has the color of the frame along the whole page. -->
+    <!-- A line stands beside the margin along the whole page. -->
     <div
-      class="absolute inset-y-0 right-0 hidden w-(--margin) border-l border-rule bg-frame @min-[38rem]:block"
+      class="absolute inset-y-0 right-0 hidden w-(--margin) border-l border-rule/50 @min-[38rem]:block"
     ></div>
-    <div class="relative mr-(--margin) max-w-prose px-8 pt-2">
+    <div class="relative mr-(--margin) max-w-prose px-5 pt-2">
       <JobHeader {job} />
       <CompanyLines others={job.others} />
       {#if scams.length > 0}
         <section aria-label={t.warnings.title} class="pt-4">
-          <h2 class="font-semibold">{t.warnings.title}</h2>
+          <h2 class="text-control font-medium text-text-2">{t.warnings.title}</h2>
           <ul>
             {#each scams as { sign, said } (sign)}
               {#snippet lead()}
-                <span class="self-center text-caution"><Icon name="caution" /></span>
+                <span class="self-center shrink-0 text-text-2"><Icon name="caution" /></span>
               {/snippet}
               {@render row({ kind: "warning", id: sign }, lead, t.warnings.signs[sign], said)}
             {/each}
@@ -246,7 +247,7 @@
       {/if}
       {#if conditions.length > 0 && view}
         <section aria-label={t.conditions} class="pt-4">
-          <h2 class="font-semibold">{t.conditions}</h2>
+          <h2 class="text-control font-medium text-text-2">{t.conditions}</h2>
           <ul>
             {#each conditions as { id, condition, text: said } (id)}
               {const answers = $derived(links.answersOf(id))}
@@ -272,7 +273,7 @@
           </Button>
         </div>
       {/if}
-      <hr class="mt-4 border-rule" />
+      <hr class="mt-4 border-rule/50" />
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
@@ -280,6 +281,7 @@
       {@attach measured}
       role="group"
       aria-label={t.text}
+      data-text
       lang={job.about.language}
       class="relative mt-4"
       {onkeydown}
@@ -287,7 +289,7 @@
       {#each lines as line, row (line.start)}
         <p
           data-start={line.start}
-          class="mr-(--margin) min-h-5 max-w-prose px-8 wrap-anywhere whitespace-pre-wrap"
+          class="mr-(--margin) min-h-5 max-w-prose px-5 wrap-anywhere whitespace-pre-wrap"
         >
           {#each line.spans as { text: said, marks }, at (at)}
             {#if marks.length === 0}{said}{:else}

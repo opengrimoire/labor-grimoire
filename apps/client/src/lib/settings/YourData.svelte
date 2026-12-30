@@ -3,7 +3,7 @@
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Dialog from "$lib/ui/Dialog.svelte";
-  import Note from "$lib/ui/Note.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import { everything } from "./everything.svelte";
 
   const t = $derived(words.t.settings.data);
@@ -14,9 +14,8 @@
   }
 </script>
 
-<section class="mt-10 max-w-prose" aria-labelledby="data-title">
-  <h2 id="data-title" class="mb-2 text-section font-semibold">{t.title}</h2>
-  <p class="text-text-2">{t.about}</p>
+<div class="px-1">
+  <p class="max-w-prose text-text-2">{t.about}</p>
   <div class="mt-4 flex flex-wrap gap-2">
     <!-- Without a place on the disk, there is nothing to save and nothing to put back. -->
     {#if preferences.notKept === null}
@@ -39,10 +38,10 @@
   </p>
   <div role="alert">
     {#if now.is === "failed"}
-      <Note>{t.failed[now.work]} {t.problems[now.why]}</Note>
+      <Notice>{t.failed[now.work]} {t.problems[now.why]}</Notice>
     {/if}
   </div>
-</section>
+</div>
 
 {#if now.is === "chosen"}
   <Dialog title={t.question} onclose={leave}>
@@ -61,7 +60,7 @@
     <p class="mt-2">{t.stays}</p>
     {#snippet actions()}
       <Button kind="quiet" onclick={leave}>{t.cancel}</Button>
-      <Button kind="main" pending={now.isPending} onclick={() => void everything.deleteEverything()}>
+      <Button kind="danger" pending={now.isPending} onclick={() => void everything.deleteEverything()}>
         {t.delete}
       </Button>
     {/snippet}

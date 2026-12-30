@@ -12,7 +12,7 @@ const found = (page: Page): Locator => page.getByRole("grid", { name: "Remote jo
 /** Opens "Find" as a person who lives in Mexico. */
 async function open(page: Page): Promise<void> {
   await page.goto(`/?page=${randomUUID()}&person=alicia-mendoza`);
-  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await page.getByRole("tab", { name: "Find", exact: true }).click();
   await expect(field(page)).toBeVisible();
 }
 
@@ -77,7 +77,7 @@ test("a job of a company is saved from its site, and opens from the same button"
   await expect(saved).toBeFocused();
   await saved.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Panadera de turno matutino");
-  await page.getByRole("button", { name: "Find" }).first().click();
+  await page.getByRole("tab", { name: "Find", exact: true }).first().click();
   await expect(rows(page)).toHaveCount(2);
   // Undo takes the job away, and the person stays where it was saved.
   await page.getByRole("button", { name: "Undo" }).click();
@@ -108,7 +108,7 @@ test("a company goes away, and undo from another page brings it back", async ({ 
   await page.getByRole("menuitem", { name: "Stop following" }).click();
   await expect(followed(page)).toHaveCount(0);
   await expect(field(page)).toBeFocused();
-  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(followed(page)).toContainText("4 jobs");
 });
@@ -214,8 +214,8 @@ test("the jobs of the companies count as seen only when they show", async ({ pag
     if (request.postData()?.includes('"command":"find"') === true) asked.push(request.url());
   });
   // Leaving the page and coming back starts it again.
-  await page.getByRole("button", { name: "Profile", exact: true }).click();
-  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Find", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Where you would work" })).toBeVisible();
   expect(asked).toEqual([]);
   await page.getByRole("button", { name: "Your companies" }).click();

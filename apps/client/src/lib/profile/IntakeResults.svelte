@@ -16,7 +16,7 @@
       {#each phase.results as { name, outcome }, index (index)}
         <p class="flex gap-2">
           {#if outcome !== "known"}
-            <span class="mt-0.5 text-caution"><Icon name="caution" /></span>
+            <span class="mt-0.5 shrink-0 text-text-2"><Icon name="caution" /></span>
           {/if}
           <span class="wrap-anywhere">
             {#if name !== ""}<span class="font-semibold">{name}</span><br />{/if}

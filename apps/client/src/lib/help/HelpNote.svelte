@@ -67,7 +67,7 @@
 {#snippet details()}
   <div class="grid grid-cols-1 gap-1 py-1">
     {#if offer.before !== ""}
-      <p class="wrap-anywhere text-text-3" {lang}>
+      <p class="wrap-anywhere text-text-2" {lang}>
         <span class="sr-only">
           {t.before}:
         </span>{#each wordsGone(offer.before, offer.text) as part, at (at)}{#if part.isMarked}<del>

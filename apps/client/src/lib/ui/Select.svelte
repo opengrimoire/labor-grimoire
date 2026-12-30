@@ -78,7 +78,7 @@
 </script>
 
 <div class="grid content-start gap-1">
-  <span id="{id}-label" class={labelHidden ? "sr-only" : "text-text-2"}>{label}</span>
+  <span id="{id}-label" class={labelHidden ? "sr-only" : "text-control text-text-2"}>{label}</span>
   <button
     bind:this={field}
     type="button"
@@ -90,8 +90,8 @@
     aria-activedescendant={open ? `${id}-${String(active)}` : undefined}
     {disabled}
     class={[
-      "flex items-center justify-between gap-2 rounded-control text-left enabled:hover:bg-hover disabled:text-text-3",
-      quiet ? "min-h-6 px-1" : "min-h-control border border-rule-strong px-2 disabled:border-rule",
+      "flex items-center justify-between gap-2 rounded-control text-left text-control transition-colors enabled:hover:bg-hover disabled:opacity-60",
+      quiet ? "min-h-6 px-1" : "min-h-control border border-rule px-2.5 font-medium",
     ]}
     onclick={() => {
       if (open) open = false;
@@ -110,7 +110,7 @@
       id="{id}-list"
       role="listbox"
       aria-labelledby="{id}-label"
-      class="min-w-[calc(var(--anchor-width)-10px)]"
+      class="min-w-[calc(var(--anchor-width)-14px)]"
     >
       {#each options as option, index (option.value)}
         <!-- The field keeps the focus and handles the keys. -->
@@ -121,7 +121,7 @@
           role="option"
           aria-selected={index === chosen}
           data-active={index === active}
-          class="flex min-h-row cursor-pointer items-center gap-2 rounded-control py-1 pr-3 pl-1 data-[active=true]:bg-hover"
+          class="floating-row cursor-pointer data-[active=true]:bg-hover"
           onpointermove={() => (active = index)}
           onpointerdown={(event) => {
             event.preventDefault();
@@ -130,10 +130,8 @@
             choose(index);
           }}
         >
-          <span class="w-4 shrink-0">
-            {#if index === chosen}<Icon name="check" />{/if}
-          </span>
-          {option.label}
+          <span class="min-w-0 flex-1">{option.label}</span>
+          {#if index === chosen}<Icon name="check" />{/if}
         </li>
       {/each}
     </ul>

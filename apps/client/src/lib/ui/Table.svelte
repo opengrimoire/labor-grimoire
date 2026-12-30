@@ -47,12 +47,24 @@
     /** Content of a cell: the row, the column, and whether the tab key reaches the row and the controls in it. */
     cell: Snippet<[R, string, boolean]>;
     onopen: (row: R) => void;
+    /** A press of the middle button on a row. */
+    onaside?: (row: R) => void;
     /** Without it, no row can be selected. */
     selection?: Selection<R>;
     order?: Order | undefined;
   }
 
-  let { label, columns, rows, keyOf, cell, onopen, selection, order = $bindable() }: Props = $props();
+  let {
+    label,
+    columns,
+    rows,
+    keyOf,
+    cell,
+    onopen,
+    onaside,
+    selection,
+    order = $bindable(),
+  }: Props = $props();
 
   const SHOWN = {
     small: "hidden @xs:table-cell",
@@ -60,6 +72,9 @@
     medium: "hidden @3xl:table-cell",
     wide: "hidden @5xl:table-cell",
   };
+
+  /** The names of the columns stay in sight, with a line under them that moves with them. */
+  const HEAD = "sticky top-0 z-1 h-row bg-surface shadow-[inset_0_-1px_0_var(--color-rule)]";
 
   /** Rows that the table draws at first, which fill a tall window, and each time that its end comes near. */
   const DRAWN = 60;
@@ -158,9 +173,9 @@
     class="w-full"
   >
     <thead>
-      <tr aria-rowindex={1} class="border-b border-rule-strong text-left text-text-2">
+      <tr aria-rowindex={1} class="text-left text-control text-text-2">
         {#if selection}
-          <th scope="col" class="h-row pr-1 pl-2 font-normal">
+          <th scope="col" class={[HEAD, "pr-1 pl-5 font-normal"]}>
             <Checkbox label={selection.all} labelHidden checked={areAllSelected} onselect={selectAll} />
           </th>
         {/if}
@@ -176,7 +191,8 @@
                   ? "descending"
                   : "ascending"}
             class={[
-              "h-row px-2 font-normal",
+              HEAD,
+              "px-2 font-medium first:pl-5 last:pr-5",
               column.shownFrom && SHOWN[column.shownFrom],
               column.wide && "w-full",
             ]}
@@ -207,11 +223,18 @@
           tabindex={key === reachable ? 0 : -1}
           aria-selected={selection ? isSelected : undefined}
           aria-rowindex={index + 2}
-          class="scroll-mb-16 cursor-pointer border-b border-rule -outline-offset-2 hover:bg-hover"
+          class="scroll-mt-10 cursor-pointer border-b border-rule/50 -outline-offset-2 transition-colors hover:bg-text/4 aria-selected:bg-hover"
           data-row={key}
           onfocusin={() => (current = key)}
           onkeydown={(event) => {
             onkeydown(event, row, index);
+          }}
+          onauxclick={(event) => {
+            if (event.button === 1) onaside?.(row);
+          }}
+          onmousedown={(event) => {
+            // The middle button would begin to scroll.
+            if (event.button === 1 && onaside) event.preventDefault();
           }}
           onclick={(event) => {
             // A press on a control of a cell is only for the control.
@@ -223,7 +246,7 @@
           }}
         >
           {#if selection}
-            <td class="h-row pr-1 pl-2" data-select>
+            <td class="h-row pr-1 pl-5" data-select>
               <Checkbox
                 label={selection.labelOf(row)}
                 labelHidden
@@ -236,7 +259,7 @@
             </td>
           {/if}
           {#each columns as column (column.id)}
-            <td class={["h-row px-2 py-1", column.shownFrom && SHOWN[column.shownFrom]]}>
+            <td class={["h-row px-2 py-1 first:pl-5 last:pr-5", column.shownFrom && SHOWN[column.shownFrom]]}>
               {@render cell(row, column.id, key === reachable)}
             </td>
           {/each}

@@ -25,7 +25,7 @@ async function open(page: Page, text = JOB, address = ""): Promise<void> {
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter${address}`);
   await addJobs(page, id, [text]);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await page.getByRole("grid").getByRole("row").nth(1).click();
   await expect(page.locator("[data-page] img")).toHaveCount(1);
 }
@@ -61,7 +61,7 @@ test("a new fact answers the requirement and is in the CV and in the profile", a
   await page.keyboard.press("Enter");
   await expect(state(page, "falconry")).toContainText("On the CV");
   await expect(state(page, "falconry")).toBeFocused();
-  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
   const texts = (): Promise<string[]> =>
     page
       .locator("textarea[data-ink]")
@@ -361,7 +361,7 @@ test("warnings stay on the page without a CV, and when the requirement does not 
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, [RISKY]);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   await page.getByRole("grid").getByRole("row").nth(1).click();
   await expect(page.getByText("The app could not make the CV for this job.", { exact: false })).toBeVisible();
   const signs = page.getByRole("region", { name: "Signs of a scam" });

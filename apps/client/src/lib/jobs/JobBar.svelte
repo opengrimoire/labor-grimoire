@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import { FILE_KINDS } from "$lib/backend";
   import { words } from "$lib/texts/index.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import Menu from "$lib/ui/Menu.svelte";
   import Difference from "./Difference.svelte";
   import { files, type Paper } from "./files.svelte";
@@ -22,7 +22,7 @@
   const outcome = $derived(files.of(paper, revision));
 </script>
 
-<div class="flex items-end gap-2 border-t border-rule bg-frame pr-6 pl-8 py-2">
+<div class="flex min-h-tools shrink-0 items-end gap-2 border-t border-rule px-5 py-2">
   <div class="min-w-0 flex-1 self-center pr-2">
     <div role="status">
       {#if outcome.is === "saved"}
@@ -36,10 +36,7 @@
     </div>
     <div role="alert">
       {#if outcome.is === "unmade" || outcome.is === "unsaved" || outcome.is === "behind"}
-        <div class="flex items-start gap-2">
-          <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
-          <p class="max-w-prose">{t[outcome.is]}</p>
-        </div>
+        <Notice>{t[outcome.is]}</Notice>
       {/if}
     </div>
   </div>

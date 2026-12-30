@@ -11,20 +11,36 @@
     filled?: boolean;
     /** As high as a line of text, for an action inside a row. */
     small?: boolean;
+    /** The keys that do the same. They stand after the name beside the button. */
+    keys?: string | undefined;
+    /** The button is on the frame of the window. */
+    framed?: boolean;
     attach?: Attachment<HTMLButtonElement> | undefined;
   }
 
-  const { label, icon, filled = false, small = false, attach, ...rest }: Props = $props();
+  const {
+    label,
+    icon,
+    filled = false,
+    small = false,
+    keys,
+    framed = false,
+    attach,
+    ...rest
+  }: Props = $props();
 </script>
 
 <button
   {...rest}
   {@attach attach}
-  {@attach tooltip(label)}
+  {@attach tooltip(keys === undefined ? label : `${label} (${keys})`, label)}
   type="button"
   aria-label={label}
   class={[
-    "inline-flex shrink-0 items-center justify-center rounded-control text-text-2 enabled:hover:bg-hover enabled:hover:text-text disabled:text-text-3",
+    "inline-flex shrink-0 items-center justify-center rounded-control transition-colors enabled:hover:text-text disabled:opacity-40 aria-expanded:text-text",
+    framed
+      ? "text-text/70 enabled:hover:bg-frame-hover aria-expanded:bg-frame-hover"
+      : "text-text-2 enabled:hover:bg-hover aria-expanded:bg-hover aria-pressed:text-text",
     small ? "size-6 pointer-coarse:size-control" : "size-control",
   ]}
 >

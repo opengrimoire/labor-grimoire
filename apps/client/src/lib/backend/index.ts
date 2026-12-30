@@ -18,6 +18,7 @@ export type * from "./profile";
 export type * from "./sent";
 export type * from "./settings";
 export type * from "./types";
+export type * from "./window";
 export { DETAILS, ENTRY_KINDS, LANGUAGES, LEVELS } from "./profile";
 export { FILE_KINDS } from "./cv";
 export { BASES, PERIODS } from "./forms";

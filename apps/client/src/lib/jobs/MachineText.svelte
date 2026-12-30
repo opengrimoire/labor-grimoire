@@ -54,7 +54,7 @@
   <div role="status">
     {#if hasFailed}
       <div class="flex items-start gap-2 border-b border-rule px-6 py-2">
-        <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
+        <span class="pt-0.5 shrink-0 text-text-2"><Icon name="caution" /></span>
         <p class="max-w-prose">{t.unmade}</p>
       </div>
     {:else if read?.difference}

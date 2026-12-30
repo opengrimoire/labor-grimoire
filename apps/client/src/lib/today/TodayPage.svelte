@@ -1,6 +1,5 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
-  import StepButtons from "$lib/app/StepButtons.svelte";
   import type { JobRow, Reply, Waiting } from "$lib/backend";
   import { showDay } from "$lib/jobs/days";
   import FieldRow from "$lib/jobs/FieldRow.svelte";
@@ -10,8 +9,10 @@
   import OpenedJob from "$lib/jobs/OpenedJob.svelte";
   import { jobs, type Opening } from "$lib/jobs/store.svelte";
   import { words } from "$lib/texts/index.svelte";
+  import Page from "$lib/shell/Page.svelte";
+  import { shell } from "$lib/shell/shell.svelte";
   import Button from "$lib/ui/Button.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import { today } from "./store.svelte";
 
   const t = $derived(words.t.today);
@@ -36,7 +37,9 @@
     if (jobs.opened !== undefined || last === undefined || !page) return;
     const row = page.querySelector<HTMLElement>(`[data-job="${CSS.escape(last)}"]`);
     last = undefined;
-    if (document.activeElement === document.body) (row ?? page.querySelector("h1"))?.focus();
+    if (document.activeElement !== document.body) return;
+    if (row) row.focus();
+    else shell.focusTitle();
   });
 
   function open(id: string, opening?: Opening): void {
@@ -64,7 +67,7 @@
   // What the person pressed can go away with its row, and then the keyboard goes to the top of the page.
   $effect(() => {
     void content();
-    if (hadFocus && document.activeElement === document.body) page?.querySelector("h1")?.focus();
+    if (hadFocus && document.activeElement === document.body) shell.focusTitle();
   });
 
   /** Makes the files again. */
@@ -80,9 +83,9 @@
 </script>
 
 {#snippet part(title: string, content: Snippet, action?: Snippet)}
-  <section aria-label={title} class="grid gap-1">
-    <div class="flex min-h-control items-center justify-between gap-4">
-      <h2 class="text-section font-semibold">{title}</h2>
+  <section aria-label={title}>
+    <div class="flex min-h-row items-center justify-between gap-4 px-5">
+      <h2 class="text-control font-medium text-text-2">{title}</h2>
       {@render action?.()}
     </div>
     {@render content()}
@@ -90,17 +93,20 @@
 {/snippet}
 
 {#snippet list(ids: readonly string[], onopen: (id: string) => void, beside?: Snippet<[JobRow]>)}
-  <ul class="border-t border-rule">
+  <ul class="border-b border-rule/50">
     {#each ids as id (id)}
       {const row = $derived(jobs.row(id))}
       {#if row}
-        <li class="flex flex-wrap items-center gap-x-4 border-b border-rule">
+        <li class="flex flex-wrap items-center gap-x-4 border-t border-rule/50 pr-5 hover:bg-text/4">
           <button
             type="button"
             data-job={id}
-            class="flex min-h-row min-w-48 flex-1 flex-wrap items-baseline gap-x-3 px-2 py-1.5 text-left -outline-offset-2 hover:bg-hover"
+            class="flex min-h-row min-w-48 flex-1 flex-wrap items-baseline gap-x-3 py-1.5 pl-5 text-left -outline-offset-2"
             onclick={() => {
               onopen(id);
+            }}
+            onauxclick={(event) => {
+              if (event.button === 1) shell.addBehind(id);
             }}
           >
             <span
@@ -119,7 +125,7 @@
 {/snippet}
 
 {#snippet questions()}
-  <ul class="-mx-2.5 grid gap-3">
+  <ul class="grid max-w-[52rem] gap-3 px-2.5 pt-1">
     {#each today.questions as { id, waiting } (id)}
       <li>
         <FieldRow
@@ -156,12 +162,8 @@
 
 {#snippet failed()}
   {#snippet reason(row: JobRow)}
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pb-1.5 pl-2">
-      {#if row.failed}
-        <span class="flex gap-1.5 text-note text-text-2">
-          <span class="text-caution"><Icon name="caution" /></span>{words.t.jobs.form.failures[row.failed]}
-        </span>
-      {/if}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 max-md:pl-5">
+      {#if row.failed}<Notice small>{words.t.jobs.form.failures[row.failed]}</Notice>{/if}
       <Button onclick={() => void prepare(row.id)}>{words.t.jobs.life.prepareAgain}</Button>
     </div>
   {/snippet}
@@ -180,7 +182,7 @@
 
 {#snippet again()}
   {#snippet waits(row: JobRow)}
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 pl-2">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 max-md:pl-5">
       {#if row.sent}
         <span class="text-note text-text-2">{t.sent} {showDay(row.sent, words.locale)}</span>
       {/if}
@@ -211,27 +213,26 @@
 {#if jobs.opened !== undefined}
   <OpenedJob back={words.t.navigation.today} />
 {:else}
-  <div bind:this={page} class="grid w-full max-w-[52rem] content-start gap-8 p-8">
-    <div class="flex items-center gap-1">
-      <h1 tabindex="-1" class="mr-3 text-title font-semibold outline-none">{words.t.navigation.today}</h1>
-      <StepButtons />
-    </div>
-    <div role="alert" class="empty:hidden">
-      {#if today.isUnread}
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-caution"><Icon name="caution" /></span>
-          <p class="max-w-prose">{t.unread}</p>
-          <Button onclick={() => void today.load()}>{words.t.steps.again}</Button>
-        </div>
+  <Page title={words.t.navigation.today} wide>
+    <div bind:this={page} class="grid content-start gap-6 pt-1 pb-10">
+      <div role="alert" class="px-5 empty:hidden">
+        {#if today.isUnread}
+          <Notice>
+            {t.unread}
+            {#snippet actions()}
+              <Button onclick={() => void today.load()}>{words.t.steps.again}</Button>
+            {/snippet}
+          </Notice>
+        {/if}
+      </div>
+      {#if view}
+        {#if today.questions.length > 0}{@render part(t.questions, questions)}{/if}
+        {#if view.letters.length > 0}{@render part(t.letters, letters)}{/if}
+        {#if view.failed.length > 0}{@render part(t.failed, failed)}{/if}
+        {#if view.ready.length > 0}{@render part(t.ready, ready, start)}{/if}
+        {#if view.again.length > 0}{@render part(t.again, again)}{/if}
+        {#if isEmpty && !today.isUnread}<p class="px-5 text-text-2">{t.nothing}</p>{/if}
       {/if}
     </div>
-    {#if view}
-      {#if today.questions.length > 0}{@render part(t.questions, questions)}{/if}
-      {#if view.letters.length > 0}{@render part(t.letters, letters)}{/if}
-      {#if view.failed.length > 0}{@render part(t.failed, failed)}{/if}
-      {#if view.ready.length > 0}{@render part(t.ready, ready, start)}{/if}
-      {#if view.again.length > 0}{@render part(t.again, again)}{/if}
-      {#if isEmpty && !today.isUnread}<p>{t.nothing}</p>{/if}
-    {/if}
-  </div>
+  </Page>
 {/if}

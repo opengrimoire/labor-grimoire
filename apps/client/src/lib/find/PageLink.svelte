@@ -15,7 +15,7 @@
   type="button"
   role="link"
   {tabindex}
-  class="-mx-1 rounded-control px-1 text-left wrap-anywhere underline decoration-rule-strong underline-offset-2 hover:bg-hover"
+  class="-mx-1 rounded-control px-1 text-left wrap-anywhere transition-colors underline decoration-rule-strong underline-offset-2 hover:bg-hover"
   onclick={() => void opener.open(address)}
 >
   {text}

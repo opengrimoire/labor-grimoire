@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import ClosingQuestion from "$lib/app/ClosingQuestion.svelte";
   import { preferences } from "$lib/app/preferences.svelte";
   import { steps } from "$lib/app/steps.svelte";
+  import type { WindowFrame } from "$lib/backend";
   import FindPage from "$lib/find/FindPage.svelte";
   import { saving } from "$lib/find/saving.svelte";
   import { help } from "$lib/help/help.svelte";
@@ -13,16 +14,31 @@
   import ProfilePage from "$lib/profile/ProfilePage.svelte";
   import StartPage from "$lib/profile/StartPage.svelte";
   import { profile } from "$lib/profile/store.svelte";
-  import SettingsPage from "$lib/settings/SettingsPage.svelte";
+  import SettingsWindow from "$lib/settings/SettingsWindow.svelte";
+  import ResizeEdges from "$lib/shell/ResizeEdges.svelte";
+  import { shell } from "$lib/shell/shell.svelte";
+  import Shortcuts from "$lib/shell/Shortcuts.svelte";
+  import TitleBar from "$lib/shell/TitleBar.svelte";
   import { words } from "$lib/texts/index.svelte";
   import { today } from "$lib/today/store.svelte";
   import TodayPage from "$lib/today/TodayPage.svelte";
-  import Frame from "$lib/ui/Frame.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
 
-  type Page = "today" | "jobs" | "find" | "profile" | "settings";
+  interface Props {
+    /** The window of the app, which has no bar of the system. */
+    frame: WindowFrame;
+  }
+
+  const { frame }: Props = $props();
+
   // Without a job, nothing can wait for the person, and the profile is the first thing to do.
-  let page = $state<Page>(jobs.rows?.length ? "today" : "profile");
+  shell.start(jobs.rows?.length ? "today" : "profile");
+  const page = $derived(shell.active.page);
+
+  let isMaximized = $state(false);
+  async function look(): Promise<void> {
+    isMaximized = await frame.isMaximized();
+  }
 
   /** Whether the page that shows also shows this job. */
   function isHere(job: string): boolean {
@@ -32,12 +48,13 @@
 
   // Undo goes to the page where something changed, so the person sees what it did.
   onMount(() => {
+    void look();
     steps.onreturn = ({ job, applications, companies }) => {
       if (job !== null) {
-        if (!isHere(job)) page = "jobs";
-      } else if (companies) page = "find";
+        if (!isHere(job)) shell.showJob(job);
+      } else if (companies) shell.open("find");
       // A step of several applications can be of any page that shows them.
-      else if (applications.length === 0) page = "profile";
+      else if (applications.length === 0) shell.open("profile");
     };
     return () => {
       steps.onreturn = () => undefined;
@@ -49,10 +66,11 @@
     today.follow(steps.changes + jobs.reports);
   });
 
-  /** Opens a page. The ones that can show a job are always their lists. */
-  function open(chosen: Page): void {
-    if (chosen === "today" || chosen === "jobs" || chosen === "find") jobs.close();
-    page = chosen;
+  /** Goes to the field that takes the text or the link of a job. */
+  async function addJob(): Promise<void> {
+    shell.open("jobs");
+    await tick();
+    document.querySelector<HTMLElement>("[data-new-job]")?.focus();
   }
 </script>
 
@@ -60,16 +78,19 @@
   onfocus={() => {
     today.wake();
   }}
+  onresize={() => void look()}
 />
+<Shortcuts {frame} onnewjob={() => void addJob()} />
 
 <ClosingQuestion />
+{#if shell.settings}<SettingsWindow section={shell.settings} />{/if}
 {#if help.request}
   {#key help.request.ask}
     <HelpDialog
       request={help.request}
       onsettings={() => {
         help.close();
-        page = "settings";
+        shell.settings = "help";
       }}
     />
   {/key}
@@ -79,48 +100,43 @@
     {help.offers.length > 0 ? words.t.help.ready(help.offers.length) : ""}
   </p>
 {/if}
-<FileDrop ondrop={() => (page = "profile")} />
+<FileDrop
+  ondrop={() => {
+    shell.open("profile");
+  }}
+/>
 
-<Frame
-  label={words.t.navigation.label}
-  menuLabel={words.t.navigation.menu}
-  entries={[
-    { page: "today", label: words.t.navigation.today, count: today.count },
-    { page: "jobs", label: words.t.navigation.jobs },
-    { page: "find", label: words.t.navigation.find },
-    { page: "profile", label: words.t.navigation.profile },
-    { page: "settings", label: words.t.navigation.settings, last: true },
-  ]}
-  current={page}
-  onopen={open}
->
-  <!-- A page with its own scroll areas takes the height of the window, and not more. -->
-  <div class="flex min-h-full flex-col has-data-fills:h-full">
+<div class="flex h-dvh flex-col bg-frame text-text">
+  <TitleBar {frame} {isMaximized} />
+  <main
+    class="mx-gap mb-gap flex min-h-0 flex-1 flex-col overflow-hidden rounded-page border border-edge bg-surface"
+  >
     <!-- It stands on every page, because it is about all that the person does now. -->
-    <div role="alert">
+    <div role="alert" class="shrink-0">
       {#if preferences.notKept}
-        <p class="flex gap-2 border-b border-rule px-8 py-3">
-          <span class="mt-0.5 text-caution"><Icon name="caution" /></span>
-          <span class="max-w-prose">{words.t.notKept[preferences.notKept]}</span>
-        </p>
+        <div class="border-b border-rule px-5 py-2.5">
+          <Notice>{words.t.notKept[preferences.notKept]}</Notice>
+        </div>
+      {/if}
+      {#if steps.hasFailed}
+        <div class="border-b border-rule px-5 py-2.5"><Notice>{words.t.steps.failed}</Notice></div>
       {/if}
     </div>
-    {#if page === "today"}
-      <TodayPage />
-    {:else if page === "jobs"}
-      <JobsPage />
-    {:else if page === "find"}
-      <FindPage
-        onpaste={() => {
-          open("jobs");
-        }}
-      />
-    {:else if page === "profile" && profile.view && !profile.hasStarted}
-      <StartPage />
-    {:else if page === "profile"}
-      <ProfilePage />
-    {:else}
-      <SettingsPage />
-    {/if}
-  </div>
-</Frame>
+    <div id="tab-page" role="tabpanel" aria-labelledby="tab-{shell.active.id}" class="min-h-0 flex-1">
+      {#key shell.active.id}
+        {#if page === "today"}
+          <TodayPage />
+        {:else if page === "jobs"}
+          <JobsPage />
+        {:else if page === "find"}
+          <FindPage onpaste={() => void addJob()} />
+        {:else if profile.view && !profile.hasStarted}
+          <StartPage />
+        {:else}
+          <ProfilePage />
+        {/if}
+      {/key}
+    </div>
+  </main>
+</div>
+{#if !isMaximized}<ResizeEdges {frame} />{/if}

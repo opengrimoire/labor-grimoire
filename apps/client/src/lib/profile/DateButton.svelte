@@ -31,7 +31,7 @@
   aria-haspopup="dialog"
   aria-expanded={open}
   aria-label={shown === "" ? undefined : `${label}: ${shown}`}
-  class="-mx-1 min-h-6 rounded-control px-1 text-note text-text-3 hover:bg-hover"
+  class="-mx-1 min-h-6 rounded-control px-1 text-note text-text-2 hover:bg-hover"
   onclick={() => {
     onopen(!open);
   }}

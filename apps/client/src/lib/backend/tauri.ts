@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Backend } from "./backend";
 import { commands } from "./commands";
 import { readError } from "./errors";
@@ -15,6 +16,14 @@ async function tell(command: string): Promise<void> {
 /** The core inside the desktop app. */
 export const tauriBackend: Backend = {
   ...commands((command, input) => invoke<unknown>(command, { ...input })),
+  window: {
+    minimize: () => getCurrentWindow().minimize(),
+    toggleMaximized: () => getCurrentWindow().toggleMaximize(),
+    isMaximized: () => getCurrentWindow().isMaximized(),
+    move: () => getCurrentWindow().startDragging(),
+    resize: (edge) => getCurrentWindow().startResizeDragging(edge),
+    close: () => getCurrentWindow().close(),
+  },
   showWindow: () => tell("show_window"),
   closing: () => tell("closing"),
   stayOpen: () => tell("stay_open"),

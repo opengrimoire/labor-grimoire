@@ -2,12 +2,54 @@
 export const en = {
   navigation: {
     label: "Sections",
-    menu: "Menu",
     today: "Today",
     jobs: "Jobs",
     find: "Find",
     profile: "Profile",
     settings: "Settings",
+  },
+  shell: {
+    tabs: "Tabs",
+    tabMenu: "Actions of the tab",
+    newTab: "New tab",
+    duplicate: "Duplicate",
+    closeTab: "Close tab",
+    closeOthers: "Close other tabs",
+    closeRight: "Close tabs to the right",
+    reopen: "Reopen closed tab",
+    goTo: "Search pages and jobs",
+    nothing: "Nothing has these words",
+    light: "Light theme",
+    dark: "Dark theme",
+    minimize: "Minimize",
+    maximize: "Maximize",
+    restore: "Restore",
+    close: "Close",
+    keyNames: { Shift: "Shift", PageDown: "Page Down", PageUp: "Page Up" },
+    shortcuts: {
+      search: "Search shortcuts",
+      clear: "Clear the search",
+      nothing: "No shortcut has these words",
+      groups: { app: "App", tabs: "Tabs", jobs: "Jobs" },
+      names: {
+        settings: "Open or close the settings",
+        shortcuts: "Show the shortcuts",
+        theme: "Change between light and dark",
+        undo: "Undo",
+        redo: "Do it again",
+        newTab: "New tab",
+        goTo: "Go to a page or a job in this tab",
+        closeTab: "Close the tab",
+        reopenTab: "Reopen the last closed tab",
+        nextTab: "Next tab",
+        previousTab: "Previous tab",
+        tabAt: "Tab 1 to 8",
+        lastTab: "Last tab",
+        newJob: "Add a job",
+        search: "Search in the page",
+        closeWindow: "Close the app",
+      },
+    },
   },
   steps: {
     undo: "Undo",
@@ -706,7 +748,6 @@ export const en = {
     switch: "Offer AI help",
     about:
       "You copy a text to the chat that you use, and paste its answer here. You always see the text first.",
-    title: "AI help",
     ask: {
       cv: "Read it again with an AI",
       requirements: "Find requirements with an AI",
@@ -838,11 +879,21 @@ export const en = {
     },
   },
   settings: {
+    close: "Close",
+    sections: {
+      general: "General",
+      documents: "Documents",
+      extension: "Browser extension",
+      help: "AI help",
+      connections: "Connections",
+      data: "Your data",
+      shortcuts: "Shortcuts",
+      about: "About",
+    },
     theme: "Theme",
     themes: { system: "System", light: "Light", dark: "Dark" },
     language: "Language",
     languages: { es: "Español", en: "English" },
-    documents: "Documents",
     country: "Your country",
     noCountry: "Not chosen",
     paper: "Page size",
@@ -855,8 +906,7 @@ export const en = {
     days: (days: number): string =>
       days === 1 ? "1 day after I apply" : `${String(days)} days after I apply`,
     hosts: {
-      title: "Sites that the app connects to",
-      none: "Only these addresses, and only for what you use.",
+      none: "The app connects only to these addresses, and only for what you use.",
       companies: "Companies that you follow, where “company” stands for the name of each one",
       search: "The search for remote jobs",
       link: "A link that you paste",
@@ -864,7 +914,6 @@ export const en = {
       model: "The AI that you connected",
     },
     data: {
-      title: "Your data",
       about:
         "It is only on this computer. A backup is one file with everything but your AI key. It is not encrypted, so keep it in a safe place.",
       save: "Save a backup",
@@ -913,7 +962,6 @@ export const en = {
       },
     },
     about: {
-      title: "About",
       version: (version: string): string => `Labor Grimoire ${version}`,
       license: "Free software under the AGPL 3.0 license",
       code: "Source code",
@@ -923,7 +971,6 @@ export const en = {
       unread: "The app could not open the licenses.",
     },
     extension: {
-      title: "Browser extension",
       about:
         "It saves the job that you read in the browser, and fills in its form. You always send the application yourself.",
       add: "Prepare the extension",

@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { enlargeText, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
 import { askTravel, prepareJobs } from "./forms";
 import { addJobs, LONG_JOB, posting } from "./postings";
+import { showPage } from "./shell";
 
 async function openTwoLanguages(page: Page): Promise<void> {
   await page.goto("/?person=daniela-ortiz");
@@ -12,13 +13,9 @@ async function openTwoLanguages(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: "Only one language" })).toBeVisible();
 }
 
-/** Goes to a page. A large text leaves no space for the navigation, which is then behind a button. */
+/** Goes to a page. */
 async function goTo(page: Page, name: RegExp): Promise<void> {
-  const link = page.getByRole("button", { name });
-  const menu = page.getByRole("button", { name: /^(Menu|Menú)$/u });
-  await expect(link.or(menu).first()).toBeVisible();
-  if (!(await link.isVisible())) await menu.click();
-  await link.click();
+  await showPage(page, name);
 }
 
 async function openJobs(page: Page): Promise<void> {

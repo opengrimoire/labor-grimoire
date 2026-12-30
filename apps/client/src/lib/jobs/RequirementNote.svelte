@@ -188,7 +188,7 @@
     {details}
     {actions}
   >
-    <span class={["inline-flex gap-1.5", !requirement.relevant && "text-text-3"]}>
+    <span class={["inline-flex gap-1.5", !requirement.relevant && "text-text-2"]}>
       {#if !requirement.relevant}
         {t.ignored}
       {:else if answers}

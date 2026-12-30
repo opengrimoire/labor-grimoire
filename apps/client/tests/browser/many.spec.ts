@@ -31,7 +31,7 @@ test("a list of 5,000 jobs answers to each typed letter", async ({ page }) => {
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, ["Cashier\nTienda Luna\nPuebla\n", "Baker\nPan Nube\nToluca\n"]);
-  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
   const rows = page.getByRole("grid", { name: "Jobs" }).locator("tbody tr");
   await expect(rows.first()).toBeVisible();
 

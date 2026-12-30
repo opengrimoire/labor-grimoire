@@ -141,7 +141,7 @@
           <li>
             <button
               type="button"
-              class="-mx-1 min-h-6 rounded-control px-1 text-left wrap-anywhere underline decoration-rule-strong underline-offset-2 hover:bg-hover"
+              class="-ml-1.5 min-h-6 text-left wrap-anywhere rounded-control px-1.5 font-medium text-text-2 transition-colors hover:bg-hover hover:text-text"
               onclick={() => {
                 onchoose?.(id);
                 onclose();

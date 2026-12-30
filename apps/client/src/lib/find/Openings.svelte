@@ -66,7 +66,7 @@
 
 {#if view && view.companies.some(({ checked }) => checked !== null)}
   <div class="grid grid-cols-1 gap-3">
-    <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+    <div class="flex flex-wrap items-end gap-x-4 gap-y-3 px-5">
       <div class="w-72 max-w-full">
         <TextField
           label={t.words}
@@ -95,7 +95,7 @@
         />
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-text-2">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 text-text-2">
       <p role="status">
         {#if view.count === 0}
           {companies.isFiltered ? t.none : t.empty}
@@ -168,7 +168,7 @@
         {/snippet}
       </Table>
       {#if view.openings.length < view.count}
-        <div><Button onclick={() => void more()}>{t.more}</Button></div>
+        <div class="px-5"><Button onclick={() => void more()}>{t.more}</Button></div>
       {/if}
     {/if}
   </div>

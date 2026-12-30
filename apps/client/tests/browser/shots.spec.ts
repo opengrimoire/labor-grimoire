@@ -16,6 +16,7 @@ import {
   showWindow,
 } from "./helping";
 import { addJobs, LONG_JOB, paste, posting, RISKY } from "./postings";
+import { openSettings } from "./shell";
 
 /** Screenshots are only for the eyes of a developer, so they stay outside the repository. */
 const FOLDER = process.env["LG_SHOTS"] ?? path.join(homedir(), ".cache/labor-grimoire/shots");
@@ -94,20 +95,16 @@ async function shoot(
   await context.close();
 }
 
-/** Goes to the list of jobs. A narrow window has the navigation behind a button. */
+/** Goes to the list of jobs. */
 async function openList(page: Page): Promise<void> {
-  const menu = page.locator("header button[aria-expanded]");
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole("button", { name: /^(Jobs|Vacantes)$/u }).click();
+  await page.getByRole("tab", { name: /^(Jobs|Vacantes)$/u }).click();
   await page.getByRole("grid").waitFor();
 }
 
 /** Follows two companies, one of which does not answer. */
 async function followCompanies(page: Page): Promise<void> {
-  const menu = page.locator("header button[aria-expanded]");
   await page.getByRole("button").first().waitFor();
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole("button", { name: /^(Find|Buscar)$/u }).click();
+  await page.getByRole("tab", { name: /^(Find|Buscar)$/u }).click();
   for (const link of ["https://jobs.lever.co/nube-lenta", "https://jobs.lever.co/casa-nube"]) {
     await page.getByRole("searchbox").first().fill(link);
     await page.getByRole("button", { name: /^(Follow|Seguir) /u }).click();
@@ -183,20 +180,12 @@ for (const width of WIDTHS) {
         shoot(browser, `start-${look}-${language}`, { width, theme, locale }, (page) => page.goto("/")));
 
       test(`settings ${look} ${language}`, ({ browser }) =>
-        shoot(
-          browser,
-          `settings-${look}-${language}`,
-          { width, theme, locale, height: 1900 },
-          async (page) => {
-            await page.goto("/");
-            await page.getByRole("navigation").or(page.getByRole("button")).first().waitFor();
-            const menu = page.getByRole("button", { name: /^(Menu|Menú)$/u });
-            if (await menu.isVisible()) await menu.click();
-            await page.getByRole("button", { name: /^(Settings|Ajustes)$/u }).click();
-            await page.getByRole("button", { name: /^(Prepare the|Preparar la) exten/u }).click();
-            await page.getByText("brave://extensions").waitFor();
-          },
-        ));
+        shoot(browser, `settings-${look}-${language}`, { width, theme, locale }, async (page) => {
+          await page.goto("/");
+          await openSettings(page, /^(Browser extension|Extensión del navegador)$/u);
+          await page.getByRole("button", { name: /^(Prepare the|Preparar la) exten/u }).click();
+          await page.getByText("brave://extensions").waitFor();
+        }));
 
       test(`find ${look} ${language}`, ({ browser }) =>
         shoot(browser, `find-${look}-${language}`, { width, theme, locale }, async (page) => {

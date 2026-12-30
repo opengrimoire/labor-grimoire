@@ -15,6 +15,7 @@
         "label": "main",
         "create": false,
         "visible": false,
+        "decorations": false,
         "title": "Labor Grimoire",
         "width": 1360,
         "height": 860,

@@ -79,7 +79,7 @@
         {@render detail("email")}
         {@render detail("phone")}
         {@render detail("place")}
-        <div class={["-ml-1", person.country === "" && "text-text-3"]}>
+        <div class={["-ml-1", person.country === "" && "text-text-2"]}>
           <Select
             label={t.country}
             labelHidden
@@ -131,7 +131,7 @@
       {#if newLabel === undefined}
         <button
           type="button"
-          class="-ml-1 min-h-6 justify-self-start rounded-control px-1 text-note text-text-3 hover:bg-hover"
+          class="-ml-1 min-h-6 justify-self-start rounded-control px-1 text-note text-text-2 hover:bg-hover"
           onclick={() => void addLink()}
         >
           {t.link.add}

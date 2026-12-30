@@ -7,7 +7,7 @@
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Dot from "$lib/ui/Dot.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import type { DotShape } from "$lib/ui/shapes";
   import { extension } from "./browsers.svelte";
 
@@ -65,7 +65,7 @@
 
 {#snippet copied(text: string, name: string)}
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-    <code class="min-w-0 font-sans break-all select-all">{text}</code>
+    <code data-text class="min-w-0 font-mono text-note break-all select-all">{text}</code>
     <Button
       kind="quiet"
       aria-label={name}
@@ -79,18 +79,17 @@
 {/snippet}
 
 {#if extension.view}
-  <section class="mt-10 max-w-prose" aria-labelledby="extension-title">
-    <h2 id="extension-title" class="mb-2 text-section font-semibold">{t.title}</h2>
-    <p class="text-text-2">{t.about}</p>
+  <div class="px-1">
+    <p class="max-w-prose text-text-2">{t.about}</p>
 
     {#if browsers.length === 0}
       <p class="mt-4">{t.none}</p>
     {:else}
-      <ul class="mt-4 border-t border-rule">
+      <ul class="mt-4">
         {#each browsers as { browser, state } (browser)}
-          <li class="flex flex-wrap items-baseline gap-x-2 border-b border-rule py-2">
+          <li class="flex min-h-row flex-wrap items-center gap-x-2 border-t border-rule/50 py-1.5">
             <Dot shape={SHAPES[state.is]} />
-            <span class="w-36">{NAMES[browser]}</span>
+            <span class="w-36 font-medium">{NAMES[browser]}</span>
             <span class="min-w-0 flex-1 basis-56 text-text-2">{about(state)}</span>
           </li>
         {/each}
@@ -125,15 +124,12 @@
         <Button kind="quiet" onclick={() => (isAgain = true)}>{t.again}</Button>
       {/if}
     </div>
-  </section>
+  </div>
 {/if}
 
-<div role="status" class="max-w-prose">
+<div role="status" class="px-1">
   {#if last && !last.isCopied}<p class="mt-2">{t.uncopied}</p>{/if}
   {#if extension.doing !== "nothing" && extension.doing !== "connecting"}
-    <p class="mt-2 flex gap-2">
-      <span class="mt-0.5 text-caution"><Icon name="caution" /></span>
-      {t.problems[extension.doing]}
-    </p>
+    <Notice>{t.problems[extension.doing]}</Notice>
   {/if}
 </div>

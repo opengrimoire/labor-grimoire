@@ -26,9 +26,9 @@
   role="region"
   aria-label={t.sides[paper]}
   tabindex="0"
-  class="h-full min-h-0 overflow-auto bg-frame p-6 -outline-offset-2"
+  class="h-full min-h-0 overflow-auto p-5 -outline-offset-2"
 >
-  <div class="mx-auto grid max-w-[50rem] gap-4 border border-rule bg-surface px-8 py-6">
+  <div class="mx-auto grid max-w-[50rem] gap-4 rounded-page border border-rule bg-card px-8 py-6">
     {#if names.length > 0}
       <ul class="text-text-2">
         {#each names as name (name)}

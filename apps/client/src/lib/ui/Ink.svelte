@@ -139,7 +139,7 @@
   <textarea
     class={[
       "col-start-1 row-start-1 h-full w-0 min-w-full resize-none overflow-hidden wrap-anywhere whitespace-pre-wrap",
-      "rounded-control bg-transparent placeholder:text-text-3",
+      "rounded-control bg-transparent placeholder:text-text-2",
       marked && "bg-pencil-soft underline decoration-pencil decoration-2 underline-offset-3",
     ]}
     rows="1"

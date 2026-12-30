@@ -46,12 +46,12 @@
   {/if}
   {#if details}<div class="w-full empty:hidden">{@render details()}</div>{/if}
   {#if actions.length > 0}
-    <div class="-ml-1 flex flex-wrap gap-x-2">
+    <div class="-ml-1.5 flex flex-wrap gap-x-0.5">
       {#each actions as action (action.label)}
         <button
           type="button"
           aria-describedby={id}
-          class="min-h-6 rounded-control px-1 underline decoration-rule-strong underline-offset-2 hover:bg-hover"
+          class="min-h-6 rounded-control px-1.5 font-medium text-text-2 transition-colors hover:bg-hover hover:text-text"
           onclick={action.onselect}
         >
           {action.label}

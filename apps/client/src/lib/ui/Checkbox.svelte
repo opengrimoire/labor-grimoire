@@ -22,12 +22,12 @@
       {...rest}
       type="checkbox"
       {checked}
-      class="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-[3px] border border-rule-strong bg-raised checked:border-text checked:bg-text"
+      class="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-small border border-text/30 bg-transparent transition-colors checked:border-primary checked:bg-primary"
       onchange={(event) => {
         onselect(event.currentTarget.checked);
       }}
     />
-    <span class="pointer-events-none relative hidden text-on-text peer-checked:block">
+    <span class="pointer-events-none relative hidden scale-85 text-on-primary peer-checked:block">
       <Icon name="check" />
     </span>
   </span>

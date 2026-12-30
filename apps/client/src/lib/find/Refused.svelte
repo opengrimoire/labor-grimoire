@@ -12,7 +12,10 @@
 <span role="status" class="block empty:hidden">
   {#if state?.is === "refused"}
     <span class="flex max-w-prose gap-1.5 text-note text-text-2">
-      <span class="text-caution"><Icon name="caution" /></span>{problemText(words.t.find, state.problem)}
+      <span class="shrink-0 text-text-2"><Icon name="caution" /></span>{problemText(
+        words.t.find,
+        state.problem,
+      )}
     </span>
   {/if}
 </span>

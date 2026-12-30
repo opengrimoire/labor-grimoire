@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { en } from "../../src/lib/texts/en";
 import { es } from "../../src/lib/texts/es";
 import { openReview } from "./drafts";
 import { askCore, receiveForm } from "./forms";
 import { addJobs, posting } from "./postings";
+import { closeSettings, openSettings, showPage } from "./shell";
 
 /** What the pictures of the help need in each language: an invented person, a job and words of a model. */
 const SCENES = {
@@ -38,19 +39,13 @@ const dialog = (page: Page): Locator => page.getByRole("dialog");
 const button = (page: Page | Locator, name: string): Locator =>
   page.getByRole("button", { name, exact: true });
 
-/** Goes to a page of the app. A narrow window has the navigation behind a button. */
-async function go(page: Page, name: string): Promise<void> {
-  const menu = page.locator("header button[aria-expanded]");
-  await page.getByRole("button").first().waitFor();
-  if (await menu.isVisible()) await menu.click();
-  await button(page, name).click();
-}
-
 /** Turns the help on in the settings. */
 async function turnOn(page: Page, language: SceneLanguage): Promise<void> {
   const { t } = SCENES[language];
-  await go(page, t.navigation.settings);
-  await page.getByRole("checkbox", { name: t.help.switch }).check();
+  await openSettings(page, t.settings.sections.help);
+  const help = page.getByRole("switch", { name: t.help.switch });
+  await help.click();
+  await expect(help).toBeChecked();
 }
 
 /** Opens the settings with the form of an own key. */
@@ -80,7 +75,7 @@ export async function showServer(page: Page, language: SceneLanguage): Promise<v
   await page.goto(`/?page=${id}&person=${SCENES[language].person}`);
   await turnOn(page, language);
   await connect(page, id);
-  await go(page, SCENES[language].t.navigation.settings);
+  await openSettings(page, SCENES[language].t.settings.sections.help);
   const server = page.getByRole("region", { name: SCENES[language].t.help.server.title });
   await server.getByText("models.example").first().waitFor();
   await server.scrollIntoViewIfNeeded();
@@ -95,7 +90,8 @@ async function openJob(page: Page, language: SceneLanguage, hasServer = false): 
   await receiveForm(page, id);
   await turnOn(page, language);
   if (hasServer) await connect(page, id);
-  await go(page, t.navigation.jobs);
+  else await closeSettings(page);
+  await showPage(page, t.navigation.jobs);
   await page.getByRole("grid").getByRole("row").nth(1).click();
   await page.locator("[data-page] img").first().waitFor({ state: "attached" });
 }
@@ -186,7 +182,8 @@ export async function showTranslation(page: Page, language: SceneLanguage): Prom
   const { t } = SCENES[language];
   await page.goto(`/?page=${randomUUID()}&person=daniela-ortiz`);
   await turnOn(page, language);
-  await go(page, t.navigation.profile);
+  await closeSettings(page);
+  await showPage(page, t.navigation.profile);
   await button(page, t.profile.pair.label).click();
   await page.getByRole("menuitem", { name: t.profile.pair.open }).click();
   await page.getByRole("button", { name: new RegExp(`^${t.help.ask.translate}`, "u") }).click();
@@ -203,7 +200,8 @@ export async function showReading(page: Page, language: SceneLanguage): Promise<
   const { t } = SCENES[language];
   await openReview(page);
   await turnOn(page, language);
-  await go(page, t.navigation.profile);
+  await closeSettings(page);
+  await showPage(page, t.navigation.profile);
   await button(page, t.help.ask.cv).click();
   await answer(page, language, (lines) => {
     const at = (said: string): number => [...lines].find(([, line]) => line.includes(said))?.[0] ?? 0;

@@ -67,7 +67,7 @@
   tabindex="-1"
   role="group"
   aria-label={words.t.jobs.sides.notes}
-  class="h-full min-h-0 overflow-auto bg-frame p-6 -outline-offset-2"
+  class="h-full min-h-0 overflow-auto p-5 -outline-offset-2"
 >
   <div class="mx-auto grid max-w-[50rem] gap-6">
     {#if isWaiting}
@@ -87,7 +87,7 @@
     {/if}
     <section aria-label={t.notes} class="grid gap-1">
       <h2 class="font-semibold">{t.notes}</h2>
-      <div class="grid min-h-38 grid-cols-1 border border-rule bg-surface px-4 py-3">
+      <div class="grid min-h-38 grid-cols-1 rounded-control border border-rule bg-surface px-4 py-3">
         <Ink
           name="notes"
           label={t.notes}
@@ -104,9 +104,9 @@
     <section aria-label={t.contacts} class="grid justify-items-start gap-2">
       <h2 class="font-semibold">{t.contacts}</h2>
       {#if view.contacts.length > 0}
-        <ul class="w-full border border-b-0 border-rule bg-surface">
+        <ul class="w-full rounded-control border border-rule bg-surface">
           {#each view.contacts as contact (contact.id)}
-            <li class="flex items-start gap-1 border-b border-rule py-2 pr-2 pl-4">
+            <li class="flex items-start gap-1 border-b border-rule py-2 pr-2 pl-4 last:border-b-0">
               <div class="grid min-w-0 flex-1 grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
                 {#each CONTACT_FIELDS as field (field)}
                   <Ink

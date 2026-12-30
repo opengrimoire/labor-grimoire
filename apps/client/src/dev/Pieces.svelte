@@ -175,7 +175,7 @@
           {#if column === "title"}{job.title}
           {:else if column === "company"}<span class="whitespace-nowrap">{job.company}</span>
           {:else if column === "state"}{STATES.find(({ value }) => value === job.state)?.label}
-          {:else}<span class="text-note whitespace-nowrap text-text-3">{job.date}</span>{/if}
+          {:else}<span class="text-note whitespace-nowrap text-text-2">{job.date}</span>{/if}
         {/snippet}
       </Table>
     </div>

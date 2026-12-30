@@ -25,6 +25,7 @@ import type { Change, Language, ProfileView, Received } from "./profile";
 import type { SentView } from "./sent";
 import type { About, BackupView, Left } from "./settings";
 import type { Preferences, Setting } from "./types";
+import type { WindowFrame } from "./window";
 
 /** What the interface can ask of the core. The desktop app and the page in a browser both offer it. */
 export interface Backend {
@@ -213,6 +214,7 @@ export interface Backend {
   deleteEverything(): Promise<readonly Left[]>;
   /** Deletes a job. Undo brings it back until the app closes. */
   removeJob(id: string): Promise<JobsView>;
+  readonly window: WindowFrame;
   /** Shows the window, which starts hidden. */
   showWindow(): Promise<void>;
   /** Ends when the person closes the window. The window closes by itself soon after, except after `stayOpen`. */

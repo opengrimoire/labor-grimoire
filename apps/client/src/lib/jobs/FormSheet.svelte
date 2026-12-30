@@ -3,7 +3,7 @@
   import { countries } from "$lib/profile/countries";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import Select from "$lib/ui/Select.svelte";
   import { preferences } from "$lib/app/preferences.svelte";
   import { help } from "$lib/help/help.svelte";
@@ -27,7 +27,7 @@
   const offers = $derived(help.of("answer", job.id));
 </script>
 
-<div class="flex h-full min-h-0 flex-col bg-frame">
+<div class="flex h-full min-h-0 flex-col">
   <div
     class="flex min-h-control flex-wrap items-center gap-x-2 border-b border-rule px-6 py-1 max-[75rem]:pl-8"
   >
@@ -52,10 +52,7 @@
             {#if job.state === "preparing"}
               <p>{t.making}</p>
             {:else if job.failed !== null}
-              <div class="flex items-start gap-2">
-                <span class="pt-0.5 text-caution"><Icon name="caution" /></span>
-                <p class="max-w-prose">{t.failures[job.failed]}</p>
-              </div>
+              <Notice>{t.failures[job.failed]}</Notice>
             {:else}
               <ul>
                 {#each files as file (file.name)}<li class="wrap-anywhere">{file.name}</li>{/each}

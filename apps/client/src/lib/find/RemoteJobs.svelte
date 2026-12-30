@@ -5,7 +5,7 @@
   import { countries, countryName } from "$lib/profile/countries";
   import { words } from "$lib/texts/index.svelte";
   import Button from "$lib/ui/Button.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import Notice from "$lib/ui/Notice.svelte";
   import Select from "$lib/ui/Select.svelte";
   import Table from "$lib/ui/Table.svelte";
   import TextField from "$lib/ui/TextField.svelte";
@@ -42,7 +42,7 @@
 </script>
 
 <form
-  class="grid grid-cols-1 gap-2"
+  class="grid grid-cols-1 gap-2 px-5"
   onsubmit={(event) => {
     event.preventDefault();
     void remote.search();
@@ -65,21 +65,20 @@
   <p class="text-note text-text-2">{t.search.sends}</p>
 </form>
 
-<div role="status" class="empty:hidden">
+<div role="status" class="px-5 empty:hidden">
   {#if now.is === "answered" && remote.jobs.length === 0}
     <p>{t.search.none}</p>
   {:else if now.is === "refused"}
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="text-caution"><Icon name="caution" /></span>
-      <p class="max-w-prose">{searchProblemText(t, now.problem)}</p>
-      <Button onclick={() => void remote.more()}>{t.search.again}</Button>
-    </div>
+    <Notice>
+      {searchProblemText(t, now.problem)}
+      {#snippet actions()}<Button onclick={() => void remote.more()}>{t.search.again}</Button>{/snippet}
+    </Notice>
   {/if}
 </div>
 
 {#if remote.jobs.length > 0}
   <div class="grid grid-cols-1 gap-3">
-    <p class="text-text-2">
+    <p class="px-5 text-note text-text-2">
       {t.search.credit}
       <PageLink address={REMOTE_SOURCE.address} text={REMOTE_SOURCE.name} />
     </p>
@@ -127,11 +126,11 @@
       {/snippet}
     </Table>
     {#if now.is === "asking" || (now.is === "answered" && !now.isLast)}
-      <div>
+      <div class="px-5">
         <Button pending={now.is === "asking"} onclick={() => void more()}>{t.more}</Button>
       </div>
     {:else if now.is === "answered"}
-      <p bind:this={end} tabindex="-1" class="text-text-2">{t.search.end}</p>
+      <p bind:this={end} tabindex="-1" class="px-5 text-text-2">{t.search.end}</p>
     {/if}
   </div>
 {/if}
