@@ -100,7 +100,7 @@
       </div>
     </form>
   {:else if view.is === "saved"}
-    <p class="font-semibold break-words">{view.job.title}</p>
+    <p class="text-title font-semibold break-words">{view.job.title}</p>
     <p class="mt-1">{view.isNew ? t.saved : t.known}</p>
     <div class="mt-3">{@render toForm(t.toForm)}</div>
   {:else if view.is === "waits"}
@@ -149,7 +149,7 @@
       </div>
     </div>
   {:else if view.is === "filled"}
-    <p class="font-semibold break-words">{view.form.job.title}</p>
+    <p class="text-title font-semibold break-words">{view.form.job.title}</p>
     {#if view.form.job.company !== ""}
       <p class="break-words text-text-2">{view.form.job.company}</p>
     {/if}

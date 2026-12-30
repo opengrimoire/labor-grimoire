@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openSettings, showPage } from "./shell";
 
 const CV = `Inés Robledo
 ines@example.com | 33 5550 0118
@@ -90,12 +91,16 @@ test("a large PDF arrives as it is", async ({ page }) => {
 
 test("a file dropped on any page opens the profile", async ({ page }) => {
   await page.goto("/");
-  await button(page, "Settings").click();
+  await showPage(page, "Find");
   await drag(page, "dragover", { "cv.txt": CV });
   await expect(page.getByText("Drop your CV", { exact: true })).toBeVisible();
   await drag(page, "drop", { "cv.txt": CV });
   await expect(page.getByText("Drop your CV", { exact: true })).toHaveCount(0);
   await expect(company(page)).toHaveValue("Tienda Roble");
+
+  await openSettings(page);
+  await drag(page, "drop", { "cv.txt": CV });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("a file that cannot be read says why, and the pasted text stays", async ({ page }) => {

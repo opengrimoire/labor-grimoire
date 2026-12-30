@@ -4,9 +4,11 @@
 
 ## Idea
 
-The app is a sheet of paper with a margin. On the page is what belongs to the person: their facts, their CV, the text of the job. In the margin, in pencil, is what the app thinks: which requirement a line answers, what is missing, what it proposes. The app never writes on the page. It writes in the margin, and the person moves it to the page.
+The app is one window that works like a good desktop program. The bar on top has tabs, and the open tab shows its content in one panel below. There is no title bar of the system and no sidebar. The bar, the colors, the font, the sizes and the settings are those of Ganbaru, the other app of the same maintainer, so a person who knows one knows the other.
 
-One color, the pencil, is only for the notes of the app and for the words that they point to. Everything else is ink on paper. So a person always knows, without reading, what is theirs and what is a suggestion.
+The content comes first. On the page is what belongs to the person: their facts, their CV, the text of the job. Beside it is what the app thinks: which requirement a line answers, what is missing, what it proposes. The app never writes on the page. It writes a note, and the person moves it to the page.
+
+One color, the pencil, is only for the notes of the app and for the words that they point to. Everything else is gray. So a person always knows, without reading, what is theirs and what is a suggestion.
 
 People who look for work are often tired and worried. The app is calm and exact. It does not cheer, does not hurry, and never counts what they did not do.
 
@@ -14,11 +16,12 @@ People who look for work are often tired and worried. The app is calm and exact.
 
 - A dashboard of cards with one big number, an icon and a percentage in each.
 - A board with columns of cards as the main view. A table shows more and works with the keyboard.
-- A card around every section, or cards inside cards. Use space and a thin rule.
+- A card around every section, or cards inside cards. Use space.
 - A match score, a ring, a gauge, a bar for the strength of a CV, or stars and levels for skills.
-- Gradients, glows, glass, colored shadows and large rounded corners.
-- An icon beside every heading or menu entry. Icons are for actions without room for a word.
+- Gradients, glows, glass and colored shadows.
+- An icon beside every heading. Tabs and the parts of the settings have one, because they are places that the eye looks for. Other icons are for actions without room for a word.
 - Badges and pills for plain text, or capital letters with wide spacing as labels.
+- Underlined words as buttons. Only a link that opens the browser looks like a link.
 - Centered hero text, welcome messages, slogans, and empty states with an illustration.
 - Sparkle icons for AI, or a special color for it.
 - Text that repeats what is visible, motivation, streaks and congratulations.
@@ -30,22 +33,22 @@ People who look for work are often tired and worried. The app is calm and exact.
 
 There is a light and a dark theme, and the app can follow the system. The values are in `apps/client/src/lib/styles/tokens.css`. Components use the names and never a value of their own.
 
-| Token         | Use                                                                 |
-| ------------- | ------------------------------------------------------------------- |
-| `frame`       | Navigation, the area around the page, the margin                    |
-| `surface`     | The page                                                            |
-| `raised`      | Menus, notes that float, dialogs, text fields                       |
-| `hover`       | The row under the pointer or the keyboard, never the selected one   |
-| `scrim`       | Over the page, behind a dialog                                      |
-| `rule`        | Thin lines                                                          |
-| `rule-strong` | Borders of fields                                                   |
-| `text`        | Main text, main button, selected line, focus outline                |
-| `on-text`     | Text on the main button                                             |
-| `text-2`      | Labels and headers                                                  |
-| `text-3`      | Notes and dates                                                     |
-| `pencil`      | Notes of the app, and the underline of the words that they point to |
-| `pencil-soft` | Background of the words that belong to the selected note            |
-| `caution`     | The icon of a warning, never its text or background                 |
+| Token                   | Use                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `frame`, `frame-hover`  | The bar with the tabs and the edge around the panel, and a tab under the pointer |
+| `surface`, `edge`       | The panel with the content, and the hairline around it                           |
+| `card`                  | The open tab, and dialogs                                                        |
+| `panel`                 | The side of the settings, and the parts of a dialog that hold rows               |
+| `raised`                | Menus and everything else that floats                                            |
+| `hover`                 | What has the pointer or the keyboard, and a button that is on                    |
+| `scrim`                 | Over the page, behind a dialog                                                   |
+| `rule`, `rule-strong`   | Thin lines, and the outline of the focus and of a checkbox                       |
+| `text`, `text-2`        | Main text, and labels, notes and dates                                           |
+| `primary`, `on-primary` | The one action that goes on, and a switch that is on                             |
+| `danger`, `on-danger`   | The button that takes something away for good, and nothing else                  |
+| `pencil`, `pencil-soft` | Notes of the app, and the words that they point to                               |
+| `tip`, `on-tip`         | A tooltip, with the colors of the other theme                                    |
+| `thumb`, `selection`    | The scrollbar, and selected text                                                 |
 
 Each text color has a contrast of at least 4.5 on every background that it stands on, and `rule-strong` has at least 3. `pencil-soft` has a low contrast with the page, so marked words also have an underline of 2 px in `pencil`.
 
@@ -53,23 +56,24 @@ There is no green for good and no red for bad. A state has a shape and a word: a
 
 ## Type
 
-The app uses one family, Public Sans, which comes with it.
+The app uses one family, Inter, which comes with it. The text of the app begins at 15 px for one `rem`.
 
-| Role                       | Size and line in px | Weight |
-| -------------------------- | ------------------- | ------ |
-| Name of a job              | 22 / 28             | 600    |
-| Title of a page            | 18 / 24             | 600    |
-| Section                    | 15 / 20             | 600    |
-| Body, table, field, button | 14 / 21             | 400    |
-| Note, date                 | 12.5 / 17           | 400    |
+| Role                               | Size and line in px | Weight |
+| ---------------------------------- | ------------------- | ------ |
+| Name of a job or a person          | 20 / 26             | 600    |
+| Title of a page or a part          | 14 / 21             | 600    |
+| Body, table, field                 | 14 / 21             | 400    |
+| Button, tab, menu, name of a group | 13 / 19             | 500    |
+| Note, date                         | 12.5 / 18           | 400    |
 
 Prose is at most 68 characters wide. Sizes are in `rem`, so that the text size of the system works. The designs of a CV have their own fonts.
 
 ## Space and shape
 
-- Distances are steps of 4 px: 4, 8, 12, 16, 24, 32 and 48.
-- A row of a table and a control are 32 px high. For a finger they are 44 px.
-- Corners are 3 px on controls and 6 px on floating surfaces. The areas of a page have square corners.
+- Distances are steps of a quarter of a `rem`, which is almost 4 px.
+- The bar of the window is 34 px high, the tools of a page 40 px, a row of a table 36 px and a control 28 px. For a finger, a control is 44 px.
+- The panel has 6 px of the frame around it, and its corners are 8 px. Corners are 4 px on small marks, 6 px on controls and 11 px on floating surfaces.
+- The tools of a page have no line and no fill of their own. Lists and tables go to both sides of the panel, and text that is read stands in the middle.
 - A floating surface has one thin border and one very soft shadow. The preview of a document has the same shadow, because it is a real sheet. Nothing else has one.
 - Colors change in 120 ms. Nothing moves when the system asks for less motion.
 
@@ -77,37 +81,47 @@ Prose is at most 68 characters wide. Sizes are in `rem`, so that the text size o
 
 The smallest window is 800 by 560. Layouts still work down to a width of 480 px, because the text of the system can be larger. A change of layout keeps the selection, the position and the text that was typed.
 
-The navigation is 160 px wide and has words only: Today, Jobs, Find, Profile, and Settings at the bottom. Below 900 px it becomes a menu button in the header. An entry appears when its page exists.
+The app draws its own bar, with the tabs at the left, then undo, redo, the theme and the settings, and the three buttons of the window at the right. An empty place of the bar moves the window, and two presses there make it large. The edges change its size.
+
+- The app starts with four tabs: Today, Jobs, Find and Profile. They are not kept between starts.
+- A tab has the name of what it shows. When a job opens, its tab has the name of the job. Each tab keeps its place and how far it was scrolled.
+- The button after the last tab opens a field that finds a page or a saved job by its words. `Ctrl+L` opens the same field in the open tab, to go to another place there.
+- The person can move a tab, close it with its button or the middle button of the mouse, and open the last closed one again. The last tab does not close. The menu of a tab has the same actions.
+- When there is little room, all the tabs become narrower, down to their icon, and then the strip scrolls to the tab that is open.
+- The name of an action without words is in its tooltip, with its keys.
 
 ## Shared pieces
 
-They are in `apps/client/src/lib/ui/`. A page uses them and does not draw its own. `pnpm run dev` shows them all at `/#pieces`.
+They are in `apps/client/src/lib/ui/`, and `Page` is in `apps/client/src/lib/shell/`. A page uses them and does not draw its own. `pnpm run dev` shows them all at `/#pieces`.
 
-| Piece                   | What it does                                                                                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`                | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                                                                                                           |
-| `TextField`, `TextArea` | One line, and a text that grows with its content or keeps its rows and scrolls. Both have a label that a screen reader can read.                                                                                     |
-| `Ink`                   | A text of the page that the person writes in place. It stores each letter, and can have a line in pencil under some words.                                                                                           |
-| `Select`                | One choice of a list, with typing to find it. An option can have a shorter text for the closed field.                                                                                                                |
-| `Checkbox`, `DayField`  | A choice that is on or off, and a day of a month that the arrows move through                                                                                                                                        |
-| `Menu`                  | Actions of one thing. With an icon it is the small button of a line, with a shape it is a state that can change, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
-| `IconButton`, `tooltip` | A button that has only an icon, and its name beside it                                                                                                                                                               |
-| `Note`, `Dot`           | A note in the margin, with its actions, and the shape of a state                                                                                                                                                     |
-| `Table`                 | Rows that the arrows move through, and that can be selected. A long table draws more rows when they come near.                                                                                                       |
-| `Dialog`                | A question that blocks the page. It is rare.                                                                                                                                                                         |
-| `Frame`                 | Navigation and page                                                                                                                                                                                                  |
+| Piece                                  | What it does                                                                                                                                                                                                         |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Page`                                 | The tools of a page on top, and its content below, which scrolls                                                                                                                                                     |
+| `Button`                               | Main, normal or quiet. A page has at most one main button. A pending button keeps its label and its width.                                                                                                           |
+| `TextField`, `TextArea`, `SearchField` | One line, a text that grows with its content or keeps its rows and scrolls, and the words that filter a list. Each has a label that a screen reader can read.                                                        |
+| `Ink`                                  | A text of the page that the person writes in place. It stores each letter, and can have a line in pencil under some words.                                                                                           |
+| `Select`                               | One choice of a list, with typing to find it. An option can have a shorter text for the closed field.                                                                                                                |
+| `Parts`                                | One choice of a few that all show, such as the parts of a page                                                                                                                                                       |
+| `Switch`, `Checkbox`, `DayField`       | A setting that is on or off, a row or a fact that is chosen, and a day of a month that the arrows move through                                                                                                       |
+| `Menu`                                 | Actions of one thing. With an icon it is the small button of a line, with a shape it is a state that can change, and the pointer can move the line with it. While its action runs, it keeps its label and its width. |
+| `Popover`, `MenuList`                  | The surface that floats beside something, and the list of actions in it                                                                                                                                              |
+| `IconButton`, `tooltip`                | A button that has only an icon, and its name and keys beside it                                                                                                                                                      |
+| `Notice`                               | One row that tells something: a quiet icon, plain words and their actions. It has no box and no color.                                                                                                               |
+| `Note`, `Dot`                          | A note of the app beside the page, with its actions, and the shape of a state                                                                                                                                        |
+| `Table`                                | Rows that the arrows move through, and that can be selected. A long table draws more rows when they come near.                                                                                                       |
+| `Dialog`                               | A question that blocks the page. It is rare.                                                                                                                                                                         |
 
 ## First use
 
 The first page has one field, "Drop your CV here, or paste its text", with "Choose a file", "Read the text" and a quiet "Start without a CV". There is no account, no tour and no choice of language: the language follows the system. The page does not come back after the person started, also not after undo.
 
-A file can be dropped on every page of the app, and more than one at a time. While a file is over the window, one short text over the page says that it can be dropped. Then the profile opens. Another CV comes in from the toolbar of the profile, with the same field.
+A file can be dropped on every page of the app, and more than one at a time. While a file is over the window, one short text over the page says that it can be dropped. Then the profile opens. Another CV comes in from the tools of the profile, with the same field.
 
 What a file brings is a draft. The app names each file that it could not read, says why, and keeps the pasted text until it read it.
 
 ## Today
 
-The page has what needs the person, in one order, and nothing else. It opens first when there is a job. The number beside its name in the navigation says how many things wait.
+The page has what needs the person, in one order, and nothing else. It opens first when there is a job. The number beside its name in the tab says how many things wait.
 
 - "Questions" has each question once for all the applications that ask it, with their names. One answer is enough. Questions that ask for a different country or in another language stay apart.
 - A question that was on the page stays there with its answer until the person leaves the page, so the page does not jump and the answer can be corrected.
@@ -174,7 +188,7 @@ The job stands at the left. At the right stands the CV, the letter or the answer
 
 - The state of the application stands above the job. It is the same menu as in the list.
 - The text of the job is as it was pasted. The words of a requirement have a thin underline, and a press on them selects the requirement.
-- The margin has one note for each requirement, at the height of its words. When the page is narrow, the note stands under its line.
+- Beside the text stands one note for each requirement, at the height of its words. When the page is narrow, the note stands under its line.
 - A note says "On the CV", "Only in your profile", "Unclear" or "Missing". The app never says "Missing" by itself. It says "Unclear" until the person decides, and proposes what is close.
 - "On the CV" needs the same thing, and not one like it: Docker is only close to Kubernetes. What only the person can say, such as a schedule, a permit or how well they know something, is also only close.
 - A selected note shows its facts and lets the person correct them, add a new fact, or say that the requirement does not matter. Everything has a way back.
@@ -248,9 +262,9 @@ After a file comes in, its text stands beside the profile. From a window of 992 
 
 - The lines that a selected thing comes from are marked. A press on a line goes to what the profile has from it.
 - "Not placed" is a list of the texts that have no place yet. The person puts each one in the profile or leaves it out.
-- A contact detail, and what a later file says in another way, are notes in the margin with "Use" and "Leave out". "Confirm all" never answers them.
+- A contact detail, and what a later file says in another way, are notes beside the page with "Use" and "Leave out". "Confirm all" never answers them.
 - When nothing proves which name of a job is the position, a note offers to swap the two names, in one place or everywhere.
-- The person can hide the original with "Hide" on top of it, and a button in the toolbar brings it back. It ends only when they press "Done", and undo brings it back.
+- The person can hide the original with "Hide" on top of it, and a button in the tools of the page brings it back. It ends only when they press "Done", and undo brings it back.
 
 ## Paragraphs for letters
 
@@ -258,10 +272,10 @@ The profile has the openings and closings that the person keeps, after the answe
 
 ## Settings
 
-The page has its parts in this order: the theme, the language and the days until a reminder, the documents, the browser extension, the help from an AI, what the app contacts, the data of the person, and the version with the source code and the licenses. A choice is stored at once.
+The settings are a dialog over the page, so the person never loses their place. Its parts stand at the left, and one shows at a time: general, with the theme, the language and the days until a reminder, then the documents, the browser extension, the help from an AI, what the app connects to, the data of the person, the shortcuts, and the version with the source code and the licenses. In a narrow window the parts stand on top as icons, and the open one has its name. A choice is stored at once. `Escape`, the close button or a press outside close the dialog.
 
 - The page size follows the country of the person until they choose one. It counts for each new file, and a file that was sent stays as it is.
-- "Sites that the app connects to" lists every address, and what each one is for. The server of an AI is there only while one is connected.
+- "Connections" lists every address, and what each one is for. The server of an AI is there only while one is connected.
 - "Restore a backup" reads the whole file first. Then a question names the person and counts the jobs in it, and says that what the app has now goes away.
 - "Delete everything" says what goes away and what stays in other places. When something could not be deleted, the next window says what it is and what to do.
 - A backup is not encrypted, and the page says so. The key of an AI is never in it.
@@ -289,7 +303,7 @@ The page has its parts in this order: the theme, the language and the days until
 
 ## Two languages
 
-A profile has one or two languages. "Languages" in the toolbar adds the second one, chooses which one the page shows first, and stops writing in one. A text of a language that the person stops using is not lost.
+A profile has one or two languages. "Languages" in the tools of the page adds the second one, chooses which one the page shows first, and stops writing in one. A text of a language that the person stops using is not lost.
 
 - The two texts of a line stand side by side, and one below the other when the page is narrow. The second language has the color `text-2`.
 - An empty place says that there is no text. A skill, a spoken language, a certificate or a license says that it is the same as in the other language, because a document uses that text as it is.
@@ -315,7 +329,7 @@ A switch in the settings turns the help on, and it is off at the start. While it
 
 ## Behavior
 
-- The selected state is a line or a check mark in `text`, never only a background.
+- What is selected among facts or rows has a line or a check mark. The open tab, and the chosen one of a few parts, have a background and the main text color, and a screen reader hears it.
 - A text field has no outline, ring or fill when it has the focus. Everything else has an outline of 2 px, only for the keyboard.
 - A line shows its controls beside it when it has the pointer or the focus. For a finger they are always there.
 - Saving is automatic. There is no save button for text, and undo works for each change of a session. A text that cannot be saved stays on the page and is tried again with the next change. A window that closes stores the last text first, and asks when it cannot.
@@ -325,25 +339,35 @@ A switch in the settings turns the help on, and it is off at the start. While it
 - A draft has a line in `pencil` at its left until the person confirms it.
 - Something that was deleted can come back with undo. The app asks first only when undo cannot help: "Delete everything", a restore, and closing the window with something that is not saved.
 - Selects, tooltips and confirmations are our own, never the native ones.
-- A proposal of an AI is a note in the margin like any other.
+- A proposal of an AI is a note like any other.
 
 ## Keyboard
 
-| Key                           | Action                                                                             |
-| ----------------------------- | ---------------------------------------------------------------------------------- |
-| Arrows, Home, End             | Move in a table, a menu, between notes or between the lines of a CV                |
-| Enter                         | Open                                                                               |
-| Space                         | Select a row                                                                       |
-| `Ctrl+V` in Jobs              | Save the copied text as a job, outside a field                                     |
-| `Ctrl+Z`, `Ctrl+Shift+Z`      | Undo, and do it again                                                              |
-| `Ctrl+Y`                      | Do it again                                                                        |
-| `Alt+Up`, `Alt+Down`          | Move a line of the profile, also to the next job, or a line of the CV in its place |
-| `Alt+Right`, `Alt+Left`       | Next or previous application of a review                                           |
-| Page Up, Page Down in a month | Go to the month before or after                                                    |
-| Enter in a line               | Write a new line below it, or go to the next field                                 |
-| Backspace in an empty line    | Remove it and go to the line before                                                |
-| Up, Down at the end of a text | Go to the field before or after it, in the same language                           |
-| Escape                        | Close the top layer, then select nothing                                           |
+| Key                                | Action                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| `Ctrl+,`, `F1`                     | Settings, and its part with the shortcuts                                          |
+| `Ctrl+Shift+L`                     | Change between the light and the dark theme                                        |
+| `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+T` | Open a tab, close it, and open the last closed one again                           |
+| `Ctrl+L`, `F6`                     | Go to another place in the open tab                                                |
+| `Ctrl+Tab`, `Ctrl+Page Down`       | Next tab, and with Shift or Page Up the tab before                                 |
+| `Alt+1` to `Alt+8`, `Alt+9`        | The tab at that place, and the last one                                            |
+| Left, Right, Delete on a tab       | Go to the tab beside it, or close it                                               |
+| `Ctrl+N`                           | Go to the field for a new job                                                      |
+| `Ctrl+F`                           | Go to the search of the page                                                       |
+| `Ctrl+Shift+W`                     | Close the window                                                                   |
+| Arrows, Home, End                  | Move in a table, a menu, between notes or between the lines of a CV                |
+| Enter                              | Open                                                                               |
+| Space                              | Select a row                                                                       |
+| `Ctrl+V` in Jobs                   | Save the copied text as a job, outside a field                                     |
+| `Ctrl+Z`, `Ctrl+Shift+Z`           | Undo, and do it again                                                              |
+| `Ctrl+Y`                           | Do it again                                                                        |
+| `Alt+Up`, `Alt+Down`               | Move a line of the profile, also to the next job, or a line of the CV in its place |
+| `Alt+Right`, `Alt+Left`            | Next or previous application of a review                                           |
+| Page Up, Page Down in a month      | Go to the month before or after                                                    |
+| Enter in a line                    | Write a new line below it, or go to the next field                                 |
+| Backspace in an empty line         | Remove it and go to the line before                                                |
+| Up, Down at the end of a text      | Go to the field before or after it, in the same language                           |
+| Escape                             | Close the top layer, then select nothing                                           |
 
 A new key goes in this table in the same change that adds it.
 

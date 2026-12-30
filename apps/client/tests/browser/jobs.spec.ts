@@ -135,7 +135,7 @@ test("a job is opened and removed with the keyboard, and undo brings it back", a
   await page.keyboard.press("Enter");
   await expect(heading(page, "Cashier")).toBeVisible();
   await expect(heading(page, "Cashier")).toBeFocused();
-  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
+  await page.getByRole("button", { name: "All jobs" }).click();
   await rows(page).first().focus();
   // The checkbox, the state and the menu of the row.
   for (let stop = 0; stop < 3; stop += 1) await page.keyboard.press("Tab");

@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { askCore } from "./forms";
 import { addJobs } from "./postings";
+import { openSettings, showPage } from "./shell";
 
 const JOB = ["Backend developer", "Company: Marrow Pay", "", "Requirements", "- Experience with Python"].join(
   "\n",
@@ -12,10 +13,12 @@ const LATER_JOB = JOB.replace("Marrow Pay", "Tidewater Labs");
 const button = (page: Page | Locator, name: string): Locator =>
   page.getByRole("button", { name, exact: true });
 const data = (page: Page): Locator => page.getByRole("region", { name: "Your data" });
-const dialog = (page: Page): Locator => page.getByRole("dialog");
+/** The question over the settings. */
+const dialog = (page: Page): Locator =>
+  page.getByRole("dialog", { name: /\?$|^Some things are still there$/u });
 
-async function settings(page: Page): Promise<void> {
-  await button(page, "Settings").click();
+async function showData(page: Page): Promise<void> {
+  await openSettings(page, "Your data");
   await expect(data(page)).toBeVisible();
 }
 
@@ -36,7 +39,7 @@ test("a backup brings back the data of its day, after a question", async ({ page
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, [JOB]);
-  await settings(page);
+  await showData(page);
   await button(data(page), "Restore a backup").click();
   await expect(data(page).getByRole("alert")).toContainText("The app cannot read the file.");
 
@@ -55,7 +58,7 @@ test("a backup brings back the data of its day, after a question", async ({ page
 
   await button(data(page), "Restore a backup").click();
   await loadedAgain(page, () => button(dialog(page), "Replace everything").click());
-  await button(page, "Jobs").click();
+  await showPage(page, "Jobs");
   await expect(page.getByRole("grid")).toContainText("Marrow Pay");
   await expect(page.getByRole("grid")).not.toContainText("Tidewater Labs");
 });
@@ -64,8 +67,9 @@ test("everything goes away only after a question, and the app begins again", asy
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, [JOB]);
-  await settings(page);
+  await openSettings(page, "Documents");
   await pick(page, "Page size", "A4");
+  await showData(page);
   await button(data(page), "Delete everything").click();
   await expect(dialog(page)).toContainText("You cannot undo this.");
   await page.keyboard.press("Escape");
@@ -75,14 +79,14 @@ test("everything goes away only after a question, and the app begins again", asy
   await button(data(page), "Delete everything").click();
   await loadedAgain(page, () => button(dialog(page), "Delete everything").click());
   expect(await askCore(page, id, "jobs", {})).toMatchObject({ jobs: [] });
-  await settings(page);
+  await openSettings(page, "Documents");
   await expect(page.getByRole("combobox", { name: "Page size" })).toContainText("The usual size");
   await expect(page.getByRole("combobox", { name: /^Your country/u })).toContainText("Not chosen");
 });
 
 test("what could not be deleted is said before the app begins again", async ({ page }) => {
   await page.goto("/");
-  await settings(page);
+  await showData(page);
   await page.route("**/core", async (route) => {
     const isDeleting = route.request().postData()?.includes("delete_everything") ?? false;
     if (isDeleting) await route.fulfill({ json: ["key", "extension"] });
@@ -96,7 +100,7 @@ test("what could not be deleted is said before the app begins again", async ({ p
 
 test("an app that keeps nothing offers no backup", async ({ page }) => {
   await page.goto("/?not_kept=full");
-  await settings(page);
+  await showData(page);
   await expect(button(data(page), "Delete everything")).toBeVisible();
   await expect(button(data(page), "Save a backup")).toHaveCount(0);
   await expect(button(data(page), "Restore a backup")).toHaveCount(0);
@@ -117,25 +121,27 @@ test("the page size and the days before a reminder change the applications", asy
     if (!first) throw new Error("no page");
     return first.height / first.width;
   };
-  await settings(page);
+  await openSettings(page, "Documents");
   await pick(page, "Page size", "Letter");
   const letter = await height();
   await pick(page, "Page size", "A4");
   expect(await height()).toBeGreaterThan(letter);
   await page.reload();
-  await settings(page);
+  await openSettings(page, "Documents");
   await expect(page.getByRole("combobox", { name: "Page size" })).toContainText("A4");
+  await openSettings(page, "General");
   await pick(page, "Remind me to follow up", "14 days after I apply");
   expect(await askCore(page, id, "preferences", {})).toMatchObject({ paper: "a4", interval: 14 });
 });
 
 test("the settings say what the app contacts, and show the licenses of its parts", async ({ page }) => {
   await page.goto("/");
-  await settings(page);
-  const hosts = page.getByRole("region", { name: "Sites that the app connects to" });
+  await openSettings(page, "Connections");
+  const hosts = page.getByRole("region", { name: "Connections" });
   await expect(hosts).toContainText("boards-api.greenhouse.io");
   await expect(hosts).toContainText("himalayas.app");
 
+  await openSettings(page, "About");
   const about = page.getByRole("region", { name: "About" });
   await expect(about.getByRole("link", { name: "Source code" })).toBeVisible();
   await button(about, "Licenses and credits").click();

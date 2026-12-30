@@ -37,6 +37,11 @@
   const tabOf = (id: number): HTMLElement | null =>
     strip?.querySelector<HTMLElement>(`[data-tab="${String(id)}"]`) ?? null;
 
+  // With many tabs, the strip scrolls to the one that is open.
+  $effect(() => {
+    tabOf(shell.active.id)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+
   function onpointerdown(event: PointerEvent & { currentTarget: HTMLElement }, tab: Tab, at: number): void {
     // The middle button would begin to scroll.
     if (event.button === 1) event.preventDefault();
@@ -147,7 +152,7 @@
     bind:this={strip}
     role="tablist"
     aria-label={t.tabs}
-    class="flex h-full min-w-0 shrink items-center gap-1"
+    class="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-1 overflow-x-auto overflow-y-hidden"
   >
     {#each shell.list as tab, at (tab.id)}
       {const isActive = $derived(tab.id === shell.active.id)}
@@ -157,7 +162,7 @@
       <div
         animate:flip={{ duration: isDragged ? 0 : 160 }}
         role="presentation"
-        class={["@container relative h-7 w-48 min-w-0 shrink", isDragged && "z-1"]}
+        class={["@container relative h-7 w-48 min-w-8 shrink", isDragged && "z-1"]}
         onpointerdown={(event) => {
           onpointerdown(event, tab, at);
         }}
@@ -188,7 +193,7 @@
               aria-selected={isActive}
               aria-controls="tab-page"
               tabindex={isActive ? 0 : -1}
-              class="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-control pl-2.5 text-left"
+              class="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-control pl-2.5 text-left @max-[4rem]:justify-center @max-[4rem]:gap-0 @max-[4rem]:pl-0"
               onclick={() => {
                 shell.activate(tab.id);
               }}
@@ -197,16 +202,16 @@
               }}
             >
               <Icon name={tab.job === undefined ? PAGE_ICONS[tab.page] : "document"} />
-              <span class="min-w-0 truncate">{name}</span>
+              <span class="min-w-0 truncate @max-[4rem]:sr-only">{name}</span>
               {#if tab.page === "today" && tab.job === undefined && today.count > 0}
-                <span class="text-text-2 tabular-nums">{today.count}</span>
+                <span class="text-text-2 tabular-nums @max-[4rem]:sr-only">{today.count}</span>
               {/if}
             </button>
             {#if shell.list.length > 1}
               <button
                 type="button"
                 tabindex="-1"
-                aria-label="{t.closeTab}: {name}"
+                aria-hidden="true"
                 class={[
                   "mr-1 grid size-5 shrink-0 place-items-center rounded-small hover:bg-text/10",
                   isActive

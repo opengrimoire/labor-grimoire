@@ -22,8 +22,8 @@
   const outcome = $derived(files.of(paper, revision));
 </script>
 
-<div class="flex min-h-tools shrink-0 items-end gap-2 border-t border-rule px-5 py-2">
-  <div class="min-w-0 flex-1 self-center pr-2">
+<div class="flex min-h-tools shrink-0 flex-wrap items-end justify-end gap-2 border-t border-rule px-5 py-2">
+  <div class="min-w-0 flex-1 basis-60 self-center pr-2">
     <div role="status">
       {#if outcome.is === "saved"}
         <p class="wrap-anywhere">{t.saved} {outcome.file.name}</p>

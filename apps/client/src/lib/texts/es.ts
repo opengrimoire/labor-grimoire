@@ -3,7 +3,6 @@ import type { Texts } from "./en";
 /** Texts of the interface in Spanish, for a reader in Mexico. */
 export const es: Texts = {
   navigation: {
-    label: "Secciones",
     today: "Hoy",
     jobs: "Vacantes",
     find: "Buscar",
@@ -26,7 +25,7 @@ export const es: Texts = {
     minimize: "Minimizar",
     maximize: "Maximizar",
     restore: "Restaurar",
-    close: "Cerrar",
+    close: "Cerrar la ventana",
     keyNames: { Shift: "Mayús", PageDown: "Av Pág", PageUp: "Re Pág" },
     shortcuts: {
       search: "Buscar atajos",

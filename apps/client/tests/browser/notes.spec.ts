@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { askCore } from "./forms";
 import { addJobs } from "./postings";
+import { showPage } from "./shell";
 
 const JOB = "Baker\nCompany: Pan Nube\n\nRequirements\n- Experience with bread\n";
 const NOTES = "Ask about the night shift.\nThe bakery closes on Mondays.";
@@ -23,7 +24,7 @@ async function open(page: Page, isSent = false): Promise<void> {
       happened: { event: "send", on: null },
     });
   }
-  await button(page, "Jobs").click();
+  await showPage(page, "Jobs");
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Pan Nube" }).click();
   await button(page, "Notes").click();
   await expect(notes(page)).toBeVisible();
@@ -34,7 +35,7 @@ test("the notes keep their lines, stay with the job, and an undo takes them back
   await expect(button(page, "Follow up on")).toHaveCount(0);
   await notes(page).pressSequentially(NOTES);
   await expect(notes(page)).toHaveValue(NOTES);
-  await button(page, "Jobs").first().click();
+  await button(page, "All jobs").click();
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Pan Nube" }).click();
   await button(page, "Notes").click();
   await expect(notes(page)).toHaveValue(NOTES);

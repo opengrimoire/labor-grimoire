@@ -13,8 +13,10 @@ const DRIVER = process.env["WEBKIT_DRIVER"] ?? path.join(CACHE, "tools/webdriver
 const PORT = 4488;
 const ADDRESS = `http://127.0.0.1:${String(PORT)}`;
 export const LONGEST_START = 20_000;
-/** The page of the jobs, which is the second one of the navigation. */
-export const JOBS = "nav > button:nth-of-type(2)";
+/** The tab of the jobs, which is the second one at the start. */
+export const JOBS = "[role=tablist] > :nth-child(2) [role=tab]";
+/** The way back from a job to the list, which is the first button of its page. */
+export const BACK = "main button";
 /** How the window was when a visit failed. */
 const FAILURE = path.join(CACHE, "shots/failure.png");
 /** The longest time for one answer of the driver. A command that hangs would stop everything without a reason. */

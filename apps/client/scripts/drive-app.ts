@@ -59,9 +59,13 @@ const COPIED = `return document.querySelector("${COPY}").parentElement.querySele
 /** The folder that Chrome makes for its person, inside the home, and a file that it writes there when it starts. */
 const CHROME = ".config/google-chrome";
 const STARTED = "Local State";
+/** The button that opens the settings, the Spanish of its second row, and its part about the extension. */
+const SETTINGS = "header button[aria-haspopup=dialog]";
+const SPANISH = "dialog[open] section > div:last-child > :nth-child(2) button:first-of-type";
+const EXTENSION = "dialog[open] nav button:nth-of-type(3)";
 /** The button that connects the browsers, and the folder that the person loads in one, which is the last step. */
-const CONNECT = "section[aria-labelledby=extension-title] button";
-const FOLDER = "section[aria-labelledby=extension-title] ol > li:last-child code";
+const CONNECT = "dialog[open] section > div:last-child button";
+const FOLDER = "dialog[open] section ol > li:last-child code";
 
 function expectSame(what: string, found: string, expected: string): void {
   if (found !== expected) throw new Error(`${what}: found "${found}" and not "${expected}"`);
@@ -124,12 +128,12 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     await ask("POST", `${address}/value`, { text: `${CONTROL}v${FREE}` });
     expectSame("copied answer in another field", text(await ask("GET", `${address}/property/value`)), answer);
     await photograph(ask, output.replace(/\.png$/u, "-answers.png"));
-    // Settings, the second choice, which is the language, and its first option.
-    for (const target of ["nav div button", "main .grid > :nth-child(2) [role=combobox]", "[role=option]"]) {
-      await ask("POST", `${await find(target)}/click`, {});
+    for (const target of [SETTINGS, SPANISH]) {
+      await ask("POST", `${await patiently(() => find(target))}/click`, {});
     }
     const language = await ask("GET", `${await find("html")}/attribute/lang`);
     expectSame("language after a click", text(language), "es");
+    await ask("POST", `${await find(EXTENSION)}/click`, {});
     await connect(home, { find, ask });
     await ask("POST", "/execute/async", { script: PAINTED, args: [] });
     await photograph(ask, output);

@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { askCore, receiveForm } from "./forms";
 import { addJobs } from "./postings";
+import { showPage } from "./shell";
 
 const JOB = [
   "Backend developer",
@@ -26,7 +27,7 @@ async function open(page: Page, hasForm = true): Promise<void> {
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, [JOB]);
   if (hasForm) await receiveForm(page, id);
-  await tab(page, "Jobs").click();
+  await showPage(page, "Jobs");
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Marrow Pay" }).click();
   await expect(page.locator("[data-page] img")).toHaveCount(1);
   await tab(page, "Answers").click();

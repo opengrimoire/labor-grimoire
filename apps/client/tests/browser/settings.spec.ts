@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openSettings } from "./shell";
 
 /** Opens the settings of a new page. */
-async function settings(page: Page, query = ""): Promise<void> {
-  await page.goto(`/${query}`);
-  await page.getByRole("button", { name: "Settings" }).click();
+async function settings(page: Page): Promise<void> {
+  await page.goto("/");
+  await openSettings(page, "Browser extension");
 }
 
 test("the app prepares the extension and says how to load it", async ({ page, context }) => {
@@ -52,8 +53,9 @@ test("a folder that cannot be written does not look like a connected browser", a
 });
 
 test("nothing is offered while the app keeps nothing", async ({ page }) => {
-  await settings(page, "?not_kept=full");
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await page.goto("/?not_kept=full");
+  await openSettings(page);
+  await expect(page.getByRole("button", { name: "Your data" })).toBeVisible();
   await expect(page.getByText("Browser extension")).toHaveCount(0);
 });
 

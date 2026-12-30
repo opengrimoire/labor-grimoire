@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { askCore, askTravel, prepareJobs } from "./forms";
 import { addJobs } from "./postings";
+import { showPage } from "./shell";
 
 const job = (title: string, company: string): string =>
   `${title}\nCompany: ${company}\n\nRequirements\n- Experience with Python\n`;
@@ -10,7 +11,7 @@ const TEXTS = [job("Baker", "Pan Nube"), job("Cashier", "Tienda Luna"), job("Dri
 
 const part = (page: Page, name: string): Locator => page.getByRole("region", { name, exact: true });
 const heading = (page: Page, name: string): Locator => page.getByRole("heading", { level: 1, name });
-const today = (page: Page): Locator => page.getByRole("navigation").getByRole("button", { name: /^Today/u });
+const today = (page: Page): Locator => page.getByRole("tab", { name: /^Today/u });
 const button = (page: Page, name: string): Locator => page.getByRole("button", { name, exact: true });
 
 /** Opens the app with prepared jobs that ask the same question. The newest one, the driver, is first. */
@@ -48,7 +49,7 @@ test("one answer is for every application that asks, and its row stays until the
   await expect(today(page)).toHaveText(/Today\s*3$/u);
   await expect(questions).toContainText("Yes");
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
-  await button(page, "Profile").click();
+  await showPage(page, "Profile");
   await today(page).click();
   await expect(part(page, "Ready to send")).toBeVisible();
   await expect(questions).toHaveCount(0);
@@ -110,7 +111,7 @@ test("a letter that a form asks for, and files that could not be made, are on th
 test("without a job the profile is first, and an empty page says that nothing waits", async ({ page }) => {
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
-  await expect(button(page, "Profile")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
   await expect(today(page)).toHaveText("Today");
   await today(page).click();
   await expect(page.getByText("Nothing needs your attention now.")).toBeVisible();

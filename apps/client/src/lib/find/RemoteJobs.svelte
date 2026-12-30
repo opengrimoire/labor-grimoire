@@ -107,13 +107,15 @@
         {:else if column === "company"}
           <span class="line-clamp-2 min-w-24 break-words @3xl:min-w-36">{row.company}</span>
         {:else if column === "salary"}
-          <span class="line-clamp-3 min-w-28 break-words">{row.salary}</span>
+          <span class="line-clamp-3 min-w-36 break-words">{row.salary}</span>
         {:else if column === "day"}
           <span class="text-note whitespace-nowrap text-text-2">
             {#if row.posted !== null}{showDay(row.posted, words.locale)}{/if}
           </span>
         {:else if column === "source"}
-          <PageLink address={row.address} text={REMOTE_SOURCE.name} tabindex={isReachable ? 0 : -1} />
+          <span class="whitespace-nowrap">
+            <PageLink address={row.address} text={REMOTE_SOURCE.name} tabindex={isReachable ? 0 : -1} />
+          </span>
         {:else}
           <SaveJob
             title={row.title}

@@ -67,7 +67,7 @@ test("a person without a pointer goes from an empty app to a sent application", 
   );
   await press(page, button(page, "Done"));
 
-  await press(page, button(page, "Jobs"));
+  await page.keyboard.press("Alt+2");
   await paste(page, JOB);
   const row = page.getByRole("grid").getByRole("row").filter({ hasText: "Pan Nube" });
   await press(page, row);

@@ -155,7 +155,9 @@
           {:else if column === "day"}
             <span class="text-note whitespace-nowrap text-text-2">{dayText(row)}</span>
           {:else if column === "source"}
-            <PageLink address={row.address} text={systemOf(row.board)} tabindex={isReachable ? 0 : -1} />
+            <span class="whitespace-nowrap">
+              <PageLink address={row.address} text={systemOf(row.board)} tabindex={isReachable ? 0 : -1} />
+            </span>
           {:else}
             <SaveJob
               title={row.title}

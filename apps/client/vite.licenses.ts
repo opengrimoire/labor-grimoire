@@ -113,6 +113,17 @@ function modules(): Shipped[] {
   );
 }
 
+/** Pieces that are copied into the app, with their license in the same folder. No package manager knows them. */
+const COPIED: readonly Shipped[] = [
+  {
+    name: "lucide",
+    version: "1.59.0",
+    license: "ISC",
+    address: "https://lucide.dev",
+    folder: path.join(import.meta.dirname, "src/lib/ui/lucide"),
+  },
+];
+
 /** Reads the license files of a package. A package can also keep those of its parts one folder deeper. */
 function licenseTexts(folder: string, isDeep = false): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -126,7 +137,7 @@ function licenseTexts(folder: string, isDeep = false): string[] {
 function collect(): Licenses {
   const texts: string[] = [];
   const known = new Map<string, number>();
-  const packages = [...modules(), ...crates()]
+  const packages = [...modules(), ...crates(), ...COPIED]
     .sort((one, other) => one.name.localeCompare(other.name, "en"))
     .map(({ folder, address, ...shipped }) => {
       const places = licenseTexts(folder).map((text) => {

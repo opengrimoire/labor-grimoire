@@ -1,7 +1,6 @@
 /** Texts of the interface in English. The Spanish catalog must have the same keys. */
 export const en = {
   navigation: {
-    label: "Sections",
     today: "Today",
     jobs: "Jobs",
     find: "Find",
@@ -24,7 +23,7 @@ export const en = {
     minimize: "Minimize",
     maximize: "Maximize",
     restore: "Restore",
-    close: "Close",
+    close: "Close the window",
     keyNames: { Shift: "Shift", PageDown: "Page Down", PageUp: "Page Up" },
     shortcuts: {
       search: "Search shortcuts",

@@ -34,12 +34,12 @@
   </div>
 {:else}
   <fieldset class="min-w-0">
-    <legend class="text-text-2">{t.application}</legend>
+    <legend class="text-control text-text-2">{t.application}</legend>
     <!-- A list that floats would end at the edge of the popup. -->
-    <div class="mt-1 max-h-56 overflow-y-auto border-y border-rule">
+    <div class="mt-1 max-h-56 overflow-y-auto rounded-control border border-rule p-1">
       {#each jobs as job (job.id)}
         <label
-          class="relative flex min-h-row cursor-pointer items-start gap-2 border-b border-rule px-1 py-1.5 last:border-b-0 hover:bg-hover has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-text"
+          class="relative flex min-h-row cursor-pointer items-start gap-2 rounded-small px-1.5 py-1.5 hover:bg-hover has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-rule-strong"
         >
           <input
             type="radio"

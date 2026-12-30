@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openReview } from "./drafts";
 import { receiveForm } from "./forms";
 import { addJobs } from "./postings";
+import { closeSettings, openSettings, showPage } from "./shell";
 
 const JOB = [
   "Backend developer",
@@ -23,8 +24,9 @@ const dialog = (page: Page): Locator => page.getByRole("dialog");
 
 /** Turns the help on in the settings. */
 async function turnOn(page: Page): Promise<void> {
-  await button(page, "Settings").click();
-  await page.getByRole("checkbox", { name: "Offer AI help" }).check();
+  await openSettings(page, "AI help");
+  await page.getByRole("switch", { name: "Offer AI help" }).click();
+  await closeSettings(page);
 }
 
 /** Opens the job at Marrow Pay with the help on. */
@@ -34,7 +36,7 @@ async function openJob(page: Page, hasForm = false): Promise<void> {
   await addJobs(page, id, [JOB]);
   if (hasForm) await receiveForm(page, id);
   await turnOn(page);
-  await button(page, "Jobs").click();
+  await showPage(page, "Jobs");
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Marrow Pay" }).click();
   await expect(page.locator("[data-page] img")).toHaveCount(1);
 }
@@ -69,23 +71,20 @@ test("with the help off no page offers it, and turning it off takes its proposal
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, [JOB]);
-  await button(page, "Jobs").click();
+  await showPage(page, "Jobs");
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Marrow Pay" }).click();
   await expect(page.locator("[data-page] img")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /\bAI\b/u })).toHaveCount(0);
 
   await turnOn(page);
-  await button(page, "Jobs").click();
-  await page.getByRole("grid").getByRole("row").filter({ hasText: "Marrow Pay" }).click();
   await button(page, "Reword with an AI").click();
   const { code } = await asked(page);
   await answer(page, code, { lines: [{ fact: 1, text: "Built things" }] });
   await expect(offers(page, "fact")).toHaveCount(1);
 
-  await button(page, "Settings").click();
-  await page.getByRole("checkbox", { name: "Offer AI help" }).uncheck();
-  await button(page, "Jobs").click();
-  await page.getByRole("grid").getByRole("row").filter({ hasText: "Marrow Pay" }).click();
+  await openSettings(page, "AI help");
+  await page.getByRole("switch", { name: "Offer AI help" }).click();
+  await closeSettings(page);
   await expect(page.locator("[data-page] img")).toHaveCount(1);
   await expect(page.locator("[data-offer]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /\bAI\b/u })).toHaveCount(0);
@@ -149,7 +148,7 @@ test("a claim without a fact blocks a proposal until the person takes it out", a
   await expect(dialog(page)).toHaveCount(0);
 
   // The job stays on the page, and one undo takes the words back.
-  await button(page, "Profile").click();
+  await showPage(page, "Profile");
   const written = page.locator("textarea, input").filter({ visible: true });
   const values = (): Promise<string[]> =>
     written.evaluateAll((all) =>
@@ -284,7 +283,7 @@ test("a requirement that a model finds stands beside its words", async ({ page }
 test("a missing translation stands beside its line", async ({ page }) => {
   await page.goto(`/?page=${randomUUID()}&person=daniela-ortiz`);
   await turnOn(page);
-  await button(page, "Profile").click();
+  await showPage(page, "Profile");
   await button(page, "Languages").click();
   await page.getByRole("menuitem", { name: "Both side by side" }).click();
   await button(page, "Translate with an AI: English").click();
@@ -299,7 +298,7 @@ test("a missing translation stands beside its line", async ({ page }) => {
 test("a file that was hard to read gets another reading, and an undo takes it back", async ({ page }) => {
   await openReview(page);
   await turnOn(page);
-  await button(page, "Profile").click();
+  await showPage(page, "Profile");
   await button(page, "Read it again with an AI").click();
   const { code, numbered, text } = await asked(page);
   expect(text).not.toMatch(/Nora Quintana|nora\.quintana|5550/u);

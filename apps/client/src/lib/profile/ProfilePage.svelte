@@ -264,10 +264,10 @@
         tabindex="-1"
         class={[
           "@container relative min-h-0 min-w-0 flex-1 overflow-auto pb-12 outline-none",
-          pair.isOpen ? "[--paper:60rem]" : "[--paper:46rem]",
+          pair.isOpen ? "[--paper:60rem] [--sheet:78rem]" : "[--paper:46rem] [--sheet:64rem]",
         ]}
       >
-        <div class="relative">
+        <div class="relative mx-auto max-w-(--sheet) pt-2">
           <div class="pointer-events-none sticky top-0 z-10">
             <Row {sheet}>
               {#if pair.isOpen}<PairBar {sheet} />{/if}

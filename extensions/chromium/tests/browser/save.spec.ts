@@ -240,9 +240,9 @@ test("the popup has the letters of the app", async ({ desk }) => {
   const address = "https://jobs.bakery.example/jobs/15";
   const popup = await desk.press(await desk.visit(address, { [address]: pageWith(POSTING, TEXT) }));
   await popup.shows("Save this job");
-  expect(await popup.run(`getComputedStyle(document.body).fontSize`)).toBe("14px");
+  expect(await popup.run(`getComputedStyle(document.body).fontSize`)).toBe("14.9333px");
   const fonts = `[...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family)`;
-  await expect.poll(() => popup.run(fonts)).toEqual(["Public Sans"]);
+  await expect.poll(() => popup.run(fonts)).toEqual(["Inter Variable"]);
 });
 
 test("the harness sees a submit that the page keeps for itself", async ({ desk }) => {

@@ -91,7 +91,12 @@ async function shoot(
   const context = await browser.newContext({ colorScheme: theme, locale, viewport: { width, height } });
   const page = await context.newPage();
   await prepare(page);
-  await page.screenshot({ path: path.join(FOLDER, `${name}.png`), fullPage: true });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.screenshot({
+    path: path.join(FOLDER, `${name}.png`),
+    fullPage: true,
+    animations: "disabled",
+  });
   await context.close();
 }
 
@@ -167,7 +172,7 @@ async function openJobs(page: Page): Promise<void> {
     for (const happened of all) await askCore(page, id, "happen", { ids: [jobs[at]?.id], happened });
   }
   await openList(page);
-  await page.getByRole("button", { name: /^(Needs you|Te espera)$/u }).waitFor();
+  await page.getByRole("button", { name: /^(Needs you|Con pendientes)$/u }).waitFor();
   await page.getByRole("row").nth(1).getByRole("checkbox").check();
   await page.getByRole("row").nth(3).getByRole("checkbox").check();
 }

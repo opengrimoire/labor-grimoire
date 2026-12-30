@@ -31,6 +31,8 @@ const PAIRS: readonly (readonly [string, string, number])[] = [
   ...TEXTS.flatMap((text) => STILL.map((background) => [text, background, 4.5] as const)),
   ...TEXTS.flatMap((text) => PASSING.map((background) => [text, background, 3.8] as const)),
   ...PASSING.map((background) => ["text", background, 7] as const),
+  // A row that is chosen, and a button that is on, keep this background.
+  ["text-2", "hover", 4.5],
   ["rule-strong", "surface", 3],
   ["on-primary", "primary", 4.5],
   ["on-danger", "danger", 4.5],

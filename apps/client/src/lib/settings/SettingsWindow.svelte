@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Component } from "svelte";
+  import { preferences } from "$lib/app/preferences.svelte";
   import { SECTIONS, shell, type Section } from "$lib/shell/shell.svelte";
   import { words } from "$lib/texts/index.svelte";
   import Icon, { type IconName } from "$lib/ui/Icon.svelte";
@@ -32,6 +33,8 @@
     about: { icon: "about", Part: About },
   };
   const { Part } = $derived(PARTS[section]);
+  /** Without a place on the disk, the app cannot write the extension. */
+  const sections = $derived(SECTIONS.filter((one) => one !== "extension" || preferences.notKept === null));
 
   function close(): void {
     shell.settings = undefined;
@@ -76,15 +79,17 @@
     >
       <Icon name="settings" />{words.t.navigation.settings}
     </h2>
-    <div class="flex gap-0.5 sm:flex-col">
-      {#each SECTIONS as one (one)}
+    <div class="flex gap-0.5 max-sm:flex-wrap sm:flex-col">
+      {#each sections as one (one)}
         <button
           type="button"
           aria-current={one === section ? "true" : undefined}
           class="flex min-h-control shrink-0 items-center gap-2.5 rounded-control px-3 text-left text-control font-medium text-text-2 transition-colors hover:bg-hover hover:text-text aria-[current=true]:bg-hover aria-[current=true]:text-text"
           onclick={() => (shell.settings = one)}
         >
-          <Icon name={PARTS[one].icon} /><span class="whitespace-nowrap">{t.sections[one]}</span>
+          <Icon name={PARTS[one].icon} />
+          <!-- A narrow window has the room for one name. -->
+          <span class={["whitespace-nowrap", one !== section && "max-sm:sr-only"]}>{t.sections[one]}</span>
         </button>
       {/each}
     </div>

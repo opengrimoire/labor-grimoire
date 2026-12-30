@@ -81,7 +81,7 @@ test("a line moves with the keyboard, also to the next job, and keeps the caret"
   const to = lines(job(page, "Junior web developer"));
   const [first = "", second = ""] = await texts(from);
   const count = await from.count();
-  await from.first().press("Home");
+  await from.first().press("ControlOrMeta+Home");
   await page.keyboard.press("Alt+ArrowDown");
   await expect(from.first()).toHaveValue(second);
   await expect(from.nth(1)).toHaveValue(first);

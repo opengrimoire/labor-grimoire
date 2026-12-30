@@ -32,17 +32,17 @@
 </script>
 
 {#snippet line(group: Group, row: Row)}
-  <li class="flex items-start gap-2 border-t border-rule">
+  <li class="-mx-1.5 flex items-start gap-2">
     <button
       type="button"
-      class="min-h-row min-w-0 grow rounded-control px-1 py-1.5 text-left hover:bg-hover"
+      class="min-h-row min-w-0 grow rounded-control px-1.5 py-1.5 text-left hover:bg-hover"
       onclick={() => {
         ongo(row.position);
       }}
     >
       <span class="line-clamp-2 break-words">{wholeNameOf(row)}</span>
       {#if row.text !== ""}
-        <span class="line-clamp-2 break-words text-text-2">{row.text}</span>
+        <span class="line-clamp-2 break-words text-note text-text-2">{row.text}</span>
       {/if}
       {#if row.reason}
         <span class="block text-note text-text-2">{t.reasons[row.reason]}</span>
@@ -79,7 +79,7 @@
 {#each GROUPS as group (group)}
   {#if groups[group].length > 0}
     <section class="mt-3" aria-labelledby="{id}-{group}">
-      <h2 id="{id}-{group}" class="font-semibold">
+      <h2 id="{id}-{group}" class="text-control font-medium text-text-2">
         {#if group === "filled"}
           <button
             type="button"

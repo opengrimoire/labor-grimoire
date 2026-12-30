@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { askCore, prepareJobs } from "./forms";
 import { addJobs } from "./postings";
+import { showPage } from "./shell";
 
 const JOB = "Baker\nCompany: Pan Nube\n\nRequirements\n- Experience with bread\n";
 
@@ -11,7 +12,7 @@ const text = (page: Page, name: string): Locator => page.getByRole("region", { n
 const day = (page: Page): Locator => page.getByRole("button", { name: /^Sent on/u });
 
 async function openJob(page: Page): Promise<void> {
-  await button(page, "Jobs").first().click();
+  await showPage(page, "Jobs");
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Pan Nube" }).click();
 }
 
@@ -37,7 +38,8 @@ test("a job that was sent shows what was sent, and not the profile of today", as
     changes: [{ change: "write_detail", detail: "name", text: "Somebody Else" }],
     writing: null,
   });
-  await openJob(page);
+  await button(page, "All jobs").click();
+  await page.getByRole("grid").getByRole("row").filter({ hasText: "Pan Nube" }).click();
   await expect(text(page, "CV")).toContainText("Ben Carter CV.pdf");
   await expect(text(page, "CV")).toContainText("ben.carter@example.com");
   await expect(text(page, "CV")).not.toContainText("Somebody Else");

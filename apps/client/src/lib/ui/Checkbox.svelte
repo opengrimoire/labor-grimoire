@@ -17,7 +17,7 @@
 </script>
 
 <label class="flex min-h-6 w-fit cursor-pointer items-start gap-2 pointer-coarse:min-h-control">
-  <span class="relative mt-0.5 grid size-4 shrink-0 place-items-center">
+  <span class="relative mt-1 grid size-4 shrink-0 place-items-center">
     <input
       {...rest}
       type="checkbox"

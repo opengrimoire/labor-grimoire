@@ -6,6 +6,7 @@ import {
   DROP,
   ENTER,
   FREE,
+  BACK,
   JOBS,
   PAINTED,
   patiently,
@@ -141,7 +142,7 @@ async function work({ find, ask }: Visit): Promise<void> {
     await ask("POST", `${await find("[role=grid] tbody tr td:nth-child(2)")}/click`, {});
     await patiently(() => find("[data-page] img"));
     await ask("POST", "/execute/async", { script: PAINTED, args: [] });
-    await ask("POST", `${await find(JOBS)}/click`, {});
+    await ask("POST", `${await find(BACK)}/click`, {});
   }
   const rows = await ask("POST", "/execute/sync", {
     script: `return String(document.querySelectorAll("[role=grid] tbody tr").length);`,
@@ -157,7 +158,7 @@ await withDriver(async () => {
   for (const what of ["start with an empty home", "start with a person and jobs"]) {
     const before = performance.now();
     await visit(app, async (open) => {
-      await patiently(() => open.find("nav button, textarea"), 20);
+      await patiently(() => open.find("[role=tab], textarea"), 20);
       check(what, performance.now() - before, LONGEST_WAIT, "ms");
       if (what.endsWith("jobs")) return;
       await work(open);

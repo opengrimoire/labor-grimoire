@@ -77,7 +77,7 @@ test("a job of a company is saved from its site, and opens from the same button"
   await expect(saved).toBeFocused();
   await saved.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Panadera de turno matutino");
-  await page.getByRole("tab", { name: "Find", exact: true }).first().click();
+  await page.getByRole("button", { name: "Find", exact: true }).click();
   await expect(rows(page)).toHaveCount(2);
   // Undo takes the job away, and the person stays where it was saved.
   await page.getByRole("button", { name: "Undo" }).click();

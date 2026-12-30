@@ -41,7 +41,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <header class="flex h-bar w-full shrink-0 items-center bg-frame" {onwheel} {onmousedown}>
   <TabStrip />
-  <div class="min-w-8 flex-1 self-stretch"></div>
+  <div class="min-w-2 flex-1 self-stretch"></div>
   <div class="flex shrink-0 items-center gap-0.5">
     <IconButton
       framed

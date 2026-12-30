@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addJobs } from "./postings";
+import { closeSettings, openSettings, showPage } from "./shell";
 
 const JOB = [
   "Backend developer",
@@ -24,8 +25,8 @@ async function begin(page: Page): Promise<void> {
   const id = randomUUID();
   await page.goto(`/?page=${id}&person=ben-carter`);
   await addJobs(page, id, [JOB]);
-  await button(page, "Settings").click();
-  await page.getByRole("checkbox", { name: "Offer AI help" }).check();
+  await openSettings(page, "AI help");
+  await page.getByRole("switch", { name: "Offer AI help" }).click();
 }
 
 /** Types a server in its form. */
@@ -41,10 +42,15 @@ async function choose(page: Page, model: string): Promise<void> {
   await expect(settings(page).getByRole("combobox", { name: "Model" })).toContainText(model);
 }
 
-/** Opens the window of a request over the CV of the job. */
-async function reword(page: Page): Promise<void> {
-  await button(page, "Jobs").click();
+/** Closes the settings, and opens the job. */
+async function openJob(page: Page): Promise<void> {
+  await closeSettings(page);
+  await showPage(page, "Jobs");
   await page.getByRole("grid").getByRole("row").filter({ hasText: "Marrow Pay" }).click();
+}
+
+/** Opens the window of a request over the CV of the open job. */
+async function reword(page: Page): Promise<void> {
   await button(page, "Reword with an AI").click();
   await expect(dialog(page)).toBeVisible();
 }
@@ -80,8 +86,9 @@ test("a server is connected in the settings, and its key does not come back", as
   await expect(settings(page).getByRole("combobox", { name: "Model" })).toContainText("Good");
 
   // The page of now has no list, and the model is still there.
-  await button(page, "Profile").click();
-  await button(page, "Settings").click();
+  await closeSettings(page);
+  await showPage(page, "Profile");
+  await openSettings(page, "AI help");
   await button(settings(page), "Disconnect").click();
   await expect(button(settings(page), "Connect")).toBeVisible();
 });
@@ -95,6 +102,7 @@ test("the app sends the text only after a press, and its proposals stand on the 
   await begin(page);
   await connect(page, "https://models.example", KEY);
   await choose(page, "Good");
+  await openJob(page);
   await reword(page);
   await expect(
     dialog(page).getByText(/sends this text to models\.example, for the model Good/u),
@@ -113,6 +121,7 @@ test("a sending can stop, and a useless answer says so and leads to the settings
   await begin(page);
   await connect(page, "https://models.example", KEY);
   await choose(page, "Slow");
+  await openJob(page);
   await reword(page);
   await button(dialog(page), "Send to models.example").click();
   await expect(dialog(page).getByRole("status")).toHaveText(/The model is writing/u);
@@ -124,14 +133,15 @@ test("a sending can stop, and a useless answer says so and leads to the settings
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
 
-  await button(page, "Settings").click();
+  await openSettings(page, "AI help");
   await choose(page, "Chatty");
+  await closeSettings(page);
   await reword(page);
   await button(dialog(page), "Send to models.example").click();
   await expect(dialog(page).getByRole("alert")).toHaveText(/nothing that the app can use/u);
   await button(dialog(page), "Open Settings").click();
-  await expect(dialog(page)).toHaveCount(0);
   await choose(page, "Poor");
+  await closeSettings(page);
   await reword(page);
   await button(dialog(page), "Send to models.example").click();
   await expect(dialog(page).getByRole("alert")).toHaveText(/no credit left/u);

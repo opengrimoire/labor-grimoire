@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { enlargeText, openResume, openReview, TWELVE_JOBS, WITHOUT_JOBS } from "./drafts";
 import { askTravel, prepareJobs } from "./forms";
 import { addJobs, LONG_JOB, posting } from "./postings";
-import { showPage } from "./shell";
+import { openSettings, showPage } from "./shell";
 
 async function openTwoLanguages(page: Page): Promise<void> {
   await page.goto("/?person=daniela-ortiz");
@@ -76,14 +76,21 @@ async function openLetter(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: /^(Save the letter|Guardar la carta)$/u })).toBeVisible();
 }
 
-/** The settings with each of their parts open. */
-async function openSettings(page: Page): Promise<void> {
+/** The part of the settings about the help of an AI, with the help on. */
+async function openHelpSettings(page: Page): Promise<void> {
   await page.goto(`/?person=ben-carter&page=${randomUUID()}`);
-  await goTo(page, /^(Settings|Ajustes)$/u);
-  await page.getByRole("checkbox", { name: /^(Offer AI help|Ofrecer la ayuda de una IA)$/u }).check();
+  await openSettings(page, /^(AI help|Ayuda de IA)$/u);
+  await page.getByRole("switch", { name: /^(Offer AI help|Ofrecer la ayuda de una IA)$/u }).click();
+}
+
+/** The part of the settings about the extension, with the steps to add it. */
+async function openExtensionSettings(page: Page): Promise<void> {
+  await page.goto(`/?person=ben-carter&page=${randomUUID()}`);
+  await openSettings(page, /^(Browser extension|Extensión del navegador)$/u);
   await page.getByRole("button", { name: /^(Prepare the extension|Preparar la extensión)$/u }).click();
   await expect(page.getByText(/“(Developer mode|Modo de desarrollador)”/u)).toBeVisible();
 }
+
 const CASES: readonly (readonly [string, (page: Page) => Promise<unknown>])[] = [
   ["the first page", (page) => page.goto("/")],
   ["a person without jobs", (page) => openResume(page, WITHOUT_JOBS)],
@@ -96,7 +103,8 @@ const CASES: readonly (readonly [string, (page: Page) => Promise<unknown>])[] = 
   ["a search of remote jobs", openRemote],
   ["the page of the day", openToday],
   ["a letter", openLetter],
-  ["the settings", openSettings],
+  ["the settings of the AI help", openHelpSettings],
+  ["the settings of the extension", openExtensionSettings],
 ];
 
 /** The elements whose text goes out of the window or out of their own box. */
@@ -166,5 +174,6 @@ test.describe("in Spanish", () => {
   checkCase("a search of remote jobs", openRemote);
   checkCase("the page of the day", openToday);
   checkCase("a letter", openLetter);
-  checkCase("the settings", openSettings);
+  checkCase("the settings of the AI help", openHelpSettings);
+  checkCase("the settings of the extension", openExtensionSettings);
 });

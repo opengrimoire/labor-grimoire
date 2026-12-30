@@ -102,6 +102,7 @@
 {/if}
 <FileDrop
   ondrop={() => {
+    shell.settings = undefined;
     shell.open("profile");
   }}
 />

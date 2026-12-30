@@ -174,13 +174,15 @@ export class OpenPopup {
   async focused(): Promise<FocusStop> {
     const stop = await this.run(`(() => {
       const one = document.activeElement ?? document.body;
-      // A radio button is invisible, and its row has the line.
+      // A radio button is invisible, and its row has the line. A text field shows its caret.
       const style = getComputedStyle(one.type === "radio" ? one.closest("label") : one);
       return {
         name: (one.ariaLabel ?? one.labels?.[0]?.innerText ?? one.innerText).trim(),
         isPage: one === document.body,
         isRadio: one.type === "radio",
-        isSeen: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0,
+        isSeen:
+          one.matches("input:not([type=radio], [type=checkbox]), textarea") ||
+          (style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0),
       };
     })()`);
     return stop as FocusStop;
