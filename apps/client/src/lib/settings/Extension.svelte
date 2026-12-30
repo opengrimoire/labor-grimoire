@@ -64,7 +64,7 @@
 <svelte:window onfocus={() => void extension.look()} />
 
 {#snippet copied(text: string, name: string)}
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+  <div class="flex items-center gap-3">
     <code data-text class="min-w-0 font-mono text-note break-all select-all">{text}</code>
     <Button
       kind="quiet"
