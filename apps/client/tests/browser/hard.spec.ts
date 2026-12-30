@@ -148,6 +148,8 @@ async function seriousProblems(page: Page): Promise<unknown[]> {
 function checkCase(name: string, open: (page: Page) => Promise<unknown>): void {
   for (const isLarge of [false, true]) {
     test(`${name} fits in every window${isLarge ? ", with text at 200%" : ""}`, async ({ page }) => {
+      // axe reads the page four times, and a long page takes it some seconds each time.
+      test.slow();
       if (isLarge) await enlargeText(page);
       await open(page);
       for (const width of [1440, 1024, 640]) {
