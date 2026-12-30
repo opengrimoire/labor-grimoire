@@ -1,0 +1,28 @@
+[package]
+name = "lg-host"
+description = "Messages between the browser extension and the app, and the program that carries them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "labor-host"
+path = "src/main.rs"
+
+[dependencies]
+getrandom.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-std", "io-util", "net"] }
+
+[dev-dependencies]
+base64.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

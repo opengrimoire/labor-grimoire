@@ -1,0 +1,13 @@
+{
+  "https://casanube.example.mx/vacantes/panadera": { "file": "casa-nube-panadera.html" },
+  "https://casanube.example.mx/vacantes/almacen": { "file": "casa-nube-almacen.html" },
+  "https://casanube.example.mx/entrar": { "file": "casa-nube-entrar.html" },
+  "https://himalayas.app/jobs/api/search?sort=recent&page=1&q=soporte&country=MX": { "file": "himalayas-soporte-1.json" },
+  "https://himalayas.app/jobs/api/search?sort=recent&page=2&q=soporte&country=MX": { "file": "himalayas-soporte-2.json" },
+  "https://himalayas.app/jobs/api/companies/casa-nube/jobs/agente-de-soporte": { "file": "himalayas-agente.json" },
+  "https://api.lever.co/v0/postings/casa-nube?mode=json": { "file": "lever-casa-nube.json" },
+  "https://api.lever.co/v0/postings/casa-nube/panadera": { "file": "lever-casa-nube-panadera.json" },
+  "https://api.lever.co/v0/postings/nube-lenta?mode=json": "busy",
+  "https://busy.example.com/jobs/1": "busy",
+  "https://silent.example.com/jobs/1": "silent"
+}

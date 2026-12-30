@@ -1,0 +1,165 @@
+{
+  "id": "ben-carter",
+  "person": {
+    "name": "Ben Carter",
+    "email": "ben.carter@example.com",
+    "phone": "+1 512 555 0142",
+    "place": "Austin, Texas",
+    "country": "US",
+    "links": [
+      { "label": "Code", "url": "https://example.org/bencarter" },
+      { "label": "Website", "url": "https://example.com/ben-carter" }
+    ]
+  },
+  "languages": ["en"],
+  "introductions": [
+    {
+      "id": "i1",
+      "direction": "backend",
+      "words": { "en": "Backend developer with nine years in software, most of them building APIs and data-heavy services in Python, TypeScript and PostgreSQL." }
+    },
+    {
+      "id": "i2",
+      "direction": "full stack",
+      "words": { "en": "Full stack developer who likes small teams, clear writing and products that people use every day at work." }
+    }
+  ],
+  "entries": [
+    {
+      "id": "e1",
+      "kind": "job",
+      "organization": "Larkfield Freight Software",
+      "role": { "en": "Senior software engineer" },
+      "place": "Austin, Texas",
+      "start": "2023-09",
+      "end": "current",
+      "facts": [
+        { "id": "f1", "words": { "en": "Lead the design of the shipment tracking service, which handles about 6 million carrier events a day." }, "starred": true },
+        { "id": "f2", "words": { "en": "Split the tracking module out of a Django monolith into its own FastAPI service without downtime." } },
+        { "id": "f3", "words": { "en": "Cut the slowest dispatch board query from 9 seconds to 300 milliseconds with partial indexes and a rewritten join." }, "starred": true },
+        { "id": "f4", "words": { "en": "Moved event intake from cron jobs to Kafka so customers see updates in seconds instead of minutes." } },
+        { "id": "f5", "words": { "en": "Mentor two junior developers with weekly pairing sessions and written code review." } },
+        { "id": "f6", "words": { "en": "Share an on-call rotation of five people and write the postmortem after each serious incident." } },
+        { "id": "f7", "words": { "en": "Join calls with large customers to explain API changes and collect integration problems." } },
+        { "id": "f8", "words": { "en": "Run the office chili cook-off and the monthly board game night." } }
+      ]
+    },
+    {
+      "id": "e2",
+      "kind": "job",
+      "organization": "Pennywhistle Health",
+      "role": { "en": "Software engineer" },
+      "place": "Remote",
+      "start": "2020-10",
+      "end": "2023-08",
+      "facts": [
+        { "id": "f9", "words": { "en": "Built the claims submission API in Python and connected it to three insurance clearinghouses." }, "starred": true },
+        { "id": "f10", "words": { "en": "Reduced rejected claims from 14% to 5% by validating forms before submission." }, "starred": true },
+        { "id": "f11", "words": { "en": "Wrote the audit log for access to patient records and helped the team pass its first HIPAA review." } },
+        { "id": "f12", "words": { "en": "Developed billing screens in React and TypeScript with a designer and two nurses as testers." } },
+        { "id": "f13", "words": { "en": "Set up GitHub Actions pipelines that took releases from once every two weeks to several times a day." } },
+        { "id": "f14", "words": { "en": "Raised test coverage of the billing code from almost nothing to 80% with pytest." } },
+        { "id": "f15", "words": { "en": "Interviewed about 25 candidates and rewrote the take-home exercise to fit in two hours." } }
+      ]
+    },
+    {
+      "id": "e3",
+      "kind": "job",
+      "organization": "Tallgrass Point of Sale",
+      "role": { "en": "Full stack developer" },
+      "place": "Round Rock, Texas",
+      "start": "2018-11",
+      "end": "2020-09",
+      "facts": [
+        { "id": "f16", "words": { "en": "Maintained the inventory module used by 700 independent stores, in Node.js and PostgreSQL." } },
+        { "id": "f17", "words": { "en": "Added an offline mode to the checkout app so stores could keep selling when the internet failed." } },
+        { "id": "f18", "words": { "en": "Integrated two card payment processors and handled refunds, retries and duplicate charges." } },
+        { "id": "f19", "words": { "en": "Moved 40 servers from a rented rack to AWS with another engineer, using Terraform." } },
+        { "id": "f20", "words": { "en": "Answered escalated support tickets one day a week and turned repeated questions into help articles." } }
+      ]
+    },
+    {
+      "id": "e4",
+      "kind": "job",
+      "organization": "Cobalt Heron Studio",
+      "role": { "en": "Junior web developer" },
+      "place": "Austin, Texas",
+      "start": "2017-06",
+      "end": "2018-10",
+      "facts": [
+        { "id": "f21", "words": { "en": "Built 12 marketing sites for local clients with WordPress, PHP and plain JavaScript." } },
+        { "id": "f22", "words": { "en": "Fixed accessibility problems on a city library site so it worked with screen readers." } },
+        { "id": "f23", "words": { "en": "Presented weekly demos to clients and estimated the work for change requests." } }
+      ]
+    },
+    {
+      "id": "e5",
+      "kind": "project",
+      "organization": "quillfence",
+      "role": { "en": "Creator and maintainer" },
+      "place": "Open source",
+      "start": "2019-03",
+      "end": "current",
+      "facts": [
+        { "id": "f24", "words": { "en": "Command line tool in Rust that checks code samples inside Markdown files, with 2,300 stars." }, "starred": true },
+        { "id": "f25", "words": { "en": "Reviewed and merged changes from 41 outside contributors." } },
+        { "id": "f26", "words": { "en": "Wrote the full user guide and a tutorial for first-time contributors." } }
+      ]
+    },
+    {
+      "id": "e6",
+      "kind": "project",
+      "organization": "pg-lanternfish",
+      "role": { "en": "Contributor" },
+      "place": "Open source",
+      "start": "2022",
+      "end": "2024",
+      "facts": [
+        { "id": "f27", "words": { "en": "Added lock wait reports to this PostgreSQL monitoring extension and fixed a memory leak in C." } }
+      ]
+    },
+    {
+      "id": "e7",
+      "kind": "volunteer",
+      "organization": "Eastside Code Saturdays",
+      "role": { "en": "Volunteer instructor" },
+      "place": "Austin, Texas",
+      "start": "2022-01",
+      "end": "2024-05",
+      "facts": [
+        { "id": "f28", "words": { "en": "Taught beginner Python to groups of 10 to 15 teenagers twice a month." } }
+      ]
+    },
+    {
+      "id": "e8",
+      "kind": "study",
+      "organization": "Cedar Bluffs State University",
+      "role": { "en": "B.S. in Computer Science" },
+      "place": "Cedar Bluffs, Texas",
+      "start": "2013-08",
+      "end": "2017-05",
+      "facts": [
+        { "id": "f29", "words": { "en": "Graduated with honors and a senior project on bus route prediction." } },
+        { "id": "f30", "words": { "en": "Played trombone in the marching band for all four years." } }
+      ]
+    }
+  ],
+  "facts": [
+    { "id": "s1", "kind": "skill", "words": { "en": "Python (Django, FastAPI)" }, "starred": true },
+    { "id": "s2", "kind": "skill", "words": { "en": "TypeScript and Node.js" }, "starred": true },
+    { "id": "s3", "kind": "skill", "words": { "en": "PostgreSQL" }, "starred": true },
+    { "id": "s4", "kind": "skill", "words": { "en": "React" } },
+    { "id": "s5", "kind": "skill", "words": { "en": "Kafka" } },
+    { "id": "s6", "kind": "skill", "words": { "en": "AWS (ECS, RDS, S3, Lambda)" } },
+    { "id": "s7", "kind": "skill", "words": { "en": "Docker" } },
+    { "id": "s8", "kind": "skill", "words": { "en": "Terraform" } },
+    { "id": "s9", "kind": "skill", "words": { "en": "Rust" } },
+    { "id": "s10", "kind": "skill", "words": { "en": "Datadog and OpenTelemetry" } },
+    { "id": "s11", "kind": "skill", "words": { "en": "Technical writing" } },
+    { "id": "s12", "kind": "skill", "words": { "en": "WordPress and PHP" } },
+    { "id": "s13", "kind": "skill", "words": { "en": "Home beer brewing" } },
+    { "id": "l1", "kind": "language", "language": "en", "level": "native", "words": { "en": "Native English" } },
+    { "id": "l2", "kind": "language", "language": "es", "level": "A2", "words": { "en": "Basic Spanish" } },
+    { "id": "c1", "kind": "certificate", "organization": "Amazon Web Services", "date": "2021-11", "words": { "en": "AWS Certified Developer, Associate (expired in 2024)" } }
+  ]
+}

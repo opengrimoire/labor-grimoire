@@ -1,0 +1,15 @@
+[
+  { "host": "www.linkedin.com", "site": "LinkedIn" },
+  { "host": "mx.linkedin.com", "site": "LinkedIn" },
+  { "host": "lnkd.in", "site": "LinkedIn" },
+  { "host": "www.occ.com.mx", "site": "OCC" },
+  { "host": "mx.computrabajo.com", "site": "Computrabajo" },
+  { "host": "www.computrabajo.com.mx", "site": "Computrabajo" },
+  { "host": "mx.indeed.com", "site": "Indeed" },
+  { "host": "www.indeed.com.mx", "site": "Indeed" },
+  { "host": "indeed.com", "site": "Indeed" },
+  { "host": "notindeed.com", "site": null },
+  { "host": "occ.com", "site": null },
+  { "host": "linkedin-jobs.example.com", "site": null },
+  { "host": "jobs.lever.co", "site": null }
+]

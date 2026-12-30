@@ -1,0 +1,27 @@
+[package]
+name = "lg-sources"
+description = "The network of the app: public sites with jobs, the boards of companies, and the server of a model."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+html5ever.workspace = true
+jiff = { workspace = true, features = ["std"] }
+lg-core.workspace = true
+quick-xml.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["net"] }
+url.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "test-util"] }
+
+[lints]
+workspace = true

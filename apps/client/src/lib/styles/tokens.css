@@ -1,0 +1,143 @@
+/*
+ * Every color, size and shape of the interface. Components use these names and never a value of their own.
+ * The names of Tailwind that we do not want are removed, so a class with one of them has no effect.
+ * The colors, the sizes and the font are those of Ganbaru, so the apps look like one family.
+ */
+@theme static {
+  --color-*: initial;
+  --font-*: initial;
+  --font-weight-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+
+  /* The frame of the window, with the tabs */
+  --color-frame: #eeeef1;
+  --color-frame-hover: #e0e0e5;
+  /* What a tab shows, and the hairline around it */
+  --color-surface: #ffffff;
+  --color-edge: #dddde2;
+  /* The tab that is open, and dialogs */
+  --color-card: #ffffff;
+  /* The parts of a dialog that hold rows of settings */
+  --color-panel: #fafafb;
+  /* Menus and everything else that floats */
+  --color-raised: #ffffff;
+  /* What has the pointer or the keyboard, and a button that is on */
+  --color-hover: #e8e8ed;
+  /* Over the page, behind a dialog */
+  --color-scrim: rgb(0 0 0 / 0.45);
+  /* Lines */
+  --color-rule: rgb(0 0 20 / 0.1);
+  --color-rule-strong: #8c8c98;
+  /* Words */
+  --color-text: #17171f;
+  --color-text-2: #676772;
+  /* The one action that goes on, and a switch that is on */
+  --color-primary: #404048;
+  --color-on-primary: #f4f4f7;
+  /* What takes something away for good */
+  --color-danger: #d93b3b;
+  --color-on-danger: #ffffff;
+  /* What the app proposes, and the words that it points to. No other thing has a color. */
+  --color-pencil: #2563eb;
+  --color-pencil-soft: #e6edfd;
+  /* A tooltip has the colors of the other theme */
+  --color-tip: #27282a;
+  --color-on-tip: #ececf2;
+  --color-thumb: #dcdce2;
+  --color-selection: rgb(37 99 235 / 0.28);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Noto Sans Mono", monospace;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* The root has 15 px, so these are 20, 14, 14, 13 and 12.5 px */
+  --text-name: 1.333333rem;
+  --text-name--line-height: 1.733333rem;
+  --text-title: 0.933333rem;
+  --text-title--line-height: 1.4rem;
+  --text-body: 0.933333rem;
+  --text-body--line-height: 1.4rem;
+  --text-control: 0.866667rem;
+  --text-control--line-height: 1.266667rem;
+  --text-note: 0.833333rem;
+  --text-note--line-height: 1.2rem;
+
+  /* Steps of a quarter of the root */
+  --spacing: 0.25rem;
+  /* A control and a row of a menu, a row of a table, the row of tools of a page, and the bar of the window */
+  --spacing-control: 1.866667rem;
+  --spacing-row: 2.4rem;
+  --spacing-tools: 2.666667rem;
+  --spacing-bar: 2.266667rem;
+  /* The frame that shows around a page */
+  --spacing-gap: 0.4rem;
+  --container-prose: 68ch;
+
+  --radius-small: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-page: 0.533333rem;
+  --radius-float: 0.75rem;
+  --shadow-float: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: ease-out;
+}
+
+/* A page of a document is white in both themes, so the marks on it always have the light colors. */
+[data-page] {
+  --color-text: #17171f;
+  --color-pencil: #2563eb;
+  --color-pencil-soft: #e6edfd;
+}
+
+/* The app sets the attribute on the root element, also when the theme follows the system. */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-frame: #151518;
+  --color-frame-hover: #2a2b2f;
+  --color-surface: #1f2023;
+  --color-edge: #232326;
+  --color-card: #2e2f31;
+  --color-panel: #28292b;
+  --color-raised: #353638;
+  --color-hover: #3b3b3f;
+  --color-rule: rgb(255 255 255 / 0.1);
+  --color-rule-strong: #707080;
+  --color-text: #ececf2;
+  --color-text-2: #a5a5b1;
+  --color-primary: #ececf2;
+  --color-on-primary: #27282a;
+  --color-danger: #d93b3b;
+  --color-on-danger: #ffffff;
+  --color-pencil: #8bbafc;
+  --color-pencil-soft: #26344e;
+  --color-tip: #f4f4f7;
+  --color-on-tip: #17171f;
+  --color-thumb: #44454a;
+  --color-selection: rgb(96 165 250 / 0.38);
+}
+
+/* A finger needs a larger target than a pointer. */
+@media (any-pointer: coarse) and (any-hover: none) {
+  :root {
+    --spacing-row: 2.933333rem;
+    --spacing-control: 2.933333rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --default-transition-duration: 0ms;
+  }
+}

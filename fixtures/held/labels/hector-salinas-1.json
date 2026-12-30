@@ -1,0 +1,18 @@
+{
+  "job": "hector-salinas-1",
+  "person": "hector-salinas",
+  "posting": { "title": "reclutador/a", "company": null, "place": "Toluca centro", "salary": "$11,500 libres más bono por ingreso", "contract": null, "language": "es", "signs": [] },
+  "requirements": [
+    { "quote": "Reclutamiento masivo de operarios", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f6", "f21"] },
+    { "quote": "1 año de experiencia mínimo", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f6", "f21"] },
+    { "quote": "manejo de bolsas de trabajo", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "redes", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "le guste salir a volantear", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "L a V de 9 a 6", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f3", "f6", "f21", "s6"],
+    "may": ["f2", "f4", "f5", "f8", "f9", "f20", "f22", "f25", "s2", "s4", "s5", "s7", "l1", "c1", "k2"],
+    "not": ["f7", "f10", "f11", "f12", "f13", "f14", "f15", "f16", "f17", "f18", "f19", "f23", "f24", "s1", "s3", "s8", "s9", "l2", "c2", "k1"]
+  }
+}

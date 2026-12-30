@@ -1,0 +1,33 @@
+{
+  "job": "sofia-ramirez-3",
+  "person": "sofia-ramirez",
+  "posting": { "title": "auxiliar administrativo/a", "company": "Despacho Contable Montaño Beltrán", "place": "Zona Rio", "salary": "1,900 por semana", "contract": null, "language": "es", "signs": ["age", "gender"] },
+  "requirements": [
+    { "quote": "medio tiempo en las mañanas de 8:30 a 1:30 de lunes a viernes", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1"] },
+    { "quote": "un sabado al mes en temporada de declaraciones", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "contestar tel y whatsapp de clientes", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8"] },
+    { "quote": "agendar citas", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "archivar", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "escanear y capturar facturas en hojas de calculo", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f7", "f9"] },
+    { "quote": "ir al banco de vez en cuando", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "conciliar los movimientos", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["c1"] },
+    { "quote": "ayudarnos con el face del despacho", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s3"] },
+    { "quote": "estudie administracion, contabilidad o carrera a fin", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1"] },
+    { "quote": "de 4to semestre pa arriba", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1"] },
+    { "quote": "puntual", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "ordenada con los papeles", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f9"] },
+    { "quote": "buena ortografia", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "le guste tratar con la gente", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8"] },
+    { "quote": "maneje excel mas o menos bien", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s1", "f4"] },
+    { "quote": "contpaqi", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "la pagina del SAT", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "mujer de preferencia", "kind": "condition", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "de 18 a 28 años", "kind": "condition", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "algo de ingles", "kind": "condition", "weight": "wanted", "state": "shown", "facts": ["l2"] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f4", "f7", "f8", "f9", "s1", "s3", "l2", "c1"],
+    "may": ["f3", "f5", "f6", "s2", "l1"],
+    "not": ["f10", "s4"]
+  }
+}

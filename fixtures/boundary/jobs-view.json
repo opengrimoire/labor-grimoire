@@ -1,0 +1,27 @@
+{
+  "jobs": [
+    {
+      "id": "j1",
+      "added": "2026-03-10",
+      "opening": "🍳 Cocinera de línea",
+      "about": {
+        "title": "Cocinera de línea",
+        "company": "Casa Nube",
+        "place": "Puebla, Puebla",
+        "salary": "$12,000 a $14,000 mensuales",
+        "contract": "Tiempo indeterminado",
+        "posted": null,
+        "address": "",
+        "language": "es"
+      },
+      "state": "sent",
+      "can": ["talk", "close", "back"],
+      "failed": null,
+      "sent": "2026-03-09",
+      "next": "2026-03-16",
+      "closed": null
+    }
+  ],
+  "can_undo": true,
+  "can_redo": false
+}

@@ -1,0 +1,30 @@
+{
+  "job": "ben-carter-1",
+  "person": "ben-carter",
+  "posting": { "title": "Developer Advocate, Payments Platform", "company": "Marrowbone Pay", "place": "Austin, TX or Denver, CO", "salary": "$150,000 - $175,000 + equity", "contract": null, "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "hybrid, 2 days in office", "kind": "condition", "weight": "required", "state": "unclear", "facts": [] },
+    { "quote": "Rebuild our quickstart guides for Python, Node and Ruby", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f26", "s1", "s2"] },
+    { "quote": "Record short videos", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "argue on behalf of developers", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f7", "f20"] },
+    { "quote": "Run office hours for customers in the middle of an integration", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f7"] },
+    { "quote": "5+ years building software professionally", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1", "f9", "f16"] },
+    { "quote": "real production experience in at least two languages our customers use", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f9", "f16", "s1", "s2"] },
+    { "quote": "consumed a payments API or something equally unforgiving", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f18"] },
+    { "quote": "you know why idempotency keys exist", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f18"] },
+    { "quote": "You write clearly", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f20", "f26", "s11"] },
+    { "quote": "Public speaking experience", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f23", "f28"] },
+    { "quote": "links to recorded talks", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "travel up to 30% of the time, including a few weekends", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "An audience of some kind", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f24"] },
+    { "quote": "Previous time in developer relations, solutions engineering or teaching", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f28"] },
+    { "quote": "Working knowledge of PCI DSS", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "Portuguese or Spanish", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["l2"] },
+    { "quote": "authorized to work in the United States", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f7", "f9", "f16", "f18", "f20", "f23", "f24", "f26", "f28", "s1", "s2", "s11", "l2"],
+    "may": ["f2", "f3", "f4", "f5", "f6", "f10", "f11", "f12", "f13", "f15", "f17", "f22", "f25", "f27", "f29", "s3", "s4", "s5", "s6", "s7", "s9", "l1"],
+    "not": ["f8", "f14", "f19", "f21", "f30", "s8", "s10", "s12", "s13", "c1"]
+  }
+}

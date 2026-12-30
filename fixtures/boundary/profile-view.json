@@ -1,0 +1,244 @@
+{
+  "dossier": {
+    "profile": {
+      "id": "p1",
+      "person": {
+        "name": "Lucía Ferrer",
+        "email": "lucia.ferrer@example.com",
+        "phone": "+52 33 5550 0142",
+        "place": "Guadalajara, Jalisco",
+        "country": "MX",
+        "links": [{ "label": "Portfolio", "url": "https://example.com/lucia" }]
+      },
+      "languages": ["es", "en"],
+      "introductions": [
+        {
+          "id": "i1",
+          "direction": "front desk",
+          "words": { "es": "Recepcionista con cinco años de experiencia.", "en": "Receptionist for five years." },
+          "state": "confirmed",
+          "origin": { "from": "proposal" }
+        }
+      ],
+      "entries": [
+        {
+          "id": "e1",
+          "kind": "job",
+          "organization": "Hotel Mirador",
+          "role": { "es": "Recepcionista", "en": "Receptionist" },
+          "place": "Zapopan, Jalisco",
+          "start": "2021-03-15",
+          "end": "current",
+          "facts": [
+            {
+              "id": "f1",
+              "kind": "statement",
+              "words": { "es": "Registré hasta 80 llegadas al día" },
+              "starred": true,
+              "state": "draft",
+              "origin": { "from": "file", "name": "cv.pdf", "words": "Registré hasta 80 llegadas al día" }
+            },
+            {
+              "id": "f2",
+              "kind": "statement",
+              "words": { "es": "Registré hasta 80 llegadas al día.", "en": "I registered up to 80 arrivals a day" },
+              "starred": false,
+              "state": "confirmed",
+              "origin": { "from": "typed" }
+            }
+          ],
+          "state": "draft",
+          "origin": { "from": "file", "name": "cv.pdf", "words": "Hotel Mirador, Recepcionista" }
+        },
+        {
+          "id": "e2",
+          "kind": "study",
+          "organization": "Universidad del Valle Verde",
+          "role": {},
+          "place": "",
+          "start": "2019",
+          "end": "2018-06",
+          "facts": [],
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "e3",
+          "kind": "volunteer",
+          "organization": "Huerto del barrio",
+          "role": {},
+          "place": "",
+          "start": null,
+          "end": null,
+          "facts": [],
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "e4",
+          "kind": "job",
+          "organization": "Café Tres Ríos",
+          "role": {},
+          "place": "",
+          "start": null,
+          "end": "2017",
+          "facts": [],
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "e5",
+          "kind": "job",
+          "organization": "Papelería Olmo",
+          "role": {},
+          "place": "",
+          "start": "2015",
+          "end": null,
+          "facts": [],
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "e6",
+          "kind": "project",
+          "organization": "Blog de recetas",
+          "role": {},
+          "place": "",
+          "start": null,
+          "end": null,
+          "facts": [],
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "e7",
+          "kind": "course",
+          "organization": "Escuela Abierta",
+          "role": { "es": "Curso de Excel", "en": "Excel course" },
+          "place": "",
+          "start": "2020-02",
+          "end": "2020-02",
+          "facts": [],
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        }
+      ],
+      "facts": [
+        {
+          "id": "s1",
+          "kind": "skill",
+          "words": { "es": "Excel" },
+          "starred": false,
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "l1",
+          "kind": "language",
+          "language": "es",
+          "level": "native",
+          "words": { "es": "Español nativo" },
+          "starred": false,
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "l2",
+          "kind": "language",
+          "language": "nah",
+          "level": null,
+          "words": { "es": "Náhuatl" },
+          "starred": false,
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "c1",
+          "kind": "certificate",
+          "organization": "Cruz Azul",
+          "date": "2024-05",
+          "words": { "es": "Primeros auxilios" },
+          "starred": false,
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        },
+        {
+          "id": "k1",
+          "kind": "license",
+          "words": { "es": "Licencia de conducir tipo B" },
+          "starred": false,
+          "state": "confirmed",
+          "origin": { "from": "typed" }
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "id": "r1",
+        "name": "cv.pdf",
+        "language": "es",
+        "lines": ["Lucía Ferrer", "Hotel Mirador, Recepcionista", "Registré hasta 80 llegadas al día"],
+        "sources": { "e1": [1], "f1": [2] },
+        "unsure_names": ["e1"],
+        "open": [
+          { "id": "m1", "kind": "detail", "detail": "phone", "text": "33 5550 0199", "lines": [0] },
+          { "id": "m2", "kind": "unplaced", "text": "Referencias disponibles", "lines": [] },
+          {
+            "id": "m3",
+            "kind": "differs",
+            "of": "e2",
+            "difference": { "field": "dates", "start": "2014-08", "end": null },
+            "lines": [1]
+          },
+          {
+            "id": "m4",
+            "kind": "differs",
+            "of": "e2",
+            "difference": { "field": "place", "text": "Tlaquepaque" },
+            "lines": []
+          },
+          {
+            "id": "m5",
+            "kind": "differs",
+            "of": "e2",
+            "difference": { "field": "role", "language": "es", "text": "Licenciatura en Turismo" },
+            "lines": []
+          },
+          {
+            "id": "m6",
+            "kind": "differs",
+            "of": "l2",
+            "difference": { "field": "level", "level": "B1" },
+            "lines": []
+          },
+          {
+            "id": "m8",
+            "kind": "differs",
+            "of": "c1",
+            "difference": { "field": "certificate", "organization": "Cruz Roja", "date": "2023-03" },
+            "lines": []
+          },
+          {
+            "id": "m7",
+            "kind": "differs",
+            "of": "s1",
+            "difference": { "field": "words", "language": "en", "text": "Excel" },
+            "lines": []
+          }
+        ]
+      }
+    ]
+  },
+  "order": ["e1", "e7", "e2", "e4", "e5", "e3", "e6"],
+  "notes": [
+    { "about": "e1", "says": "no_words", "language": "en", "of": ["f1"] },
+    { "about": "f2", "says": "looks_like", "other": "f1" },
+    { "about": "e2", "says": "reversed" },
+    { "about": "e3", "says": "no_dates" },
+    { "about": "e4", "says": "no_start" },
+    { "about": "e5", "says": "no_end" },
+    { "about": "l1", "says": "no_words", "language": "en", "of": ["l1", "l2"] }
+  ],
+  "can_undo": false,
+  "can_redo": false
+}

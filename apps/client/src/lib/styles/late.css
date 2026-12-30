@@ -1,0 +1,10 @@
+/* What tells that something takes a while. It appears only when it does. */
+@utility late {
+  animation: late 200ms step-end;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}

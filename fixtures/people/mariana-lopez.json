@@ -1,0 +1,277 @@
+{
+  "id": "mariana-lopez",
+  "person": {
+    "name": "Mariana López Tecuapetla",
+    "email": "mariana.lopez@example.com",
+    "phone": "+52 222 555 0118",
+    "place": "Puebla, Puebla",
+    "country": "MX",
+    "links": [{ "label": "LinkedIn", "url": "https://example.com/in/mariana-lopez-enfermeria" }]
+  },
+  "languages": ["es", "en"],
+  "introductions": [
+    {
+      "id": "i1",
+      "direction": "hospital nursing",
+      "words": {
+        "es": "Enfermera con experiencia en hospitalización de adultos, primer nivel de atención y coordinación de turno nocturno.",
+        "en": "Nurse with experience in adult inpatient care, primary care and night shift coordination."
+      }
+    },
+    {
+      "id": "i2",
+      "direction": "patient education",
+      "words": {
+        "es": "Enfermera que disfruta enseñar a pacientes y familias a cuidar enfermedades crónicas en casa.",
+        "en": "Nurse who enjoys teaching patients and families to manage chronic illness at home."
+      }
+    }
+  ],
+  "entries": [
+    {
+      "id": "e1",
+      "kind": "job",
+      "organization": "Hospital San Telmo de Puebla",
+      "role": { "es": "Enfermera responsable de turno nocturno", "en": "Night shift charge nurse" },
+      "place": "Puebla, Puebla",
+      "start": "2025-01",
+      "end": "current",
+      "facts": [
+        {
+          "id": "f1",
+          "words": {
+            "es": "Coordino a 7 enfermeras y 2 camilleros en un piso de 32 camas de medicina interna.",
+            "en": "I coordinate 7 nurses and 2 orderlies on a 32-bed internal medicine floor."
+          },
+          "starred": true
+        },
+        {
+          "id": "f2",
+          "words": {
+            "es": "Asigno pacientes según su gravedad y cubro las ausencias del turno.",
+            "en": "I assign patients by severity and cover absences on the shift."
+          }
+        },
+        {
+          "id": "f3",
+          "words": {
+            "es": "Reviso el carro rojo cada noche y registro lo que falta o caduca.",
+            "en": "I check the crash cart every night and record what is missing or expiring."
+          }
+        },
+        {
+          "id": "f4",
+          "words": {
+            "es": "Elaboro el rol mensual de guardias en Excel para todo el piso.",
+            "en": "I prepare the monthly shift schedule in Excel for the whole floor."
+          }
+        },
+        {
+          "id": "f5",
+          "words": {
+            "es": "Organicé el intercambio de regalos y la cena de fin de año del turno nocturno.",
+            "en": "I organized the gift exchange and year-end dinner for the night shift."
+          }
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "kind": "job",
+      "organization": "Hospital San Telmo de Puebla",
+      "role": { "es": "Enfermera general", "en": "Staff nurse" },
+      "place": "Puebla, Puebla",
+      "start": "2022-03",
+      "end": "2024-12",
+      "facts": [
+        {
+          "id": "f6",
+          "words": {
+            "es": "Atendí de 8 a 10 pacientes adultos por turno en medicina interna y cirugía general.",
+            "en": "I cared for 8 to 10 adult patients per shift in internal medicine and general surgery."
+          },
+          "starred": true
+        },
+        {
+          "id": "f7",
+          "words": {
+            "es": "Preparé y administré medicamentos por vía intravenosa, intramuscular y subcutánea con doble verificación.",
+            "en": "I prepared and gave intravenous, intramuscular and subcutaneous medication with a double check."
+          }
+        },
+        {
+          "id": "f8",
+          "words": {
+            "es": "Instalé catéteres venosos periféricos y sondas vesicales, y cuidé catéteres centrales.",
+            "en": "I placed peripheral IV lines and urinary catheters, and cared for central lines."
+          }
+        },
+        {
+          "id": "f9",
+          "words": {
+            "es": "Registré signos vitales, balance de líquidos y notas de enfermería en el expediente electrónico del hospital.",
+            "en": "I recorded vital signs, fluid balance and nursing notes in the electronic record of the hospital."
+          }
+        },
+        {
+          "id": "f10",
+          "words": {
+            "es": "Participé en un proyecto que bajó las caídas de pacientes de 11 a 4 en un año.",
+            "en": "I took part in a project that cut patient falls from 11 to 4 in one year."
+          },
+          "starred": true
+        },
+        {
+          "id": "f11",
+          "words": {
+            "es": "Orienté a 6 enfermeras de nuevo ingreso durante sus primeras cuatro semanas.",
+            "en": "I guided 6 newly hired nurses during their first four weeks."
+          }
+        },
+        {
+          "id": "f12",
+          "words": {
+            "es": "Cubrí 5 semanas en terapia intermedia, con pacientes en monitoreo cardiaco continuo.",
+            "en": "I covered 5 weeks in the step-down unit, with patients on continuous cardiac monitoring."
+          }
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "kind": "job",
+      "organization": "Clínica Familiar Los Fresnos",
+      "role": { "es": "Enfermera de consulta externa", "en": "Outpatient clinic nurse" },
+      "place": "San Pedro Cholula, Puebla",
+      "start": "2018-09",
+      "end": "2021-05",
+      "facts": [
+        {
+          "id": "f13",
+          "words": {
+            "es": "Recibí y clasifiqué a unos 40 pacientes diarios antes de la consulta.",
+            "en": "I received and triaged about 40 patients a day before their appointment."
+          }
+        },
+        {
+          "id": "f14",
+          "words": {
+            "es": "Di pláticas semanales sobre diabetes e hipertensión a grupos de 15 personas.",
+            "en": "I gave weekly talks on diabetes and high blood pressure to groups of 15 people."
+          }
+        },
+        {
+          "id": "f15",
+          "words": {
+            "es": "Di seguimiento por teléfono a pacientes crónicos que faltaban a su cita.",
+            "en": "I followed up by phone with chronic patients who missed their appointment."
+          }
+        },
+        {
+          "id": "f16",
+          "words": {
+            "es": "Apliqué vacunas y cuidé la red de frío, sin pérdidas de biológico en dos años.",
+            "en": "I gave vaccines and looked after the cold chain, with no vaccine losses in two years."
+          }
+        },
+        {
+          "id": "f17",
+          "words": {
+            "es": "Hice el inventario y los pedidos de material de curación con tres proveedores.",
+            "en": "I handled inventory and orders of wound care supplies with three vendors."
+          }
+        },
+        {
+          "id": "f18",
+          "words": {
+            "es": "Cobré consultas y contesté el conmutador cuando faltaba la recepcionista.",
+            "en": "I took payments and answered the switchboard when the receptionist was away."
+          }
+        }
+      ]
+    },
+    {
+      "id": "e4",
+      "kind": "volunteer",
+      "organization": "Centro de Salud Rural Ocotepec del Monte",
+      "role": { "es": "Pasante de servicio social", "en": "Social service intern" },
+      "place": "Ocotepec del Monte, Puebla",
+      "start": "2017-08",
+      "end": "2018-07",
+      "facts": [
+        {
+          "id": "f19",
+          "words": {
+            "es": "Visité casas en cuatro comunidades para control prenatal, vacunación y curaciones.",
+            "en": "I visited homes in four communities for prenatal checks, vaccination and wound care."
+          }
+        },
+        {
+          "id": "f20",
+          "words": {
+            "es": "Trabajé con una intérprete de náhuatl para explicar tratamientos a personas mayores.",
+            "en": "I worked with a Nahuatl interpreter to explain treatments to older people."
+          }
+        }
+      ]
+    },
+    {
+      "id": "e5",
+      "kind": "study",
+      "organization": "Universidad Valle de Atoyac",
+      "role": { "es": "Licenciatura en Enfermería", "en": "Bachelor's degree in Nursing" },
+      "place": "Puebla, Puebla",
+      "start": "2013",
+      "end": "2017",
+      "facts": [
+        {
+          "id": "f21",
+          "words": {
+            "es": "Me titulé con una tesis sobre apego al tratamiento en adultos con diabetes tipo 2.",
+            "en": "I graduated with a thesis on treatment adherence in adults with type 2 diabetes."
+          }
+        },
+        {
+          "id": "f22",
+          "words": {
+            "es": "Jugué en el equipo de voleibol de la facultad durante tres años.",
+            "en": "I played on the volleyball team of the school for three years."
+          }
+        }
+      ]
+    },
+    {
+      "id": "e6",
+      "kind": "course",
+      "organization": "Instituto Poblano de Cuidados Clínicos",
+      "role": { "es": "Diplomado en manejo de heridas y estomas", "en": "Diploma course in wound and ostomy care" },
+      "place": "Puebla, Puebla",
+      "start": "2023-02",
+      "end": "2023-07",
+      "facts": [
+        {
+          "id": "f23",
+          "words": {
+            "es": "Completé 120 horas, con prácticas en úlceras por presión, pie diabético y colostomías.",
+            "en": "I completed 120 hours, with practice on pressure ulcers, diabetic foot and colostomies."
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    { "id": "s1", "kind": "skill", "words": { "es": "Curación avanzada de heridas", "en": "Advanced wound care" }, "starred": true },
+    { "id": "s2", "kind": "skill", "words": { "es": "Terapia intravenosa", "en": "Intravenous therapy" } },
+    { "id": "s3", "kind": "skill", "words": { "es": "Manejo de bombas de infusión", "en": "Infusion pump operation" } },
+    { "id": "s4", "kind": "skill", "words": { "es": "Toma de electrocardiograma", "en": "Taking electrocardiograms" } },
+    { "id": "s5", "kind": "skill", "words": { "es": "Educación al paciente y su familia", "en": "Patient and family education" } },
+    { "id": "s6", "kind": "skill", "words": { "es": "Excel: tablas y fórmulas básicas", "en": "Excel: tables and basic formulas" } },
+    { "id": "s7", "kind": "skill", "words": { "es": "Repostería para eventos familiares", "en": "Baking for family events" } },
+    { "id": "l1", "kind": "language", "language": "es", "level": "native", "words": { "es": "Español nativo", "en": "Native Spanish" } },
+    { "id": "l2", "kind": "language", "language": "en", "level": "B1", "words": { "es": "Inglés intermedio", "en": "Intermediate English" } },
+    { "id": "c1", "kind": "certificate", "organization": "Centro de Entrenamiento Vital Angelópolis", "date": "2025-09", "words": { "es": "Soporte vital básico (BLS)", "en": "Basic life support (BLS)" } },
+    { "id": "c2", "kind": "certificate", "organization": "Centro de Entrenamiento Vital Angelópolis", "date": "2022", "words": { "es": "Soporte vital cardiovascular avanzado (ACLS)", "en": "Advanced cardiovascular life support (ACLS)" } },
+    { "id": "k1", "kind": "license", "words": { "es": "Cédula profesional de Licenciatura en Enfermería", "en": "Mexican professional license in nursing (cédula profesional)" }, "starred": true },
+    { "id": "k2", "kind": "license", "words": { "es": "Licencia de conducir de automovilista", "en": "Driver's license for cars" } }
+  ]
+}

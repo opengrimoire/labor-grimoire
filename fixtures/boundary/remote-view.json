@@ -1,0 +1,28 @@
+{
+  "search": { "words": "soporte", "country": "MX", "page": 1 },
+  "view": {
+    "jobs": [
+      {
+        "title": "Agente de soporte",
+        "company": "Casa Nube",
+        "salary": "20000 a 25000 MXN al mes",
+        "countries": ["AR", "MX"],
+        "others": 1,
+        "posted": "2026-03-10",
+        "address": "https://himalayas.app/companies/casa-nube/jobs/agente-de-soporte",
+        "job": "j1"
+      },
+      {
+        "title": "Editor",
+        "company": "Hornos del Sur",
+        "salary": "",
+        "countries": [],
+        "others": 0,
+        "posted": null,
+        "address": "https://himalayas.app/companies/hornos-del-sur/jobs/editor",
+        "job": null
+      }
+    ],
+    "is_last": false
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "job": "sofia-ramirez-1",
+  "person": "sofia-ramirez",
+  "posting": { "title": "Customer Operations Trainee", "company": "Pellwood Logistics", "place": "Tijuana, B.C. (Otay)", "salary": "13,000 MXN per month, gross", "contract": "12-month trainee program", "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "Enter and check orders", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f9"] },
+    { "quote": "Answer customer emails and calls about deliveries", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8"] },
+    { "quote": "Keep the daily delay report up to date in Excel", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s1", "f9"] },
+    { "quote": "present it at the 9:15 meeting", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f6"] },
+    { "quote": "Match invoices against proof of delivery", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "finished, or are about to finish, a degree in business, international trade, logistics or industrial engineering (at least 80% of credits)", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f1"] },
+    { "quote": "speak English at B2 level or better", "kind": "condition", "weight": "required", "state": "shown", "facts": ["l2", "f8"] },
+    { "quote": "Spanish fluently", "kind": "condition", "weight": "required", "state": "shown", "facts": ["l1"] },
+    { "quote": "work with lookups and pivot tables", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s1", "f4"] },
+    { "quote": "pay attention to detail", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f7", "f9"] },
+    { "quote": "stay polite with upset people", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8"] },
+    { "quote": "available Monday to Friday, 7:30 am to 4:30 pm", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f1"] },
+    { "quote": "valid border crossing card or visa", "kind": "condition", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "any previous job or internship in customer service", "kind": "skill", "weight": "wanted", "state": "unclear", "facts": ["f8"] },
+    { "quote": "some knowledge of customs paperwork (pedimentos, Incoterms)", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f4", "f6", "f7", "f8", "f9", "s1", "l1", "l2"],
+    "may": ["f3", "f5", "s2", "s3", "c1"],
+    "not": ["f10", "s4"]
+  }
+}

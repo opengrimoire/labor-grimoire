@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- Made by hand, with an invented company. It has the structure of a form of Ashby, and it controls its fields as
+React does: it keeps its own value, and writes it back when a change did not come through the setter of the browser. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reservations agent at Hotel Mirador</title>
+    <style>
+      body {
+        font: 16px/1.5 sans-serif;
+        max-width: 40rem;
+        margin: 2rem auto;
+      }
+      .ashby-application-form-field-entry {
+        margin-block: 1.25rem;
+      }
+      label {
+        display: block;
+      }
+      input:not([type="radio"], [type="checkbox"], [type="file"]),
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5rem;
+      }
+      input[type="file"] {
+        display: none;
+      }
+      [role="listbox"] {
+        border: 1px solid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Reservations agent</h1>
+    <p>Hotel Mirador, Mérida</p>
+    <form class="ashby-application-form-container" id="form">
+      <div class="ashby-application-form-field-entry">
+        <label class="ashby-application-form-question-title" for="_systemfield_name">Name</label>
+        <input id="_systemfield_name" name="_systemfield_name" type="text" placeholder="Type here..." required />
+      </div>
+      <div class="ashby-application-form-field-entry">
+        <label class="ashby-application-form-question-title" for="_systemfield_email">Email</label>
+        <input id="_systemfield_email" name="_systemfield_email" type="email" placeholder="hello@example.com..." />
+      </div>
+      <div class="ashby-application-form-field-entry">
+        <label class="ashby-application-form-question-title" for="_systemfield_resume">Resume</label>
+        <div class="drop">
+          <input id="_systemfield_resume" type="file" accept=".pdf,.doc,.docx" tabindex="-1" />
+          <button type="button">Upload File</button> or drag and drop here
+          <p id="_systemfield_resume-name"></p>
+        </div>
+      </div>
+      <div class="ashby-application-form-field-entry">
+        <label class="ashby-application-form-question-title" for="phone">Phone Number</label>
+        <input id="phone" name="phone" type="tel" placeholder="1-415-555-1234..." />
+      </div>
+      <div class="ashby-application-form-field-entry">
+        <label class="ashby-application-form-question-title" for="linkedin">LinkedIn</label>
+        <input id="linkedin" name="linkedin" type="text" placeholder="Type here..." />
+      </div>
+      <div class="ashby-application-form-field-entry">
+        <label class="ashby-application-form-question-title" for="why">Why do you want to work here?</label>
+        <textarea id="why" name="why" placeholder="Type here..."></textarea>
+      </div>
+      <fieldset class="ashby-application-form-field-entry">
+        <legend class="ashby-application-form-question-title">How did you hear about this job?</legend>
+        <span><input type="radio" name="source" id="source-0" /><label for="source-0">A friend</label></span>
+        <span><input type="radio" name="source" id="source-1" /><label for="source-1">Our web page</label></span>
+        <span><input type="radio" name="source" id="source-2" /><label for="source-2">Other</label></span>
+      </fieldset>
+      <div class="ashby-application-form-field-entry">
+        <label class="ashby-application-form-question-title" for="english">Level of English</label>
+        <input
+          id="english"
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="english-list"
+          placeholder="Start typing..."
+        />
+        <ul id="english-list" role="listbox" hidden></ul>
+      </div>
+      <div class="ashby-application-form-field-entry">
+        <label class="ashby-application-form-question-title" for="sponsorship">Do you need sponsorship?</label>
+        <div class="yes-no">
+          <button type="button">Yes</button>
+          <button type="button">No</button>
+          <input type="checkbox" name="sponsorship" id="sponsorship" tabindex="-1" hidden />
+        </div>
+      </div>
+      <fieldset class="ashby-application-form-field-entry">
+        <legend class="ashby-application-form-question-title">What is your gender?</legend>
+        <span><input type="radio" name="gender" id="gender-0" /><label for="gender-0">Woman</label></span>
+        <span><input type="radio" name="gender" id="gender-1" /><label for="gender-1">Man</label></span>
+        <span><input type="radio" name="gender" id="gender-2" /><label for="gender-2">Another</label></span>
+      </fieldset>
+      <button type="submit" class="ashby-application-form-submit-button">Submit Application</button>
+    </form>
+    <script src="controlled.js"></script>
+    <script>
+
+      const levels = ["Basic", "Intermediate", "Advanced", "Native"];
+      const english = document.getElementById("english");
+      const list = document.getElementById("english-list");
+      const close = () => {
+        list.hidden = true;
+        list.replaceChildren();
+        english.setAttribute("aria-expanded", "false");
+      };
+      const open = () => {
+        list.replaceChildren(
+          ...levels.map((level) => {
+            const option = document.createElement("li");
+            option.role = "option";
+            option.textContent = level;
+            option.addEventListener("mousedown", (event) => event.preventDefault());
+            option.addEventListener("click", () => {
+              english.setFromPage(level);
+              close();
+            });
+            return option;
+          }),
+        );
+        list.hidden = false;
+        english.setAttribute("aria-expanded", "true");
+      };
+      english.addEventListener("click", open);
+      english.addEventListener("blur", close);
+    </script>
+  </body>
+</html>

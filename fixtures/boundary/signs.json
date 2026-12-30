@@ -1,0 +1,5 @@
+{
+  "scams": ["fee", "move_money", "bank_data", "easy_money"],
+  "limits": ["age", "gender", "marital_status", "pregnancy", "health", "religion", "origin"],
+  "regions": ["mexico"]
+}

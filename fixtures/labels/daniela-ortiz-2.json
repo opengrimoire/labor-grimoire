@@ -1,0 +1,30 @@
+{
+  "job": "daniela-ortiz-2",
+  "person": "daniela-ortiz",
+  "posting": { "title": "FP&A Analyst II", "company": "Kestrel & Bloom Beauty", "place": "Mexico City (Polanco)", "salary": "MXN 38,000 to 45,000 gross per month", "contract": "Permanent", "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "Own the rolling forecast", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s9", "f19"] },
+    { "quote": "Turn actuals vs. plan into a story of one page", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f4", "f19"] },
+    { "quote": "Build pricing and promotion models", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Maintain the monthly business review dashboards", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s5"] },
+    { "quote": "Partner with Supply Chain on demand scenarios", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Bachelor's in Finance, Economics, Accounting, Engineering or related", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f32"] },
+    { "quote": "Three to five years in financial planning, business analysis or consulting", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f19"] },
+    { "quote": "preferably in consumer goods or retail", "kind": "skill", "weight": "wanted", "state": "unclear", "facts": ["f2"] },
+    { "quote": "built a budget from a blank sheet at least once", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f19"] },
+    { "quote": "model quickly and cleanly in Excel", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s4", "s9"] },
+    { "quote": "at least one visualization tool well", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s5", "c2"] },
+    { "quote": "write SQL queries without help", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Experience with a planning platform such as Anaplan or Adaptive", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "English is the working language of the region, so we need an advanced level", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["l2", "f4"] },
+    { "quote": "Portuguese is an advantage", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["l3"] },
+    { "quote": "travel around 10% of the time", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "a valid passport", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Tuesday, Wednesday and Thursday at the office", "kind": "condition", "weight": "required", "state": "unclear", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f2", "f4", "f19", "f32", "s4", "s5", "s9", "l2", "l3"],
+    "may": ["f1", "f3", "f5", "f6", "f14", "f22", "s1", "s8", "l1", "c1", "c2"],
+    "not": ["f7", "f8", "f9", "f10", "f11", "f12", "f13", "f15", "f16", "f17", "f18", "f20", "f21", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f33", "f34", "f35", "s2", "s3", "s6", "s7", "s10", "c3", "k1"]
+  }
+}

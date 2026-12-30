@@ -1,0 +1,40 @@
+Field Service Technician - Packaging Equipment
+Brandtley Conveyor Systems | Querétaro, Mexico (home based) | Full-time
+
+Brandtley builds conveyors, case packers and palletizers. We have more than 300 machines running in central Mexico and we need one more technician to keep them that way.
+
+What the job looks like
+
+- Install, commission and repair our machines at customer sites in the Bajío region and Mexico City
+- Troubleshoot electrical, pneumatic and mechanical problems, on site or by phone
+- Replace drives, sensors, motors and safety relays, and restore machine parameters
+- Load program backups and make minor logic changes in Allen-Bradley controllers (Studio 5000)
+- Train operators before you leave the site
+- Write a service report in English for every visit, on the same day
+
+Requirements
+
+- Associate or technical degree in an electrical, mechatronic or electromechanical field
+- 5+ years maintaining or servicing industrial machinery
+- Able to read electrical schematics and find a fault without a manual
+- Working knowledge of 480 V three-phase systems and lockout/tagout
+- Conversational English, since your support engineer is in Ohio
+- Valid driver's license and a clean driving record
+- Willing to travel 60 to 70% of the time, including some weekends
+- Passport and US visa, or the possibility to get them, for three weeks of training at our plant
+
+Preferred
+
+- Previous customer-facing or field service work
+- Experience with servo systems and industrial networks (EtherNet/IP)
+- Basic welding or fabrication
+- Current certificates for work at heights
+
+Compensation and benefits
+
+- MXN 26,000 to 31,000 per month, plus overtime and a daily travel allowance
+- Company car, phone, laptop and a full set of tools
+- Private health insurance and 15 vacation days
+- Four weeks of paid training in your first year
+
+Send your resume to service.jobs@brandtley.example.com and write "Querétaro technician" in the subject line. Shortlisted candidates will get a call from +52 442 555 0193.

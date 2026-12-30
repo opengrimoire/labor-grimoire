@@ -1,0 +1,27 @@
+{
+  "id": "j1",
+  "added": "2026-03-10",
+  "opening": "🍳 Cocinera de línea",
+  "about": {
+    "title": "Cocinera de línea",
+    "company": "Casa Nube",
+    "place": "Puebla, Puebla",
+    "salary": "$12,000 a $14,000 mensuales",
+    "contract": "Tiempo indeterminado",
+    "posted": null,
+    "address": "",
+    "language": "es"
+  },
+  "state": "needs_you",
+  "can": ["prepare", "send", "close", "back"],
+  "failed": null,
+  "sent": null,
+  "next": null,
+  "closed": null,
+  "files": [
+    { "name": "Lucía Ferrer CV.pdf", "document": "cv", "kind": "pdf" },
+    { "name": "Lucía Ferrer CV.docx", "document": "cv", "kind": "docx" },
+    { "name": "Lucía Ferrer Carta de presentación.pdf", "document": "letter", "kind": "pdf" },
+    { "name": "Lucía Ferrer Carta de presentación.docx", "document": "letter", "kind": "docx" }
+  ]
+}

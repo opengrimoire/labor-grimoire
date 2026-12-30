@@ -1,0 +1,81 @@
+[workspace]
+resolver = "3"
+members = ["apps/client/src-tauri", "crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "AGPL-3.0-only"
+repository = "https://github.com/opengrimoire/labor-grimoire"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+[workspace.dependencies]
+lg-ai = { path = "crates/lg-ai" }
+lg-app = { path = "crates/lg-app" }
+lg-core = { path = "crates/lg-core" }
+lg-document = { path = "crates/lg-document" }
+lg-forms = { path = "crates/lg-forms" }
+lg-host = { path = "crates/lg-host" }
+lg-import = { path = "crates/lg-import" }
+lg-jobs = { path = "crates/lg-jobs" }
+lg-match = { path = "crates/lg-match" }
+lg-sources = { path = "crates/lg-sources" }
+lg-store = { path = "crates/lg-store" }
+
+base64 = "0.23.1"
+# The version that Typst uses, because it keeps the memory of the pages.
+comemo = "0.5"
+csv = "1.4.0"
+# The version that Typst uses, so the app has one copy of the reader.
+hayro-interpret = "0.7.0"
+getrandom = { version = "0.4.4", features = ["std"] }
+html5ever = "0.40.1"
+jiff = { version = "1.1.1", default-features = false, features = ["alloc", "serde"] }
+# The key of a model provider goes to the storage of the system: Credential Manager or Secret Service.
+keyring = "4.2"
+kurbo = "0.13.0"
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+quick-xml = "0.42.0"
+# Its own copy of the TLS, so a site is as safe on each system. The proxy of the system stays unused.
+reqwest = { version = "0.13.5", default-features = false, features = ["gzip", "http2", "rustls"] }
+rustix = { version = "1.1.7", features = ["process"] }
+serde = { version = "1.0", features = ["derive", "rc"] }
+serde_json = "1.0"
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite-bundled"] }
+tauri = { version = "~2.13.1", features = [] }
+tauri-build = "~2.8.1"
+tauri-plugin-dialog = "~2.9.0"
+tempfile = "3.27"
+thiserror = "2.0"
+tokio = { version = "1.55", default-features = false, features = ["macros", "rt", "sync", "time"] }
+toml = "1.2"
+typst = "0.15.1"
+typst-layout = "0.15.1"
+typst-pdf = "0.15.1"
+typst-svg = "0.15.1"
+unicode-normalization = "0.1.26"
+url = "2.5.9"
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows-registry = "0.6.1"
+zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+# The libraries that lay out pages and read files are slow without optimization.
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+
+[profile.release]
+lto = "thin"
+strip = "symbols"

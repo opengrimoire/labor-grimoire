@@ -1,0 +1,75 @@
+{
+  "asks": [
+    { "task": "cv", "review": "r1" },
+    { "task": "requirements", "job": "j1" },
+    { "task": "reword", "job": "j1", "facts": ["f1"] },
+    { "task": "translate", "language": "en", "facts": ["f1", "s1"] },
+    { "task": "letter", "job": "j1" },
+    { "task": "answer", "job": "j1", "key": "q1" }
+  ],
+  "truths": [
+    { "entry": "e1", "fact": { "kind": "statement" }, "text": "Coordiné a 4 personas." },
+    { "entry": null, "fact": { "kind": "skill" }, "text": "Excel" }
+  ],
+  "help": { "id": "h1", "task": "reword", "text": "…", "is_cut": false },
+  "proposals": [
+    {
+      "spot": { "kind": "fact", "id": "f1", "language": "es" },
+      "before": "Preparé platillos",
+      "after": "Preparé 80 platillos",
+      "marks": [{ "start": 8, "end": 10, "kind": "number" }],
+      "facts": ["f1"]
+    },
+    {
+      "spot": { "kind": "letter", "place": "opening" },
+      "before": "",
+      "after": "Hola",
+      "marks": [],
+      "facts": []
+    },
+    {
+      "spot": { "kind": "answer", "key": "q1" },
+      "before": "",
+      "after": "Hola",
+      "marks": [
+        { "start": 0, "end": 4, "kind": "date" },
+        { "start": 0, "end": 4, "kind": "name" },
+        { "start": 0, "end": 4, "kind": "title" },
+        { "start": 0, "end": 4, "kind": "level" },
+        { "start": 0, "end": 4, "kind": "stronger" },
+        { "start": 0, "end": 4, "kind": "personal" }
+      ],
+      "facts": []
+    },
+    {
+      "spot": { "kind": "requirement", "start": 3, "end": 9, "required": true },
+      "before": "",
+      "after": "Inglés",
+      "marks": [],
+      "facts": []
+    },
+    {
+      "spot": { "kind": "cv", "entries": 2, "facts": 9, "unplaced": 1 },
+      "before": "",
+      "after": "",
+      "marks": [],
+      "facts": []
+    }
+  ],
+  "step": { "marks": [{ "start": 0, "end": 4, "kind": "name" }], "moved": null },
+  "problems": [
+    { "kind": "help", "detail": "off" },
+    { "kind": "help", "detail": "gone" },
+    { "kind": "help", "detail": "old" },
+    { "kind": "help", "detail": "no_facts" },
+    { "kind": "help", "detail": "not_for_help" },
+    { "kind": "help", "detail": "empty" },
+    { "kind": "help", "detail": "too_long" },
+    { "kind": "help", "detail": "no_object" },
+    { "kind": "help", "detail": "unfinished" },
+    { "kind": "help", "detail": "other_request" },
+    { "kind": "help", "detail": "wrong_form" },
+    { "kind": "help", "detail": "nothing" },
+    { "kind": "help", "detail": "not_enough" }
+  ]
+}

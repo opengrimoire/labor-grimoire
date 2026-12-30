@@ -1,0 +1,10 @@
+{
+  "folder": "/home/ana/.local/share/labor/extension/labor-grimoire",
+  "browsers": [
+    { "browser": "chrome", "state": { "is": "seen", "on": "2026-03-10" } },
+    { "browser": "chromium", "state": { "is": "apart" } },
+    { "browser": "brave", "state": { "is": "ready" } },
+    { "browser": "edge", "state": { "is": "failed" } },
+    { "browser": "edge", "state": { "is": "found" } }
+  ]
+}

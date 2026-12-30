@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- Made by hand, with an invented company. It has the structure of a form of Greenhouse: lists that the page draws and
+that listen only to the mouse, a country beside the phone that shows only its prefix, and a file field that goes away
+when the page takes the file. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Head baker at Panadería Roble</title>
+    <style>
+      body {
+        font: 16px/1.5 sans-serif;
+        max-width: 40rem;
+        margin: 2rem auto;
+      }
+      form > div {
+        margin-block: 1.25rem;
+      }
+      label,
+      .label {
+        display: block;
+      }
+      input[type="text"],
+      input[type="tel"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5rem;
+      }
+      .select__control {
+        display: flex;
+        border: 1px solid;
+        padding: 0.25rem;
+      }
+      .select__menu {
+        border: 1px solid;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Head baker</h1>
+    <p>Panadería Roble, Torreón</p>
+    <form id="application-form">
+      <h2>Apply for this job</h2>
+      <div>
+        <label id="first_name-label" for="first_name">First Name<span aria-hidden="true">*</span></label>
+        <input id="first_name" type="text" aria-label="First Name" aria-required="true" autocomplete="given-name" />
+      </div>
+      <div>
+        <label id="last_name-label" for="last_name">Last Name<span aria-hidden="true">*</span></label>
+        <input id="last_name" type="text" aria-label="Last Name" aria-required="true" autocomplete="family-name" />
+      </div>
+      <div>
+        <label id="email-label" for="email">Email<span aria-hidden="true">*</span></label>
+        <input id="email" type="text" aria-label="Email" aria-required="true" autocomplete="email" />
+      </div>
+      <div>
+        <label id="country-label" for="country">Country<span aria-hidden="true">*</span></label>
+        <div class="select__control">
+          <div class="select__single-value"></div>
+          <input id="country" class="select__input" type="text" role="combobox" aria-expanded="false" aria-haspopup="true" aria-autocomplete="list" aria-labelledby="country-label" autocomplete="off" data-options="Canada +1|Mexico +52|United States +1" data-short />
+        </div>
+      </div>
+      <div>
+        <label id="phone-label" for="phone">Phone<span aria-hidden="true">*</span></label>
+        <input id="phone" type="tel" aria-label="Phone" aria-required="true" autocomplete="tel" />
+      </div>
+      <div role="group" aria-labelledby="upload-label-resume" id="resume-group">
+        <div id="upload-label-resume" class="label">Resume/CV<span aria-hidden="true">*</span></div>
+        <button type="button">Attach</button>
+        <label class="visually-hidden" for="resume">Attach</label>
+        <input id="resume" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,.txt,.rtf" />
+        <p>Accepted file types: pdf, doc, docx, txt, rtf</p>
+      </div>
+      <div>
+        <label id="question_1-label" for="question_1">LinkedIn Profile</label>
+        <input id="question_1" type="text" aria-label="LinkedIn Profile" />
+      </div>
+      <div>
+        <label id="question_2-label" for="question_2">Are you legally authorized to work in the United States?<span aria-hidden="true">*</span></label>
+        <div class="select__control">
+          <div class="select__single-value"></div>
+          <input id="question_2" class="select__input" type="text" role="combobox" aria-expanded="false" aria-haspopup="true" aria-required="true" aria-labelledby="question_2-label" autocomplete="off" data-options="Yes|No" />
+        </div>
+      </div>
+      <h2>Voluntary Self-Identification</h2>
+      <div>
+        <label id="gender-label" for="gender">Gender</label>
+        <div class="select__control">
+          <div class="select__single-value"></div>
+          <input id="gender" class="select__input" type="text" role="combobox" aria-expanded="false" aria-haspopup="true" aria-labelledby="gender-label" autocomplete="off" data-options="Male|Female|Decline To Self Identify" />
+        </div>
+      </div>
+      <button type="submit">Submit application</button>
+    </form>
+    <script src="controlled.js"></script>
+    <script>
+      // The lists open and take a choice only with the mouse.
+      for (const field of document.querySelectorAll("[role=combobox]")) {
+        const control = field.parentElement;
+        const shown = control.querySelector(".select__single-value");
+        const close = () => {
+          document.getElementById(`${field.id}-listbox`)?.remove();
+          field.setAttribute("aria-expanded", "false");
+          field.removeAttribute("aria-controls");
+          field.setFromPage("");
+        };
+        const choose = (text) => {
+          // The page draws the sign and the number apart.
+          const parts = "short" in field.dataset ? ["+", text.split("+")[1]] : [text];
+          shown.replaceChildren(...parts.map((part) => document.createTextNode(part)));
+          close();
+        };
+        const open = () => {
+          const list = document.createElement("div");
+          list.id = `${field.id}-listbox`;
+          list.className = "select__menu";
+          list.setAttribute("role", "listbox");
+          for (const [at, text] of field.dataset.options.split("|").entries()) {
+            const option = document.createElement("div");
+            option.id = `react-select-${field.id}-option-${at}`;
+            option.setAttribute("role", "option");
+            option.textContent = text;
+            option.addEventListener("click", () => choose(text));
+            list.append(option);
+          }
+          control.after(list);
+          field.setAttribute("aria-expanded", "true");
+          field.setAttribute("aria-controls", list.id);
+        };
+        control.addEventListener("mousedown", () => {
+          if (field.getAttribute("aria-expanded") === "true") close();
+          else open();
+        });
+        field.addEventListener("blur", close);
+      }
+
+      // The page shows the name of the file in place of its field.
+      const resume = document.getElementById("resume");
+      resume.addEventListener("change", () => {
+        const group = document.getElementById("resume-group");
+        const name = document.createElement("p");
+        name.id = "resume-name";
+        name.textContent = resume.files[0].name;
+        group.replaceChildren(document.getElementById("upload-label-resume"), name);
+      }, { capture: true });
+    </script>
+  </body>
+</html>

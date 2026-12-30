@@ -1,0 +1,17 @@
+{
+  "id": "panadera",
+  "text": "Panadera de turno matutino",
+  "categories": { "commitment": "Tiempo completo", "location": "Ciudad de México" },
+  "country": "MX",
+  "workplaceType": "on-site",
+  "createdAt": 1796083200000,
+  "hostedUrl": "https://jobs.lever.co/casa-nube/panadera",
+  "description": "<p>Casa Nube busca una persona para hacer pan dulce y pan salado en el turno de la mañana, en nuestra tienda del centro.</p>",
+  "lists": [
+    {
+      "text": "Requisitos",
+      "content": "<li>Un año de experiencia en panadería</li><li>Manejo de horno industrial</li><li>Disponibilidad para empezar a las 5 de la mañana</li>"
+    }
+  ],
+  "additional": "<p>Ofrecemos prestaciones de la ley y un día de descanso a la semana.</p>"
+}

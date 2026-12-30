@@ -1,0 +1,26 @@
+{
+  "job": "mariana-lopez-3",
+  "person": "mariana-lopez",
+  "posting": { "title": "Clinical Specialist, Infusion Devices", "company": "Corvane Medical", "place": "Central Mexico", "salary": "28,000 MXN monthly plus commission", "contract": null, "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "run product demonstrations for purchasing committees", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "train hospital staff during installations", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f11"] },
+    { "quote": "shared responsibility for a yearly sales target", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "a nurse, a biomedical engineer or somebody with a similar health background", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f21", "k1"] },
+    { "quote": "used pumps with real patients", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s3", "f7"] },
+    { "quote": "stand up in front of a group and explain things simply", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f14"] },
+    { "quote": "Two years or more in medical device sales or clinical application support", "kind": "condition", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "on the road three or four days a week", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "a valid license", "kind": "condition", "weight": "required", "state": "shown", "facts": ["k2"] },
+    { "quote": "fine with nights away from home", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "in English, so conversational level at minimum", "kind": "condition", "weight": "required", "state": "shown", "facts": ["l2"] },
+    { "quote": "a passport and US visa", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "PowerPoint", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "some CRM experience", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f6", "f7", "f11", "f14", "f21", "s3", "s5", "l2", "k1", "k2"],
+    "may": ["f2", "f3", "f4", "f8", "f9", "f10", "f12", "f13", "f17", "f20", "f23", "s1", "s2", "s4", "s6", "l1", "c1", "c2"],
+    "not": ["f5", "f15", "f16", "f18", "f19", "f22", "s7"]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "job": "alicia-mendoza-1",
+  "person": "alicia-mendoza",
+  "posting": { "title": "recepción en clínica dental", "company": null, "place": "zona Chapalita", "salary": "$9,800 mensuales", "contract": null, "language": "es", "signs": [] },
+  "requirements": [
+    { "quote": "Agendar citas", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f9"] },
+    { "quote": "cobrar", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f2", "f10"] },
+    { "quote": "confirmar pacientes por tel", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f9"] },
+    { "quote": "usar compu", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s1", "s3"] },
+    { "quote": "buen trato", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8", "f10"] },
+    { "quote": "ya trabajó en consultorio", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "L-V 10 a 7 y sáb medio día", "kind": "condition", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f8", "f9", "f10", "s3"],
+    "may": ["f3", "f4", "f6", "f7", "f11", "f12", "f13", "s1", "s4", "l1", "l2", "c1"],
+    "not": ["f5", "s2", "s5", "l3"]
+  }
+}

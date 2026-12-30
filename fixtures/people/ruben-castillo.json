@@ -1,0 +1,72 @@
+{
+  "id": "ruben-castillo",
+  "person": {
+    "name": "Rubén Castillo Garza", "email": "ruben.castillo@example.net", "phone": "81 555 0136", "place": "Apodaca, Nuevo León", "country": "MX",
+    "links": []
+  },
+  "languages": ["es"],
+  "introductions": [
+    { "id": "i1", "direction": "almacén", "words": { "es": "Montacarguista y almacenista con experiencia en embarques, recibo e inventarios en la zona de Apodaca y Escobedo." } }
+  ],
+  "entries": [
+    {
+      "id": "e1", "kind": "job", "organization": "Distribuidora Cerro Pinto",
+      "role": { "es": "Montacarguista" },
+      "place": "Apodaca, Nuevo León", "start": "2021-09", "end": "current",
+      "facts": [
+        { "id": "f1", "words": { "es": "Cargo y descargo entre 12 y 15 tráileres por turno con montacargas de gas" }, "starred": true },
+        { "id": "f2", "words": { "es": "Subo tarimas a racks de hasta 9 metros con montacargas de hombre parado" } },
+        { "id": "f3", "words": { "es": "Lleno la hoja de revisión del equipo antes de empezar cada turno" } },
+        { "id": "f4", "words": { "es": "Llevo tres años sin accidentes ni producto dañado reportado" } },
+        { "id": "f5", "words": { "es": "Juego en el equipo de fútbol de la empresa los domingos" } }
+      ]
+    },
+    {
+      "id": "e2", "kind": "job", "organization": "Mudanzas Hermanos Lira",
+      "role": { "es": "Ayudante de mudanzas, fines de semana" },
+      "place": "San Nicolás de los Garza, Nuevo León", "start": "2020-02", "end": "2022-06",
+      "facts": [
+        { "id": "f6", "words": { "es": "Empaqué y cargué muebles y aparatos delicados en casas y oficinas" } },
+        { "id": "f7", "words": { "es": "Manejaba la camioneta de 3 toneladas cuando faltaba el chofer" } }
+      ]
+    },
+    {
+      "id": "e3", "kind": "job", "organization": "Autopartes Sierra Baja",
+      "role": { "es": "Almacenista" },
+      "place": "General Escobedo, Nuevo León", "start": "2016-03", "end": "2021-08",
+      "facts": [
+        { "id": "f8", "words": { "es": "Recibía material, lo comparaba con la factura y lo daba de alta en SAP" }, "starred": true },
+        { "id": "f9", "words": { "es": "Hacía conteos cíclicos diarios y ayudaba en el inventario anual de unas 6 mil claves" } },
+        { "id": "f10", "words": { "es": "Surtía las líneas de producción con patín y tren de carritos, cada hora" } },
+        { "id": "f11", "words": { "es": "Acomodábamos por fecha para que saliera primero lo que entró primero" } },
+        { "id": "f12", "words": { "es": "Quedé a cargo de cuatro compañeros cuando el supervisor salía de vacaciones" } }
+      ]
+    },
+    {
+      "id": "e4", "kind": "job", "organization": "Carnicería La Hacienda Chica",
+      "role": { "es": "Ayudante general" },
+      "place": "Apodaca, Nuevo León", "start": "2014", "end": "2016",
+      "facts": [
+        { "id": "f13", "words": { "es": "Despachaba, cobraba y limpiaba el local al cierre" } }
+      ]
+    },
+    {
+      "id": "e5", "kind": "study", "organization": "Preparatoria Técnica Lomas del Norte",
+      "role": { "es": "Preparatoria" },
+      "place": "Apodaca, Nuevo León", "start": "2011", "end": "2014",
+      "facts": [
+        { "id": "f14", "words": { "es": "Terminé la preparatoria y tengo certificado" } }
+      ]
+    }
+  ],
+  "facts": [
+    { "id": "s1", "kind": "skill", "words": { "es": "Lector de código de barras (handheld)" } },
+    { "id": "s2", "kind": "skill", "words": { "es": "Emplayado y flejado de tarimas" } },
+    { "id": "s3", "kind": "skill", "words": { "es": "Excel básico" } },
+    { "id": "s4", "kind": "skill", "words": { "es": "Soldadura sencilla para arreglos de casa" } },
+    { "id": "l1", "kind": "language", "language": "es", "level": "native", "words": { "es": "Español nativo" } },
+    { "id": "c1", "kind": "certificate", "organization": "Capacitación Industrial Regia Norte", "date": "2025-04", "words": { "es": "Constancia DC-3 de operación segura de montacargas" } },
+    { "id": "c2", "kind": "certificate", "organization": "Capacitación Industrial Regia Norte", "date": "2023-10", "words": { "es": "Curso de uso de extintores y brigada contra incendio" } },
+    { "id": "k1", "kind": "license", "words": { "es": "Licencia de chofer de Nuevo León, vigente" } }
+  ]
+}

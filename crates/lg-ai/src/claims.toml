@@ -1,0 +1,953 @@
+# Words that say something about a person which a fact must support, in English and Spanish. `crates/lg-core/src/text.rs`
+# explains the language of the phrases.
+#
+# The words of a group mean the same, so a fact with one of them supports another. A group with `also` is supported by
+# those groups too.
+
+# Words that take a capital letter and name nothing.
+capitals = [
+  "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "sundays",
+  "i", "im", "ive", "id", "ill", "dear", "sir", "madam", "mr", "mrs", "ms", "dr", "hiring", "team", "regards", "sincerely", "hello", "hi", "human", "resources", "cv", "ok", "to", "whom",
+  "estimado", "estimada", "estimados", "estimadas", "sr", "sra", "srta", "lic", "ing", "equipo", "recursos", "humanos", "hola", "buenas", "buenos", "buen", "dias", "tardes", "saludos", "atentamente", "cordialmente", "vacante", "puesto", "rh", "hr", "pdf",
+]
+
+# Before a name, these say that the person does not have it.
+absent = [
+  "(no|nunca|jamas|tampoco|aun no|todavia no) (lo|la|los|las)? (he|tengo|cuento|conozco|se|uso|use|trabaje|manejo|domino|hablo)",
+  "(sin|without) (experiencia|experience|any)",
+  "(not|never|havent|dont|didnt|cannot) (have|had|yet|used|worked|know|speak|done|tried|use)?",
+  "(haven|don|didn|hasn) t",
+  "(want|hope|like|keen|eager|interes*|happy|ready|willing|curious) (in|to|en)? (learn*|aprender*)",
+  "(aprender|learn|learning|estudiar) (a usar|a manejar|to use|about|sobre)?",
+]
+
+# These have a negation and still say that the person did it, as in "I never missed a deadline".
+affirmed = [
+  "(not|never|no|nunca|jamas|t|havent|dont|didnt) (once|have|had|he|habia|ever|been|una sola vez)* (miss|missed|stop|stopped|stopping|fail|failed|quit|lose|lost|late|absent|let|falte|falto|faltado|deje|dejo|dejado|falle|fallado|perdi|perdido|pare|parado|llegue tarde|llegado tarde)",
+  "(no|not|sin|without) (tengo|hay|have|a|any|me queda|cabe)* (duda*|doubt*|problem*|dificultad*|difficult*|trouble)",
+  "(no|not|dont|t) (just|only|solo|solamente|unicamente|simply|have only|he solo|solo he)",
+]
+
+# What stops the reach of the phrases of `absent`.
+turns = [
+  "but", "pero", "though", "although", "aunque", "however", "sin embargo", "only", "solo", "solamente", "just", "sino",
+  "(and|y) (i|im|ive|yo|he|tengo|soy|fui|domino|manejo|uso|conozco)",
+  "(i|yo) (am|was|have|led|use|know|did|built|ran|worked)",
+  "(as|como) (a|an|the|my|un|una|el|la|mi|parte)",
+  "(because|porque|while|mientras|since|when|cuando|thanks to|gracias a|after|despues de|during|durante|in my|en mi)",
+  "(que|that) (yo|i|he|domino|manejo|uso|conozco|tengo|soy|fui)",
+]
+
+# After a name, these say the same.
+absent_after = [
+  "(is|are|es|son|seria|would be) (new|nuevo|nueva|nuevos|unfamiliar|desconocido) (to|for|para)? (me|mi)?",
+  "(i|yo)? (would|quisiera|me gustaria) ~ (learn*|aprender*)",
+]
+
+# Before a name, these say that the sentence is about what the posting says.
+about_posting = [
+  "(su|tu|la|sus|your|the|this|esta) (publicacion|anuncio|vacante|oferta|convocatoria|descripcion|posting|post|ad|advert|advertisement|listing|description|vacancy)",
+  "(you|ustedes) (use|need|ask|want|work with|mention|usan|piden|buscan|necesitan|trabajan|mencionan)",
+  "(attracts|attracted|appeals|drew|atrae|atrajo|llama la atencion|llamo la atencion)",
+]
+
+# A line with one of these speaks of time at work, so the years of a degree do not count.
+experience = ["(experien*|trabaj*|work|worked|working|labore|laboral|laborando|trayectoria|career)"]
+
+# After what a posting says, these begin what the person says.
+own = ["(i|ive|im|my|tengo|domino|manejo|cuento|soy|fui|he|dirigi|lidere|trabaje|conozco|hablo|mi|mis)"]
+
+# These claim what the posting says, as in "you ask for Kafka, and I use it".
+pointed = [
+  "(lo|la|los|las) (domino|manejo|conozco|uso|se|tengo|cumplo|he usado|he manejado|dirigi|hago)",
+  "(i|ive) (have|already)? (know|use|used|master|mastered|have|had|done|do|led|meet) (it|them|both|that|those|all)",
+  "(i|ive) (have|had|bring|spent|worked|work|trained|built) ~ (of|with|in|on|using|doing) (it|them|both|that|those|all)",
+  "(tengo|llevo|cuento|trabaje|he trabajado) ~ (de|con|en|usando) (ello|eso|ella|ellas|ellos|ambos|ambas|todo eso)",
+]
+
+# Before the name of a job, these say that the person had it.
+held = ["(as|como|am|was|soy|fui|era|became|fungi|desempene) (a|an|the|un|una|el|la|principal)?"]
+
+# Usual words of a letter, which say nothing about the person.
+usual = [
+  "(dear|estimado|estimada|estimados|estimadas) (hiring|recruitment|gerente|jefe|jefa)? (manager|director|team|equipo|de|del)? (contratacion|recursos humanos|seleccion)?",
+  "(best|kind|warm) regards",
+  "dias? habiles",
+  "(excellent|perfect|outstanding|exceptional|excelente|perfecto|perfecta|excepcional) (opportunity|fit|match|place|reputation|team|chance|oportunidad|lugar|equipo|reputacion|ambiente|opcion|dia|tarde)",
+]
+
+# Before the name of a job, these say that it is the job of the posting.
+wanted = [
+  "(puesto|vacante|posicion|plaza|cargo|oferta|empleo|trabajo) (abierta|disponible|publicada)? (de|para|como)?",
+  "(position|role|job|vacancy|opening|post|posting|application|apply|applying) (of|for|as)?",
+  "(postul*|aplic*|solicit*|interes*|escrib*|consider*|candidat*|unirme|integrarme|contribuir|incorporarme) ~ (como|de|por|as|a|for|of|el|la|the)",
+  "(interested|considered|join|joining|writing) ~ (as|a|an|for|in|the)",
+]
+
+# Programs whose names are also common words. They count only as what a level is about.
+rated = ["word", "access", "teams", "office", "windows"]
+
+# Before the name of a company, these say that the person worked there.
+worked = [
+  "(trabaje|trabajaba|trabajando|labore|laboraba|trabajado|laborado|colabore|colaboraba|emplead*|contratad*) (en|para|con|de|por)",
+  "(worked|employed|interned|hired) (at|for|by|with|in)",
+  "(i|have been|ive been|am|was) (working|work) (at|for|with)",
+  "(my|mi) (time|years|tiempo|anos|paso) (at|with|en|por)",
+]
+
+[[group]]
+kind = "level"
+name = "basic"
+is_of_subject = true
+any = ["(basic|basics|beginner*|elementary|basico*|basica*|elemental*|principiante*|a1|a2)", "(nociones|rudimentary|some knowledge|conocimientos generales|getting by)"]
+
+[[group]]
+kind = "level"
+name = "conversational"
+is_of_subject = true
+any = ["(conversational|conversacional)"]
+
+[[group]]
+kind = "level"
+name = "intermediate"
+is_of_subject = true
+any = ["(intermediate|intermedio*|intermedia*|b1|b2)", "(nivel medio|mid level)"]
+
+[[group]]
+kind = "level"
+name = "advanced"
+is_of_subject = true
+any = ["(advanced|avanzado*|avanzada*|c1)"]
+
+[[group]]
+kind = "level"
+name = "fluent"
+is_of_subject = true
+any = ["(fluent|fluently|fluency|fluido|fluida|fluidez|con soltura|proficient|proficiency|c2)", "(dominio total|full command|dominio completo)"]
+
+[[group]]
+kind = "level"
+name = "native"
+is_of_subject = true
+any = ["(native|nativo|nativa|nativos)", "(lengua|idioma|mother|first) (materna|materno|tongue|language)"]
+
+[[group]]
+kind = "level"
+name = "bilingual"
+is_of_subject = true
+any = ["(bilingual|bilingue|bilingues|trilingual|trilingue)"]
+
+[[group]]
+kind = "level"
+name = "expert"
+is_of_subject = true
+any = ["(expert|experts|expertly|expertise|experto|experta|expertos|specialist|specialized|specialised|especialista|especialistas|especializado|especializada|mastered|virtuoso|guru)", "(in depth|a fondo|extensive|extensively|amplio conocimiento|amplia experiencia|highly skilled|highly experienced|altamente)"]
+
+[[group]]
+kind = "level"
+name = "command"
+is_of_subject = true
+any = ["(command of|mastery|domino|dominar|dominando|dominio)"]
+also = ["fluent", "expert", "advanced", "strong", "excellent", "skilled"]
+
+[[group]]
+kind = "level"
+name = "professional"
+is_of_subject = true
+any = [
+  "(professional|business|full professional|professional working|commercial) (level|proficiency|fluency|working|competence)",
+  "(nivel|competencia|dominio) (profesional|de negocios|laboral|comercial) (completa|completo|plena|pleno)?",
+  "(professional|business) (english|spanish|french|german|italian|portuguese|chinese|mandarin|japanese|korean|russian|arabic|dutch|polish|finnish|swedish|norwegian|danish|greek|turkish|hindi)",
+  "(ingles|espanol|frances|aleman|italiano|portugues|chino|mandarin|japones|coreano|ruso|arabe|neerlandes|holandes|polaco|finlandes|sueco|noruego|danes|griego|turco|hindi) (profesional|de negocios)",
+]
+
+[[group]]
+kind = "level"
+name = "strong"
+is_of_subject = true
+any = [
+  "(strong|solid|deep|thorough|comprehensive|sound|robust|firm) (working)? (command|grounding|knowledge|grasp|skills|skill|background|understanding|foundation|foundations|experience|base|level)",
+  "(solido|solida|solidos|solidas|profundo|profundos|profunda|fuerte|vasto|vasta) (dominio|conocimiento|conocimientos|manejo|base|bases|formacion|experiencia|comprension|nivel)",
+  "(dominio|conocimiento|conocimientos|manejo|base|bases|formacion|experiencia|comprension) (solido|solida|solidos|solidas|profundo|profundos|profunda|amplio|amplios|amplia)",
+  "(strong|solid) (in|at|with)",
+]
+also = ["expert", "excellent"]
+
+[[group]]
+kind = "level"
+name = "excellent"
+is_of_subject = true
+any = ["(excellent|excellently|excelente|excelentes|outstanding|exceptional|exceptionally|superb|flawless|flawlessly|perfect|perfectly|perfecto|perfecta|perfectamente|a la perfeccion|impecable|sobresaliente|excepcional)"]
+also = ["expert"]
+
+[[group]]
+kind = "level"
+name = "good"
+is_of_subject = true
+any = [
+  "very? good (working)? (command|knowledge|level|skills|skill|spoken|written|grasp|understanding|english|spanish|french|german)",
+  "(good|great) (command|knowledge|level|skills|skill|spoken|written|grasp|understanding)",
+  "(buen|buena|buenos|buenas) (dominio|manejo|nivel|conocimiento|conocimientos|base|bases|comprension)",
+  "(muy bien|muy bueno|muy buena|very well)",
+  "(high level|nivel alto|alto nivel)",
+]
+also = ["excellent", "strong", "advanced", "expert", "command", "fluent", "skilled"]
+
+[[group]]
+kind = "level"
+name = "skilled"
+is_of_subject = true
+any = ["(skilled|adept|competent|competente|competentes|diestro|diestra|habil|habiles|confident user|power user)"]
+also = ["expert", "excellent", "advanced", "command", "strong", "good"]
+
+[[group]]
+kind = "title"
+name = "graduate"
+needs_end = true
+any = ["(graduate|graduates|graduated|egresado|egresada|egresados|titulado|titulada|licenciado|licenciada)"]
+also = ["bachelor", "degree", "associate", "master", "doctor", "engineering", "diploma"]
+
+[[group]]
+kind = "level"
+name = "senior"
+any = ["(senior|sr)", "(alta|high) (jerarquia|seniority)", "(seasoned|veteran|veterano|veterana)"]
+
+[[group]]
+kind = "level"
+name = "junior"
+any = ["(junior|jr|entry level|trainee|becario|becaria|practicante|intern|internship)"]
+
+[[group]]
+kind = "level"
+name = "certified"
+any = ["(certified|registered nurse|constancia|constancias|certification|certifications|certificate|certificates|certificado|certificada|certificados|certificacion|certificaciones|accredited|acreditado|acreditada|licensed|colegiado|colegiada|titulado|titulada)"]
+
+[[group]]
+kind = "level"
+name = "honours"
+any = ["(honors|honours|honores|distinction|laude|mencion honorifica|award|awards|premio|premios|premiado|premiada|galardonado|top performer|employee of the|empleado del|empleada del|prize)"]
+
+[[group]]
+kind = "title"
+name = "bachelor"
+any = ["(bachelor|bachelors|ba|bsc|bs|beng|bba|licenciatura|licenciaturas|licenciado|licenciada|undergraduate|universitario|universitaria)", "(carrera universitaria|estudios universitarios)"]
+also = ["engineer", "engineering", "graduate"]
+
+
+[[group]]
+kind = "title"
+name = "degree"
+any = ["(degree|degrees|carrera (de|en)|titulo (de|en))"]
+also = ["bachelor", "associate", "master", "doctor", "engineer", "engineering", "graduate"]
+[[group]]
+kind = "title"
+name = "associate"
+any = ["associate (degree|s degree|of)", "(tecnico superior|tsu|carrera tecnica|foundation degree)"]
+
+[[group]]
+kind = "title"
+name = "master"
+any = ["(master|masters|msc|ma|mba|meng|maestria|maestrias|postgraduate|posgrado|posgrados)"]
+
+[[group]]
+kind = "title"
+name = "doctor"
+any = ["(phd|doctorate|doctorado|doctoral|ph d)", "(doctor|doctora) (en|in|of philosophy)"]
+
+[[group]]
+kind = "title"
+name = "diploma"
+any = ["(diploma|diplomas|diplomado|diplomados|hnd|hnc|nvq|btec)"]
+
+[[group]]
+kind = "title"
+name = "school"
+any = ["(high school|secondary school|ged|gcse|gcses|a levels|preparatoria|bachillerato|prepa|secundaria|bachiller)"]
+
+[[group]]
+kind = "title"
+name = "manager"
+any = ["(manager|managers|gerente|gerentes|gerenta|subgerente|administrador|administradora)"]
+
+[[group]]
+kind = "title"
+name = "chief"
+any = ["(chief|jefe|jefa|jefes|head of|head (chef|cook|nurse|teacher|sommelier|waiter|waitress|barista|coach|gardener|baker|cashier|bartender|stylist)|encargado|encargada|responsable de|foreman|forewoman|capataz|cabo de obra)", "(lead|team leader|leader|lider|lideresa|captain|capitan) (de|of|developer|engineer|technician|designer|analyst|cook|barista|teacher)?"]
+
+[[group]]
+kind = "title"
+name = "supervisor"
+any = ["(supervisor|supervisora|supervisores|supervisors)"]
+
+[[group]]
+kind = "title"
+name = "director"
+any = ["(director|directora|directores|directors|principal|president|presidente|presidenta|vicepresidente|ceo|cto|cfo|coo|subdirector|subdirectora|headteacher|headmaster)"]
+
+[[group]]
+kind = "title"
+name = "coordinator"
+any = ["(coordinator|coordinators|coordinador|coordinadora|coordinadores)"]
+
+[[group]]
+kind = "title"
+name = "owner"
+any = ["(owner|founder|cofounder|co founder|dueno|duena|propietario|propietaria|fundador|fundadora|cofundador|partner|socio|socia|entrepreneur|emprendedor|emprendedora)"]
+
+[[group]]
+kind = "title"
+name = "consultant"
+any = ["(consultant|consultants|consultor|consultora|advisor|adviser|asesor|asesora)"]
+
+[[group]]
+kind = "title"
+name = "engineer"
+needs_end = true
+any = ["(engineer|engineers|ingeniero|ingeniera|ingenieros)"]
+also = ["engineering"]
+
+[[group]]
+kind = "title"
+name = "engineering"
+any = ["(engineering|ingenieria|ingenierias)"]
+also = ["engineer"]
+
+[[group]]
+kind = "title"
+name = "architect"
+any = ["(architect|arquitecto|arquitecta)"]
+
+[[group]]
+kind = "title"
+name = "technician"
+any = ["(technician|technicians|tecnico|tecnica|tecnicos)"]
+
+[[group]]
+kind = "title"
+name = "nurse"
+any = ["(nurse|nurses|enfermero|enfermera|enfermeros|enfermeras)"]
+
+[[group]]
+kind = "title"
+name = "physician"
+any = ["(physician|paediatrician|pediatrician|pediatra|surgeon|surgeons|cirujano|cirujana|medico|medica|doctor|doctora)"]
+also = ["doctor"]
+
+[[group]]
+kind = "title"
+name = "dentist"
+any = ["(dentist|dentists|dentista|dentistas|odontologo|odontologa)"]
+
+[[group]]
+kind = "title"
+name = "pharmacist"
+any = ["(pharmacist|pharmacists|farmaceutico|farmaceutica)"]
+
+[[group]]
+kind = "title"
+name = "therapist"
+any = ["(therapist|terapeuta|physiotherapist|fisioterapeuta|psychologist|psicologo|psicologa)"]
+
+[[group]]
+kind = "title"
+name = "lawyer"
+any = ["(lawyer|lawyers|attorney|attorneys|solicitor|barrister|abogado|abogada|abogados|abogadas|litigante)"]
+
+[[group]]
+kind = "title"
+name = "accountant"
+any = ["(accountant|accountants|cpa|contador|contadora|contadores|auditor|auditora|auditors)"]
+
+[[group]]
+kind = "title"
+name = "teacher"
+any = ["(teacher|teachers|professor|lecturer|maestro|maestra|maestros|maestras|profesor|profesora|profesores|docente|docentes|instructor|instructora|instructors|trainer|capacitador|capacitadora|educator|educador|educadora)"]
+
+[[group]]
+kind = "title"
+name = "cook"
+any = ["(chef|chefs|cook|cooks|cocinero|cocinera|cocineros|sous chef)"]
+
+[[group]]
+kind = "title"
+name = "sommelier"
+any = ["(sommelier|sommeliers)"]
+
+[[group]]
+kind = "title"
+name = "analyst"
+any = ["(analyst|analysts|analista|analistas|scientist|scientists|cientifico|cientifica)"]
+
+[[group]]
+kind = "title"
+name = "developer"
+any = ["(developer|developers|programmer|programmers|desarrollador|desarrolladora|desarrolladores|programador|programadora)"]
+
+[[group]]
+kind = "title"
+name = "designer"
+any = ["(designer|designers|disenador|disenadora|disenadores)"]
+
+[[group]]
+kind = "title"
+name = "inspector"
+any = ["(inspector|inspectora|inspectors|inspectores)"]
+
+[[group]]
+kind = "title"
+name = "foreperson"
+any = ["(maestro de obra|maestro albanil|master (carpenter|electrician|plumber|technician|builder)|maestro (carpintero|electricista|plomero|panadero|pastelero))"]
+
+[[group]]
+kind = "date"
+name = "daily"
+any = ["(daily|everyday|nightly|diario|diaria|diarios|diarias|diariamente)", "(every|each|a|per|cada|al|por) (day|night|dia|noche)", "todos los dias"]
+
+[[group]]
+kind = "date"
+name = "weekly"
+any = ["(weekly|semanal|semanales|semanalmente)", "(every|each|a|per|cada|a la|por|of the|de la) (week|semana)", "todas las semanas"]
+
+[[group]]
+kind = "date"
+name = "biweekly"
+any = ["(biweekly|fortnightly|quincenal|quincenales|quincenalmente|fortnight|quincena)", "(two weeks|dos semanas)"]
+
+[[group]]
+kind = "date"
+name = "monthly"
+any = ["(monthly|mensual|mensuales|mensualmente)", "(every|each|a|per|cada|al|por|of the|del|de) (month|mes)", "todos los meses"]
+
+[[group]]
+kind = "date"
+name = "quarterly"
+any = ["(quarterly|trimestral|trimestrales|quarter|trimestre)", "(tres meses|three months)"]
+
+[[group]]
+kind = "date"
+name = "yearly"
+any = ["(yearly|annual|annually|anual|anuales|anualmente)", "(every|each|a|per|cada|al) (year|ano)", "todos los anos"]
+
+[[group]]
+kind = "date"
+name = "weekend"
+any = ["(weekend|weekends|fin de semana|fines de semana)"]
+
+[[group]]
+kind = "date"
+name = "now"
+any = ["(currently|presently|nowadays|actualmente|actualidad|hoy en dia)", "(to date|to this day|until now|hasta la fecha|hasta hoy)"]
+is_open = true
+
+# The person helped with it.
+[[group]]
+kind = "stronger"
+name = "help"
+any = [
+  "(help|helped|helping|helps|assist|assisted|assists|assisting|supported|supporting|contribut*|collaborat*|participat*|shadow*|join|joined)",
+  "(took part|take part|taking part|part of|worked with|working with|under the|alongside|involved in|member of)",
+  "(ayud*|apoy*|asisti|asistia|asistencia|colabor*|particip*|contribu*|auxilie|auxiliaba|auxiliar en|intervine|acompan*)",
+  "(forme parte|formaba parte|parte del|en conjunto|bajo la|junto con|miembro)",
+]
+
+# The person was the one who decided.
+[[group]]
+kind = "stronger"
+name = "lead"
+any = [
+  "(led|lead|leading|headed|heading|directed|directing|managed|managing|oversaw|overseeing|ran|running|spearhead*|chaired|founded|owned|commanded)",
+  "(in charge|responsible for|took charge|accountable for)",
+  "(dirig*|direccion de|lider*|encabec*|encabez*|gestione|gestionaba|gestionar|gestionando|supervis*|coordine|coordinaba|coordinar|coordinando|coordinated|coordinating|funde|fundar|capitan*)",
+  "(me encargue|me encargaba|encargad*|a cargo|responsable|al frente|jefe|jefa|manager|gerente|subgerente|leader|head)",
+]
+
+# Tools that people also write without a capital letter.
+[[group]]
+kind = "name"
+name = "tools"
+each = [
+  "excel", "powerpoint", "outlook", "sharepoint", "onenote", "photoshop", "illustrator", "indesign", "premiere", "lightroom", "canva", "figma", "autocad", "solidworks", "revit", "sketchup", "catia", "rhino", "blender", "matlab", "minitab", "spss", "stata", "tableau", "looker", "python", "java", "javascript", "typescript", "kotlin", "php", "ruby", "rust", "sql", "mysql", "postgresql", "postgres", "mongodb", "redis", "oracle", "linux", "docker", "kubernetes", "terraform", "ansible", "jenkins", "git", "github", "gitlab", "jira", "trello", "asana", "slack", "zoom", "salesforce", "hubspot", "zendesk", "freshdesk", "intercom", "servicenow", "sap", "netsuite", "odoo", "quickbooks", "xero", "contpaqi", "contpaq", "aspel", "shopify", "wordpress", "woocommerce", "magento", "mailchimp", "react", "angular", "vue", "django", "laravel", "flask", "selenium", "cypress", "aws", "azure", "whatsapp", "instagram", "tiktok", "facebook", "audacity", "arduino", "plc", "cnc", "scada", "haccp", "kaizen", "kanban", "scrum", "opera", "amadeus", "sabre", "siigo", "sicar", "workday", "notion",
+]
+
+# Names that have another form in the other language.
+[[group]]
+kind = "name"
+name = "english"
+any = ["(english|ingles|inglesa|esl|toefl|ielts)"]
+
+[[group]]
+kind = "name"
+name = "spanish"
+any = ["(spanish|espanol|espanola|castellano)"]
+
+[[group]]
+kind = "name"
+name = "french"
+any = ["(french|frances|francesa)"]
+
+[[group]]
+kind = "name"
+name = "german"
+any = ["(german|aleman|alemana)"]
+
+[[group]]
+kind = "name"
+name = "italian"
+any = ["(italian|italiano|italiana)"]
+
+[[group]]
+kind = "name"
+name = "portuguese"
+any = ["(portuguese|portugues|portuguesa)"]
+
+[[group]]
+kind = "name"
+name = "chinese"
+any = ["(chinese|mandarin|chino|china)"]
+
+[[group]]
+kind = "name"
+name = "japanese"
+any = ["(japanese|japones|japonesa|japon)"]
+
+[[group]]
+kind = "name"
+name = "finnish"
+any = ["(finnish|finlandes)"]
+
+[[group]]
+kind = "name"
+name = "sign language"
+any = ["(sign language|lengua de senas|lsm|bsl|asl)"]
+
+[[group]]
+kind = "name"
+name = "mexican"
+any = ["(mexican|mexicano|mexicana|mexicanos|mexicanas)"]
+also = ["mexican office"]
+
+[[group]]
+kind = "name"
+name = "american"
+any = ["(american|estadounidense|usa|united states|estados unidos)"]
+
+[[group]]
+kind = "name"
+name = "british"
+any = ["(british|britanico|britanica|uk|united kingdom|reino unido)"]
+
+[[group]]
+kind = "name"
+name = "red cross"
+any = ["(red cross|cruz roja)"]
+
+[[group]]
+kind = "name"
+name = "resuscitation"
+any = ["(cpr|rcp|reanimacion cardiopulmonar|cardiopulmonary resuscitation)"]
+
+[[group]]
+kind = "name"
+name = "ministry of labor"
+is_common = true
+any = ["(ministry of labor|ministry of labour|labor ministry|department of labor|secretaria del trabajo|stps)"]
+
+[[group]]
+kind = "name"
+name = "ministry of education"
+is_common = true
+any = ["(ministry of education|department of education|secretaria de educacion|sep)"]
+
+[[group]]
+kind = "name"
+name = "ministry of health"
+is_common = true
+any = ["(ministry of health|department of health|secretaria de salud)"]
+
+[[group]]
+kind = "name"
+name = "social security"
+is_common = true
+any = ["(social security|seguro social|imss)"]
+
+[[group]]
+kind = "name"
+name = "tax office"
+is_common = true
+any = ["(tax administration|tax authority|administracion tributaria|sat)"]
+
+[[group]]
+kind = "name"
+name = "microsoft"
+is_common = true
+any = ["(microsoft|ms office)"]
+also = ["microsoft programs"]
+
+# Offices of Mexico. They only support other groups.
+[[group]]
+kind = "name"
+name = "mexican office"
+any = ["(secretaria de|secretaria del|stps|imss|infonavit|sat|sep|issste|conalep|unam|ipn|cruz roja mexicana|mexico|mx)"]
+only_supports = true
+
+[[group]]
+kind = "name"
+name = "microsoft programs"
+any = ["(excel|word|powerpoint|outlook|access|sharepoint|onenote|teams|power bi|powerbi|windows|office|paquete office)"]
+only_supports = true
+
+# What people study, which a degree writes with a capital letter.
+[[group]]
+kind = "name"
+name = "field nursing"
+is_common = true
+any = ["(nursing|enfermeria)"]
+
+[[group]]
+kind = "name"
+name = "field accounting"
+is_common = true
+any = ["(accounting|accountancy|contabilidad|contaduria|contable)"]
+
+[[group]]
+kind = "name"
+name = "field law"
+is_common = true
+any = ["(law|derecho|leyes)"]
+
+[[group]]
+kind = "name"
+name = "field business"
+is_common = true
+any = ["(business administration|business management|administracion de empresas|negocios|business)"]
+
+[[group]]
+kind = "name"
+name = "field education"
+is_common = true
+any = ["(education|educacion|pedagogy|pedagogia|teaching)"]
+
+[[group]]
+kind = "name"
+name = "field science"
+is_common = true
+any = ["(science|sciences|ciencia|ciencias)"]
+
+[[group]]
+kind = "name"
+name = "field computing"
+is_common = true
+any = ["(computer science|computing|informatica|computacion|sistemas computacionales|computer systems)"]
+
+[[group]]
+kind = "name"
+name = "field water"
+is_common = true
+any = ["(water|agua|hidrica|hidricas|hidrologia|hydrology)"]
+
+[[group]]
+kind = "name"
+name = "field biology"
+is_common = true
+any = ["(biology|biologia)"]
+
+[[group]]
+kind = "name"
+name = "field chemistry"
+is_common = true
+any = ["(chemistry|quimica|chemical)"]
+
+[[group]]
+kind = "name"
+name = "field physics"
+is_common = true
+any = ["(physics|fisica)"]
+
+[[group]]
+kind = "name"
+name = "field mathematics"
+is_common = true
+any = ["(mathematics|maths|math|matematicas)"]
+
+[[group]]
+kind = "name"
+name = "field economics"
+is_common = true
+any = ["(economics|economia)"]
+
+[[group]]
+kind = "name"
+name = "field marketing"
+is_common = true
+any = ["(marketing|mercadotecnia|mercadeo)"]
+
+[[group]]
+kind = "name"
+name = "field communication"
+is_common = true
+any = ["(communication|communications|comunicacion)"]
+
+[[group]]
+kind = "name"
+name = "field psychology"
+is_common = true
+any = ["(psychology|psicologia)"]
+
+[[group]]
+kind = "name"
+name = "field medicine"
+is_common = true
+any = ["(medicine|medicina)"]
+
+[[group]]
+kind = "name"
+name = "field tourism"
+is_common = true
+any = ["(tourism|turismo|hospitality|hoteleria)"]
+
+[[group]]
+kind = "name"
+name = "field cooking"
+is_common = true
+any = ["(gastronomy|gastronomia|culinary arts|culinary|artes culinarias)"]
+
+[[group]]
+kind = "name"
+name = "field design"
+is_common = true
+any = ["(graphic design|industrial design|diseno grafico|diseno industrial|design|diseno)"]
+
+[[group]]
+kind = "name"
+name = "mexico city"
+any = ["(mexico city|ciudad de mexico|cdmx)"]
+
+[[group]]
+kind = "name"
+name = "value added tax"
+any = ["(vat|iva|value added tax|impuesto al valor agregado)"]
+
+[[group]]
+kind = "name"
+name = "income tax"
+any = ["(isr|income tax|impuesto sobre la renta)"]
+
+[[group]]
+kind = "name"
+name = "human resources"
+any = ["(human resources|recursos humanos|hr|rh|rrhh)"]
+
+[[group]]
+kind = "name"
+name = "intravenous"
+any = ["(iv|intravenous|intravenosa|intravenoso)"]
+
+[[group]]
+kind = "name"
+name = "intensive care"
+any = ["(icu|uci|intensive care|cuidados intensivos|terapia intensiva)"]
+
+[[group]]
+kind = "name"
+name = "artificial intelligence"
+any = ["(ai|ia|artificial intelligence|inteligencia artificial)"]
+
+[[group]]
+kind = "name"
+name = "point of sale"
+any = ["(pos|point of sale|punto de venta|tpv)"]
+is_common = true
+
+# What only the person says about themselves. A model never writes it for them, not even that they do not have it.
+[[group]]
+kind = "personal"
+name = "consent"
+any = [
+  "(acepto|autorizo|consiento) ~ (aviso|privacidad|terminos|condiciones|tratamiento|consulta|verificacion|datos|uso|informacion|referencias|contacten|contactar|antidoping)",
+  "(doy|otorgo|give|grant|have) (mi|my|you|full)* (consentimiento|autorizacion|permiso|consent|permission|authorization)",
+  "(declaro|certifico) (que|no|bajo|ser|tener|haber|contar)",
+  "(bajo protesta de decir verdad|under penalty|to the best of my knowledge)",
+  "(i|and|hereby) (hereby)? (agree to|consent|certify that|declare that|attest that)",
+  "(accept|authorize|authorise|agree) ~ (terms|privacy|policy|conditions|background check|processing|personal data|use of my|contact*|drug test*|references)",
+]
+
+[[group]]
+kind = "personal"
+name = "record"
+any = [
+  "antecedentes (no)? penales",
+  "(sin|no tengo|tengo|cuento con|carta de no) (ningun)? antecedentes",
+  "criminal (record|history|background|conviction*)",
+  "clean (police|driving)? record",
+  "(felony|felonies|misdemeanor*)",
+  "(been|never|was|not|fui|sido) (convicted|arrested|arrestado|arrestada|detenido|detenida|condenado|condenada|sentenciado|sentenciada)",
+]
+
+[[group]]
+kind = "personal"
+name = "family"
+any = [
+  "(soltero|soltera|casado|casada|divorciado|divorciada|viudo|viuda|married|unmarried|divorced|widowed|union libre)",
+  "(mi|mis|my) (hijo|hija|hijos|hijas|esposo|esposa|marido|novio|novia|pareja|embarazo|bebe|kids|children|child|son|daughter|baby|wife|husband|spouse|boyfriend|girlfriend|pregnancy)",
+  "(tengo|tenemos|have|having|no|sin|without) (any|un|una|dos|tres|cuatro|two|three|four|a|no|ningun|small|young|#)? (hijo|hija|hijos|hijas|kids|children|child|son|daughter|dependents|dependientes economicos)",
+  "(soy|am|im) (not|a|an|un|una|the|single|proud)* (mama|papa|madre|padre|mom|mum|dad|mother|father|parent)",
+  "(single|madre|padre) (mother|father|parent|soltera|soltero)",
+  "(am|im) (not)? single",
+  "(estoy|am|im|not) (not|currently)* (embarazada|pregnant)",
+]
+
+[[group]]
+kind = "personal"
+name = "health"
+any = [
+  "(mi|tengo|sin|ninguna|vivo con|padezco) (una|ninguna|alguna)? (discapacidad|enfermedad|enfermedades|padecimiento*|condicion medica)",
+  "(my|have a|have no|have any|no|without a|without any) (disability|disabilities|illness|illnesses|medical condition*|health condition*|health issue*|health problem*)",
+  "(mi|my) (estado de)? (salud|health)",
+  "(gozo de|tengo|enjoy|have|am in) (muy)? (buena|good|excellent|excelente|perfect) (salud|health)",
+  "(am|as) (not)? (a)? (disabled|protected) (person|veteran|candidate)?",
+  "(soy|estoy|am|im) (not|no|muy|very|a|an|un|una|perfectly|completely|totalmente|fully|completamente)* (healthy|sano|sana|saludable|sick|ill|enfermo|enferma|discapacitado|discapacitada|autistic|autista|neurodivergent|neurodivergente|diabetic|diabetico|diabetica|dyslexic|dislexico|dislexica|epileptic|epileptico|epileptica|depressed|bipolar|deaf|sordo|sorda|blind|ciego|ciega|vaccinated|vacunado|vacunada|allergic|alergico|alergica|sober|sobrio|sobria|seropositivo|seropositiva)",
+  "(have|tengo|padezco|sufro de|suffer from|diagnosed with|diagnosticado con|diagnosticada con|vivo con|live with|sin) (a|any|no|un|una|ningun|ninguna)? (adhd|tdah|autism|autismo|asperger|depression|depresion|anxiety|ansiedad|diabetes|cancer|epilepsy|epilepsia|asthma|asma|dyslexia|dislexia|hiv|vih|allergies|allergy|alergia|alergias|hypertension|hipertension)",
+]
+
+[[group]]
+kind = "personal"
+name = "identity"
+any = [
+  "(soy|am|im) (not)? (a|an|un|una)? (mujer|hombre|woman|man|gay|lesbiana|lesbian|bisexual|transgenero|transgender|heterosexual|queer|nonbinary)",
+  "(soy|am|im) (not)? (a|an|un|una)? (catolico|catolica|cristiano|cristiana|judio|judia|musulman|musulmana|ateo|atea|catholic|christian|jewish|muslim|atheist|hindu|buddhist)",
+  "(soy|am|im) (not)? (a|an|un|una)? (indigena|mestizo|mestiza|hispanic|latino|latina)",
+  "(am|as|im) (not)? (a|an)? (white|black|asian) (american|person|man|woman|candidate)",
+  "(am|im|soy) (not|no)? (a|an|un|una)? (protected|military|war|us|army|navy)? (veteran|veterano de guerra|veterana de guerra)",
+  "(i am|im|tengo) # (years old|years of age|anos de edad)",
+  "(mi edad|my age) (es|is)?",
+  "(naci|i was born) (el|en|on|in)",
+]
+
+# A permit is a statement for the authorities, and a posting often asks for it.
+[[group]]
+kind = "personal"
+name = "permit"
+any = [
+  "(authorized|authorised|eligible|entitled|right|permission|authorization|autorizado|autorizada|autorizacion) (legally)? (to|para) (legally|lawfully)? (work|trabajar)",
+  "legally (to)? (work|authorized|authorised|able|allowed|entitled)",
+  "(permiso|visa|autorizacion) (de|para) (trabajo|trabajar)",
+  "work (permit|visa|authorization|authorisation)",
+  "(need|require|requires|requiring|needing|requiero|necesito|necesitar|without|sin) ~ (visa|sponsorship|patrocinio)",
+  "(tengo|cuento con|have|hold|having) (no|a|an|una|un|mi|my|the|valid|current|vigente|permanent)* (visa|visado|green card|residencia permanente|permanent residence|permanent residency|passport|pasaporte)",
+  "(soy|am|im) (not)? (a|an|un|una)? (us|american|mexican|canadian|legal|permanent)? (citizen|national|ciudadano|ciudadana|residente permanente|residente legal|permanent resident|legal resident)",
+]
+
+# A result that says how much without a number.
+[[group]]
+kind = "number"
+name = "double"
+any = ["(doubled|doubling|doubles|twofold|duplique|duplico|duplicar|duplicando|duplicamos|duplicaron)", "(al|el) doble"]
+
+[[group]]
+kind = "number"
+name = "triple"
+any = ["(tripled|tripling|triples|threefold|triplique|triplico|triplicar|triplicando|triplicamos)", "(al|el) triple"]
+
+[[group]]
+kind = "number"
+name = "many times"
+any = ["(quadrupled|quadrupling|fourfold|fivefold|tenfold|hundredfold|cuadruplique|cuadruplico|cuadruplicar|quintuplique|quintuplico)", "(exponentially|exponencialmente)"]
+
+[[group]]
+kind = "number"
+name = "half"
+any = ["(halved|halving|by half|a la mitad|por la mitad)"]
+
+# What a number counts. A number of one thing supports no other thing, but it supports those of `also`. `before` comes
+# before the number, as in "a team of 40".
+[[counted]]
+name = "people"
+any = ["(people|person|persons|persona|personas|men|women|hombres|mujeres|members|miembros|integrantes)"]
+
+[[counted]]
+name = "customers"
+also = ["people"]
+any = ["(customer*|client|clients|cliente*|guest*|huesped*|comensal*|diner|diners|shopper*|comprador*|buyer*|visitor*|visitante*|user*|usuari*|passenger*|pasajer*|caller*|subscriber*|suscriptor*)"]
+
+[[counted]]
+name = "patients"
+also = ["people"]
+any = ["(patient|patients|paciente*)"]
+
+[[counted]]
+name = "students"
+also = ["people"]
+any = ["(student*|alumn*|estudiante*|pupil*|kids|child|children|nino*|nina*|learner*|participant*)"]
+
+[[counted]]
+name = "staff"
+also = ["people"]
+before = ["(team|teams|crew|staff|squad|equipo|equipos|plantilla|cuadrilla|brigada) (of|de) (about|around|over|up to|more than|unas|unos|hasta|mas de|casi)?"]
+any = ["(employee*|emplead*|colaborador*|trabajador*|worker*|staff|subordinad*|reports|staffers)"]
+
+[[counted]]
+name = "countries"
+any = ["(country|countries|pais|paises|nation|nations)"]
+
+[[counted]]
+name = "cities"
+any = ["(city|cities|ciudad*|town|towns|municipio*)"]
+
+[[counted]]
+name = "states"
+any = ["(states|estados)"]
+
+[[counted]]
+name = "places"
+any = ["(store*|shop|shops|tienda*|sucursal*|branch|branches|restaurant*|hotel*|sites|sedes|warehouse*|almacen*|offices|oficinas|locations|schools|escuelas)"]
+
+[[counted]]
+name = "orders"
+any = ["(order|orders|pedido*|orden|ordenes|envio*|shipment*|package*|paquete*|delivery|deliveries|entrega*|ticket*|parcel*|box|boxes|caja*)"]
+
+[[counted]]
+name = "vehicles"
+any = ["(vehicle*|vehiculo*|truck*|camion*|car|cars|carros|autos|unidades)"]
+
+[[counted]]
+name = "projects"
+any = ["(project|projects|proyecto*)"]
+
+[[counted]]
+name = "calls"
+any = ["(call|calls|llamada*)"]
+
+[[counted]]
+name = "money"
+is_measure = true
+any = ["(peso*|dollar*|dolar*|euro*|usd|mxn|eur|mdp|mdd)"]
+
+[[counted]]
+name = "minutes"
+is_measure = true
+any = ["(minute|minutes|minuto*|min|mins)"]
+
+[[counted]]
+name = "hours"
+is_measure = true
+any = ["(hour|hours|hora*|hr|hrs|h)"]
+
+[[counted]]
+name = "days"
+is_measure = true
+any = ["(day|days|dia|dias)"]
+
+[[counted]]
+name = "weeks"
+is_measure = true
+any = ["(week|weeks|semana|semanas)"]
+
+[[counted]]
+name = "months"
+is_measure = true
+any = ["(month|months|mes|meses)"]
+
+[[counted]]
+name = "years"
+is_measure = true
+any = ["(year|years|yr|yrs|ano|anos)"]

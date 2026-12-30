@@ -1,0 +1,117 @@
+[
+  {
+    "name": "a job in Mexico with its salary",
+    "language": "es",
+    "scripts": [
+      {
+        "@context": "https://schema.org",
+        "@type": "JobPosting",
+        "title": " Panadero \n de noche ",
+        "hiringOrganization": { "@type": "Organization", "name": "Panadería Nube Azul" },
+        "jobLocation": {
+          "address": { "addressLocality": "León", "addressRegion": "Guanajuato", "addressCountry": "MX" }
+        },
+        "baseSalary": {
+          "currency": "MXN",
+          "value": { "minValue": 9000, "maxValue": "12000.5", "unitText": "MONTH" }
+        },
+        "employmentType": ["FULL_TIME", "TEMPORARY", "OTHER"],
+        "datePosted": "2026-12-01T08:00:00-06:00",
+        "description": "<p>Haces pan.</p>"
+      }
+    ],
+    "posting": {
+      "title": "Panadero de noche",
+      "company": "Panadería Nube Azul",
+      "place": "León, Guanajuato, México",
+      "salary": "9,000 - 12,000.50 MXN / mes",
+      "contract": "Tiempo completo, Temporal",
+      "posted": "2026-12-01",
+      "text": "<p>Haces pan.</p>"
+    }
+  },
+  {
+    "name": "a remote job in a graph",
+    "language": "en-GB",
+    "scripts": [
+      {
+        "@graph": [
+          { "@type": "WebSite", "name": "Jobs" },
+          {
+            "@type": ["JobPosting"],
+            "title": "Analyst",
+            "hiringOrganization": "Northern Data",
+            "jobLocationType": "TELECOMMUTE",
+            "applicantLocationRequirements": [{ "@type": "Country", "name": "MX" }, { "name": "Spain" }],
+            "baseSalary": { "currency": "USD", "value": { "value": 25, "unitText": "HOUR" } },
+            "employmentType": "part-time",
+            "datePosted": "2026-02-30",
+            "description": "You read data."
+          }
+        ]
+      }
+    ],
+    "posting": {
+      "title": "Analyst",
+      "company": "Northern Data",
+      "place": "Remote; Mexico; Spain",
+      "salary": "25 USD / hour",
+      "contract": "Part time",
+      "posted": "",
+      "text": "You read data."
+    }
+  },
+  {
+    "name": "a job without amounts and with several places",
+    "language": "en",
+    "scripts": [
+      {
+        "@type": "https://schema.org/JobPosting",
+        "title": "Cook",
+        "jobLocation": [
+          { "address": { "addressLocality": "Leeds", "addressCountry": { "name": "GB" } } },
+          { "address": "York" }
+        ],
+        "baseSalary": { "currency": "GBP", "value": { "minValue": 0, "unitText": "YEAR" } }
+      }
+    ],
+    "posting": {
+      "title": "Cook",
+      "company": "",
+      "place": "Leeds, United Kingdom; York",
+      "salary": "",
+      "contract": "",
+      "posted": "",
+      "text": ""
+    }
+  },
+  {
+    "name": "the same job twice",
+    "language": "en",
+    "scripts": [
+      { "@type": "JobPosting", "title": "Cook" },
+      { "@type": "JobPosting", "title": "Cook" }
+    ],
+    "posting": {
+      "title": "Cook",
+      "company": "",
+      "place": "",
+      "salary": "",
+      "contract": "",
+      "posted": "",
+      "text": ""
+    }
+  },
+  {
+    "name": "a list of jobs",
+    "language": "en",
+    "scripts": [
+      [
+        { "@type": "JobPosting", "title": "Cook" },
+        { "@type": "JobPosting", "title": "Waiter" }
+      ]
+    ],
+    "posting": null
+  },
+  { "name": "other data", "language": "en", "scripts": [{ "@type": "Product", "name": "Oven" }], "posting": null }
+]

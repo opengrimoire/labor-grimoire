@@ -1,0 +1,39 @@
+{
+  "job": "mariana-lopez-2",
+  "person": "mariana-lopez",
+  "posting": { "title": "ENFERMERA(O) ESPECIALIZADA(O) EN HOSPITALIZACIÓN Y CLÍNICA DE HERIDAS", "company": "Hospital Santa Brígida Angelópolis", "place": "San Andrés Cholula, Puebla", "salary": "$17,500 a $20,000 mensuales brutos", "contract": "Contrato inicial de tres meses y después contrato por tiempo indeterminado", "language": "es", "signs": ["age", "appearance", "health"] },
+  "requirements": [
+    { "quote": "Valorar lesiones, elegir el apósito adecuado", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s1", "f23"] },
+    { "quote": "fotografía clínica", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Ministrar fármacos y soluciones", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f7"] },
+    { "quote": "Canalizar vías periféricas", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f8", "s2"] },
+    { "quote": "mantenimiento a accesos vasculares centrales", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f8"] },
+    { "quote": "registros clínicos conforme a la NOM-004", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f9"] },
+    { "quote": "Enseñar al familiar los cuidados en casa", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s5"] },
+    { "quote": "Controlar las existencias de insumos", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f17"] },
+    { "quote": "metas internacionales de seguridad del paciente", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "prevención de úlceras y caídas", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f10", "f23"] },
+    { "quote": "Título y cédula de Licenciatura en Enfermería", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f21", "k1"] },
+    { "quote": "De 28 a 45 años", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Mínimo 4 años de experiencia hospitalaria comprobable", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1", "f6"] },
+    { "quote": "de preferencia en medicina interna o cirugía", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f1", "f6"] },
+    { "quote": "Formación en heridas y estomas con valor curricular, de al menos 100 horas", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f23"] },
+    { "quote": "BLS", "kind": "skill", "weight": "required", "state": "shown", "facts": ["c1"] },
+    { "quote": "ACLS vigentes", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["c2"] },
+    { "quote": "Dominio de terapia de presión negativa (VAC)", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s1"] },
+    { "quote": "Manejo de paquetería Office", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s6"] },
+    { "quote": "expediente clínico electrónico", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f9"] },
+    { "quote": "Excelente presentación", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "trato amable", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Disponibilidad para rotar turnos durante los primeros tres meses", "kind": "condition", "weight": "required", "state": "unclear", "facts": ["f3"] },
+    { "quote": "cubrir un fin de semana al mes", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Especialidad o posgrado en enfermería clínica avanzada", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["f23"] },
+    { "quote": "Haber tenido personal a cargo", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f1"] },
+    { "quote": "Conocimiento del proceso de certificación ante el Consejo de Salubridad General", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f6", "f7", "f8", "f9", "f10", "f17", "f21", "f23", "s1", "s5", "s6", "c1", "c2", "k1"],
+    "may": ["f2", "f3", "f4", "f11", "f12", "f13", "f14", "f19", "s2", "s3", "s4", "l1"],
+    "not": ["f5", "f15", "f16", "f18", "f20", "f22", "s7", "l2", "k2"]
+  }
+}

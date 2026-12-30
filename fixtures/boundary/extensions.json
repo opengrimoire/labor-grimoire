@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "hosts": {
+    "ealnlpemfgclpecmdibgicdjbhmlinlg": "org.opengrimoire.labor.dev",
+    "hielopmahgdlfagipdpkackfmadioiim": "org.opengrimoire.labor"
+  },
+  "browsers": ["chrome", "chromium", "brave", "edge"],
+  "asks": [
+    { "ask": "hello", "browser": null },
+    { "ask": "hello", "browser": "brave" },
+    {
+      "ask": "save_job",
+      "address": "https://jobs.bakery.example/jobs/12",
+      "text": "Bakes bread for the neighborhood.",
+      "title": "Head baker",
+      "company": "Roble Bakery",
+      "place": "Puebla, Mexico",
+      "salary": "18,000 - 22,000 MXN / month",
+      "contract": "Full time",
+      "posted": "2026-03-02"
+    },
+    { "ask": "jobs", "address": "https://jobs.bakery.example/jobs/12" },
+    {
+      "ask": "lists",
+      "questions": [
+        {
+          "section": "",
+          "label": "Country",
+          "description": "",
+          "options": [],
+          "input": "choice",
+          "is_required": true,
+          "is_cut": false
+        }
+      ]
+    },
+    {
+      "ask": "plan",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "page": "https://jobs.bakery.example/jobs/12/apply",
+      "questions": [
+        {
+          "section": "About you",
+          "label": "Resume",
+          "description": "Only PDF.",
+          "options": [],
+          "input": "file",
+          "is_required": true,
+          "is_cut": false
+        }
+      ]
+    },
+    {
+      "ask": "file",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "document": "cv",
+      "kind": "pdf",
+      "revision": null,
+      "part": 0
+    },
+    {
+      "ask": "file",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "document": "letter",
+      "kind": "docx",
+      "revision": "abc",
+      "part": 1
+    },
+    {
+      "ask": "accept",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "key": "k1",
+      "text": "Ana"
+    },
+    {
+      "ask": "forget",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "page": "https://jobs.bakery.example/jobs/12/apply",
+      "keys": ["k1", "k2"]
+    },
+    {
+      "ask": "keep",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "key": "k6",
+      "value": { "is": "text", "text": "Two days a month" }
+    },
+    {
+      "ask": "keep",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "key": "k6",
+      "value": { "is": "options", "options": ["Yes"] }
+    },
+    {
+      "ask": "keep",
+      "job": "018f3a1c-0000-7000-8000-000000000001",
+      "key": "k6",
+      "value": { "is": "checked", "checked": true }
+    }
+  ],
+  "saved": {
+    "job": {
+      "id": "018f3a1c-0000-7000-8000-000000000001",
+      "title": "Head baker",
+      "company": "Roble Bakery",
+      "is_here": false
+    },
+    "is_new": true
+  },
+  "lists": { "open": [0, 3] },
+  "filling": {
+    "fields": [
+      { "key": "k1", "is": "ready", "written": { "as": "text", "text": "Ana" }, "text": "Ana" },
+      { "key": "k2", "is": "look", "written": { "as": "options", "options": [1] }, "text": "No" },
+      { "key": "k3", "is": "look", "written": { "as": "checked", "checked": true }, "text": "" },
+      { "key": "k4", "is": "ready", "written": { "as": "cv" }, "text": "" },
+      { "key": "k5", "is": "ready", "written": { "as": "letter" }, "text": "" },
+      { "key": "k6", "is": "open", "is_reusable": true },
+      { "key": "k7", "is": "yours", "group": "marital_status" },
+      { "key": "k8", "is": "unknown" }
+    ]
+  },
+  "part": { "name": "Ana Roble CV.pdf", "revision": "abc", "parts": 2, "data": "JVBERg==" },
+  "answers": [
+    { "version": 1, "id": 1, "result": { "is": "done", "value": { "app": "0.1.0" } } },
+    { "version": 1, "id": 2, "result": { "is": "waits" } },
+    { "version": 1, "id": 3, "result": { "is": "failed", "why": "closed" } },
+    { "version": 1, "id": 4, "result": { "is": "failed", "why": "old_app" } },
+    { "version": 1, "id": 5, "result": { "is": "failed", "why": "old_extension" } },
+    { "version": 1, "id": 6, "result": { "is": "failed", "why": "unreadable" } },
+    { "version": 1, "id": 7, "result": { "is": "failed", "why": "too_large" } },
+    { "version": 1, "id": 8, "result": { "is": "failed", "why": "not_kept" } },
+    { "version": 1, "id": 9, "result": { "is": "failed", "why": "refused" } },
+    { "version": 1, "id": 10, "result": { "is": "failed", "why": "not_ready" } },
+    { "version": 1, "id": 11, "result": { "is": "failed", "why": "no_job" } },
+    { "version": 1, "id": 12, "result": { "is": "failed", "why": "changed" } },
+    { "version": 1, "id": 13, "result": { "is": "failed", "why": "full" } },
+    { "version": 1, "id": 14, "result": { "is": "failed", "why": "busy" } }
+  ]
+}

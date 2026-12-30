@@ -1,0 +1,37 @@
+[
+  {
+    "id": "panadera",
+    "text": "Panadera de turno matutino",
+    "categories": { "commitment": "Tiempo completo", "location": "Ciudad de México" },
+    "country": "MX",
+    "workplaceType": "on-site",
+    "createdAt": 1796083200000,
+    "hostedUrl": "https://jobs.lever.co/casa-nube/panadera"
+  },
+  {
+    "id": "agente",
+    "text": "Agente de atención a clientes",
+    "categories": { "commitment": "Medio tiempo", "location": "Mexico" },
+    "country": "MX",
+    "workplaceType": "remote",
+    "createdAt": 1795824000000,
+    "hostedUrl": "https://jobs.lever.co/casa-nube/agente"
+  },
+  {
+    "id": "analyst",
+    "text": "Senior data analyst for the sales team",
+    "categories": { "commitment": "Full-time", "location": "Austin, Texas" },
+    "country": "US",
+    "workplaceType": "hybrid",
+    "createdAt": 1795910400000,
+    "hostedUrl": "https://jobs.lever.co/casa-nube/analyst"
+  },
+  {
+    "id": "almacen",
+    "text": "Auxiliar de almacén",
+    "categories": { "commitment": "Tiempo completo", "location": "Oficina central" },
+    "workplaceType": "unspecified",
+    "createdAt": 1795737600000,
+    "hostedUrl": "https://jobs.lever.co/casa-nube/almacen"
+  }
+]

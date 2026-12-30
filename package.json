@@ -1,0 +1,50 @@
+{
+  "name": "labor-grimoire",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@12.10.1+sha512.ba40a37eb1a370d60fea8c4cf1d364c13bcccef518e98ad2bcee954f539d38da37458e58261a3fa55e06523450ea0ffff9f497b135be41f2c15c1642bacace6c",
+  "engines": {
+    "node": "^24.2.0",
+    "pnpm": ">=12 <13"
+  },
+  "scripts": {
+    "setup": "git config core.hooksPath scripts/hooks && pnpm --dir apps/client exec playwright install --no-shell chromium",
+    "app": "pnpm --dir apps/client tauri dev",
+    "dev": "pnpm --dir apps/client dev",
+    "format": "cargo fmt && prettier --write .",
+    "check:format": "cargo fmt --check && prettier --check .",
+    "check:rules": "node scripts/checks/repository-rules.ts && node scripts/checks/commit-messages.ts",
+    "check:lint": "cargo clippy --workspace --all-targets --locked -- -D warnings && eslint . --max-warnings 0",
+    "check:types": "tsc && pnpm --dir apps/client check && pnpm --dir extensions/chromium check",
+    "check:licenses": "node scripts/checks/licenses.ts",
+    "check:audit": "pnpm audit && cargo audit --deny warnings",
+    "test:rust": "cargo test --workspace --locked",
+    "test:web": "vitest run && pnpm --dir apps/client test && pnpm --dir extensions/chromium test",
+    "test:browser": "pnpm --dir apps/client test:browser && pnpm --dir extensions/chromium test:browser",
+    "test": "pnpm run test:rust && pnpm run test:web && pnpm run test:browser",
+    "build:web": "pnpm --dir extensions/chromium build && pnpm --dir apps/client build",
+    "package": "pnpm --dir apps/client tauri build --config src-tauri/tauri.package.json",
+    "check:package": "node scripts/checks/package.ts",
+    "build": "pnpm run build:web && cargo build --workspace --locked",
+    "validate": "pnpm run check:format && pnpm run check:rules && pnpm run build && pnpm run check:lint && pnpm run check:types && pnpm run test && pnpm run check:licenses && pnpm run check:audit",
+    "shots": "pnpm --dir apps/client shots",
+    "scenario": "cargo test --quiet --locked -p lg-app --test scenario && pnpm --silent --dir extensions/chromium run scenario",
+    "measure": "cargo test --quiet --release --locked -p lg-app --test budgets",
+    "measure:app": "node apps/client/scripts/measure-app.ts",
+    "drive:app": "node apps/client/scripts/drive-app.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.63.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

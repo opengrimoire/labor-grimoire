@@ -1,0 +1,40 @@
+/* The surfaces and rows that the app and the extension share. */
+
+/* Menus, notes and lists. The border separates them, and the shadow is hardly visible. */
+@utility floating {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-float);
+  background-color: var(--color-raised);
+  background-clip: padding-box;
+  color: var(--color-text);
+  box-shadow: var(--shadow-float);
+}
+
+/* A row of a floating surface. Its corners follow the ones of the surface. */
+@utility floating-row {
+  display: flex;
+  width: 100%;
+  min-height: var(--spacing-control);
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: calc(var(--radius-float) - 0.375rem);
+  padding: 0.25rem 0.5rem;
+  text-align: start;
+  outline: none;
+}
+
+/* A key of the keyboard */
+@utility key {
+  display: inline-flex;
+  min-width: 1.4rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-small);
+  background-color: var(--color-surface);
+  padding: 0.0625rem 0.3125rem;
+  color: var(--color-text-2);
+  font-family: var(--font-mono);
+  font-size: 0.733333rem;
+  line-height: 1rem;
+}

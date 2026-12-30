@@ -1,0 +1,311 @@
+# Words of a CV, in English and Spanish. `crates/lg-core/src/text.rs` explains the language of the phrases.
+
+# Titles. The whole line has to match, without its final colon. The first one wins.
+[[heading]]
+part = "contact"
+any = [
+  "(personal|contact)? (information|details|info|contact)", "contact (me|us)", "get in touch", "personal data",
+  "(datos|informacion) (personales|personal|generales|general|de contacto)", "contacto",
+]
+
+[[heading]]
+part = "summary"
+any = [
+  "(professional|career|executive|personal)? (summary|profile|objective|statement|overview)", "about (me)?", "(summary|profile) of qualifications",
+  "(perfil|resumen|objetivo|extracto) (profesional|laboral|personal|ejecutivo|de carrera)?", "(sobre|acerca de) mi", "quien soy", "presentacion", "semblanza",
+]
+
+[[heading]]
+part = "volunteer"
+any = [
+  "volunteer* (work|experience|activities)?", "community (service|work|involvement)?", "(volunteer*|community) and? (community|volunteer*|service)",
+  "voluntariado*", "(trabajo|experiencia|actividades|labor) (voluntari*|social|comunitari*|de voluntariado)",
+]
+
+[[heading]]
+part = "job"
+any = [
+  "(work|professional|employment|relevant|job|career|industry|teaching|additional|other)? (and)? (professional|relevant)? (experience|history|employment|background)", "(internships|internship experience)", "experience and? (internships|projects)", "positions held", "career (history|path)?",
+  "(experiencia*|trayectoria|historial|antecedentes) (laboral*|profesional*|de trabajo|docente|relevante)? (y|e)? (practicas|profesional)?", "(empleos|trabajos) (anteriores)?", "practicas (profesionales)?", "otra experiencia*",
+]
+
+[[heading]]
+part = "study"
+any = [
+  "(academic)? (education*|academic) (background|history|and training|qualifications|training)?", "academics", "education and? (training|courses|certifications)", "studies",
+  "(formacion|preparacion|historial|trayectoria|antecedentes|estudios) (academic*|escolar*|profesional|realizados)?", "(educacion|escolaridad|estudios)", "formacion (academica)? (y|e) (cursos|complementaria)", "datos (academicos|escolares)",
+]
+
+[[heading]]
+part = "project"
+any = [
+  "(selected|personal|side|academic|key|open source|relevant|notable|school)? (projects|open source)", "(portfolio|open source contributions)",
+  "proyectos (personales|academicos|destacados|relevantes|escolares|propios)?", "portafolio",
+]
+
+[[heading]]
+part = "certificate"
+any = [
+  "(professional|relevant|online|additional)? (certifications|certificates|licenses|licences|courses|training|workshops|coursework) (and? (certifications|certificates|licenses|licences|courses|training|workshops))?", "professional development", "continuing education", "awards and? (certifications|certificates)",
+  "(certificaciones|certificados|cursos|diplomados|talleres|licencias|capacitacion*|constancias|acreditaciones) ((y|e|o) (certificaciones|certificados|cursos|diplomados|talleres|licencias|capacitacion*|constancias|acreditaciones|seminarios))?",
+  "(formacion|educacion|cursos) (complementari*|continua|adicional*|extracurricular*)", "actualizacion profesional", "cursos (tomados|realizados)",
+]
+
+[[heading]]
+part = "skill"
+any = [
+  "(technical|key|core|professional|soft|hard|computer|relevant|other|main|additional|it)? (and)? (skills|competencies|abilities|strengths|tools|technologies|expertise)", "(areas of expertise|tech stack|toolbox|skill set|technical proficiencies|software|what i use)", "(skills|tools) and? (tools|technologies|abilities|competencies|interests|skills)",
+  "(principales|otras|mis)? (habilidades|aptitudes|competencias|conocimientos|capacidades|destrezas|fortalezas|herramientas|software|paqueteria) (tecnic*|profesional*|laboral*|informatic*|digital*|clave|blandas|personales|adicionales|de computo|generales|especificas|computacional*)?",
+  "(habilidades|aptitudes|competencias|conocimientos|herramientas) (y|e) idiomas", "idiomas (y|e) (habilidades|aptitudes|competencias|conocimientos|herramientas)", "skills and? languages", "languages and? skills",
+  "(habilidades|aptitudes|competencias|conocimientos|herramientas) (y|e) (habilidades|aptitudes|competencias|conocimientos|herramientas|destrezas|tecnologias|fortalezas)", "manejo de (programas|software|herramientas|paqueteria)",
+]
+
+[[heading]]
+part = "language"
+any = ["languages (spoken|skills)?", "language skills", "idiomas", "lenguas"]
+
+[[heading]]
+part = "activity"
+any = [
+  "(other|extracurricular|additional|leadership)? (activities|involvement)", "leadership (experience)?", "(other|additional) (experience|information)",
+  "(otras|demas)? actividades (extracurriculares|adicionales|complementarias)?", "liderazgo",
+]
+
+[[heading]]
+part = "other"
+any = [
+  "(interests|hobbies|references|publications|awards|honors|achievements|accomplishments|affiliations|memberships|patents|conferences|presentations|additional information|availability|miscellaneous)", "(hobbies|interests) and? (interests|hobbies)", "(honors|awards) and? (awards|honors|achievements)", "(professional)? (affiliations|memberships)",
+  "(intereses|pasatiempos|aficiones|gustos|hobbies|referencias|publicaciones|premios|reconocimientos|logros|distinciones|disponibilidad|otros|otros datos|informacion adicional|datos adicionales)", "(intereses|pasatiempos) (y|e) (intereses|pasatiempos|aficiones|gustos)", "(premios|logros) (y|e) (reconocimientos|distinciones)", "referencias (personales|laborales|profesionales)", "(intereses|gustos) personales",
+]
+
+# Words of a title that no heading above has, when the line looks as the other titles do. The first one wins.
+[[title_word]]
+part = "contact"
+any = ["(contact*|contactame)"]
+
+[[title_word]]
+part = "summary"
+any = ["(perfil|resumen|objetivo|presentacion|profile|summary|objective|about)"]
+
+[[title_word]]
+part = "volunteer"
+any = ["(voluntari*|volunteer*|community|comunitari*|labor social|altruis*|solidari*|charit*|giving back|pro bono)"]
+
+[[title_word]]
+part = "language"
+any = ["(idioma*|lengua*|language*)"]
+
+[[title_word]]
+part = "skill"
+any = [
+  "(habilidad*|herramienta*|conocimiento*|competencia*|aptitud*|destreza*|fortaleza*|tecnologia*|procedimiento*|software|manejo|dominio|oficio|se hacer)",
+  "(skill*|tool*|competenc*|strength*|technolog*|proficienc*|expertise|toolkit|stack)",
+]
+
+[[title_word]]
+part = "certificate"
+any = [
+  "(certifica*|curso*|diplomado*|licencia*|constancia*|cedula*|taller*|capacitacion*|actualizacion*|acreditacion*)",
+  "(certification*|course*|license*|licence*|training*|workshop*|credential*)",
+]
+
+[[title_word]]
+part = "project"
+any = ["(proyecto*|project*|portfolio|portafolio)"]
+
+[[title_word]]
+part = "study"
+any = ["(formacion|estudi*|educacion|educativ*|academic*|escuela*|escolar*)", "(education*|school*|studies|studied|degree*|universit*)"]
+
+[[title_word]]
+part = "job"
+any = ["(experiencia*|trabaj*|empleo*|laboral*|profesional|trayectoria|puesto*)", "(experience*|work*|job*|employment|career|position*|internship*)"]
+
+# A title of the whole document, which begins no part.
+[document]
+any = ["^ (curriculum vitae|curriculum|vitae|cv|resume|hoja de vida) $"]
+
+# Words before the value of a field of an entry, as in "Employer: Hotel Mirador". A colon has to follow.
+[field]
+organization = ["^ (empresa|compania|empleador|organizacion|institucion|escuela|universidad|plantel|company|employer|organization|organisation|institution|school|university) $"]
+role = ["^ (puesto|cargo|posicion|rol|grado|titulo|carrera|nivel|position|role|title|job title|degree|program) (desempenado|ocupado|obtenido)? $"]
+dates = ["^ (periodo|fecha|fechas|duracion|antiguedad|period|date|dates|duration) $"]
+place = ["^ (lugar|ubicacion|ciudad|location|city|place) $"]
+tasks = ["^ (funciones|actividades|responsabilidades|logros|tareas|duties|responsibilities|achievements|tasks) (principales|realizadas|key|main)? $"]
+
+# Words before a group of skills, as in "Tools: Excel, SAP". They name the group and are not a skill.
+[group]
+any = [
+  "^ (technical|key|core|professional|soft|hard|computer|clinical|programming|other|office)? (skills|languages|frameworks|libraries|tools|technologies|platforms|databases|infrastructure|cloud|devops|software|methods|testing|front end|back end|data) $",
+  "^ (technical|soft|computer|clinical|programming|interpersonal|administrative|office|other|others) $",
+  "^ (habilidades|competencias|conocimientos|herramientas|programas|lenguajes|tecnologias|plataformas|bases de datos|infraestructura|software|metodos|paqueteria)? (de)? (tecnic*|clinic*|blandas|personales|administrativ*|informatic*|digital*|programacion|computo|oficina|otr*)? $",
+]
+
+# Words that a contact line has before the value.
+[label]
+name = ["^ (nombre|nombre completo|nombre y apellidos|name|full name) $"]
+email = ["^ (e mail|email|mail|correo electronico|correo)"]
+phone = ["^ (phone number|phone|tel|telefono celular|telefono movil|telefono|cel|celular|movil|mobile|cell|whatsapp)"]
+place = ["^ (address|location|city|lives in|based in|direccion|domicilio|ubicacion|ciudad|residencia|lugar de residencia|vive en)"]
+link = ["^ (linkedin|github|gitlab|portfolio|portafolio|website|web|sitio web|site|pagina|behance)"]
+# The app never asks for these, so it leaves them where the person decides.
+personal = [
+  "^ (edad|estado civil|sexo|genero|nacionalidad|fecha de nacimiento|lugar de nacimiento|curp|rfc|nss|imss|cartilla|hijos|religion|peso|estatura)",
+  "^ (age|marital status|gender|sex|nationality|date of birth|birth date|dob|ssn|religion|children|height|weight)",
+]
+
+# Words that name an employer or a school.
+[organization]
+any = [
+  "(universidad|instituto|colegio|escuela|preparatoria|secundaria|primaria|academia|facultad|tecnologico|conalep|cbtis|cecyt|unam|ipn|itesm|uanl|udg|bachilleres|normal|centro)",
+  "(hotel|restaurante|cafeteria|cafe|papeleria|farmacia|tienda*|hospital|clinica|consultorio|laboratorio*|despacho|banco|grupo|corporativo|comercializadora|constructora|distribuidora|servicios|industrias|empresa*|fundacion|asociacion|ayuntamiento|secretaria de|gobierno|municipio|agencia|taller|panaderia|supermercado|autopartes|transportes|logistica|telas|comedor|red|circulo|festival|cruz roja|museo|biblioteca|iglesia)",
+  "(university|college|school|institute|academy|bootcamp|high school)",
+  "(inc|llc|ltd|corp|corporation|company|co|group|gmbh|plc|bank|clinic|store|shop|studio*|labs|health|foundation|association|agency|partners|solutions|systems|technologies|services|software|holdings|industries|logistics|library|museum|church|center|centre|kitchen|bakery|club)",
+  "(sa|srl|sc|ac|sab|sapi|s a|s c|a c|s de r l) (de c v|de cv)?", "de c v",
+]
+
+# Words that name a position, a degree or a course.
+[role]
+any = [
+  "(licenciatura|licenciad*|ingenieria|ingenier*|maestria|maestr*|doctorado|bachillerato|tecnico|tecnica|diplomado|especialidad|carrera|pasante|curso|tsu)",
+  "(bachelor*|master*|phd|associate*|bs|ba|ms|ma|mba|bsc|msc|degree|diploma|major|certificate|ged)",
+  "(engineer|developer|manager|assistant|associate|analyst|designer|director|lead|intern|clerk|cashier|receptionist|teacher|instructor|tutor|coordinator|supervisor|specialist|consultant|technician|nurse|driver|cook|chef|waiter|waitress|server|barista|representative|agent|administrator|accountant|officer|worker|operator|volunteer|contributor|maintainer|creator|founder|owner|president|head|architect|scientist|researcher|writer|editor|secretary|helper|laborer|salesperson|trainer|mentor|member)",
+  "(gerente|auxiliar|asistente|encargad*|jef*|becari*|practicante|docente|profesor*|coordinador*|supervisor*|vendedor*|cajer*|recepcionista|mesero|mesera|cociner*|chofer|operador*|operari*|almacenista|ayudante|promotor*|ejecutiv*|analista|administrador*|contador*|secretari*|capturista|enfermer*|consultor*|especialista|desarrollador*|disenador*|programador*|voluntari*|instructor*|capacitador*|fundador*|lider|responsable|representante|repartidor*|guardia|intendente|obrer*|soldador*|electricista|mecanic*|tutor*|monitor*|colaborador*|soporte|reclutador*|generalista)",
+]
+
+# Words of a study, to tell what a part without a known title holds.
+[degree]
+any = [
+  "(licenciatura|ingenieria|maestria|doctorado|bachillerato|preparatoria|secundaria|tecnico en|tecnica en|especialidad|carrera|tsu|universidad)",
+  "(bachelor*|master of|phd|associate of|associate degree|bs|bsc|msc|mba|degree|diploma|major|ged|high school|university|college)",
+]
+
+# A role with one of these words is a short training, also below the title of the studies.
+[course]
+any = ["(diplomado|curso|taller|seminario|certificacion|certificado|constancia|capacitacion)", "(course|bootcamp|workshop|seminar|certification|certificate)"]
+
+# A role with one of these words is work without pay, below a title that says nothing about it.
+[volunteer]
+any = ["(voluntari*|volunteer*|servicio social|social service)"]
+
+# Languages, to tell where the next one begins.
+[tongue]
+any = [
+  "(english|spanish|french|german|italian|portuguese|chinese|mandarin|japanese|korean|arabic|russian|hindi|dutch|polish|catalan|nahuatl|maya|mayan|zapotec|mixtec|sign language|asl|native|fluent|basic|intermediate|advanced|conversational|professional)",
+  "(ingles|espanol|castellano|frances|aleman|italiano|portugues|chino|mandarin|japones|coreano|arabe|ruso|hindi|neerlandes|polaco|catalan|nahuatl|maya|zapoteco|mixteco|otomi|tzotzil|lengua de senas|lsm)",
+]
+
+# Languages by their code of ISO 639, which has three letters if there is none of two.
+[[spoken]]
+code = "en"
+any = ["(english|ingles)"]
+
+[[spoken]]
+code = "es"
+any = ["(spanish|espanol|castellano)"]
+
+[[spoken]]
+code = "fr"
+any = ["(french|frances)"]
+
+[[spoken]]
+code = "de"
+any = ["(german|aleman)"]
+
+[[spoken]]
+code = "it"
+any = ["(italian|italiano)"]
+
+[[spoken]]
+code = "pt"
+any = ["(portuguese|portugues)"]
+
+[[spoken]]
+code = "zh"
+any = ["(chinese|chino|mandarin)"]
+
+[[spoken]]
+code = "ja"
+any = ["(japanese|japones)"]
+
+[[spoken]]
+code = "ko"
+any = ["(korean|coreano)"]
+
+[[spoken]]
+code = "ar"
+any = ["(arabic|arabe)"]
+
+[[spoken]]
+code = "ru"
+any = ["(russian|ruso)"]
+
+[[spoken]]
+code = "hi"
+any = ["hindi"]
+
+[[spoken]]
+code = "nl"
+any = ["(dutch|neerlandes|holandes)"]
+
+[[spoken]]
+code = "pl"
+any = ["(polish|polaco)"]
+
+[[spoken]]
+code = "ca"
+any = ["catalan"]
+
+[[spoken]]
+code = "nah"
+any = ["nahuatl"]
+
+[[spoken]]
+code = "yua"
+any = ["(maya|mayan)"]
+
+[[spoken]]
+code = "zap"
+any = ["(zapotec|zapoteco)"]
+
+[[spoken]]
+code = "oto"
+any = ["otomi"]
+
+[[spoken]]
+code = "tzo"
+any = ["tzotzil"]
+
+[[spoken]]
+code = "mfs"
+any = ["(lengua de senas mexicana|mexican sign language|lsm)"]
+
+[[spoken]]
+code = "ase"
+any = ["(american sign language|asl)"]
+
+# Words that say that a language is the first one of the person. Any other word, as "fluent", is not a level.
+[native]
+any = ["(native|nativ*|lengua materna|idioma materno|mother tongue|first language)"]
+
+# The same words when they do not say it for sure. "Native or bilingual" is a level of LinkedIn.
+[almost_native]
+any = ["(near|almost|non|not|casi|no|como) (native|nativ*)", "(native|nativ*) like", "(native|nativ*) (or|o) (bilingual|bilingue)", "(bilingual|bilingue) (or|o) (native|nativ*)"]
+
+# A permission of an authority, in a list of certificates.
+[license]
+any = ["(licencia|license|licence|cedula)"]
+
+# A place without a city.
+[remote]
+any = ["^ (remote|remoto|remota|online|on line|en linea|hybrid|hibrido|a distancia|home office|open source|codigo abierto) $"]
+
+# Regions and countries that end a place such as "City, Region".
+[region]
+any = [
+  "^ (aguascalientes|baja california|baja california sur|campeche|coahuila|colima|chiapas|chihuahua|ciudad de mexico|cdmx|durango|guanajuato|guerrero|hidalgo|jalisco|estado de mexico|edomex|edo mex|edo de mexico|michoacan|morelos|nayarit|nuevo leon|oaxaca|puebla|queretaro|quintana roo|san luis potosi|sinaloa|sonora|tabasco|tamaulipas|tlaxcala|veracruz|yucatan|zacatecas) $",
+  "^ (ags|bc|bcs|camp|chih|chis|coah|col|df|dgo|gto|gro|hgo|jal|mex|mich|mor|nay|nl|oax|pue|qro|qroo|slp|sin|son|tab|tamps|tlax|ver|yuc|zac) $",
+  "^ (alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming) $",
+  "^ (al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|dc) $",
+  "^ (mexico|usa|us|united states|estados unidos|eeuu|canada|spain|espana|argentina|chile|colombia|peru|ecuador|uruguay|paraguay|bolivia|venezuela|guatemala|honduras|el salvador|nicaragua|costa rica|panama|cuba|republica dominicana|dominican republic|puerto rico|brazil|brasil|uk|united kingdom|reino unido|england|ireland|irlanda|france|francia|germany|alemania|italy|italia|portugal|netherlands|india|china|japan|australia|ontario|quebec|british columbia|alberta) $",
+]

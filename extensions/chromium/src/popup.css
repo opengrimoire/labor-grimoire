@@ -1,0 +1,40 @@
+@import "tailwindcss" source(none);
+@import "$lib/styles/fonts.css";
+@import "$lib/styles/tokens.css";
+@import "$lib/styles/late.css";
+@import "$lib/styles/surfaces.css";
+@source ".";
+@source "../../../apps/client/src/lib/ui";
+
+/*
+ * The browser gives this element of an extension its own font and size. A rule in a layer would lose against it. When
+ * the popup is higher than its window, the browser also makes the window wider, and the margins share that space.
+ */
+body {
+  width: 340px;
+  margin-inline: auto;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-rule-strong);
+    outline-offset: 1px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}

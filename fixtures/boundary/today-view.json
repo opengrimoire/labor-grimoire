@@ -1,0 +1,79 @@
+{
+  "can_redo": false,
+  "can_undo": true,
+  "failed": [],
+  "ready": [],
+  "again": [],
+  "letters": [
+    "j1"
+  ],
+  "questions": [
+    {
+      "field": {
+        "asks": {
+          "is": "known",
+          "kind": "start_date"
+        },
+        "key": "8f7684c27543df9a6f061412",
+        "question": {
+          "description": "",
+          "input": "text",
+          "is_cut": false,
+          "is_required": true,
+          "label": "¿Cuándo puedes empezar?",
+          "options": [],
+          "section": ""
+        },
+        "scope": {
+          "is": "everywhere"
+        },
+        "state": {
+          "before": null,
+          "is": "open"
+        }
+      },
+      "language": "es",
+      "targets": [
+        {
+          "job": "j1",
+          "key": "8f7684c27543df9a6f061412"
+        }
+      ]
+    },
+    {
+      "field": {
+        "asks": {
+          "is": "known",
+          "kind": "workplace"
+        },
+        "key": "d5323814ddf8238859f4e994",
+        "question": {
+          "description": "",
+          "input": "choice",
+          "is_cut": false,
+          "is_required": true,
+          "label": "Modalidad de trabajo",
+          "options": [
+            "Remoto",
+            "Presencial"
+          ],
+          "section": ""
+        },
+        "scope": {
+          "is": "everywhere"
+        },
+        "state": {
+          "before": null,
+          "is": "open"
+        }
+      },
+      "language": "es",
+      "targets": [
+        {
+          "job": "j1",
+          "key": "d5323814ddf8238859f4e994"
+        }
+      ]
+    }
+  ]
+}

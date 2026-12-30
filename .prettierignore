@@ -1,0 +1,7 @@
+/lab/
+dist/
+target/
+pnpm-lock.yaml
+apps/client/src-tauri/gen/
+**/fixtures/
+fixtures/

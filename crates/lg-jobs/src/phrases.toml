@@ -1,0 +1,167 @@
+# Phrases of postings, in English and Spanish. `crates/lg-core/src/text.rs` explains their language.
+
+# Headings. A line with few words that matches one of these starts a part of the posting. The first one wins.
+[[heading]]
+part = "noise"
+any = [
+  "(vacantes|empleos|ofertas|trabajos) (similares|relacionad*|recomendad*)", "(similar|related|recommended|more) jobs", "people also", "preguntas de la empresa", "habilidades relacionadas", "ver mas (empleos|comentarios)", "buscas algo distinto",
+  "skills (related|associated)", "questions from the employer", "acerca de nosotros ayuda",
+]
+
+[[heading]]
+part = "wanted"
+any = [
+  "nice to have*", "(bonus|extra|brownie) (points|skills)?", "preferred (qualifications|skills|experience|requirements)", "(good|great) to have", "^ (deseable*|deseado|plus|desirable|preferred|ideally|optional) $", "(te da|dan|ganas) puntos", "puntos extra", "nos (gustaria|encantaria) (ademas|tambien)?", "we would (love|be delighted|also like)",
+  "(se valorara|valoramos|valorable)", "(it is|it would be|would be) (a plus|great|nice)", "not required", "no (es)? (indispensable|necesario|obligatorio)", "stand out", "conocimientos deseables", "requisitos deseables", "you also had",
+]
+
+[[heading]]
+part = "offer"
+any = [
+  "(what|que) (we|te|lo)? (offer|ofrecemos|vas a recibir)", "(lo que)? ofrecemos", "ofrece*", "(benefits|perks|beneficios|prestaciones|compensation|compensacion)", "the package", "why (join|work|you)", "what you (will|ll)? get", "what s in it", "(sueldo|salario) y (prestaciones|beneficios)", "por que (trabajar|elegirnos)", "como si fuera un premio",
+]
+
+[[heading]]
+part = "process"
+any = [
+  "(our|the|hiring|selection|interview|application) process", "(how|ready) to apply", "(como es)? (el)? proceso", "^ (contacto|contact|informes|interesados|interested|apply|to apply|next steps|documentos*|documentacion)", "para postular*", "como postular*", "documentos (para|requerid*)",
+]
+
+[[heading]]
+part = "about"
+any = ["(about|sobre) (us|nosotros|the company|the team|la empresa)", "quienes somos", "who we are", "(our|nuestra) (company|story|empresa|historia)", "^ (acerca de|conocenos)", "job details", "how we work", "the short version", "descripcion de la empresa"]
+
+[[heading]]
+part = "duties"
+any = [
+  "(what|que) (you|vas|lo que)? (will|ll|a|would)? (do|hacer|be doing)", "lo que (haras|vas a hacer|hay que hacer)", "responsab*", "responsib*", "(funciones|actividades|tareas|duties|tasks|labores)", "(your|tu|the) (mission|mision|role|job|puesto|dia|day)", "objetivo (del puesto|general)", "(objetivo|mision) del puesto", "day to day", "details of the position", "you might", "in your first", "que haras",
+]
+
+[[heading]]
+part = "requirements"
+any = [
+  "require*", "requisito*", "requerimiento*", "(what|que|a quien) (we|you|te|esperamos|you will|we are|we re|you ll|te)? (looking for|need|bring|buscamos|necesitas|pedimos|look for|expect)", "(perfil|profile)", "qualif*", "(your|you|tu) (background|experience|skills|perfil|experiencia)", "(who|quien) (you are|eres|buscamos)", "about you", "(good match|good fit|ideal candidate|candidato ideal)", "(must have*|indispensable*|obligatorio)", "(skills|habilidades|conocimientos|competencias|aptitudes|experience|experiencia|escolaridad|formacion) (and|y|e)? (skills|experience|experiencia|habilidades|requerid*|necesari*|tecnicas)? $", "you (have|should have|will need|ll need)", "(necesitas|buscamos|solicitamos)", "se (requiere|solicita|necesita)", "we (need|are looking)",
+]
+
+# A sentence outside of a list is a requirement when it has one of these.
+[cue]
+any = [
+  # English
+  "(must|need|needs|require|requires|required|requirement|mandatory|essential)", "(looking|look) for", "(experience|background) (in|with|as|using|on|of|working)?", "# (years|yrs|months)", "(# or more|a year|two years|three years|five years|four years|several years) (of|or|in)?", "(fluent|fluency|proficien*|bilingual|native)", "(knowledge|understanding|command) of", "you (have|know|can|write|speak|model|should|bring|enjoy|understand|are (able|available|comfortable))", "able to", "(degree|diploma|bachelor*|masters|master s)", "(license|licence|certif*|certification)", "(available|availability)", "(comfortable|comfort|confident|familiar) (with|in|using|telling)?", "(authorized|eligible) to work", "(travel|passport)", "(a plus|preferred|preferably|ideally|nice to have|an advantage|desirable|desired|would make us)", "(extra|bonus) points",
+  "(solid|strong|excellent|good|advanced|intermediate|basic) (written|spoken|verbal)? (english|spanish|excel|communication|knowledge|skills|aws|python|sql)", "(used|having used|worked with)", "(come|coming) from", "to talk to people who", "expect you to",
+  # Spanish
+  "(necesitamos|necesitas|necesario|necesaria|solicita|solicitamos|buscamos|requiere|requerimos|requerido|pedimos|piden|ocupa|ocupamos|debes|deberas|debe|tienes que|tener)", "(indispensable*|obligatori*|forzos*)", "experiencia", "# (anos|ano|meses|semestre)", "(un|dos|tres|cuatro|cinco|seis) (ano|anos)", "(licenciatura|carrera|titulo|titulad*|cedula|bachillerato|preparatoria|prepa|secundaria|ingenieria|tecnico en|maestria|especialidad)",
+  "(manejo|dominio|dominar|manejar|manejes|maneje|domines|domine) (de|del)?", "conocimiento* ", "(licencia|constancia*|certificacion*|certificado*|apto medico)", "(disponibilidad|disponible)", "(que|persona|alguien) (sepa*|tenga*|maneje*|estudie|sea|le guste|conozca*|haya*|sepas)", "(saber|sepas|sepa)", "(vivir en|radicar en|residir en)", "(ingles|bilingue)", "(deseable*|de preferencia|preferible*|preferentemente|un plus|suma|ayuda|valora*|puntos extra)", "(haber|has) (trabajado|participado|tenido|coordinado|manejado)", "importa que", "si vienes de", "importante que", "(edad|sexo|pasaporte)",
+  "(usamos|we use|hay que)", "(minimo|minimum|at least|al menos|por lo menos)", "(has to|have to|should) be", "(hours are|horario (es|de)|core hours|rolar)", "(medio tiempo|part time)", "(monday|tuesday|lunes|martes) (to|through|a) (friday|saturday|sunday|viernes|sabado|domingo)", "# (days|dias) (in|en|at) (the|la)? (office|oficina)", "(cst|est|pst|mst|central|eastern|pacific) (time|hours)", "start (mid|early|late|immediately)",
+]
+# These sentences have a cue, but they talk about the company, the process or the person who reads.
+unless = [
+  "^ (please|to apply|para postular*|interested|interesados)? (send|envia|manda|manden|mandar|apply|subscribe|click|questions|dudas|tienes dudas|escribe|llama|write to|email|record|bring your|traer|skip|tell us|please|report a|reports to|reporta|informes)", "(equal opportunity|igualdad|no discrimina|without regard|discrimin*)", "(our|the) (company|customers|guests|clients|culture|office) (is|are|has|have|do|love)", "(we are|somos|we re) (a|an|un|una|not)", "(certificados de|dinero|for money|pay for)", "(interview|entrevista*|deadline)", "(you to use it|we are sorry)", "(solicita|solicitamos|busca) # personas", "contract is", "(contratacion inmediata|palabra clave|comentarios)", "queremos saber",
+]
+
+# What the company gives. These lines appear between the requirements too.
+[benefit]
+any = [
+  "^ (we)? (offer|ofrecemos|ofrece|pagamos|benefits|beneficios|sueldo|salario|salary|base salary|prestaciones)", "we pay", "(savings fund|fondo de ahorro|food vouchers|vales de despensa|vales|aguinaldo|christmas bonus|year end bonus)", "(medical|dental|life) insurance", "(seguro de (vida|gastos)|gastos medicos)", "(cafeteria|comedor|meals)", "(company bus|transport home|transporte (gratis|de personal|incluido))", "(attendance|punctuality|signing) bonus", "(bono|bonos) (de|por)", "(imss|infonavit|seguro social) (e infonavit)? (desde|from)", "(vacation|vacaciones)", "(paid|pagados) (days|time)", "# (mxn|usd|pesos|libres|netos|brutos|gross|net)? (per month|a month|al mes|por semana|a la semana|semanales|mensuales) $", "(401|equity|parental leave)", "^ (uniforme|uniformes)", "capacitacion pagada", "prima (nocturna|vacacional)",
+]
+
+# These say where and when the work is. They count in any part of the posting.
+[terms]
+any = ["horario (es|de)", "(core)? hours (are|from)", "(monday|tuesday|wednesday|thursday|friday) (at|in) the office"]
+
+# A duty in prose has a verb that speaks to the person.
+[duty]
+any = ["you (will|ll|d|would)", "(vas|va) a", "te (va|toca*)", "(haras|llevaras|disenaras|mediras|apoyaras|administraras|redisenaras|levantaras|coordinaras|elaboraras|atenderas|revisaras|realizaras|daras|armaras|seras responsable)"]
+
+# The words that introduce a requirement and are not a part of it.
+[lead]
+any = [
+  "(we)? (need|require|expect|want) (you|someone|somebody|people|a person)? (to|who|that)? (have|know|be|can)?", "you (will|ll|d|would|should|must|might|could) (also)? (need to|have to|need|be able to|have|be|enjoy|spend)?", "you (have|know|bring|need)", "(looking for|look for|talk to) (someone|somebody|people|a person|candidates)? (who|that|with)? (have|has|is|are|can|knows)?", "(people|someone|somebody|person) (who|that) (have|has|is|are|can|know|knows)?", "(extra|bonus) points for (a|an)?",
+  "(vas|va) a (tocar)?", "(necesitamos|buscamos|pedimos|solicitamos|requerimos|se solicita|se requiere|se necesita|se ocupa|ocupamos) (que|a)? (alguien|una persona|personas)? (que|con)? (nos ayude|sepas|sepa|tenga|tengas|conozca|conozcas|maneje|sea)?", "(que|persona que|alguien que) (sepas|sepa|tenga|tengas|conozca|conozcas|maneje|sea|estudie)", "(si)? importa que (sea|tenga)?", "importante que (tengas|tenga|sepas|cuentes con)?", "hay que", "(usamos|we use)", "si (vienes de|ya le sabe* a)",
+]
+
+# A piece that starts so is a part of the one before, unless it asks for something itself.
+[continues]
+any = [
+  "(of|in|on|at|for|with|to|by|from|especially|like|e.g.|including|such as)", "(de|del|en|a|al|con|por|para|desde|entre|especialmente|asi como|tipo|incluyendo|incluidas|incluidos)",
+]
+
+# The words from here on explain the requirement and are not a part of it.
+[cut]
+any = [
+  "(because|since|so|which|that|who|where|when|while|if|but|as well as|even)", "to (tell|write|help|support|make)", "(porque|pues|ya que|para que|aunque|donde|cuando|mientras|pero|sin que|sino)", "que (te|se|nos|le|les|no|la|el|los|las|entren|tengan|sean|son)",
+]
+
+# The words from here on give examples. A short example stays.
+[example]
+any = ["(including|such as|like|incluyendo|incluidas|incluidos|como|especially|especialmente)"]
+
+# A piece that starts so continues the thought before it, or says what is not needed.
+[aside]
+any = [
+  "(because|since|so|which|who|where|when|while|if|but|as|even|not|although|depending|enough to|both|sometimes|some of)", "(porque|pues|ya que|aunque|donde|cuando|mientras|incluso|como|pero|sino|si|por lo que|asi que|segun|sin|tanto|a veces)",
+  "que (hoy|son|ya|no|se|como|nadie|te|nos)", "(report|reporting) to", "reportar (a|al)", "(eso|that) (se|we|is|es)", "(we|te|se) (can|lo)? (train|teach|ensenamos|tramitamos)",
+  "(you)? (do not|don t|need not)", "(no necesitas|no es necesari*|nobody expects|no importa|no vas a|no se usa)", "~ no (es|son) (necesari*|requerid*)", "~ no se usa", "you (can|could) (tell|show) us",
+]
+unless = [
+  "^ (so|but|asi que|pero|por lo que) (you|we)? (also)? (need|should|must|necesitas|necesitamos|debes|tienes que|hay que|algo de|pedimos)", "^ si (vienes|importa|ya le)",
+]
+
+# Weight.
+[wanted]
+any = [
+  "(a|an|is|strong|big|huge)? plus", "nice to have", "preferred", "preferably", "ideally", "(an|is an)? advantage", "(desirable|desired|optional|bonus|appreciated|valued)", "(extra|bonus) points", "would (make us|be great|be nice)", "deseable*", "de preferencia", "(preferible*|preferentemente|idealmente)", "un plus", "(ayuda|suma|valora*|valoramos|plus) ", "(que padre|mejor)", "si (vienes|cuentas|has|tienes|ya le) ", "if you (come|have|know)", "no es (requisito|indispensable|necesari*|obligatori*)", "nos gustaria", "not (essential|required|mandatory)", "will save you",
+]
+
+# These end a requirement and only say its weight.
+[trail]
+any = ["(nice to have|a must|a plus|preferred|desirable|deseable|indispensable|un plus) $"]
+
+# A requirement does not end with these.
+[open_end]
+any = [
+  "(a|an|the|of|to|and|or|with|for|in|on|at|by|from|as|our|your|their)", "(el|la|los|las|un|una|unos|unas|lo|de|del|a|al|y|e|o|u|con|por|para|en|sin|segun|conforme|su|sus)",
+]
+
+# A condition can be checked with yes or no: a permission, a place, a schedule, a level, a title, a number of years.
+[[condition]]
+is = "schedule"
+any = [
+  "(shift*|weekend*|overtime|holidays|overnight)", "(full time|part time)", "hours are", "# (am|pm)", "(monday|tuesday|wednesday|thursday|friday|saturday|sunday)", "core hours", "(cst|est|pst|mst|central|eastern|pacific) (time|hours)", "schedule", "(turno|turnos|horario|guardia|guardias)", "(lunes|martes|miercoles|jueves|viernes|sabado|sabados|domingo|domingos)", "(fin|fines) de semana", "(medio tiempo|tiempo completo)", "disponibilidad", "(available|availability)", "start (mid|in|on|early|late|immediately)",
+]
+# The work of giving a shift to the next team says nothing about hours, and neither does being free to travel.
+unless = ["(enlace|entrega|recepcion|relevo|cambio) (y recepcion)? (de|del) turno", "(entregar|recibir) (el)? turno", "(shift|shifts) (handover*|handoff*|hand)", "(disponibilidad|available|availability) (total)? (para|de|to|for)? (viajar|viaje|viajes|travel*|relocat*|cambio de residencia|cambiar de residencia)"]
+
+[[condition]]
+is = "place"
+any = ["(on site|onsite|hybrid|in office|at the office|in the office|relocat*)", "travel*", "(live|based|located|reside) in", "(presencial|hibrido|en oficina|en sitio)", "(viajar|viajes|visitaras)", "(vivir|radicar|residir) en", "dormir fuera", "(cambio de residencia|foraneo)", "passport", "pasaporte"]
+
+[[condition]]
+is = "permission"
+any = ["(authori*|eligible|right|permit*) to work", "work (permit|authorization|visa)", "(visa|sponsor*)", "citizen*", "permiso de trabajo", "border crossing", "clearance"]
+
+[[condition]]
+is = "language"
+any = ["(english|spanish|portuguese|french|german|italian|bilingual|language)", "(ingles|espanol|portugues|frances|aleman|italiano|bilingue|idioma)"]
+unless = ["(programming|query) language"]
+
+[[condition]]
+is = "license"
+any = ["(driver*|driving|nursing|professional) licen*", "(licencia|cedula) (de|federal|estatal|profesional|vigente|tipo)?", "registered nurse"]
+
+[[condition]]
+is = "education"
+any = ["(degree|diploma|bachelor*|master s|ged|high school|college)", "(licenciatura|ingenieria|carrera|bachillerato|preparatoria|prepa|secundaria|titulo|titulad*|pasante|tsu|posgrado|maestria|especialidad|semestre)"]
+
+[[condition]]
+is = "years"
+any = ["# (to #)? (or more)? (years|yrs|months of)", "(one|two|three|four|five|six|a) (to (three|four|five|six))? (year|years)", "# (a #)? (anos|ano|meses de)", "(un|dos|tres|cuatro|cinco|seis|siete|ocho) (ano|anos)"]
+unless = ["edad", "de # a # anos"]
+
+[[condition]]
+is = "age"
+any = ["edad", "de # a # anos", "years old", "(mayor|mayores|menor|menores) de #", "age"]
+
+[[condition]]
+is = "gender"
+any = ["(sexo|masculino|femenino|genero)", "(male|female|gender)", "(mujer|hombre|mujeres|hombres) (de preferencia)?"]

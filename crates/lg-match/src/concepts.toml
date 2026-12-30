@@ -1,0 +1,513 @@
+# Words that mean the same for a job, in English and Spanish. `crates/lg-core/src/text.rs` explains the language of the
+# phrases. Each group is general work vocabulary.
+#
+# The words of a group mean the same, so one of them answers another. In a group with `kind = "family"` they are only
+# related, such as two systems for the same work: one of them is close to another, and the person decides.
+
+# Words that say nothing about what a person can do.
+common = [
+  "a", "an", "the", "and", "or", "of", "in", "on", "at", "to", "for", "from", "by", "with", "without", "as", "is", "are", "be", "been", "was", "were", "it", "its", "that", "this", "these", "those", "i", "me", "my", "we", "our", "you", "your", "they", "their", "who", "which", "what", "when", "where", "how", "than", "then", "so", "up", "out", "into", "over", "per", "each", "every", "all", "any", "some", "more", "most", "other", "another", "own", "not", "no", "will", "would", "can", "could", "must", "should", "may", "have", "has", "had", "do", "does", "did", "about", "between", "during", "after", "before", "until", "while", "also", "very", "well", "least", "including", "such", "like", "eg", "etc", "one", "two", "three", "four", "five", "six",
+  "el", "la", "los", "las", "lo", "un", "una", "unos", "unas", "y", "e", "o", "u", "de", "del", "en", "al", "por", "para", "con", "sin", "como", "que", "se", "su", "sus", "mi", "mis", "tu", "tus", "te", "me", "nos", "le", "les", "es", "son", "ser", "sea", "era", "fue", "esta", "este", "estos", "estas", "eso", "cada", "todo", "toda", "todos", "todas", "otro", "otra", "otros", "otras", "mas", "menos", "muy", "no", "si", "ya", "entre", "sobre", "hasta", "desde", "durante", "cuando", "donde", "quien", "algun", "alguna", "alguno", "ante", "tener", "tengo", "haber", "ha", "he", "dos", "tres", "cuatro", "cinco", "seis", "p",
+  "experience", "experienced", "knowledge", "skill", "skills", "ability", "able", "understanding", "familiar", "familiarity", "comfortable", "confident", "proficient", "proficiency", "strong", "good", "great", "excellent", "solid", "basic", "advanced", "intermediate", "required", "preferred", "plus", "advantage", "ideally", "desirable", "year", "years", "yrs", "month", "months", "monthly", "week", "weekly", "weeks", "day", "days", "daily", "time", "work", "working", "worked", "works", "job", "role", "company", "previous", "proven", "relevant", "related", "similar", "need", "needs", "use", "used", "using", "new", "least", "minimum", "hands", "real", "make", "made", "help", "helped", "keep", "kept",
+  "experiencia", "conocimiento", "conocimientos", "habilidad", "habilidades", "capacidad", "manejo", "manejar", "dominio", "dominar", "uso", "usar", "saber", "conocer", "buen", "buena", "buenas", "excelente", "basico", "basica", "basicos", "avanzado", "avanzada", "intermedio", "intermedia", "indispensable", "deseable", "preferencia", "minimo", "minima", "ano", "anos", "mes", "meses", "mensual", "mensuales", "semana", "semanas", "semanal", "dia", "dias", "diario", "diarios", "trabajo", "trabajos", "trabajar", "trabaje", "trabajado", "puesto", "empresa", "empresas", "previa", "previo", "comprobable", "relacionado", "similar", "similares", "afin", "nuevo", "nueva", "nuevos", "contar", "hacer", "hice", "hago", "hacia", "alguna", "area", "areas",
+]
+
+[[concept]]
+name = "train"
+any = ["(capacit*|formacion|formar|forme|entren*|ensen*|instructor*|instruct*|mentor*|onboard*|induccion|orient*|tutor*|docente*|profesor*|maestr*)", "(train|trained|trainer*|training|teach|teaching|teacher*|taught|coach*)", "(programa de bienvenida|dar clases|di clases|di platicas)"]
+
+[[concept]]
+name = "course"
+any = ["(curso|cursos|taller|talleres|diplomado|course|courses|workshop|workshops|diploma course)"]
+
+[[concept]]
+name = "team"
+any = ["(coordin*|supervis*|leader*|lider*|encargad*|jefe|jefa|manager|lead|leading|led)", "(personal|gente|equipo|equipos) a cargo", "(manage|managed|managing) (a team|people|staff)", "(reviso|revise|review) (el trabajo|the work)", "(dirig*|asigno|asigne) (a|un equipo|personal)"]
+
+[[concept]]
+name = "write"
+any = ["(redact*|escrib*|escrito|escrita|writing|write|writes|wrote|written|documentation|documented|documente|ortografia|manual|manuales|tutorial*|guide|guides|articles|articulos)"]
+
+[[concept]]
+name = "speak"
+any = ["(public speaking|hablar en publico|facilidad de palabra|speaking|presentations|presentaciones|oratoria|exponer|demos|presented|talks|platicas)"]
+
+[[concept]]
+name = "customer"
+any = ["(customer*|client*|guest*|huesped*|shopper*|comensal*|usuario*|users)", "(atencion al (cliente|publico)|trato con (el)? (cliente|publico))", "(servicio al cliente|front line)"]
+
+[[concept]]
+name = "complaint"
+any = ["(complaint*|queja*|reclam*|conflict*|inconform*|aclaracion*|escalat*|dispute*)"]
+
+[[concept]]
+name = "reception"
+any = ["(recepcion*|reception*|front (desk|office)|check in|check out|check guests in|mostrador)"]
+
+[[concept]]
+name = "booking"
+any = ["(reserv*|booking*|travel agency portals|online travel|appointment*|cita|citas|agenda*)"]
+
+[[concept]]
+name = "cash"
+any = ["(cash|caja|cajero|cajera|corte de caja|cortes de caja|cash drawer|till|arqueo*|efectivo|payments|cobr*|charge*|card transactions)"]
+
+[[concept]]
+name = "invoice"
+any = ["(factura*|invoice*|invoicing|cfdi|timbrado|descarga masiva|billing)"]
+
+[[concept]]
+name = "tax"
+kind = "family"
+any = ["(tax|taxes|taxation|fiscal*|impuesto*|isr|iva|vat|diot|declaracion*|retencion*|withholding|resico|miscelanea|sat|autoridad)"]
+
+[[concept]]
+name = "tax_return"
+any = ["(declaracion*|pagos provisionales|tax returns|yearly returns|la anual|declaraciones anuales)"]
+
+[[concept]]
+name = "refund"
+any = ["(devolucion*|refund*|saldo* a favor|tax credits)"]
+
+[[concept]]
+name = "authority"
+any = ["(requerimiento* del sat|atender a la autoridad|requests ~ tax authority|revision de gabinete|autoridad)"]
+
+[[concept]]
+name = "close"
+any = ["(cierre*|month end|monthly close|closing|closings|close the books)"]
+
+[[concept]]
+name = "books"
+any = ["(contab*|accounting|accountant*|bookkeep*|contador*|contable*|books of|ledger|poliza*|journal|catalogo de cuentas|chart of accounts)"]
+
+[[concept]]
+name = "reconcile"
+any = ["(concili*|reconcil*|cuadr*|balance (your|the))"]
+
+[[concept]]
+name = "statements"
+kind = "family"
+any = ["(estados financieros|financial statement*|nif|ifrs|us gaap|gaap|financial report*|normas de informacion financiera)"]
+
+[[concept]]
+name = "audit"
+any = ["(audit*|dictamen|sox|internal control*|control* interno*|papel* de trabajo|working papers)"]
+
+[[concept]]
+name = "budget"
+any = ["(presupuest*|budget*|forecast*|pronostic*|proyeccion*|variances|variaciones|actuals|cash flow|flujo de efectivo|financial planning|planeacion financiera)"]
+
+[[concept]]
+name = "payroll"
+kind = "family"
+any = ["(nomina|payroll|imss|infonavit|social security|cuotas)"]
+
+[[concept]]
+name = "payables"
+any = ["(cuentas por pagar|accounts payable|pagos a proveedores|payment runs|supplier invoices)"]
+
+[[concept]]
+name = "supplier"
+any = ["(supplier*|vendor*|proveedor*|contratista*|contractor*)"]
+
+[[concept]]
+name = "buy"
+any = ["(compras|compro|comprar|purchas*|procurement|pedido*|orders|refaccion*|solicitar (material*|refacciones)|quot*|cotiza*)"]
+
+[[concept]]
+name = "stock"
+any = ["(inventar*|inventory|stock|existencias|insumos|supplies|almacen*|warehouse*|bodega|cycle count*|conteo*|put away|storage)"]
+
+[[concept]]
+name = "pick"
+any = ["(surt*|picking|pick|picker|pack*|empaca*|empaque|embarque*|shipping|shipment*|carga|descarga|load*|unload*|recibo|receiving|etiquet*|label*)"]
+
+[[concept]]
+name = "forklift"
+any = ["(forklift*|montacarga*|lift truck|patin hidraulico|pallet jack|reach truck)"]
+
+[[concept]]
+name = "scanner"
+any = ["(scanner*|escaner*|handheld|rf gun|lector de codigo*|barcode*|codigo* de barras|wms|terminal portatil)"]
+
+[[concept]]
+name = "deliver"
+kind = "family"
+any = ["(repart*|deliver*|entrega*|ruta|rutas|route|routes|chofer*|driver|conductor|torton|camion*|camioneta*|truck*|carretera|unidades)"]
+
+[[concept]]
+name = "driving"
+any = ["(licencia (de (conducir|manejo|chofer|automovilista)|federal|estatal|vigente|tipo)|driv* licen*|manejar camioneta)"]
+
+[[concept]]
+name = "maintain"
+any = ["(mantenimiento|maintenance|preventiv*|correctiv*|repara*|repair*|rutina de revision)"]
+
+[[concept]]
+name = "fault"
+any = ["(falla*|fault*|troubleshoot*|diagnos*|paro|paros|downtime|averia*|bugs|debug*|incident*)"]
+
+[[concept]]
+name = "electric"
+any = ["(electric*|electro*|cablea*|wiring|canalizacion|conduit|tablero* (de control|electrico*)|switchgear|gabinete*|contactor*|arrancador*|centros de control)"]
+
+[[concept]]
+name = "motor"
+kind = "family"
+any = ["(motor|motores|motors|variador*|drives|vfd|bombas|compresor*)"]
+
+[[concept]]
+name = "diagram"
+any = ["(diagrama*|plano|planos|blueprint*|schematic*|unifilar*)"]
+
+[[concept]]
+name = "plc"
+kind = "family"
+any = ["(plc|plcs|siemens|tia portal|allen bradley|automatizacion|controladores)"]
+
+[[concept]]
+name = "measure"
+any = ["(multimetro|amperimetro|megohmetro|megger|instrumentos de medicion|multimeter|amperaje|termografia|aislamiento|lecturas)"]
+
+[[concept]]
+name = "lockout"
+any = ["(loto|lockout*|bloqueo y etiquetado|bloquear equipos|energias peligrosas)"]
+
+[[concept]]
+name = "heights"
+any = ["(altura|alturas|arnes|andamio*|working at height*|scaffold*)"]
+
+[[concept]]
+name = "safety"
+kind = "family"
+any = ["(seguridad|safety|osha|proteccion civil|dc 3|epp|ppe|nom)"]
+
+[[concept]]
+name = "work_order"
+any = ["(ordenes de trabajo|work orders|cmms|(software|sistema) de mantenimiento)"]
+
+[[concept]]
+name = "firstaid"
+any = ["(primeros auxilios|first aid|cpr|rcp|brigada*)"]
+
+[[concept]]
+name = "bls"
+any = ["(bls|soporte vital basico|basic life support)"]
+
+[[concept]]
+name = "acls"
+any = ["(acls|soporte vital cardiovascular|advanced cardiovascular)"]
+
+[[concept]]
+name = "nurse"
+any = ["(enfermer*|nurs*|rn)"]
+
+[[concept]]
+name = "patient"
+any = ["(pacient*|patient*|hospital*|clinic*|resident*|bedside|inpatient)"]
+
+[[concept]]
+name = "medicate"
+any = ["(medicament*|medication*|farmaco*|ministr* (farmacos|medicamentos|soluciones)|soluciones|intraveno*|infusion*|meds|subcutane*)"]
+
+[[concept]]
+name = "vein"
+any = ["(cateter*|catheter*|via* periferica*|venoclisis|accesos vasculares|venopuncion|iv lines|peripheral iv|central lines|intraven*)"]
+
+[[concept]]
+name = "wound"
+any = ["(herida*|wound*|curacion*|aposito*|dressing*|lesion*|ulcera*|ulcer*|estoma*|ostom*|presion negativa)"]
+
+[[concept]]
+name = "fall"
+any = ["(caidas|falls|fall prevention)"]
+
+[[concept]]
+name = "chart"
+any = ["(expediente*|registros clinicos|charting|electronic (health|medical)? record*|ehr|emr|signos vitales|vital signs|notas de enfermeria|nursing notes)"]
+
+[[concept]]
+name = "triage"
+any = ["(triage*|clasifi* ~ pacientes)"]
+
+[[concept]]
+name = "patient_education"
+any = ["(ensenar al (paciente|familiar)|educacion al paciente|patient ~ education|patient education|cuidados en casa|teach* patients|familias)"]
+
+[[concept]]
+name = "internal_medicine"
+any = ["(medicina interna|cirugia*|internal medicine|surg*|med surg)"]
+
+[[concept]]
+name = "vaccine"
+any = ["(vacun*|vaccin*|immuniz*|red de frio|cold chain)"]
+
+[[concept]]
+name = "chronic"
+any = ["(cronic*|chronic*|diabet*|hipertens*|high blood pressure|hypertens*)"]
+
+[[concept]]
+name = "recruit"
+any = ["(recluta*|recruit*|hiring|hired|contrate|seleccion de|selection of|entrevist*|interview*|candidat*)"]
+
+[[concept]]
+name = "needs"
+any = ["(deteccion de necesidades|diagnostico de necesidades|dnc|needs analysis|needs assessment)"]
+
+[[concept]]
+name = "turnover"
+kind = "family"
+any = ["(rotacion de|turnover|retention|indicadores|kpi*|metric*|medir resultados|medir*|results)"]
+
+[[concept]]
+name = "climate"
+any = ["(clima laboral|encuesta de clima|engagement survey|climate survey)"]
+
+[[concept]]
+name = "performance"
+any = ["(evaluacion* de desempeno|performance review*|retroalimentacion|feedback|desempeno)"]
+
+[[concept]]
+name = "labor_law"
+kind = "family"
+any = ["(ley federal del trabajo|labor law|obligaciones patronales|sindicato*|union)"]
+
+[[concept]]
+name = "instructional"
+any = ["(diseno instruccional|instructional design|curriculum|course design|materiales que|disene el curso)"]
+
+[[concept]]
+name = "lms"
+kind = "family"
+any = ["(lms|moodle|google classroom|canvas|blackboard|plataforma* (de aprendizaje|educativa*))"]
+
+[[concept]]
+name = "video"
+kind = "family"
+any = ["(video*|edicion de video|capcut|premiere)"]
+
+[[concept]]
+name = "slides"
+kind = "family"
+any = ["(powerpoint|canva|slides|google slides|keynote|presentaciones)"]
+
+[[concept]]
+name = "spreadsheet"
+kind = "family"
+any = ["(excel|spreadsheet*|hoja* de calculo|google sheets|sheets|tablas dinamicas|pivot tables|vlookup|xlookup|buscarv|buscarx)"]
+
+[[concept]]
+name = "office"
+kind = "family"
+any = ["(office|paqueteria office|microsoft office|word|excel|outlook)"]
+
+[[concept]]
+name = "dashboard"
+kind = "family"
+any = ["(power bi|tableau|looker|dashboard*|tablero* (sencillos|de indicadores)|visualiz*|data tool*|herramienta de datos)"]
+
+[[concept]]
+name = "data"
+any = ["(data|datos|analys*|analisis|analiz*|estadistic*|statistic*|reports|reporte*|report|informe*)"]
+
+[[concept]]
+name = "database"
+kind = "family"
+any = ["(sql|postgres*|mysql|database*|bases de datos|base de datos|query|queries)"]
+
+[[concept]]
+name = "software"
+any = ["(software|developer*|desarrollador*|programa*|programming|engineer|coding|code|codigo)"]
+
+[[concept]]
+name = "service_code"
+kind = "family"
+any = ["(api|apis|microservice*|microservicio*|backend|back end|service|services|fastapi|django|spring|rest)"]
+
+[[concept]]
+name = "frontend"
+kind = "family"
+any = ["(react|vue|angular|svelte|frontend|front end|typescript|javascript|css|html|ui)"]
+
+[[concept]]
+name = "cloud"
+kind = "family"
+any = ["(aws|amazon web services|azure|gcp|google cloud|cloud|terraform|kubernetes|docker|nube)"]
+
+[[concept]]
+name = "stream"
+kind = "family"
+any = ["(kafka|rabbitmq|event stream*|events a day|carrier events|event intake|queue*|streaming)"]
+
+[[concept]]
+name = "payments"
+kind = "family"
+any = ["(payment* (api|processor*|platform)|card payment*|refunds|duplicate charges|idempotency|pci|stripe)"]
+
+[[concept]]
+name = "pipeline"
+kind = "family"
+any = ["(ci cd|github actions|pipelines|jenkins|releases|deploy*|despliegue*)"]
+
+[[concept]]
+name = "testing"
+any = ["(pytest|unit tests|test coverage|automated tests|testing|pruebas)"]
+
+[[concept]]
+name = "oncall"
+kind = "family"
+any = ["(on call|postmortem*|incident response|production support|observability|datadog|opentelemetry|monitoring)"]
+
+[[concept]]
+name = "open_source"
+any = ["(open source|codigo abierto|maintainer|contributor*|audience|stars)"]
+
+[[concept]]
+name = "accessibility"
+any = ["(accessib*|screen reader*|wcag|accesib*)"]
+
+[[concept]]
+name = "erp"
+kind = "family"
+any = ["(erp|sap|oracle|netsuite|contpaqi|aspel|odoo|dynamics)"]
+
+[[concept]]
+name = "hotel_system"
+kind = "family"
+any = ["(pms|opera|property management system|hotel system|sistema hotelero|cloudbeds)"]
+
+[[concept]]
+name = "hotel"
+any = ["(hotel*|hospitality|turismo|tourism|rooms|habitaciones|lodging|hospedaje)"]
+
+[[concept]]
+name = "kitchen"
+any = ["(cocina*|kitchen*|restaurant*|mesero*|mesera*|waiter*|waitress*|server*|barista*|cafeter*|food|alimentos)"]
+
+[[concept]]
+name = "sell"
+any = ["(venta*|vend*|sales|sell*|sold|upsell*|promotor*|retail|tienda*|store|stores|minorista)"]
+
+[[concept]]
+name = "marketing"
+any = ["(marketing|mercadotecnia|publicidad|advertis*|social media|redes sociales|content|contenido*|community manager|campan*|campaign*)"]
+
+[[concept]]
+name = "design"
+kind = "family"
+any = ["(photoshop|illustrator|figma|diseno grafico|graphic design)"]
+
+[[concept]]
+name = "phone"
+any = ["(telefono*|phone*|conmutador|switchboard|llamada*|calls|call center)"]
+
+[[concept]]
+name = "file"
+any = ["(archiv*|filing|expedientes|captur*|data entry|office assistant|auxiliar administrativ*|administrativ*|administrative|clerical)"]
+
+[[concept]]
+name = "night"
+any = ["(nocturno*|night*|overnight|nights)"]
+
+[[concept]]
+name = "shift"
+kind = "family"
+any = ["(turno*|shift*|guardia*|rotativ*|rotar*|rotating|weekend*|fines de semana|fin de semana)"]
+
+[[concept]]
+name = "travel"
+any = ["(travel*|viaj*|viatic*|dormir fuera|foraneo*)"]
+
+[[concept]]
+name = "degree"
+any = ["(licenciatura|ingenieria|carrera|bachelor*|degree|graduated|graduate|titul*|cedula profesional|tsu|university|universidad|technical degree|b s|egresad*|pasante|estudiante*|student*|semestre*)"]
+
+[[concept]]
+name = "school"
+any = ["(bachillerato|preparatoria|prepa|high school|secundaria|ged)"]
+
+[[concept]]
+name = "postgraduate"
+kind = "family"
+any = ["(maestria|master s|masters|posgrado|especialidad|mba)"]
+
+[[concept]]
+name = "certified"
+kind = "family"
+any = ["(certific*|constancia*|dc 3|licensed)"]
+
+[[concept]]
+name = "group"
+any = ["(grupo*|groups|classes|clases|participants|participantes)"]
+
+[[concept]]
+name = "adult"
+any = ["(adult*|personas mayores|elderly|older people)"]
+
+[[concept]]
+name = "child"
+any = ["(nino*|children|kids|alumno*|pupils|teenager*|adolescent*)"]
+
+[[concept]]
+name = "clean"
+any = ["(limpi*|clean*|housekeep*|camarista*|orden y limpieza|sanitiz*|higiene)"]
+
+[[concept]]
+name = "produce"
+any = ["(produccion|production line|manufactur*|inyectora*|sopladora*|planta|plant|factory|fabrica|ensamble|assembl*)"]
+
+[[concept]]
+name = "quality"
+kind = "family"
+any = ["(calidad|quality|haccp|inocuidad|iso)"]
+
+[[concept]]
+name = "bilingual"
+any = ["(ingles|english|bilingu*)"]
+
+# A posting asks for more than knowing it. A profile says that the person knows it, and not how well.
+[depth]
+any = ["(advanced|avanzad*|intermediate|intermedi*|expert|experto|experta|in depth|a fondo)"]
+
+# Languages by the two letters of ISO 639.
+[[language]]
+code = "en"
+any = ["(ingles|english)"]
+
+[[language]]
+code = "es"
+any = ["(espanol|spanish)"]
+
+[[language]]
+code = "pt"
+any = ["(portugues|portuguese)"]
+
+[[language]]
+code = "fr"
+any = ["(frances|french)"]
+
+[[language]]
+code = "de"
+any = ["(aleman|german)"]
+
+[[language]]
+code = "it"
+any = ["(italiano|italian)"]
+
+# Levels that a posting names with words. The first one that matches wins.
+[[level]]
+level = "C1"
+any = ["(fluent|fluency|fluido|advanced|avanzado|bilingu*|proficien*|professional|excellent|excelente|native|nativo|c1|c2)"]
+
+[[level]]
+level = "B2"
+any = ["(conversational|conversacional|upper intermediate|intermedio alto|good|buen|strong|b2)"]
+
+[[level]]
+level = "B1"
+any = ["(intermediate|intermedio|b1)"]
+
+[[level]]
+level = "A2"
+any = ["(basic|basico|read|leer|a1|a2)"]

@@ -1,0 +1,9 @@
+[
+  { "change": "write_notes", "text": "Preguntar por el turno.\nLlamar el lunes." },
+  { "change": "add_contact", "id": "c1" },
+  { "change": "write_contact", "id": "c1", "field": "name", "text": "Rosa Nieto" },
+  { "change": "write_contact", "id": "c1", "field": "role", "text": "Recursos humanos" },
+  { "change": "write_contact", "id": "c1", "field": "email", "text": "rosa@example.com" },
+  { "change": "write_contact", "id": "c1", "field": "phone", "text": "222 555 0100" },
+  { "change": "remove_contact", "id": "c1" }
+]

@@ -1,0 +1,29 @@
+{
+  "job": "ruben-castillo-3",
+  "person": "ruben-castillo",
+  "posting": { "title": "OPERADOR DE MONTACARGAS", "company": "REFRESCANTES DUNA BLANCA", "place": "PARQUE INDUSTRIAL MEZQUITAL, APODACA", "salary": "$3,150 LIBRES A LA SEMANA + BONO DE PUNTUALIDAD + VALES", "contract": null, "language": "es", "signs": ["age", "gender"] },
+  "requirements": [
+    { "quote": "SEXO MASCULINO", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "EDAD DE 22 A 45 AÑOS", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "SECUNDARIA TERMINADA", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f14"] },
+    { "quote": "EXPERIENCIA MINIMA 1 AÑO EN MONTACARGAS DE COMBUSTION", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1"] },
+    { "quote": "RETRACTIL (REACH)", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f2"] },
+    { "quote": "CONSTANCIA DE HABILIDADES VIGENTE", "kind": "skill", "weight": "required", "state": "shown", "facts": ["c1"] },
+    { "quote": "ROLAR 3 TURNOS", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "ESTIBAR A DOBLE PROFUNDIDAD", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f2"] },
+    { "quote": "ARMAR PEDIDOS CON RADIOFRECUENCIA", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s1", "f10"] },
+    { "quote": "carga y descarga de unidades", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f1"] },
+    { "quote": "acomodo de producto terminado", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f2"] },
+    { "quote": "checklist diario de la maquina", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f3"] },
+    { "quote": "cambio de tanque de gas", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f1"] },
+    { "quote": "apoyo en inventario de fin de mes", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f9"] },
+    { "quote": "limpieza del area", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f13"] },
+    { "quote": "no debes tener problema con bajas temperaturas", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "no tengan adeudo de herramienta o uniforme con empresas anteriores", "kind": "skill", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f3", "f4", "f9", "f14", "s1", "c1"],
+    "may": ["f6", "f7", "f8", "f10", "f11", "f12", "f13", "s2", "l1", "c2", "k1"],
+    "not": ["f5", "s3", "s4"]
+  }
+}

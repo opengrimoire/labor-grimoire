@@ -1,0 +1,38 @@
+{
+  "job": "tomas-aguilar-1",
+  "person": "tomas-aguilar",
+  "posting": { "title": "Técnico Electricista de Planta", "company": "Envases Loma Verde S.A. de C.V.", "place": "Parque Industrial Los Agaves, El Marqués, Qro.", "salary": "$16,500 - $19,000 al mes (neto)", "contract": "Contrato indefinido", "language": "es", "signs": ["health"] },
+  "requirements": [
+    { "quote": "Mantenimiento preventivo y correctivo a la maquinaria de producción", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f1", "f3"] },
+    { "quote": "Diagnosticar paros", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f1", "f2"] },
+    { "quote": "centros de control de motores, arrancadores y gabinetes", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f2", "f10"] },
+    { "quote": "Configurar y sustituir variadores de frecuencia", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f12"] },
+    { "quote": "Conectarte a los controladores (PLC)", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f11", "c4"] },
+    { "quote": "lecturas de aislamiento, corriente y termografía", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s2", "f3"] },
+    { "quote": "software de mantenimiento (CMMS)", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f4"] },
+    { "quote": "Solicitar refacciones con tiempo", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f9"] },
+    { "quote": "Acompañar a contratistas", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f14"] },
+    { "quote": "canalización, cableado, identificación y pruebas de arranque", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f10", "f16"] },
+    { "quote": "Carrera técnica o TSU en electricidad, electromecánica, mecatrónica o afín", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f18"] },
+    { "quote": "Mínimo 4 años como electricista en planta", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1", "f10"] },
+    { "quote": "Interpretar planos y diagramas unifilares, de fuerza y de control", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s1", "f10"] },
+    { "quote": "Manejo de instrumentos de medición", "kind": "skill", "weight": "required", "state": "shown", "facts": ["s2"] },
+    { "quote": "Conocer y aplicar el procedimiento LOTO", "kind": "skill", "weight": "required", "state": "shown", "facts": ["c3", "f15"] },
+    { "quote": "Constancias vigentes de trabajo en alturas", "kind": "skill", "weight": "required", "state": "shown", "facts": ["c1"] },
+    { "quote": "seguridad en instalaciones eléctricas", "kind": "skill", "weight": "required", "state": "shown", "facts": ["c2"] },
+    { "quote": "Disponibilidad para rotar turnos", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f1"] },
+    { "quote": "una guardia de fin de semana al mes", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Vivir en Querétaro, El Marqués o Corregidora", "kind": "condition", "weight": "required", "state": "unclear", "facts": [] },
+    { "quote": "Haber trabajado con sopladoras o inyectoras", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["f1", "f3"] },
+    { "quote": "Neumática e hidráulica básica", "kind": "skill", "weight": "wanted", "state": "unclear", "facts": ["f13"] },
+    { "quote": "Conocimiento de TIA Portal", "kind": "skill", "weight": "wanted", "state": "unclear", "facts": ["f11", "c4"] },
+    { "quote": "Inglés para leer manuales", "kind": "condition", "weight": "wanted", "state": "unclear", "facts": ["l2"] },
+    { "quote": "Licencia de manejo", "kind": "condition", "weight": "wanted", "state": "shown", "facts": ["k1"] },
+    { "quote": "Saber de instrumentación", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f1", "f2", "f3", "f4", "f10", "f11", "f12", "f16", "f18", "s1", "s2", "c1", "c2", "c3", "k1"],
+    "may": ["f5", "f9", "f13", "f14", "f15", "f17", "f19", "s3", "l1", "l2", "c4"],
+    "not": ["f6", "f7", "f8", "s4", "s5"]
+  }
+}

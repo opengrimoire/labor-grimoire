@@ -1,0 +1,35 @@
+{
+  "job": "ruben-castillo-2",
+  "person": "ruben-castillo",
+  "posting": { "title": "INVENTORY CONTROL CLERK", "company": "Northmesa Components de México", "place": "Ciénega de Flores, N.L.", "salary": "$13,200", "contract": "First contract is for 3 months, then permanent according to performance", "language": "en", "signs": [] },
+  "requirements": [
+    { "quote": "Monday to Friday, 3:30 pm to 11:45 pm", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "overtime on some Saturdays", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Perform daily cycle counts", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f9"] },
+    { "quote": "investigate differences and post adjustments", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f8", "f9"] },
+    { "quote": "SAP MM / WM", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f8"] },
+    { "quote": "able to lift 20 kg", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f6"] },
+    { "quote": "be on your feet for most of the shift", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["f10"] },
+    { "quote": "Verify inbound material against packing slips", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f8"] },
+    { "quote": "customs paperwork", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "1 to 3 years in a warehouse or materials role in manufacturing", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f8", "f9", "f10"] },
+    { "quote": "Prepare the weekly accuracy report", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "intermediate Excel, including VLOOKUP and pivot tables", "kind": "skill", "weight": "required", "state": "unclear", "facts": ["s3"] },
+    { "quote": "Technical degree or high school completed", "kind": "condition", "weight": "required", "state": "shown", "facts": ["f14"] },
+    { "quote": "Enforce FIFO", "kind": "skill", "weight": "required", "state": "shown", "facts": ["f11"] },
+    { "quote": "keep locations clean and identified (5S)", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Basic English", "kind": "condition", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "RF scanners", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["s1"] },
+    { "quote": "Forklift certification", "kind": "skill", "weight": "wanted", "state": "shown", "facts": ["c1"] },
+    { "quote": "segregate and return nonconforming parts", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "Knowledge of IMMEX / import control (Annex 24)", "kind": "skill", "weight": "wanted", "state": "missing", "facts": [] },
+    { "quote": "organized", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "honest", "kind": "skill", "weight": "required", "state": "missing", "facts": [] },
+    { "quote": "comfortable telling a supervisor that the count has to be repeated", "kind": "skill", "weight": "required", "state": "missing", "facts": [] }
+  ],
+  "facts": {
+    "must": ["f8", "f9", "f10", "f11", "f14", "s1", "s3", "c1"],
+    "may": ["f1", "f2", "f3", "f4", "f6", "f12", "s2", "l1", "c2"],
+    "not": ["f5", "f7", "f13", "s4", "k1"]
+  }
+}

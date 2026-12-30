@@ -1,0 +1,122 @@
+{
+  "can_redo": false,
+  "can_undo": true,
+  "facts": [
+    {
+      "id": "f1",
+      "language": "es",
+      "text": "Registré hasta 80 llegadas al día",
+      "trouble": null
+    }
+  ],
+  "form": "no",
+  "is_begun": true,
+  "language": "es",
+  "more_facts": [
+    {
+      "id": "f2",
+      "language": "es",
+      "text": "Registré hasta 80 llegadas al día.",
+      "trouble": null
+    }
+  ],
+  "paragraphs": [
+    {
+      "id": "p1",
+      "place": "opening",
+      "text": "Cocino desde los quince años."
+    }
+  ],
+  "parts": [
+    {
+      "from": {
+        "is": "here"
+      },
+      "language": "es",
+      "place": "greeting",
+      "text": "Hola, Casa Nube:",
+      "trouble": null
+    },
+    {
+      "from": {
+        "is": "usual"
+      },
+      "language": "es",
+      "place": "purpose",
+      "text": "Me dirijo a ustedes para postularme al puesto de Cocinera de línea en Casa Nube.",
+      "trouble": null
+    },
+    {
+      "from": {
+        "id": "p2",
+        "is": "kept"
+      },
+      "language": "es",
+      "place": "opening",
+      "text": "Me gusta el orden en la cocina.",
+      "trouble": null
+    },
+    {
+      "from": {
+        "is": "usual"
+      },
+      "language": "es",
+      "place": "lead",
+      "text": "Mi experiencia relacionada con este puesto:",
+      "trouble": null
+    },
+    {
+      "from": {
+        "is": "here"
+      },
+      "language": "es",
+      "place": "why",
+      "text": "Vivo cerca.",
+      "trouble": null
+    },
+    {
+      "from": {
+        "is": "nobody"
+      },
+      "language": "es",
+      "place": "closing",
+      "text": "",
+      "trouble": null
+    },
+    {
+      "from": {
+        "is": "usual"
+      },
+      "language": "es",
+      "place": "farewell",
+      "text": "Atentamente,",
+      "trouble": null
+    }
+  ],
+  "ready": {
+    "revision": "759b4822cefba26ac7275f64dbe8a7e5",
+    "text": "Hola, Casa Nube:\n\nMe dirijo a ustedes para postularme al puesto de Cocinera de línea en Casa Nube.\n\nMe gusta el orden en la cocina.\n\nMi experiencia relacionada con este puesto:\n\n- Registré hasta 80 llegadas al día\n\nVivo cerca.\n\nAtentamente,\n\nLucía Ferrer"
+  },
+  "row": {
+    "about": {
+      "company": "Casa Nube",
+      "contract": "Tiempo indeterminado",
+      "language": "es",
+      "place": "Puebla, Puebla",
+      "posted": null,
+      "address": "",
+      "salary": "$12,000 a $14,000 mensuales",
+      "title": "Cocinera de línea"
+    },
+    "added": "2026-03-10",
+    "closed": null,
+    "can": ["prepare", "send", "close", "back"],
+    "failed": null,
+    "id": "j1",
+    "opening": "🍳 Cocinera de línea",
+    "sent": null,
+    "next": null,
+    "state": "needs_you"
+  },
+  "words": 43
+}

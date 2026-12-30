@@ -1,0 +1,116 @@
+Accounting Manager, Record to Report (Mexico Entities)
+
+Company: Halvorsen Pike Packaging
+Location: Mexico City, Mexico (Nápoles office)
+Work model: Hybrid, minimum of two days per week on site
+Employment type: Regular, full time
+Travel: Up to 15%
+Requisition: R-0093358
+
+Who we are
+
+Halvorsen Pike Packaging designs and produces paper-based packaging for food, beverage and personal care brands. We operate 38 plants in 14 countries, and around 9,500 people work with us. In Mexico we have two corrugated plants, one in Toluca and one in Irapuato, a design studio in Mexico City and a shared finance team that supports all three.
+
+Our company was founded by two families who still sit on the board. That has an effect on how we work: we plan in decades, we dislike debt and we expect our numbers to be right. Finance is not a back office here. Plant managers call our accountants before they make a decision, and not after.
+
+Over the last two years we have moved most of our countries to a common finance platform and a common calendar. Mexico is the next step. We are now looking for an Accounting Manager who can keep daily operations stable while we finish that journey, and who will then lead the team that runs the new process.
+
+The opportunity
+
+The Accounting Manager is responsible for the integrity of the books of four legal entities in Mexico: two manufacturing companies, one service company and one real estate holding. You will report to the Finance Director for Mexico, with a dotted line to the Global Record to Report Lead in Rotterdam. You will manage a team of five: two general ledger accountants, one fixed assets accountant, one intercompany analyst and one junior accountant.
+
+This is a hands-on position. You will review, but you will also prepare. During the first year, we estimate that half of your time will go to the monthly cycle, a quarter to the transition project, and the rest to audits, taxes and people.
+
+Your responsibilities
+
+Monthly, quarterly and annual close
+
+Lead the close of the four entities according to the corporate calendar, which currently requires final figures on the fifth working day. Review and approve journal entries, accruals, provisions and account reconciliations. Analyze the movements in the balance sheet and the income statement, and explain them to people who are not accountants. Make sure that nothing stays in a suspense account longer than one cycle.
+
+Reporting
+
+Prepare the group reporting package under IFRS and the statutory financial statements under local standards, including the reconciliation between both. Submit the package in the consolidation tool (currently OneStream) and answer the questions of the corporate team. Support the Finance Director with materials for the quarterly business review.
+
+Intercompany and fixed assets
+
+Oversee the balances with affiliates in the United States, the Netherlands and Colombia, and settle disagreements before they become old. Supervise the capitalization of projects at the plants, which represent an investment of about 11 million dollars per year, together with physical verification of the equipment every two years.
+
+Tax and compliance
+
+Work with our external tax advisors on monthly filings, the annual return, transfer pricing documentation and informative returns. You will not calculate every tax yourself, but you must be able to tell when a calculation is wrong. Make sure that electronic accounting and digital invoices comply with the current rules. Respond, with the support of the advisors, to requests from the authorities.
+
+Internal control and audit
+
+Own the control matrix for the record to report process. Perform or delegate the control activities, keep evidence and correct deficiencies. Act as the main contact for the external auditors during the interim and year-end visits, and for internal audit when they select Mexico.
+
+Finance transformation
+
+Represent Mexico in the migration to the global template of SAP S/4HANA, planned for the third quarter of 2027. Take part in the design workshops, clean the master data, define test cases, train local users and support the first two closes after go-live. Look for tasks that can be simplified, automated or simply stopped.
+
+People
+
+Set clear goals, give frequent feedback and develop each member of your team. Two of them joined less than a year ago, and we expect you to spend real time with them. Plan vacations and backups so that the close never depends on one single person.
+
+What you bring
+
+Must have
+
+- A completed degree in Public Accounting. Professional license required, because you will sign the statutory financial statements
+- Eight or more years of progressive experience in general accounting, including at least three in an international company or an audit firm
+- A minimum of three years leading teams of three or more people
+- Solid command of Mexican NIF and working knowledge of IFRS or US GAAP
+- Strong understanding of Mexican tax rules as they affect the books: income tax, value added tax, withholdings, deferred tax and employee profit sharing
+- Experience as a key user or project member in an ERP implementation. SAP is preferred, other large systems are considered
+- Advanced spreadsheet skills. You should be able to rebuild a messy reconciliation so that it works every month without heroics
+- Business English at B2 level or higher. You will have weekly calls with Rotterdam and Chicago, and most documents are written in English
+- Legal right to work in Mexico
+
+Good to have
+
+- Previous experience in manufacturing, with knowledge of standard costing and inventory valuation
+- Certification as a public accountant (CPC) by a recognized professional body
+- Familiarity with OneStream, HFM or another consolidation tool
+- Experience in a SOX environment or with a similar control framework
+- Exposure to automation or reporting tools such as Power Query, Power BI, Alteryx or BlackLine
+- A postgraduate degree or specialization in finance or taxes
+
+How you work
+
+Tools and rules can be learned. The following is harder to teach, and we will ask about it in the interviews. You notice when a number looks strange, and you keep pulling the thread. You can tell a plant manager that an expense cannot be capitalized and still have lunch together afterwards. You write things down. You ask for help early, and you admit mistakes even earlier. You are comfortable with a calendar that does not move, and also with a project plan that moves every week.
+
+What to expect in your first year
+
+By the end of the first month, you will know your team, both plants and the main risks of each entity. By the end of the third month, you will lead the close without the support of the interim manager. By the sixth month, you will have proposed a plan to deliver final figures one day earlier. By the twelfth month, the new system will be live, and your team will be explaining it to the next country.
+
+What we offer
+
+- Monthly gross salary between MXN 62,000 and MXN 74,000, depending on experience
+- Annual performance bonus with a target of 15%, based on company and individual goals
+- Christmas bonus of 30 days, vacation premium of 50% and 16 vacation days from the first year
+- Savings fund with a company contribution of up to 13%, within legal limits
+- Food vouchers, major medical insurance for you and your dependents, life insurance and an annual health check
+- Flexible start between 7:30 and 9:30, and the option to work from another place in the country for up to four weeks per year
+- Language classes during working hours, and support for certifications related to your role
+- Parental leave of 14 weeks for every new parent, regardless of how the child joins the family
+- Paid time for volunteering, two days per year
+
+Please note that the first days of each month are intense. We compensate late evenings with free time, and managers are measured on it.
+
+Selection process
+
+1. Application review by our talent team. A person reads every resume
+2. Video call of 30 minutes to discuss your experience and your expectations
+3. Interview with the Finance Director, in Spanish, and with the Global Lead, in English
+4. Practical exercise of 90 minutes based on an invented company. You can use any spreadsheet program
+5. Conversation with two members of your future team
+6. Offer, and references only after you have accepted it in principle
+
+We aim to finish the process in five weeks. If you need an adjustment at any stage, tell us and we will arrange it.
+
+Equal opportunities
+
+Halvorsen Pike Packaging welcomes applicants from all backgrounds. We hire on the basis of ability, experience and potential, and we do not request photographs or personal information that has no relation to the job. Our recruiters use company addresses only, and they never ask for payments, deposits or bank details during the process.
+
+How to apply
+
+Submit your resume in English or Spanish through our careers site, https://jobs.example.net/halvorsen-pike/R-0093358, before January 31, 2027. Questions about the role can be sent to mexico.careers@halvorsenpike.example.net. Agencies: we do not accept unsolicited resumes for this requisition.

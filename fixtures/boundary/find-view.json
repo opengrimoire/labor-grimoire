@@ -1,0 +1,108 @@
+{
+  "filters": [
+    {
+      "words": "",
+      "country": null,
+      "with_unknown": false,
+      "is_remote": false,
+      "language": null,
+      "board": null,
+      "most": 50
+    },
+    {
+      "words": "ventas",
+      "country": "MX",
+      "with_unknown": true,
+      "is_remote": true,
+      "language": "es",
+      "board": "greenhouse/main/casanube",
+      "most": 100
+    }
+  ],
+  "offer": {
+    "board": "greenhouse/main/casanube",
+    "name": "Casa Nube",
+    "system": "Greenhouse",
+    "address": "https://job-boards.greenhouse.io/casanube",
+    "is_followed": false,
+    "is_local": true
+  },
+  "local": {
+    "seen": "2026-03-01",
+    "count": 12,
+    "companies": [
+      {
+        "board": "greenhouse/main/casanube",
+        "name": "Casa Nube",
+        "system": "Greenhouse",
+        "address": "https://job-boards.greenhouse.io/casanube",
+        "is_followed": false,
+        "is_local": true
+      }
+    ]
+  },
+  "view": {
+    "companies": [
+      {
+        "board": "greenhouse/main/casanube",
+        "name": "Casa Nube",
+        "system": "Greenhouse",
+        "address": "https://job-boards.greenhouse.io/casanube",
+        "checked": "2026-03-10T15:00:00Z",
+        "trouble": null,
+        "waits": null,
+        "jobs": 2,
+        "new": 1
+      },
+      {
+        "board": "lever/main/hornos",
+        "name": "Hornos",
+        "system": "Lever",
+        "address": "https://jobs.lever.co/hornos",
+        "checked": null,
+        "trouble": "busy",
+        "waits": "2026-03-10T16:00:00Z",
+        "jobs": 0,
+        "new": 0
+      }
+    ],
+    "openings": [
+      {
+        "board": "greenhouse/main/casanube",
+        "id": "7",
+        "company": "Casa Nube",
+        "title": "Panadera",
+        "place": "Puebla, México",
+        "countries": ["MX"],
+        "is_remote": false,
+        "posted": "2026-03-09",
+        "found": "2026-03-10",
+        "closes": "2026-04-01",
+        "address": "https://casanube.example.mx/vacantes?gh_jid=7",
+        "is_new": true,
+        "is_missing": false,
+        "job": "j1"
+      },
+      {
+        "board": "greenhouse/main/casanube",
+        "id": "8",
+        "company": "Casa Nube",
+        "title": "Repartidor",
+        "place": "",
+        "countries": [],
+        "is_remote": true,
+        "posted": null,
+        "found": "2026-03-08",
+        "closes": null,
+        "address": "https://casanube.example.mx/vacantes?gh_jid=8",
+        "is_new": false,
+        "is_missing": true,
+        "job": null
+      }
+    ],
+    "count": 4,
+    "unknown": 1,
+    "countries": ["MX", "US"]
+  },
+  "troubles": ["unreachable", "busy", "gone", "unreadable"]
+}

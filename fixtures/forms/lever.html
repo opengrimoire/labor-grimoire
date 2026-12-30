@@ -1,0 +1,138 @@
+<!doctype html>
+<!-- Made by hand, with an invented company. It has the structure of a form of Lever: labels around their fields, one
+field for the whole name, and a page that reads the file and writes what it read over the form. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hotel Mirador - Night receptionist</title>
+    <style>
+      body {
+        font: 16px/1.5 sans-serif;
+        max-width: 40rem;
+        margin: 2rem auto;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+      }
+      .application-question {
+        margin-block: 1.25rem;
+      }
+      input[type="text"],
+      input[type="email"],
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5rem;
+      }
+      .invisible-resume-upload {
+        position: absolute;
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Night receptionist</h2>
+    <p>Hotel Mirador, Torreón</p>
+    <form id="application-form" method="POST" enctype="multipart/form-data">
+      <h4>Submit your application</h4>
+      <ul>
+        <li class="application-question resume">
+          <label
+            ><div class="application-label">Resume/CV<span class="required">✱</span></div>
+            <div class="application-field">
+              <a href="#" class="visible-resume-upload"><span id="resume-upload-input-name">ATTACH RESUME/CV</span></a>
+              <input id="resume-upload-input" class="invisible-resume-upload" type="file" name="resume" tabindex="-1" />
+            </div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label
+            ><div class="application-label">Full name<span class="required">✱</span></div>
+            <div class="application-field"><input type="text" name="name" required /></div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label
+            ><div class="application-label">Email<span class="required">✱</span></div>
+            <div class="application-field"><input type="email" name="email" required /></div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label
+            ><div class="application-label">Phone</div>
+            <div class="application-field"><input type="text" name="phone" /></div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label
+            ><div class="application-label">Current company</div>
+            <div class="application-field"><input type="text" name="org" /></div>
+          </label>
+        </li>
+      </ul>
+      <h4>Links</h4>
+      <ul>
+        <li class="application-question">
+          <label
+            ><div class="application-label">LinkedIn URL</div>
+            <div class="application-field"><input type="text" name="urls[LinkedIn]" /></div>
+          </label>
+        </li>
+      </ul>
+      <h4>Questions</h4>
+      <ul>
+        <li class="application-question custom-question">
+          <div class="application-label">Can you work at night?<span class="required">✱</span></div>
+          <div class="application-field">
+            <ul data-qa="multiple-choice">
+              <li>
+                <label
+                  ><input type="radio" name="cards[1][field0]" value="Yes" required /><span class="application-answer-alternative">Yes</span></label
+                >
+              </li>
+              <li>
+                <label
+                  ><input type="radio" name="cards[1][field0]" value="No" required /><span class="application-answer-alternative">No</span></label
+                >
+              </li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+      <h4>Additional information</h4>
+      <textarea name="comments" placeholder="Add a cover letter or anything else you want to share."></textarea>
+      <h4>U.S. Equal Employment Opportunity information</h4>
+      <ul>
+        <li class="application-question">
+          <label
+            ><div class="application-label">Race</div>
+            <div class="application-field">
+              <select name="eeo[race]">
+                <option value="">Select ...</option>
+                <option value="1">Hispanic or Latino</option>
+                <option value="2">White (Not Hispanic or Latino)</option>
+                <option value="3">Decline to self-identify</option>
+              </select>
+            </div>
+          </label>
+        </li>
+      </ul>
+      <button type="button" id="btn-submit" data-qa="btn-submit">Submit application</button>
+    </form>
+    <script src="controlled.js"></script>
+    <script>
+      // The page reads the file, and writes what it read in the form a moment later. All of it is wrong.
+      document.getElementById("resume-upload-input").addEventListener("change", () => {
+        const read = { name: "Another Person", org: "Wrong Company" };
+        setTimeout(() => {
+          for (const [name, value] of Object.entries(read)) {
+            const field = document.querySelector(`[name=${name}]`);
+            if (field.value === "") field.setFromPage(value);
+          }
+        }, 100);
+      });
+      document.getElementById("btn-submit").addEventListener("click", () => (globalThis.submits += 1));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,58 @@
+# Working plans, never committed
+/goal/
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+target/
+coverage/
+*.tsbuildinfo
+**/src-tauri/gen/schemas/
+
+# Test output
+playwright-report/
+test-results/
+/shots/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python tools
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# Editors and system
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local agent settings
+.claude/
+.codex/
+CLAUDE.local.md
