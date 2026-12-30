@@ -6,6 +6,7 @@ import {
   DROP,
   ENTER,
   FREE,
+  HEADING,
   BACK,
   JOBS,
   PAINTED,
@@ -136,7 +137,7 @@ async function work({ find, ask }: Visit): Promise<void> {
     const place = await patiently(() => find("main textarea"));
     const posting = [title, "Requisitos:", "- Experiencia en caja", "- Coordinar personas"].join(ENTER);
     await ask("POST", `${place}/value`, { text: `${posting}${CONTROL}ax${FREE}` });
-    await ask("POST", `${await find("main")}/value`, { text: `${CONTROL}v${FREE}` });
+    await ask("POST", `${await find(HEADING)}/value`, { text: `${CONTROL}v${FREE}` });
     // The list already has the jobs before this one, so wait for its own row. The newest is the first.
     await patiently(() => find(`[role=grid] tbody tr:nth-child(${String(index + 1)})`));
     await ask("POST", `${await find("[role=grid] tbody tr td:nth-child(2)")}/click`, {});

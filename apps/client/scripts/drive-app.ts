@@ -2,12 +2,14 @@ import { once } from "node:events";
 import { access, constants, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+import { SHAPES } from "../src/lib/ui/lucide/shapes.ts";
 import {
   CACHE,
   CONTROL,
   DROP,
   ENTER,
   FREE,
+  HEADING,
   JOBS,
   LONGEST_START,
   PAINTED,
@@ -107,7 +109,7 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     const field = await patiently(() => find("main textarea"));
     // The text goes to the clipboard and back, and nothing has the focus when it is pasted.
     await ask("POST", `${field}/value`, { text: `${POSTING.join(ENTER)}${CONTROL}ax${FREE}` });
-    await ask("POST", `${await find("main")}/value`, { text: `${CONTROL}v${FREE}` });
+    await ask("POST", `${await find(HEADING)}/value`, { text: `${CONTROL}v${FREE}` });
     await ask("POST", `${await patiently(() => find("[role=grid] tbody tr td:nth-child(2)"))}/click`, {});
     const title = await ask("GET", `${await patiently(() => find(TITLE))}/property/value`);
     expectSame("title of a pasted job", text(title), POSTING[0]);
@@ -122,7 +124,7 @@ async function drive(home: string, app: string, output: string): Promise<void> {
     await ask("POST", "/execute/sync", { script: ANSWERS, args: [] });
     await ask("POST", `${await patiently(() => find(COPY))}/click`, {});
     const answer = text(await ask("POST", "/execute/sync", { script: COPIED, args: [] }));
-    await patiently(() => find(`${COPY} path[d^="M3"]`));
+    await patiently(() => find(`${COPY} path[d="${SHAPES.check}"]`));
     await ask("POST", `${await find(`${APPLY} button`)}/click`, {});
     const address = await patiently(() => find(`${APPLY} input`));
     await ask("POST", `${address}/value`, { text: `${CONTROL}v${FREE}` });

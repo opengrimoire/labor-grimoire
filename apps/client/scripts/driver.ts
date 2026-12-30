@@ -17,6 +17,8 @@ export const LONGEST_START = 20_000;
 export const JOBS = "[role=tablist] > :nth-child(2) [role=tab]";
 /** The way back from a job to the list, which is the first button of its page. */
 export const BACK = "main button";
+/** Something of a page that takes the focus and no text. */
+export const HEADING = "main h1";
 /** How the window was when a visit failed. */
 const FAILURE = path.join(CACHE, "shots/failure.png");
 /** The longest time for one answer of the driver. A command that hangs would stop everything without a reason. */
